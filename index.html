@@ -619,10 +619,10 @@ function loadFishArt(L){Object.entries(LOOK_MASKS).forEach(([k,f])=>L.image(k+'_
 document.addEventListener('visibilitychange',()=>{if(!Snd.ctx)return;if(document.hidden){Snd.stale=false;Snd.ctx.suspend().catch(()=>{})}else{Snd.stale=true;Snd.ctx.resume().catch(()=>{})}});
 const Snd={ctx:null,
   init(){if(this.ctx){if(this.ctx.state!=='running')this.ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-    const c=this.ctx=new AC();this.master=c.createGain();this.master.gain.value=.9;
+    const c=this.ctx=new AC();this.master=c.createGain();this.master.gain.value=.9*this.vol().m;
     const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;this.master.connect(comp);comp.connect(c.destination);
     this.sfx=c.createGain();this.sfx.gain.value=(G.st&&G.st.sfx===false)?0:.6;const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=5200;this.sfx.connect(soft);soft.connect(this.master);
-    this.mus=c.createGain();this.mus.gain.value=0;this.mus.connect(this.master);
+    this.mus=c.createGain();this.mus.gain.value=0;this.musV=c.createGain();this.mus.connect(this.musV);this.musV.connect(this.master);this.ambB=c.createGain();this.ambB.connect(this.master);this.applyVol();
     this.dl=c.createDelay();this.dl.delayTime.value=.59;const fb=c.createGain();fb.gain.value=.32;const dlf=c.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=1800;this.dl.connect(dlf);dlf.connect(fb);fb.connect(this.dl);dlf.connect(this.mus);
     const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;window.__Snd=this;this.loadSmp();
     setTimeout(()=>{if(G.ui&&G.ui.buildWeather&&G.ui.sys.isActive())G.ui.buildWeather()},200);
@@ -635,7 +635,10 @@ const Snd={ctx:null,
   n(m){return 440*Math.pow(2,(m-69)/12)},
   revive(){const old=this.ctx;this.stale=false;const mus=!!this.musT||!!(G.st&&G.st.music);clearInterval(this.musT);this.musT=null;this.musicOn=false;try{this.stopAmb&&this.stopAmb()}catch(e){}this.ctx=null;try{old&&old.close()}catch(e){}
     this.init();if(!this.ctx)return;this.ctx.resume().catch(()=>{});if(mus&&G.st&&G.st.music!==false)this.startMusic()},
-  applySfx(){if(this.sfx)this.sfx.gain.value=(G.st&&G.st.sfx===false)?0:.6},
+  /* Rob (Dec 17): volume sliders. st.vol {m,mu,sf,am} 0..1; ambience was too loud -> its bus tops out at .55 and defaults to half */
+  vol(){const st=G.st;if(!st)return{m:1,mu:1,sf:1,am:.5};if(!st.vol)st.vol={m:1,mu:st.music===false?0:1,sf:st.sfx===false?0:1,am:.5};return st.vol},
+  applyVol(){const v=this.vol(),c=this.ctx;if(!c)return;const set=(n,x)=>{if(!n)return;n.gain.cancelScheduledValues(c.currentTime);n.gain.setTargetAtTime(x,c.currentTime,.03)};set(this.master,.9*v.m);set(this.musV,v.mu);set(this.sfx,.6*v.sf);set(this.ambB,.55*v.am)},
+  applySfx(){this.applyVol()},
   tap(p=1){this.tone({f:640*p,f2:520*p,d:.09,v:.2});this.tone({f:1280*p,d:.04,v:.04})},
   select(){this.tap(1.15);this.tone({f:this.n(84),type:'triangle',d:.15,v:.07,t:.04})},
   nope(){this.tone({f:240,f2:190,type:'triangle',d:.13,v:.12})},
@@ -655,7 +658,8 @@ const Snd={ctx:null,
   build(i){this.noise({type:'lowpass',f:1000,d:.06,v:.3});this.tone({f:160+i*30,f2:90,d:.09,v:.2})},
   villager(){this.tone({f:520,f2:600,d:.08,v:.1});this.tone({f:660,f2:760,d:.1,v:.1,t:.12})},
   level(){[72,76,79,84,88].forEach((m,i)=>{this.tone({f:this.n(m),type:'triangle',d:.5,v:.11,t:i*.09});this.tone({f:this.n(m+12),d:.35,v:.03,t:i*.09})});for(let i=0;i<8;i++)this.tone({f:this.n(96+this.pent[i%6]),d:.2,v:.025,t:.5+i*.05})},
-  buy(){this.coin();this.noise({type:'lowpass',f:500,d:.1,v:.3,t:.05});this.tone({f:160,f2:90,d:.14,v:.22,t:.05})},
+  /* Rob (Dec 17): the buy thud sounded like the planting sound -> recorded coins only */
+  buy(){if(this.bufs&&this.bufs.ui_coin_count_up){this.coinsUp();return}this.coin();this.noise({type:'lowpass',f:500,d:.1,v:.3,t:.05});this.tone({f:160,f2:90,d:.14,v:.22,t:.05})},
   // ---- round 4 sfx: friendship, decorating, weather ----
   oink(){this.tone({f:230,f2:170,type:'square',d:.09,v:.05});this.tone({f:210,f2:150,type:'square',d:.12,v:.05,t:.13})},
   moo(){this.tone({f:150,f2:118,type:'triangle',d:.55,v:.11,a:.06});this.tone({f:300,f2:236,d:.45,v:.025,a:.06})},
@@ -670,13 +674,13 @@ const Snd={ctx:null,
     this.noise({type:'lowpass',f:800,d:.06,v:.25});this.tone({f:150,f2:90,d:.12,v:.2});[84,91].forEach((m,j)=>this.tone({f:this.n(m),type:'triangle',d:.35,v:.05,t:.06+j*.08}))},
   decoRemove(){this.tone({f:900,f2:420,d:.1,v:.1});this.noise({f:1600,f2:500,q:.9,d:.14,v:.07,t:.02})},
   // rain = soft filtered noise + the odd drip; snow = a hush of wind. Separate from the fishing/woods ambience slot
-  weatherAmb(kind){if(G.st&&G.st.sfx===false)kind='clear';if(!this.ctx||kind===this.wxKind)return;this.wxKind=kind;const c=this.ctx;
+  weatherAmb(kind){if(G.st&&(G.st.sfx===false||this.vol().am<=0))kind='clear';if(!this.ctx||kind===this.wxKind)return;this.wxKind=kind;const c=this.ctx;
     if(this.wx&&this.wx.n){this.bedStop(this.wx);this.wx=null}
     if((kind==='rain'||kind==='snow')&&!this.wxSynth){const a=this.bed(kind==='rain'?'amb_rain_loop':'amb_snow_hush_loop',1,()=>{if(this.wx===a){this.wx=null;this.wxSynth=1;const k=this.wxKind;this.wxKind=null;this.weatherAmb(k)}});this.wx=a;return}
     if(this.wx){const a=this.wx;this.wx=null;a.g.gain.cancelScheduledValues(c.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,c.currentTime);a.g.gain.linearRampToValueAtTime(0,c.currentTime+1.2);clearInterval(a.drip);setTimeout(()=>{try{a.s.stop()}catch(e){}},1400)}
     if(kind!=='rain'&&kind!=='snow')return;const s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const f=c.createBiquadFilter(),f2=c.createBiquadFilter(),g=c.createGain();
     if(kind==='rain'){f.type='bandpass';f.frequency.value=1100;f.Q.value=.5;f2.type='lowpass';f2.frequency.value=2200} /* Rob: rain was too loud/hissy */else{f.type='lowpass';f.frequency.value=480;f2.type='highpass';f2.frequency.value=90}
-    s.connect(f);f.connect(f2);f2.connect(g);g.connect(this.master);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(kind==='rain'?.016:.03,c.currentTime+3);s.start();
+    s.connect(f);f.connect(f2);f2.connect(g);g.connect(this.ambB);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(kind==='rain'?.016:.03,c.currentTime+3);s.start();
     const drip=kind==='rain'?setInterval(()=>{if(c.state!=='running'||G.st.sfx===false)return;if(Math.random()<.3){const b=1500+Math.random()*900;this.tone({f:b,f2:b*.7,d:.04,v:.006})}},500):0;this.wx={s,g,drip}},
   // ---- fishing sfx ----
   cast(){if(this.smp('fish_cast'))return;this.noise({f:450,f2:2400,q:.8,d:.28,v:.1});this.tone({f:1800,f2:2600,d:.05,v:.02,t:.02})},
@@ -694,13 +698,13 @@ const Snd={ctx:null,
   /* Rob (Dec 17): recorded ambience beds (sprites/sfx/ambient, 22kHz mono loops), lazy-loaded and cached; .5s fades; stale loads ignored.
      Synth versions (startAmbS / old weather noise) only if a file fails. */
   bedBuf(n){this.abufs=this.abufs||{};if(!this.abufs[n])this.abufs[n]=fetch('sprites/sfx/ambient/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>this.ctx.decodeAudioData(a,ok,no))).catch(()=>{this.abufs[n]=null;return null});return this.abufs[n]},
-  bed(n,v,fb){const c=this.ctx,g=c.createGain();g.gain.value=0;g.connect(this.master);const a={n,g,s:null,dead:false,lfo:{stop(){}}};
+  bed(n,v,fb){const c=this.ctx,g=c.createGain();g.gain.value=0;g.connect(this.ambB);const a={n,g,s:null,dead:false,lfo:{stop(){}}};
     this.bedBuf(n).then(b=>{if(a.dead)return;if(!b){fb&&fb();return}const s=c.createBufferSource();s.buffer=b;s.loop=true;s.connect(g);a.s=s;const t=c.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.5);s.start()});return a},
   bedStop(a,d=.5){if(!a)return;a.dead=true;const c=this.ctx,t=c.currentTime;a.g.gain.cancelScheduledValues(t);a.g.gain.setValueAtTime(a.g.gain.value,t);a.g.gain.linearRampToValueAtTime(0,t+d);setTimeout(()=>{try{a.s&&a.s.stop();a.g.disconnect()}catch(e){}},d*1000+200)},
   startAmb(kind){if(!this.ctx)return;kind=kind||'pond';if(this.amb){if(this.amb.kind===kind)return;this.stopAmb()}const n={wind:'amb_forest_wind_loop',cave:'amb_mine_cave_loop',pond:'amb_pond_water_loop'}[kind];
     const a=this.bed(n,1,()=>{if(this.amb===a){this.amb=null;if(kind!=='cave')this.startAmbS(kind==='wind'?'wind':undefined)}});a.kind=kind;this.amb=a},
   startAmbS(kind){const wind=kind==='wind';if(!this.ctx||this.amb)return;const c=this.ctx,s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=wind?700:420;const g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
-    lfo.frequency.value=wind?.08:.17;lg.gain.value=.03;lfo.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(this.master);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.045,c.currentTime+2);s.start();lfo.start();this.amb={s,lfo,g,kind:wind?'wind':'pond'}},
+    lfo.frequency.value=wind?.08:.17;lg.gain.value=.03;lfo.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(this.ambB);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.045,c.currentTime+2);s.start();lfo.start();this.amb={s,lfo,g,kind:wind?'wind':'pond'}},
   stopAmb(){if(!this.amb)return;if(this.amb.n){const a=this.amb;this.amb=null;this.bedStop(a);return}const a=this.amb,c=this.ctx;this.amb=null;a.g.gain.cancelScheduledValues(c.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,c.currentTime);a.g.gain.linearRampToValueAtTime(0,c.currentTime+.8);setTimeout(()=>{try{a.s.stop();a.lfo.stop()}catch(e){}},1000)},
   // ---- lumber sfx (soft woody knocks, never harsh) ----
   /* Rob (Dec 17): recorded lumber/mine SFX pack (sprites/sfx/lumber_mine). Samples go through the sfx bus (mute/volume unchanged);
@@ -804,7 +808,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261217182946';
+const FJ_BUILD='20261217194530';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1288,10 +1292,11 @@ class Farm extends Phaser.Scene{
       const dur=Math.max(400,Math.hypot(dx,dy)/8*1000);let k=0;const ev=this.time.addEvent({delay:200,loop:true,callback:()=>{if(c.active)F([1,0,2,0][k++%4])}});
       this.tweens.add({targets:c,x:nx,y:ny,duration:dur,onUpdate:()=>{c.setDepth(c.y);if(c.sh)c.sh.setPosition(c.x,c.y)},onComplete:()=>{ev.remove();c.busy=false;if(c.active)F(0)}})}
     else if(r<.53&&!G.ui.modal&&G.st.sfx!==false)Snd.moo()})}
-  barnFx(){const b=G.st.barn;if(!b||!b.built||!this.barnSpr){if(this.barnBub){this.barnBub.destroy();this.barnBub=null}return}const want=b.out>0?'milk':(b.wool||0)>0?'wool':(barnHungry()===barnAll()&&(G.st.items.wheat||0)>=BARN_FEED?'wheat':null);
+  hungryBub(){const g=this.add.container(0,0),bg=this.add.graphics();bg.fillStyle(0x3d2b2e,1).fillRoundedRect(-1,-13,13,11,3).fillTriangle(2,-2.5,6,-2.5,3,1);bg.fillStyle(0xffffff,1).fillRoundedRect(0,-12,11,9,2.5).fillTriangle(2.8,-3.2,5.2,-3.2,3.2,-.3);g.add(bg);g.add(this.add.image(5.5,-7.5,'items7',2).setDisplaySize(8,8));return g}
+  barnFx(){const b=G.st.barn;if(!b||!b.built||!this.barnSpr){if(this.barnBub){this.barnBub.destroy();this.barnBub=null}return}const want=b.out>0?'milk':(b.wool||0)>0?'wool':(barnHungry()>0?'wheat':null); /* Rob (Dec 17): small hungry bubble whenever any cow/sheep needs wheat */
     if(this.barnBub&&this.barnBub.kind!==want){this.barnBub.destroy();this.barnBub=null}
     if(this.barnSpr.active&&!this.barnBuilding)this.barnSpr.setFrame(b.out>0?3:2);
-    if(want&&!this.barnBub){const bb=this.add.container(BARN_X+10,want==='milk'?BARN_Y-34:BARN_Y-28).setDepth(9001);bb.add(want==='milk'?this.add.image(0,0,'items11',4).setOrigin(.2,1).setScale(.5):want==='wool'?this.add.image(0,0,ICON.item_wool[0],ICON.item_wool[1]).setOrigin(.2,1).setScale(.5):this.add.image(0,0,'items7',2).setOrigin(.2,1).setScale(.5));bb.kind=want;
+    if(want&&!this.barnBub){const bb=this.add.container(BARN_X+10,want==='milk'?BARN_Y-34:BARN_Y-28).setDepth(9001);bb.add(want==='milk'?this.add.image(0,0,'items11',4).setOrigin(.2,1).setScale(.5):want==='wool'?this.add.image(0,0,ICON.item_wool[0],ICON.item_wool[1]).setOrigin(.2,1).setScale(.5):this.hungryBub(bb));bb.kind=want;
       bb.setScale(0);this.tweens.add({targets:bb,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:bb,y:bb.y-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       bb.setSize(22,20);bb.setInteractive(new Phaser.Geom.Rectangle(-4,-16,18,16),Phaser.Geom.Rectangle.Contains);bb.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;if(barnReady())this.collectMilk();else G.ui.openBarn()});this.barnBub=bb;this.barnObjs.push(bb)}}
   collectMilk(){const st=G.st,b=st.barn;barnSync();const n=b.out,wn=b.wool||0;if(n<=0&&wn<=0)return;if(wn>0){b.wool=0;st.items.wool=(st.items.wool||0)+wn;st.xp+=GOODS.wool.xp*wn;const s=this.toScreen(BARN_X+30,BARN_Y);for(let i=0;i<Math.min(wn,3);i++)this.time.delayedCall(i*120,()=>G.ui.flyItem('wool',s.x,s.y));Snd.pop();if(n<=0){save();haptic(8);this.emSpark.explode(6,BARN_X+30,BARN_Y);this.barnFx();return}}b.out=0;st.items.milk=(st.items.milk||0)+n;st.xp+=GOODS.milk.xp*n;save();qProg('milk',{n});
@@ -1307,10 +1312,10 @@ class Farm extends Phaser.Scene{
     else if(r<.5){const nx=Phaser.Math.Clamp(h.x+(Math.random()*20-10),COOP_X-24,COOP_X+26),ny=Phaser.Math.Clamp(h.y+(Math.random()*8-4),COOP_Y+6,COOP_Y+18),dx=nx-h.x,dy=ny-h.y;h.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?1:2):(dy<0?3:0);h.busy=true;
       const dur=Math.max(300,Math.hypot(dx,dy)/12*1000);let k=0;const ev=this.time.addEvent({delay:140,loop:true,callback:()=>{if(h.active)F([1,0,2,0][k++%4])}});
       this.tweens.add({targets:h,x:nx,y:ny,duration:dur,onUpdate:()=>{h.setDepth(h.y);if(h.sh)h.sh.setPosition(h.x,h.y)},onComplete:()=>{ev.remove();h.busy=false;if(h.active)F(0)}})}})}
-  coopFx(){const c=G.st.coop;if(!c.built||!this.coopSpr){if(this.coopBub){this.coopBub.destroy();this.coopBub=null}return}const want=c.out>0?'egg':(coopHungry()===c.hens.length&&(G.st.items.wheat||0)>0?'wheat':null);
+  coopFx(){const c=G.st.coop;if(!c.built||!this.coopSpr){if(this.coopBub){this.coopBub.destroy();this.coopBub=null}return}const want=c.out>0?'egg':(coopHungry()>0?'wheat':null);
     if(this.coopBub&&this.coopBub.kind!==want){this.coopBub.destroy();this.coopBub=null}
     if(this.coopSpr&&this.coopSpr.active&&!this.coopBuilding)this.coopSpr.setFrame(c.out>0?3:2);
-    if(want&&!this.coopBub){const b=this.add.container(want==='egg'?COOP_X+4:COOP_X+12,want==='egg'?COOP_Y-36:COOP_Y-6).setDepth(9001);b.add(this.add.image(0,0,'items7',want==='egg'?3:2).setOrigin(.2,1).setScale(.5));b.kind=want;
+    if(want&&!this.coopBub){const b=this.add.container(want==='egg'?COOP_X+4:COOP_X+12,want==='egg'?COOP_Y-36:COOP_Y-6).setDepth(9001);b.add(want==='egg'?this.add.image(0,0,'items7',3).setOrigin(.2,1).setScale(.5):this.hungryBub(b));b.kind=want;
       b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:b.y-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       b.setSize(22,20);b.setInteractive(new Phaser.Geom.Rectangle(-4,-16,18,16),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;if(G.st.coop.out>0)this.collectEggs();else G.ui.openCoop()});this.coopBub=b;this.coopObjs.push(b)}}
   collectEggs(){const st=G.st,c=st.coop;coopSync();const n=c.out;if(n<=0)return;c.out=0;st.items.egg=(st.items.egg||0)+n;st.xp+=GOODS.egg.xp*n;save();qProg('egg',{n});
@@ -1726,13 +1731,18 @@ class BaseUI extends Phaser.Scene{
       c.add(this.txt(0,-h/2+u(166),P.desc,12,'#6a4a3a',{wrap:w-u(40)}));
       c.add(this.txt(0,h/2-u(76),'',10,'#8a6a5a',{wrap:w-u(40)}));
       c.add(this.button(0,h/2-u(36),u(150),u(44),{label:'Buy '+P.price,style:'btnG',size:17,color:'#24401a',pitch:1.2,onTap:()=>{this.closeModal(true);grantProduct(id);Snd.buy();Snd.chime();haptic(15);done&&done()}}))})}
-  openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',w=Math.min(this.W-u(24),u(280)),h=farm?u(332):u(186);
+  openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',w=Math.min(this.W-u(24),u(300)),h=farm?u(428):u(282);
     this.openModal(w,h,c=>{{const tt=this.txt(0,-h/2+u(28),'Settings',20,'#4a2f22',{bold:true});c.add(tt);tt.setInteractive();tt.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}
-      const lab=(n,on)=>`${n}: ${on?'On':'Off'}`;
-      const mb=this.button(0,-h/2+u(74),w-u(48),u(40),{label:lab('Music',st.music),size:15,style:st.music?'btnG':'btn',onTap:()=>{st.music=!st.music;st.music?Snd.startMusic():Snd.stopMusic();save();mb.label.setText(lab('Music',st.music));mb.bg.setTexture(st.music?'btnG':'btn')}});
-      const sb=this.button(0,-h/2+u(122),w-u(48),u(40),{label:lab('Sounds',st.sfx!==false),size:15,style:st.sfx!==false?'btnG':'btn',onTap:()=>{st.sfx=st.sfx===false;Snd.applySfx();save();sb.label.setText(lab('Sounds',st.sfx!==false));sb.bg.setTexture(st.sfx!==false?'btnG':'btn')}});
-      c.add([mb,sb]);[mb,sb].forEach(b=>b.tutKey='any');
-      if(farm){const lb=this.button(0,-h/2+u(170),w-u(48),u(40),{label:'My farmer',size:15,onTap:()=>{this.closeModal(true);this.openLook(false)}});lb.tutKey='any';c.add(lb);const tb=this.button(0,-h/2+u(218),w-u(48),u(40),{label:'Move my farm',size:15,onTap:()=>this.openTransfer()});tb.tutKey='any';c.add(tb);const rb=this.button(0,-h/2+u(278),w-u(48),u(40),{label:'Start over...',size:15,style:'btnR',onTap:()=>{this.closeModal(true);this.confirmReset()}});rb.tutKey='any';c.add(rb)}})}
+      /* Rob (Dec 17): Master / Music / Sound effects / Ambience sliders (replace the on/off toggles) */
+      const v=Snd.vol(),SL=[['m','Master'],['mu','Music'],['sf','Sound effects'],['am','Ambience']];
+      SL.forEach(([k,name],i)=>{const y=-h/2+u(66)+i*u(50),tw=w-u(64),tx=-tw/2,ty=y+u(12);c.add(this.txt(-w/2+u(26),y-u(9),name,13,'#4a2f22',{ox:0,bold:true}));const pc=this.ntxt(w/2-u(26),y-u(9),'',13,'#6a4a3a',{ox:1});c.add(pc);
+        const tr=this.add.rectangle(0,ty,tw,u(8),0x5a3d2e).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e),fl=this.add.rectangle(tx,ty,1,u(8),0x7cc24a).setOrigin(0,.5),kn=this.add.circle(tx,ty,u(11),0xf6e7c8).setStrokeStyle(Math.max(2,u(2)),0x3d2b2e);
+        const hit=this.add.rectangle(0,ty,tw+u(24),u(36),0xffffff,0.001).setInteractive();c.add([tr,fl,kn,hit]);
+        const show=()=>{const x=v[k];fl.width=Math.max(1,tw*x);kn.x=tx+tw*x;pc.setText(Math.round(x*100)+'%')};
+        const setX=p=>{const m=hit.getWorldTransformMatrix(),sc=c.scaleX||1,lx=(p.x-m.tx)/sc;v[k]=Phaser.Math.Clamp(Math.round(((lx+tw/2)/tw)*20)/20,0,1);show();
+          if(k==='mu'){const on=v.mu>0;if(on!==!!st.music){st.music=on;on?Snd.startMusic():Snd.stopMusic()}}if(k==='sf')st.sfx=v.sf>0;Snd.applyVol();if(k==='am'&&Snd.wxKind){const wk=Snd.wxKind;Snd.wxKind=null;Snd.weatherAmb(v.am>0?wk:'clear');if(v.am>0)Snd.wxKind=wk}};
+        let drag=false;const mv=p=>{if(drag&&p.isDown)setX(p)},up=()=>{if(drag){drag=false;save();if(k!=='mu')Snd.tap&&Snd.tap(1.1)}};hit.on('pointerdown',p=>{drag=true;setX(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);c.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});hit.tutKey='any';show()});
+      if(farm){const lb=this.button(0,-h/2+u(262),w-u(48),u(40),{label:'My farmer',size:15,onTap:()=>{this.closeModal(true);this.openLook(false)}});lb.tutKey='any';c.add(lb);const tb=this.button(0,-h/2+u(310),w-u(48),u(40),{label:'Move my farm',size:15,onTap:()=>this.openTransfer()});tb.tutKey='any';c.add(tb);const rb=this.button(0,-h/2+u(370),w-u(48),u(40),{label:'Start over...',size:15,style:'btnR',onTap:()=>{this.closeModal(true);this.confirmReset()}});rb.tutKey='any';c.add(rb)}})}
   // ---------- move my farm (round 6): the whole save as a copy/paste code, browser <-> phone app, no account needed ----------
   async farmCode(){save();const j=JSON.stringify(G.st),b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
     try{const z=new Uint8Array(await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return 'FJ1.'+b64(z)}catch(e){return 'FJ0.'+b64(new TextEncoder().encode(j))}}
@@ -2016,15 +2026,16 @@ class UI extends BaseUI{
     else if(wx==='snow'){this.wxObjs.push(this.add.rectangle(0,0,W,H,0xdfe8ff,.05).setOrigin(0).setDepth(-2));
       this.wxObjs.push(this.add.particles(0,0,'w8',{frame:[0,1],x:{min:-20,max:W+20},y:-12,lifespan:Math.round(H/45*1000),speedY:{min:30,max:60},speedX:{min:-18,max:18},scale:{min:P*.4,max:P*.62},alpha:.75,rotate:{min:0,max:360},frequency:110}).setDepth(-1))}
     else if(si===2&&st.tut>=99)this.wxObjs.push(this.add.particles(0,0,'w8',{frame:[2,3],x:{min:0,max:W},y:-12,lifespan:Math.round(H/40*1000),speedY:{min:28,max:50},speedX:{min:-30,max:10},scale:P*.6,rotate:{start:0,end:540},frequency:1400}).setDepth(-1))}
-  openSeason(){const st=G.st,u=v=>this.u(v),si=seasonIdx(),wx=weather(),d=seasonDay(),left=SEASON_DAYS-d+1,w=Math.min(this.W-u(24),u(320)),h=u(268);
-    const crops=Object.keys(CROPS).filter(k=>(CROP_SEASONS[k]||[]).includes(si)&&CROPS[k].unlock<=st.level);
+  openSeason(){const st=G.st,u=v=>this.u(v),si=seasonIdx(),wx=weather(),d=seasonDay(),left=SEASON_DAYS-d+1,w=Math.min(this.W-u(24),u(320));
+    const crops=Object.keys(CROPS).filter(k=>(CROP_SEASONS[k]||[]).includes(si)&&CROPS[k].unlock<=st.level),cr=Math.max(1,Math.ceil(crops.length/2)),ch=cr*u(34)+u(12),h=u(268)+Math.max(0,ch-u(46));
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),SEASON_NAMES[si],22,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(50),`Day ${d} of ${SEASON_DAYS}. ${SEASON_NAMES[(si+1)%4]} in ${left} day${left>1?'s':''}.`,12,'#6a4a3a'));
       const [ik,isc]=this.seaKey(wx);c.add(this.slice(0,-u(40),w-u(32),u(44),'chip'));c.add(this.img(-w/2+u(38),-u(40),ik,isc*1.3));
       c.add(this.txt(-w/2+u(62),-u(40),wx==='rain'?'Rainy day! Your crops water themselves.':wx==='snow'?'Snowy day. Cozy, but water as usual.':'Clear skies today.',12,'#ffffff',{ox:0,align:'left',stroke:'#3d2b2e',wrap:w-u(96)}));
       c.add(this.txt(0,u(10),crops.length>1?'Seasonal Crops':'Seasonal Crop',14,'#4a2f22',{bold:true}));
-      c.add(this.slice(0,u(46),w-u(32),u(46),'chip'));if(!crops.length)c.add(this.txt(0,u(46),'Nothing you grow yet',12,'#ffffff',{stroke:'#3d2b2e'}));
-      crops.forEach((k,i)=>{const x=(i-(crops.length-1)/2)*u(70);c.add(this.img(x-u(14),u(46),'item_'+k,.6));c.add(this.txt(x+u(4),u(46),CROPS[k].name,11,'#ffffff',{ox:0,stroke:'#3d2b2e'}))});
-      c.add(this.txt(0,u(84),`Grow ${Math.round((1-SEASON_FAST)*100)}% faster, more orders`,12,'#6a4a3a'))})}
+      /* Rob (Dec 17): names overlapped the next icon -> 2-column grid, each name fit to its cell */
+      const cy=u(23)+ch/2,cw=(w-u(48))/2;c.add(this.slice(0,cy,w-u(32),ch,'chip'));if(!crops.length)c.add(this.txt(0,cy,'Nothing you grow yet',12,'#ffffff',{stroke:'#3d2b2e'}));
+      crops.forEach((k,i)=>{const col=crops.length===1?.5:i%2,x=-w/2+u(24)+col*cw,y=u(23)+u(6)+u(17)+Math.floor(i/2)*u(34);c.add(this.img(x+u(16),y,'item_'+k,.55));c.add(this.fitW(this.txt(x+u(34),y,CROPS[k].name,13,'#ffffff',{ox:0,stroke:'#3d2b2e'}),cw-u(40)))});
+      c.add(this.txt(0,u(23)+ch+u(18),`Grow ${Math.round((1-SEASON_FAST)*100)}% faster, more orders`,12,'#6a4a3a'))})}
   // ---------- achievements ----------
   openAch(pg0=0){const st=G.st,u=v=>this.u(v),per=Math.max(4,Math.min(7,Math.floor((this.H-u(214))/u(52)))),pages=Math.ceil(ACH.length/per),w=Math.min(this.W-u(16),u(340)),h=u(194)+per*u(52);st.achC=st.achC||{};
     /* Rob: claiming used to close and reopen the book; now rows and pages redraw in place */
@@ -2778,7 +2789,7 @@ class TownUI extends BaseUI{
         const sell=n=>{let g=0;for(let j=0;j<n&&(st.items[k]||0)>0;j++){const s=k===sp&&t.cafeN<CAFE_SPEC_MAX;g+=Math.round(GOODS[k].sell*(s?CAFE_SPEC:CAFE_MUL));if(s)t.cafeN++;st.items[k]--}if(!g)return;st.gold+=g;st.xp+=Math.round(g/40);save();Snd.coin();haptic(8);this.refresh();this.closeModal(true);this.openCafe()};
         c.add(this.button(w/2-u(112),y,u(62),u(34),{label:'Sell 1',style:'btnG',size:13,color:'#24401a',onTap:()=>sell(1)}));c.add(this.button(w/2-u(44),y,u(64),u(34),{label:'Sell all',style:'btnSel',size:13,onTap:()=>sell(st.items[k])}))})})}
   openBoard(){const st=G.st,u=v=>this.u(v),b=boardSt(),R=boardPay(b),w=Math.min(this.W-u(24),u(310)),h=u(300),have=st.items[b.k]||0;
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Town Board',18,'#4a2f22',{bold:true}));c.add(this.img(0,-h/2+u(74),'item_'+b.k,.9));
+    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Town Board',18,'#4a2f22',{bold:true}));/* Rob (Dec 17): name the requested item, not just the icon */{const nm=(ITEM(b.k)&&ITEM(b.k).name)||(EXO[b.k]&&EXO[b.k].name)||b.k,t=this.fitW(this.txt(0,-h/2+u(74),nm,17,'#4a2f22',{ox:0,bold:true}),w-u(110));const iw=u(40),tot=iw+u(6)+t.displayWidth,x0=-tot/2;c.add(this.img(x0+iw/2,-h/2+u(74),'item_'+b.k,.8));t.x=x0+iw+u(6);c.add(t)}
       const bw=w-u(70),by=-h/2+u(118);c.add(this.slice(0,by,bw+u(8),u(22),'bar'));c.add(this.add.rectangle(-bw/2,by,bw*Math.min(1,b.got/b.n),u(12),0x7cc85a).setOrigin(0,.5));c.add(this.ntxt(0,by,`${b.got}/${b.n}`,13,'#ffffff',{stroke:'#3d2b2e'}));
       const ry=-h/2+u(160);[['coin',R.gold],['star',R.xp],['iplank',R.planks]].forEach(([ic,n],i)=>{const x=(i-1)*u(76);c.add(this.img(x-u(14),ry,ic,.42));c.add(this.ntxt(x+u(4),ry,String(n),13,'#4a2f22',{ox:0}))});
       if(b.done){c.add(this.txt(0,h/2-u(60),'Done! New request tomorrow.',13,'#3f7a2e',{bold:true}));return}
@@ -2813,7 +2824,7 @@ class TownUI extends BaseUI{
         const b=this.button(w/2-u(50),y,u(76),u(34),{label:String(o.cost),icon:'coin',iconScale:.4,style:'btnG',size:14,color:'#24401a',onTap:()=>{if(t.bought[o.id])return;if(st.gold<o.cost){Snd.nope();this.toast(`That costs ${o.cost} gold.`);return}st.gold-=o.cost;o.give();t.bought[o.id]=1;save();Snd.buy();this.refresh();this.openMarket()}});this.setEnabled(b,!got);c.add(b)});
       const y=h/2-u(80),have=st.items[want]||0,left=T_WANT_MAX-t.sold,price=Math.round(ITEM(want).sell*T_WANT);c.add(this.slice(0,y,w-u(24),u(60),'panel'));c.add(this.img(-w/2+u(36),y,'item_'+want,.55));
       c.add(this.txt(-w/2+u(58),y-u(14),`Wanted today: ${ITEM(want).name||want}`,13,'#4a2f22',{ox:0,bold:true}));c.add(this.ntxt(-w/2+u(58),y+u(6),`${price} each (x${T_WANT}) · ${left} more · you have ${have}`,11,'#367a7c',{ox:0}));
-      const n=Math.min(have,left),sb=this.button(0,h/2-u(28),u(170),u(40),{label:n?`Sell ${n} for ${n*price}`:'Nothing to sell',style:'btnSel',size:14,onTap:()=>{const k=Math.min(st.items[want]||0,T_WANT_MAX-t.sold);if(k<=0)return;st.items[want]-=k;t.sold+=k;st.gold+=k*price;save();Snd.coin();Snd.buy();this.toast(`Mabel paid ${k*price} gold!`);this.refresh();this.openMarket()}});this.setEnabled(sb,n>0);c.add(sb)})}
+      const n=Math.min(have,left),sb=this.button(0,h/2-u(28),u(170),u(40),{label:n?`Sell ${n} for ${n*price}`:'Nothing to sell',style:'btnSel',size:14,onTap:()=>{const k=Math.min(st.items[want]||0,T_WANT_MAX-t.sold);if(k<=0)return;st.items[want]-=k;t.sold+=k;st.gold+=k*price;save();Snd.buy();this.toast(`Mabel paid ${k*price} gold!`);this.refresh();this.openMarket()}});this.setEnabled(sb,n>0);c.add(sb)})}
   openComm(){const st=G.st,u=v=>this.u(v),l=commList(),rw=commReward(l),done=st.town.comm===dayKey(),ok=l.every(({k,n})=>(st.items[k]||0)>=n),w=Math.min(this.W-u(16),u(320)),rh=u(50),h=u(200)+l.length*rh;
     this.openModal(w,h,c=>{c.add(this.portrait(-w/2+u(38),-h/2+u(46),'mabel',done?1:0,u(54)));c.add(this.txt(-w/2+u(72),-h/2+u(30),"Mabel's commission",16,'#4a2f22',{ox:0,bold:true}));c.add(this.txt(-w/2+u(72),-h/2+u(52),done?'"Splendid work, dear!"':'"A big order for the city!"',11,'#6a4a3a',{ox:0}));
       l.forEach(({k,n},i)=>{const y=-h/2+u(100)+i*rh,have=st.items[k]||0;c.add(this.slice(0,y,w-u(24),rh-u(6),'chip'));c.add(this.img(-w/2+u(34),y,'item_'+k,.5));c.add(this.txt(-w/2+u(56),y,ITEM(k).name||k,13,'#ffffff',{ox:0,bold:true,stroke:'#3d2b2e'}));c.add(this.ntxt(w/2-u(24),y,`${Math.min(have,n)}/${n}`,14,have>=n||done?'#b8f08a':'#ffffff',{ox:1,stroke:'#3d2b2e'}))});
