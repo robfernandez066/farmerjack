@@ -3,6 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>FarmerJack</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FarmerJack"><meta name="theme-color" content="#2e4a2c">
+<link rel="apple-touch-icon" href="sprites/app/icon180.png"><link rel="icon" href="sprites/app/icon192.png"><link rel="manifest" href="sprites/app/manifest.json">
 <meta name="claude:search" content="FarmerJack is a cozy pixel-art farming game prototype for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tiny5&family=VT323&display=swap" rel="stylesheet">
@@ -36,7 +38,9 @@ const UNLOCK_UI={2:[['plus','Expansion'],['seed_carrot','Carrots'],['heartBig','
   14:[['seed_corn','Corn'],['item_cornbread','Cornbread'],['item_comm','Commissions'],['icBuild','Upgrades']],15:[['hudFish','Misty Lake'],['icBuild','Barn Lv 3']],16:[['seed_blueberry','Blueberries'],['item_bpie','Blueberry pie'],['coin','Wishing Fountain']],17:[['seed_sunflower','Sunflowers'],['item_muffin','Sunny Muffin']],
   18:[['bld_greenhouse','Greenhouse']],19:[['icWagon','Market Wagon']],20:[['seed_lavender','Lavender'],['item_soap','Lavender Soap']],21:[['item_wool','Sheep'],['bld_loom','Loom']],22:[['hudPick','Mine']]};
 const UNLOCKS={2:['Pan and zoom the camera','Farm expansion','Carrot seeds','Villager friendship'],3:['Second expansion','Daily quest board','Farmhouse goals'],4:['Third expansion','Fishing at the pond!','Daily gift calendar'],5:['Wheat seeds','Seasons and weather'],6:['The traveling carpenter','Daily request for nails','Fourth expansion','Build mode'],7:['The Mill blueprint','Bake bread from wheat','Lumberjacking in the woods!'],8:['Pumpkin seeds','Farm expansion south of the path','Weekly festivals','Mill upgrade (Lv 2)'],9:['Chicken coop (eggs!)','Compost Bin (Build mode)'],10:['Strawberry seeds','Another expansion','A farm pet (digs up a daily treasure)','Mill and Coop upgrades'],11:['Dairy barn: cows give milk','The Creamery: cheese and butter (Build mode)','The road to town'],12:['Truffle pig in the woods','The Blacksmith','Buy nails with gold','Tool upgrades','Barn upgrade (Lv 2)'],13:['The Jam Kitchen','Strawberry jam and pumpkin preserve','The Museum (Build mode)'],14:['Corn seeds','Cornbread recipe',"Mabel's daily commission",'Kitchen and Mill upgrades'],15:['Misty Lake (after every river fish)','Barn upgrade (Lv 3)'],16:['Blueberry seeds','Blueberry Pie recipe','Wishing Fountain (town well upgrade)','Kitchen upgrade (Lv 3)'],17:['Sunflower seeds','Sunny Muffin recipe'],18:['The Greenhouse (Build mode)'],19:['The Market Wagon: big crate orders'],20:['Lavender seeds','Lavender Soap recipe'],21:['Sheep for the barn (wool)','The Loom (Build mode)'],22:['The Mine: ore, gems and Gemma the Miner']};
-const DEV_BUILD=true; // shows the DEV button for playtesting
+/* Rob (Dec 17): DEV shows only on Rob's copy. On the hosted build it's off unless this device has fj.dev=1: set automatically when the
+   old app's save moves over (only Rob had the old app), or by tapping the Settings title 7 times. Desktop/claude.ai copies keep it on. */
+const DEV_BUILD=(()=>{try{if(!/github\.io$/.test(location.hostname))return true;if((location.hash||'').startsWith('#fjimport='))localStorage.setItem('fj.dev','1');return localStorage.getItem('fj.dev')==='1'}catch(e){return false}})();
 /* ---- fishing (numbers from the economy doc; all [guess]) ---- */
 const FISH_UNLOCK=4;
 const FISH={
@@ -748,7 +752,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261217000938';
+const FJ_BUILD='20261217002930';
 (()=>{try{const h=location.hash||'';if(h.startsWith('#fjimport=')){const raw=decodeURIComponent(h.slice(10));JSON.parse(raw);if(!localStorage.getItem(KEY))localStorage.setItem(KEY,raw);history.replaceState(null,'',location.pathname+location.search)}}catch(e){}})();
 function fjUpdCheck(){if(FJ_BUILD.startsWith('__')||!/^https?:/.test(location.protocol)||document.getElementById('fjupd'))return;
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===FJ_BUILD||document.getElementById('fjupd'))return;
@@ -1576,7 +1580,7 @@ class BaseUI extends Phaser.Scene{
       c.add(this.txt(0,h/2-u(76),'',10,'#8a6a5a',{wrap:w-u(40)}));
       c.add(this.button(0,h/2-u(36),u(150),u(44),{label:'Buy '+P.price,style:'btnG',size:17,color:'#24401a',pitch:1.2,onTap:()=>{this.closeModal(true);grantProduct(id);Snd.buy();Snd.chime();haptic(15);done&&done()}}))})}
   openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',w=Math.min(this.W-u(24),u(280)),h=farm?u(284):u(186);
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Settings',20,'#4a2f22',{bold:true}));
+    this.openModal(w,h,c=>{{const tt=this.txt(0,-h/2+u(28),'Settings',20,'#4a2f22',{bold:true});c.add(tt);tt.setInteractive();tt.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}
       const lab=(n,on)=>`${n}: ${on?'On':'Off'}`;
       const mb=this.button(0,-h/2+u(74),w-u(48),u(40),{label:lab('Music',st.music),size:15,style:st.music?'btnG':'btn',onTap:()=>{st.music=!st.music;st.music?Snd.startMusic():Snd.stopMusic();save();mb.label.setText(lab('Music',st.music));mb.bg.setTexture(st.music?'btnG':'btn')}});
       const sb=this.button(0,-h/2+u(122),w-u(48),u(40),{label:lab('Sounds',st.sfx!==false),size:15,style:st.sfx!==false?'btnG':'btn',onTap:()=>{st.sfx=st.sfx===false;Snd.applySfx();save();sb.label.setText(lab('Sounds',st.sfx!==false));sb.bg.setTexture(st.sfx!==false?'btnG':'btn')}});
