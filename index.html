@@ -794,7 +794,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261217181106';
+const FJ_BUILD='20261217182016';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2430,7 +2430,7 @@ class UI extends BaseUI{
         if(!nx)b.add(this.ntxt(-w/2+u(62),y+u(2),T_.eff(T_.v[lv-1]),10,'#bff3ee',{ox:0,stroke:'#3d2b2e'}));
         if(nx){b.add(this.ntxt(-w/2+u(62),y-u(1),`${TOOL_TIERS[lv+1]}: ${T_.eff(T_.v[lv])}`,10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
           const cy=y+u(20);let cx=-w/2+u(62);[['coin',nx.gold,st.gold],['iplank',nx.planks,st.lum.planks],['inails',nx.nails,st.nails]].forEach(([ik,n,hv])=>{b.add(this.img(cx+u(6),cy,ik,.4));const t=this.txt(cx+u(16),cy,String(n),10,hv>=n?'#b5ec8f':'#f6b0a2',{ox:0,stroke:'#3d2b2e',num:true});b.add(t);cx+=u(22)+t.width});
-          const ok=st.gold>=nx.gold&&st.lum.planks>=nx.planks&&st.nails>=nx.nails;const ub=this.button(w/2-u(56),y+u(4),u(76),u(34),{label:'Upgrade',style:'btnG',size:13,color:'#24401a',pitch:1.15,onTap:()=>this.upgradeTool(k)});this.setEnabled(ub,ok);b.add(ub)}
+          const ok=st.gold>=nx.gold&&st.lum.planks>=nx.planks&&st.nails>=nx.nails;/* Rob (Dec 17): short on planks/nails -> Go instead of a dead button */const sh=!ok&&(st.lum.planks<nx.planks?'plank':st.nails<nx.nails?'nail':null),go=sh&&this.srcGo(sh);const ub=go?this.button(w/2-u(56),y+u(4),u(76),u(34),{label:'Go',style:'btnG',size:14,color:'#24401a',onTap:()=>this.goSrc(go)}):this.button(w/2-u(56),y+u(4),u(76),u(34),{label:'Upgrade',style:'btnG',size:13,color:'#24401a',pitch:1.15,onTap:()=>this.upgradeTool(k)});if(!go)this.setEnabled(ub,ok);b.add(ub)}
         else b.add(this.txt(w/2-u(56),y,'MAX',14,'#f5c542',{stroke:'#3d2b2e',bold:true}))})}
     else{let y=y0+u(62);const left=nailsLeft();b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(38),y,'inails',.75));
       b.add(this.txt(-w/2+u(62),y-u(14),'Forged nail',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.ntxt(-w/2+u(62),y+u(8),`${left} of ${NAIL_DAY} left today`,10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
@@ -2576,9 +2576,10 @@ class UI extends BaseUI{
       const b=this.button(0,h/2-u(34),u(140),u(44),{label:'Continue',style:'btnG',size:18,onTap:()=>{this.closeModal();this.levelSeen=true;this.tutEvent('levelContinue');if(lv===FISH_UNLOCK&&G.st.tut>=99)this.time.delayedCall(350,()=>this.fishHint());if(lv===SMITH_UNLOCK&&G.st.tut>=99)this.time.delayedCall(350,()=>this.smithHint());this.time.delayedCall(450,()=>this.bldIntroFor(lv))}});b.tutKey='levelContinue';c.add(b)},{lock:true});
     this.tutEvent('levelUp')}
   onSignTap(i){const st=G.st,e=EXPANSIONS[i];if(!e)return;if(st.level<e.lvl){this.toast(`Reach level ${e.lvl} to expand here.`);return}if(st.tut<13){return}
-    const u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),h=u(220),n=(e.c1-e.c0+1)*(e.r1-e.r0+1);
-    this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(28),'Expand your farm',20,'#4a2f22',{bold:true}));c.add(this.txt(0,-u(30),`Clear this land for ${n} new plots.`,15,'#6a4a3a',{wrap:w-u(40)}));
-      {const ox=e.pl?-u(44):0;c.add(this.img(ox-u(22),u(12),'coin',.75));c.add(this.txt(ox-u(4),u(11),String(e.cost),22,'#4a2f22',{ox:0,bold:true}));if(e.pl){c.add(this.img(u(46),u(12),'iplank',.7));c.add(this.txt(u(64),u(11),String(e.pl),22,st.lum.planks>=e.pl?'#4a2f22':'#b0412e',{ox:0,bold:true}))}}
+    const u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),n=(e.c1-e.c0+1)*(e.r1-e.r0+1),crs=this.costList({gold:e.cost,planks:e.pl||0}),h=u(160)+crs.length*u(56);
+    /* Rob (Dec 17): Expand uses cost rows with Go buttons when short */
+    this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(28),'Expand your farm',20,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(60),`${n} new plots`,15,'#6a4a3a',{wrap:w-u(40)}));
+      this.costRows(c,w,-h/2+u(104),crs);
       const buy=this.button(0,h/2-u(34),u(140),u(44),{label:'Buy',style:'btnG',size:18,onTap:()=>this.buyExpansion(i)});buy.tutKey='buyExp';this.setEnabled(buy,st.gold>=e.cost&&st.lum.planks>=(e.pl||0));c.add(buy)},{lock:st.tut<99});
     this.tutEvent('signTap')}
   buyExpansion(i){const st=G.st,e=EXPANSIONS[i];if(st.gold<e.cost||st.lum.planks<(e.pl||0))return;st.gold-=e.cost;st.lum.planks-=(e.pl||0);this.goldShown=st.gold;this.closeModal(true);Snd.buy();haptic(12);G.farm.expand();this.refreshHud();this.tutEvent('expanded')}
