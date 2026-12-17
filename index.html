@@ -804,7 +804,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261217182424';
+const FJ_BUILD='20261217182946';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2475,10 +2475,14 @@ class UI extends BaseUI{
   buildBarnNow(){const st=G.st,cst=BARN_COST;if(st.lum.planks<cst.planks||st.nails<cst.nails||st.gold<cst.gold)return;st.lum.planks-=cst.planks;st.nails-=cst.nails;st.gold-=cst.gold;this.goldShown=st.gold;
     this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructBarn();
     this.time.delayedCall(1500,()=>{this.guideShown='barn';this.showTutText('Cows moved in! Tap the barn to feed them wheat.');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(BARN_X,BARN_Y-20)})}
-  openBarn(){const st=G.st,b=st.barn;if(this.guideShown==='barn'){this.hideTut();this.guideShown=null;this.pointerTarget=null}barnSync();const u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),nc=b.cows.length,ns=(b.sheep||[]).length,buy=!b.sheep&&st.level>=SHEEP_UNLOCK,rh=nc+ns>4?u(40):u(46),h=u(208)+(nc+ns)*rh+(buy?u(46):0);
-    this.openModal(w,h,m=>{m.add(this.txt(0,-h/2+u(26),'Dairy Barn',22,'#4a2f22',{bold:true}));if(BARN_UP[(b.lv||0)+1])m.add(this.upBtn(w,h,()=>this.openBarnUp()));m.add(this.ntxt(0,-h/2+u(52),`${BARN_FEED} wheat per cow · milk every ${Math.round(MILK_MS*barnUp().mul/60000)} min · sells ${GOODS.milk.sell}`,11,'#6a4a3a'));
-      const rows=b.cows.concat(b.sheep||[]).map((t,i)=>{const y=-h/2+u(92)+i*rh,sp=i>=nc;m.add(this.slice(0,y,w-u(32),rh-u(6),'chip'));m.add(this.add.image(-w/2+u(40),y+u(2),sp?'sheep22':i%2?'cowW':'cowB',0).setScale(G.P*.55));const tx=this.ntxt(-w/2+u(64),y-u(1),'',13,'#ffffff',{ox:0,stroke:'#3d2b2e'});m.add(tx);return tx});
-      if(buy){const y=-h/2+u(92)+nc*rh;m.add(this.button(0,y,w-u(32),u(34),{label:'Add 2 sheep',style:'btnG',size:13,onTap:()=>{this.closeModal(true);this.openSheepBuy()}}))}
+  openBarn(){const st=G.st,b=st.barn;if(this.guideShown==='barn'){this.hideTut();this.guideShown=null;this.pointerTarget=null}barnSync();const u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),nc=b.cows.length,ns=(b.sheep||[]).length,shOn=st.level>=SHEEP_UNLOCK,buy=!b.sheep&&shOn,rh=nc+ns>4?u(40):u(46),HD=u(36),h=u(208)+(nc+ns)*rh+HD*(shOn?2:1)-u(4);
+    /* Rob (Dec 17): barn upgrade vs sheep was confusing -> labeled Cows and Sheep sections, each with its own button */
+    const nxB=BARN_UP[(b.lv||0)+1],cy0=-h/2+u(72),sy0=cy0+HD+nc*rh;
+    this.openModal(w,h,m=>{m.add(this.txt(0,-h/2+u(26),'Dairy Barn',22,'#4a2f22',{bold:true}));
+      const hdr=(y,key,label,btn)=>{m.add(this.add.image(-w/2+u(30),y,key,0).setScale(G.P*.42));m.add(this.txt(-w/2+u(48),y,label,15,'#4a2f22',{ox:0,bold:true}));if(btn)m.add(btn)};
+      hdr(cy0+u(14),'cowB',`Cows ${nc}`,nxB?this.button(w/2-u(66),cy0+u(14),u(104),u(30),{label:nxB&&nxB.cows>nc?'+1 cow':'Faster',icon:'icBuild',iconScale:.36,style:'btnO',size:13,onTap:()=>{this.closeModal(true);this.openBarnUp()}}):null);
+      if(shOn)hdr(sy0+u(14),'sheep22',ns?`Sheep ${ns}`:'Sheep',buy?this.button(w/2-u(66),sy0+u(14),u(104),u(30),{label:'Buy 2',style:'btnG',size:13,color:'#24401a',onTap:()=>{this.closeModal(true);this.openSheepBuy()}}):null);m.add(this.ntxt(0,-h/2+u(50),`${BARN_FEED} wheat · milk every ${Math.round(MILK_MS*barnUp().mul/60000)} min`,11,'#6a4a3a'));
+      const rows=b.cows.concat(b.sheep||[]).map((t,i)=>{const sp=i>=nc,y=sp?sy0+HD+(i-nc)*rh+rh/2-u(2):cy0+HD+i*rh+rh/2-u(2);m.add(this.slice(0,y,w-u(32),rh-u(6),'chip'));m.add(this.add.image(-w/2+u(40),y+u(2),sp?'sheep22':i%2?'cowW':'cowB',0).setScale(G.P*.55));const tx=this.ntxt(-w/2+u(64),y-u(1),'',13,'#ffffff',{ox:0,stroke:'#3d2b2e'});m.add(tx);return tx});
       const have=this.ntxt(0,h/2-u(96),'',12,'#6a4a3a');m.add(have);
       const feed=this.button(-u(70),h/2-u(40),u(124),u(44),{label:'Feed',icon:'item_wheat',iconScale:.5,style:'btnG',size:15,color:'#24401a',pitch:1.2,onTap:()=>{const n=barnFeed();if(!n){Snd.nope();this.toast((st.items.wheat||0)<BARN_FEED?`You need ${BARN_FEED} wheat per cow.`:'Your cows are all fed!');return}Snd.plant(1);Snd.moo();haptic(8);this.refreshHud();G.farm.barnFx();upd()}});
       const col=this.button(u(70),h/2-u(40),u(124),u(44),{label:'Collect',icon:'item_milk',iconScale:.5,style:'btnSel',size:15,onTap:()=>{this.closeModal();G.farm.collectMilk()}});m.add([feed,col]);
