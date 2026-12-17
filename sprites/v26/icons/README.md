@@ -47,3 +47,31 @@ Single 32x32 drop-ins:
 | seed_bag.png | the v17 seed_bag.png (icSeedBag) |
 
 More batches will follow in this folder: items/produce/seeds/goods, then building, character and pet icons.
+
+## Batch 2: items, produce, seeds, cooked goods, tools, ores and gems
+
+Each file below is a drop-in copy of the old sheet, with the same size, frame layout and file name. Only the listed frames are redrawn; any other frames are kept as they were. Swap the load path to `sprites/v26/icons/<file>`.
+
+| New file | Replaces | Redrawn frames (frame:key) |
+|---|---|---|
+| mine_items.png | sprites/v22/mine_items.png | 0:item_ore_copper, 0:ore_copper, 1:item_ore_iron, 1:ore_iron, 2:item_ore_gold, 2:ore_gold, 3:gem_amethyst, 3:item_gem_amethyst, 4:gem_emerald, 4:item_gem_emerald, 5:gem_ruby, 5:item_gem_ruby, 6:pickaxe |
+| items_v22.png | sprites/v22/items_v22.png | 0:item_wool, 1:item_cloth, 2:item_rug, 3:item_sweater |
+| items_v21.png | sprites/v21/items_v21.png | 1:item_lavender, 2:seed_lavender, 3:item_soap |
+| item_truffle.png | sprites/v21/item_truffle.png | 0:item_truffle |
+| produce_v17.png | sprites/v17/produce_v17.png | 0:item_corn, 1:item_blueberry, 2:item_cornbread, 3:item_bpie |
+| items_v19.png | sprites/v19/items_v19.png | 0:item_sunflower, 1:seed_sunflower, 2:item_muffin, 4:item_comm |
+| seeds_v17.png | sprites/v20/seeds_v17.png | 0:seed_corn, 1:seed_blueberry |
+| items_v7.png | sprites/v20/items_v7.png | 0:item_egg, 1:item_custard, 4:ui_quest |
+| produce_v5.png | sprites/v20/produce_v5.png | 0:item_pumpkin, 1:item_strawberry |
+| seed_packets.png | sprites/v20/seed_packets.png | 0:seed_turnip, 1:seed_carrot, 2:seed_wheat, 3:seed_pumpkin, 4:seed_strawberry |
+| mill_items.png | sprites/mill/mill_items.png | 0:item_bread, 1:item_flour |
+| items_v6.png | sprites/v6/items_v6.png | 0:item_jam, 1:item_preserve, 3:nails_bundle, 4:nails_box |
+| items_v23.png | sprites/v23/items_v23.png | 1:item_cream |
+| items_v11.png | sprites/v11/items_v11.png | 0:item_milk, 1:item_cheese, 2:item_butter, 3:item_hay |
+| friendship.png | sprites/v8/friendship.png | 2:giftBox, 3:recipeCard, 4:ribbon, 5:item_stew, 6:item_pie |
+| lumber_items.png | sprites/lumber/lumber_items.png | 0:ilog, 1:iplank, 2:inails, 3:iaxe, 4:iaxe1, 5:iaxe2 |
+| items_v14.png | sprites/v20/items_v14.png | 0:item_honey, 1:item_honeycake, 2:gold_turnip, 3:gold_carrot, 4:gold_wheat, 5:gold_pumpkin, 6:gold_strawberry, 7:chestC, 8:chestO, 9:icCal, 10:streakGift, 11:item_apple, 12:item_peach |
+| fest_ui.png | sprites/v9/fest_ui.png | 0:icFest, 1:icBasket, 2:icTrophy, 3:icBook |
+| items.png | sprites/v20/items.png | 0:dibber, 1:can, 2:scythe, 3:item_turnip, 4:item_carrot, 5:item_wheat |
+
+Not in this batch: the building cards (bld_*, b_*), ljack, pet/shop/recipe UI, wagon/compost UI, weather icons and friendship hearts. They come in batch 3.
