@@ -671,6 +671,8 @@ const Snd={ctx:null,
   decoRemove(){this.tone({f:900,f2:420,d:.1,v:.1});this.noise({f:1600,f2:500,q:.9,d:.14,v:.07,t:.02})},
   // rain = soft filtered noise + the odd drip; snow = a hush of wind. Separate from the fishing/woods ambience slot
   weatherAmb(kind){if(G.st&&G.st.sfx===false)kind='clear';if(!this.ctx||kind===this.wxKind)return;this.wxKind=kind;const c=this.ctx;
+    if(this.wx&&this.wx.n){this.bedStop(this.wx);this.wx=null}
+    if((kind==='rain'||kind==='snow')&&!this.wxSynth){const a=this.bed(kind==='rain'?'amb_rain_loop':'amb_snow_hush_loop',1,()=>{if(this.wx===a){this.wx=null;this.wxSynth=1;const k=this.wxKind;this.wxKind=null;this.weatherAmb(k)}});this.wx=a;return}
     if(this.wx){const a=this.wx;this.wx=null;a.g.gain.cancelScheduledValues(c.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,c.currentTime);a.g.gain.linearRampToValueAtTime(0,c.currentTime+1.2);clearInterval(a.drip);setTimeout(()=>{try{a.s.stop()}catch(e){}},1400)}
     if(kind!=='rain'&&kind!=='snow')return;const s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const f=c.createBiquadFilter(),f2=c.createBiquadFilter(),g=c.createGain();
     if(kind==='rain'){f.type='bandpass';f.frequency.value=1100;f.Q.value=.5;f2.type='lowpass';f2.frequency.value=2200} /* Rob: rain was too loud/hissy */else{f.type='lowpass';f.frequency.value=480;f2.type='highpass';f2.frequency.value=90}
@@ -689,21 +691,29 @@ const Snd={ctx:null,
   token(i=0){const p=1+Math.min(i,8)*.04;this.tone({f:900*p,f2:720*p,type:'triangle',d:.08,v:.1});this.tone({f:1350*p,d:.15,v:.05,t:.04})},
   chirp(){const b=2600+Math.random()*800;this.tone({f:b,f2:b*1.25,d:.06,v:.018});this.tone({f:b*1.1,f2:b*1.35,d:.07,v:.015,t:.11})},
   chime(){this.tone({f:this.n(84),type:'triangle',d:.4,v:.06});this.tone({f:this.n(91),type:'triangle',d:.5,v:.05,t:.1})},
-  startAmb(kind){const wind=kind==='wind';if(!this.ctx||this.amb)return;const c=this.ctx,s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=wind?700:420;const g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
-    lfo.frequency.value=wind?.08:.17;lg.gain.value=.03;lfo.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(this.master);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.045,c.currentTime+2);s.start();lfo.start();this.amb={s,lfo,g}},
-  stopAmb(){if(!this.amb)return;const a=this.amb,c=this.ctx;this.amb=null;a.g.gain.cancelScheduledValues(c.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,c.currentTime);a.g.gain.linearRampToValueAtTime(0,c.currentTime+.8);setTimeout(()=>{try{a.s.stop();a.lfo.stop()}catch(e){}},1000)},
+  /* Rob (Dec 17): recorded ambience beds (sprites/sfx/ambient, 22kHz mono loops), lazy-loaded and cached; .5s fades; stale loads ignored.
+     Synth versions (startAmbS / old weather noise) only if a file fails. */
+  bedBuf(n){this.abufs=this.abufs||{};if(!this.abufs[n])this.abufs[n]=fetch('sprites/sfx/ambient/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>this.ctx.decodeAudioData(a,ok,no))).catch(()=>{this.abufs[n]=null;return null});return this.abufs[n]},
+  bed(n,v,fb){const c=this.ctx,g=c.createGain();g.gain.value=0;g.connect(this.master);const a={n,g,s:null,dead:false,lfo:{stop(){}}};
+    this.bedBuf(n).then(b=>{if(a.dead)return;if(!b){fb&&fb();return}const s=c.createBufferSource();s.buffer=b;s.loop=true;s.connect(g);a.s=s;const t=c.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.5);s.start()});return a},
+  bedStop(a,d=.5){if(!a)return;a.dead=true;const c=this.ctx,t=c.currentTime;a.g.gain.cancelScheduledValues(t);a.g.gain.setValueAtTime(a.g.gain.value,t);a.g.gain.linearRampToValueAtTime(0,t+d);setTimeout(()=>{try{a.s&&a.s.stop();a.g.disconnect()}catch(e){}},d*1000+200)},
+  startAmb(kind){if(!this.ctx)return;kind=kind||'pond';if(this.amb){if(this.amb.kind===kind)return;this.stopAmb()}const n={wind:'amb_forest_wind_loop',cave:'amb_mine_cave_loop',pond:'amb_pond_water_loop'}[kind];
+    const a=this.bed(n,1,()=>{if(this.amb===a){this.amb=null;if(kind!=='cave')this.startAmbS(kind==='wind'?'wind':undefined)}});a.kind=kind;this.amb=a},
+  startAmbS(kind){const wind=kind==='wind';if(!this.ctx||this.amb)return;const c=this.ctx,s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=wind?700:420;const g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
+    lfo.frequency.value=wind?.08:.17;lg.gain.value=.03;lfo.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(this.master);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.045,c.currentTime+2);s.start();lfo.start();this.amb={s,lfo,g,kind:wind?'wind':'pond'}},
+  stopAmb(){if(!this.amb)return;if(this.amb.n){const a=this.amb;this.amb=null;this.bedStop(a);return}const a=this.amb,c=this.ctx;this.amb=null;a.g.gain.cancelScheduledValues(c.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,c.currentTime);a.g.gain.linearRampToValueAtTime(0,c.currentTime+.8);setTimeout(()=>{try{a.s.stop();a.lfo.stop()}catch(e){}},1000)},
   // ---- lumber sfx (soft woody knocks, never harsh) ----
   /* Rob (Dec 17): recorded lumber/mine SFX pack (sprites/sfx/lumber_mine). Samples go through the sfx bus (mute/volume unchanged);
      synth versions stay as fallback until a file has decoded. Small rate/gain variation, 4-voice cap, 45ms debounce per clip. */
-  SMP:['lumber_axe_swing','lumber_chop_1','lumber_chop_2','lumber_chop_3','lumber_tree_creak','lumber_timber_fall','lumber_log_pop','lumber_log_bounce','lumber_log_collect','lumber_sapling_sprout','lumber_plank_found','mine_pickaxe_hit_1','mine_pickaxe_hit_2','mine_pickaxe_hit_3','mine_rock_break','farm_plant_seed','farm_water','farm_harvest','farm_pop','farm_collect_goods','ui_coin','ui_coin_count_up','ui_item_fly_tick','fish_cast','fish_bobber_plop','fish_line_reel','fish_nibble','fish_bite','fish_reel_click','fish_splash_small','fish_splash_big'],
+  SMP:['lumber_axe_swing','lumber_chop_1','lumber_chop_2','lumber_chop_3','lumber_tree_creak','lumber_timber_fall','lumber_log_pop','lumber_log_bounce','lumber_log_collect','lumber_sapling_sprout','lumber_plank_found','mine_pickaxe_hit_1','mine_pickaxe_hit_2','mine_pickaxe_hit_3','mine_rock_break','farm_plant_seed','farm_water','farm_harvest','farm_pop','farm_collect_goods','ui_coin','ui_coin_count_up','ui_item_fly_tick','fish_cast','fish_bobber_plop','fish_line_reel','fish_nibble','fish_bite','fish_reel_click','fish_splash_small','fish_splash_big','mine_pickaxe_hit_1_cave','mine_pickaxe_hit_2_cave','mine_pickaxe_hit_3_cave','mine_rock_break_cave'],
   loadSmp(){const c=this.ctx;if(!c||this.bufs)return;this.bufs={};this.smpLast={};this.smpN=0;this.SMP.forEach(n=>{fetch('sprites/sfx/'+(n.startsWith('farm_')?'farm':n.startsWith('ui_')?'ui':n.startsWith('fish_')?'fishing':'lumber_mine')+'/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(b=>{this.bufs[n]=b}).catch(()=>{})})},
   smp(n,v=1,off=0,cd=.045){const c=this.ctx,b=this.bufs&&this.bufs[n];if(!c||!b)return false;const t=c.currentTime;if(t-(this.smpLast[n]||-1)<cd||this.smpN>=4)return true;this.smpLast[n]=t;
     const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;g.gain.value=v*(.93+Math.random()*.07);s.connect(g);g.connect(this.sfx);this.smpN++;s.onended=()=>{this.smpN=Math.max(0,this.smpN-1)};s.start(t,off);return true},
   /* Rob (Dec 17): recorded plant/water/harvest for farm plot actions only (Mill/Kitchen buttons keep their synth taps).
      Drags: 100ms cooldown per clip; a watering pour keeps playing for .45s instead of restarting on every plot. */
   farmAct(fn,i){const n={plant:'farm_plant_seed',water:'farm_water',harvest:'farm_harvest'}[fn];if(!n||!this.smp(n,1,0,fn==='water'?.45:.1))this[fn](i)},
-  pickHit(){const o=this.pkOrd&&this.pkOrd.length?this.pkOrd:(this.pkOrd=[1,2,3].sort(()=>Math.random()-.5));if(!this.smp('mine_pickaxe_hit_'+o.pop()))this.thock(1)},
-  rockBreak(){if(!this.smp('mine_rock_break')){this.thock(2);this.noise({type:'lowpass',f:700,d:.18,v:.25})}},
+  pickHit(){const o=this.pkOrd&&this.pkOrd.length?this.pkOrd:(this.pkOrd=[1,2,3].sort(()=>Math.random()-.5)),k=o.pop();if(!this.smp('mine_pickaxe_hit_'+k+'_cave')&&!this.smp('mine_pickaxe_hit_'+k))this.thock(1)},
+  rockBreak(){if(!this.smp('mine_rock_break_cave')&&!this.smp('mine_rock_break')){this.thock(2);this.noise({type:'lowpass',f:700,d:.18,v:.25})}},
   swing(){if(this.smp('lumber_axe_swing'))return;this.noise({f:500,f2:1700,q:.8,d:.08,v:.05})},
   thock(i=0){if(this.smp('lumber_chop_'+(i%3+1)))return;const p=1+i*.08;this.noise({type:'lowpass',f:1100,d:.05,v:.3});this.tone({f:170,f2:85,d:.12,v:.28});this.tone({f:540*p,f2:430*p,type:'triangle',d:.11,v:.12});this.tone({f:1080*p,d:.03,v:.03});this.noise({f:3200,q:2,d:.015,v:.07})},
   creak(){if(this.smp('lumber_tree_creak'))return;this.tone({f:120,f2:72,type:'sawtooth',d:.7,v:.03,a:.08});this.tone({f:176,f2:96,type:'sawtooth',d:.55,v:.018,a:.1,t:.14,detune:15});this.noise({f:900,f2:320,q:3,d:.55,v:.05,a:.1})},
@@ -794,7 +804,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261217182016';
+const FJ_BUILD='20261217182424';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1656,7 +1666,7 @@ class BaseUI extends Phaser.Scene{
     if(k==='mine')return mineOpen()&&this.scene.key!=='mineui'?D(()=>U().goMine(),['mine','mineui']):null;
     if(k&&k.bld)return ()=>U().goBuild(k.bld);return null}
   goSrc(fn){this.closeModal(true);if(this===G.ui){this.time.delayedCall(0,fn);return}
-    /* Rob: from town (or any other spot) go straight to the woods/mine, no stop at the farm */const WK={townui:'town',fishui:'fish',lumui:'lum',mineui:'mine'}[this.scene.key];if(fn.dest&&WK&&!this.leaving){if(this.scene.key===fn.dest[1])return;this.leaving=true;Snd.whoosh(true);this.cameras.main.fadeOut(220,30,20,20);const wc=this.scene.get(WK);wc&&wc.cameras.main.fadeOut(220,30,20,20);this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;/* Rob (Dec 17): mine was black on the next visit: clear the fade before sleeping */this.cameras.main.resetFX();wc&&wc.cameras.main.resetFX();sm.sleep(WK);sm.sleep(this.scene.key);Snd.weatherAmb('clear');sm.run(fn.dest[0]);sm.run(fn.dest[1])});return}if(this.leave){this.leave();setTimeout(()=>{const u=G.ui;if(u&&u.sys.isActive()&&!u.modal&&!u.leaving)fn()},700)}}
+    /* Rob: from town (or any other spot) go straight to the woods/mine, no stop at the farm */const WK={townui:'town',fishui:'fish',lumui:'lum',mineui:'mine'}[this.scene.key];if(fn.dest&&WK&&!this.leaving){if(this.scene.key===fn.dest[1])return;this.leaving=true;Snd.whoosh(true);this.cameras.main.fadeOut(220,30,20,20);const wc=this.scene.get(WK);wc&&wc.cameras.main.fadeOut(220,30,20,20);this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;/* Rob (Dec 17): mine was black on the next visit: clear the fade before sleeping */this.cameras.main.resetFX();wc&&wc.cameras.main.resetFX();Snd.stopAmb();sm.sleep(WK);sm.sleep(this.scene.key);Snd.weatherAmb('clear');sm.run(fn.dest[0]);sm.run(fn.dest[1])});return}if(this.leave){this.leave();setTimeout(()=>{const u=G.ui;if(u&&u.sys.isActive()&&!u.modal&&!u.leaving)fn()},700)}}
   costList(cost){const st=G.st;return [['iplank','Planks',cost.planks||0,st.lum.planks,this.srcGo('plank')],['inails','Nails',cost.nails||0,st.nails,this.srcGo('nail')],['coin','Gold',cost.gold||0,st.gold,null]].filter(r=>r[2]>0)}
   fitW(t,maxW){if(t.width>maxW)t.setScale(t.scaleX*maxW/t.width);return t}
   costRows(c,w,y0,rows){const u=v=>this.u(v);let ok=true;rows.forEach(([ic,name,need,have,go],i)=>{const y=y0+i*u(56),good=have>=need,g=!good&&typeof go==='function';ok=ok&&good;c.add(this.slice(0,y,w-u(32),u(50),'chip'));c.add(this.img(-w/2+u(40),y,ic,ic==='coin'?.65:.7));
@@ -3299,7 +3309,7 @@ class MineUI extends BaseUI{
     this.pickBtn=this.button(W-u(52),H-u(52),u(88),u(56),{label:'Pick',icon:'hudPick',iconScale:.6,size:15,onTap:()=>this.openPick()});
     this.events.on('wake',this.onWake,this);this.events.once('shutdown',()=>this.events.off('wake',this.onWake,this));this.enter()}
   onWake(){this.cameras.main.fadeIn(320,30,20,20);this.enter()}
-  enter(){const m=mineSt();mineDaily();Snd.setTrack&&Snd.setTrack('farm');this.refresh();if(!m.met){m.met=1;save();this.time.delayedCall(500,()=>this.toast('Welcome to the Mine! Tap the rock to dig. Gemma buys ore and gems.'))}}
+  enter(){const m=mineSt();mineDaily();Snd.setTrack&&Snd.setTrack('farm');Snd.weatherAmb('clear');Snd.startAmb('cave');this.refresh();if(!m.met){m.met=1;save();this.time.delayedCall(500,()=>this.toast('Welcome to the Mine! Tap the rock to dig. Gemma buys ore and gems.'))}}
   refresh(){const st=G.st,m=mineSt(),en=mineEn(),mw=G.mw,u=v=>this.u(v);{const ad=this.adBtn.visible;if(!this.podG||this.podAd!==ad){this.podAd=ad;this.screenPods([],u(84))}}
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/MEN_MAX));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${MEN_MAX}`);
     this.enSub.setText(en>=MEN_MAX?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next rock in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((MEN_MAX-en)*MEN_MS));
