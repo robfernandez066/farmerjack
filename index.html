@@ -787,7 +787,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261217174016';
+const FJ_BUILD='20261217174243';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1915,7 +1915,7 @@ class UI extends BaseUI{
     rows.forEach(([id,bar,fn])=>{let t=L[id];const on=show&&bar&&bar.active&&bar.visible&&!F.millBuilding&&!F.kitchBuilding;
       if(!on){if(t)t.setVisible(false);return}
       if(!t){t=L[id]=this.ntxt(0,0,'',14,'#ffffff',{stroke:'#3d2b2e'}).setDepth(-1)}
-      const s=fn();if(t.cur!==s){t.setText(s);t.cur=s}const sp=F.toScreen(bar.x,bar.y-9);t.setScale(Phaser.Math.Clamp(z/G.z0,1,1.3));/* Rob (Dec 17): never cut off at the screen edge */const hw=t.displayWidth/2+this.u(4);if(sp.x<-this.u(30)||sp.x>this.W+this.u(30)){t.setVisible(false);return}t.setPosition(Phaser.Math.Clamp(sp.x,hw,Math.max(hw,this.W-hw)),sp.y).setVisible(true)})}
+      const s=fn();if(t.cur!==s){t.setText(s);t.cur=s}const sp=F.toScreen(bar.x,bar.y-9);t.setPosition(sp.x,sp.y).setScale(Phaser.Math.Clamp(z/G.z0,1,1.3)).setVisible(true)})}
   cropTimers(){const F=G.farm;if(!F||!F.cameras)return;const st=G.st,tn=now(),z=F.cameras.main.zoom,show=z>=G.z0*.6,L=this.cropTL||(this.cropTL=new Map()),seen=new Set();
     if(show)st.plots.forEach(p=>{if(!p.crop||!p.w)return;const tot=(p.f?TUT_GROW:CROPS[p.crop].grow)*1000*growMul(p.f?null:p.crop),rem=p.t+tot-tn;if(rem<=0)return;seen.add(p);
       let t=L.get(p);if(!t){t=this.txt(0,0,'',12,'#ffffff',{stroke:'#3d2b2e',num:true}).setDepth(-1);L.set(p,t)}
