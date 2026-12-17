@@ -643,10 +643,10 @@ const Snd={ctx:null,
   water(i){this.noise({f:2600,f2:1100,q:1.5,d:.2,v:.16});this.tone({f:700+i*45,f2:1100+i*60,d:.07,v:.07,t:.03});this.tone({f:900+i*45,f2:1400+i*60,d:.06,v:.05,t:.09})},
   harvest(i){this.noise({f:1400,f2:5000,q:.8,d:.12,v:.16});this.tone({f:this.n(76+this.pent[Math.min(Math.max(0,i|0),11)]),type:'triangle',d:.28,v:.12,t:.03});this.tone({f:this.n(88+this.pent[Math.min(Math.max(0,i|0),11)]),d:.15,v:.03,t:.03})},
   /* Rob (Dec 17): recorded coin / pickup pack. coinsUp = one handful per payout, collect = one pop instead of chime+pop */
-  coinsUp(){if(!this.smp('ui_coin_count_up',1,0,.12))this.coin()},
+  coinsUp(){if(!this.smp('ui_coin_count_up',1.35,0,.12))this.coin()},
   collect(){if(!this.smp('farm_collect_goods',1,0,.07)){this.chime();this.pop()}},
   tick(){if(!this.smp('ui_item_fly_tick',1,0,.07))this.tone({f:1200+Math.random()*200,d:.05,v:.035})},
-  coin(i=0){if(this.smp('ui_coin',1,0,.06))return;const p=1+Math.min(i,8)*.03;this.tone({f:1568*p,type:'triangle',d:.18,v:.09});this.tone({f:2093*p,type:'triangle',d:.3,v:.08,t:.06})},
+  coin(i=0){if(this.smp('ui_coin',1.35,0,.06))return;const p=1+Math.min(i,8)*.03;this.tone({f:1568*p,type:'triangle',d:.18,v:.09});this.tone({f:2093*p,type:'triangle',d:.3,v:.08,t:.06})},
   pop(){if(this.smp('farm_pop',1,0,.05))return;this.tone({f:420,f2:900,d:.08,v:.12})},
   grow(){this.tone({f:this.n(91),d:.25,v:.03});this.tone({f:this.n(96),d:.3,v:.025,t:.05})},
   whoosh(up=true){this.noise({f:up?400:1400,f2:up?1600:350,q:.9,d:.18,v:.09})},
@@ -677,13 +677,13 @@ const Snd={ctx:null,
     s.connect(f);f.connect(f2);f2.connect(g);g.connect(this.master);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(kind==='rain'?.016:.03,c.currentTime+3);s.start();
     const drip=kind==='rain'?setInterval(()=>{if(c.state!=='running'||G.st.sfx===false)return;if(Math.random()<.3){const b=1500+Math.random()*900;this.tone({f:b,f2:b*.7,d:.04,v:.006})}},500):0;this.wx={s,g,drip}},
   // ---- fishing sfx ----
-  cast(){this.noise({f:450,f2:2400,q:.8,d:.28,v:.1});this.tone({f:1800,f2:2600,d:.05,v:.02,t:.02})},
-  reelOut(){for(let i=0;i<7;i++)this.tone({f:2100-i*90,type:'triangle',d:.02,v:.03,t:i*.055})},
-  plop(){this.tone({f:820,f2:240,d:.13,v:.16});this.noise({type:'lowpass',f:900,d:.12,v:.14,t:.01});this.tone({f:1300,f2:900,d:.05,v:.03,t:.08})},
-  nibble(){this.tone({f:560,f2:400,d:.06,v:.08});this.noise({type:'lowpass',f:700,d:.05,v:.06})},
-  bite(){this.tone({f:300,f2:150,d:.16,v:.18});this.noise({f:1200,f2:400,d:.18,v:.12});this.tone({f:1320,type:'triangle',d:.18,v:.08,t:.12});this.tone({f:1760,type:'triangle',d:.22,v:.07,t:.2})},
-  click(p){this.tone({f:1500+p*900,type:'triangle',d:.018,v:.035})},
-  splash(big){this.noise({f:1800,f2:500,q:.7,d:big?.4:.25,v:big?.2:.14});this.tone({f:500,f2:200,d:.15,v:.1})},
+  cast(){if(this.smp('fish_cast'))return;this.noise({f:450,f2:2400,q:.8,d:.28,v:.1});this.tone({f:1800,f2:2600,d:.05,v:.02,t:.02})},
+  reelOut(){if(this.bufs&&this.bufs.fish_cast&&this.ctx&&this.ctx.currentTime-(this.smpLast.fish_cast??-9)<.8)return;/* cast clip already has the line whizz */if(this.smp('fish_line_reel',1,0,.3))return;for(let i=0;i<7;i++)this.tone({f:2100-i*90,type:'triangle',d:.02,v:.03,t:i*.055})},
+  plop(){if(this.smp('fish_bobber_plop'))return;this.tone({f:820,f2:240,d:.13,v:.16});this.noise({type:'lowpass',f:900,d:.12,v:.14,t:.01});this.tone({f:1300,f2:900,d:.05,v:.03,t:.08})},
+  nibble(){if(this.smp('fish_nibble'))return;this.tone({f:560,f2:400,d:.06,v:.08});this.noise({type:'lowpass',f:700,d:.05,v:.06})},
+  bite(){if(this.smp('fish_bite',1.2))return;this.tone({f:300,f2:150,d:.16,v:.18});this.noise({f:1200,f2:400,d:.18,v:.12});this.tone({f:1320,type:'triangle',d:.18,v:.08,t:.12});this.tone({f:1760,type:'triangle',d:.22,v:.07,t:.2})},
+  click(p){if(this.smp('fish_reel_click',1,0,.08))return;this.tone({f:1500+p*900,type:'triangle',d:.018,v:.035})},
+  splash(big){if(this.smp(big?'fish_splash_big':'fish_splash_small'))return;this.noise({f:1800,f2:500,q:.7,d:big?.4:.25,v:big?.2:.14});this.tone({f:500,f2:200,d:.15,v:.1})},
   escape(){this.splash(false);[67,64,60].forEach((m,i)=>this.tone({f:this.n(m),type:'triangle',d:.28,v:.07,t:.15+i*.13}))},
   sting(r){const seqs=[[72,79],[72,76,79,84],[71,74,78,83,86],[72,76,79,84,88,91]];seqs[r].forEach((m,i)=>{this.tone({f:this.n(m),type:'triangle',d:.4+r*.1,v:.1,t:i*.08});this.tone({f:this.n(m+12),d:.3,v:.025,t:i*.08})});if(r>=2)for(let i=0;i<10;i++)this.tone({f:this.n(96+this.pent[i%7]),d:.2,v:.02,t:.4+i*.05})},
   token(i=0){const p=1+Math.min(i,8)*.04;this.tone({f:900*p,f2:720*p,type:'triangle',d:.08,v:.1});this.tone({f:1350*p,d:.15,v:.05,t:.04})},
@@ -695,8 +695,8 @@ const Snd={ctx:null,
   // ---- lumber sfx (soft woody knocks, never harsh) ----
   /* Rob (Dec 17): recorded lumber/mine SFX pack (sprites/sfx/lumber_mine). Samples go through the sfx bus (mute/volume unchanged);
      synth versions stay as fallback until a file has decoded. Small rate/gain variation, 4-voice cap, 45ms debounce per clip. */
-  SMP:['lumber_axe_swing','lumber_chop_1','lumber_chop_2','lumber_chop_3','lumber_tree_creak','lumber_timber_fall','lumber_log_pop','lumber_log_bounce','lumber_log_collect','lumber_sapling_sprout','lumber_plank_found','mine_pickaxe_hit_1','mine_pickaxe_hit_2','mine_pickaxe_hit_3','mine_rock_break','farm_plant_seed','farm_water','farm_harvest','farm_pop','farm_collect_goods','ui_coin','ui_coin_count_up','ui_item_fly_tick'],
-  loadSmp(){const c=this.ctx;if(!c||this.bufs)return;this.bufs={};this.smpLast={};this.smpN=0;this.SMP.forEach(n=>{fetch('sprites/sfx/'+(n.startsWith('farm_')?'farm':n.startsWith('ui_')?'ui':'lumber_mine')+'/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(b=>{this.bufs[n]=b}).catch(()=>{})})},
+  SMP:['lumber_axe_swing','lumber_chop_1','lumber_chop_2','lumber_chop_3','lumber_tree_creak','lumber_timber_fall','lumber_log_pop','lumber_log_bounce','lumber_log_collect','lumber_sapling_sprout','lumber_plank_found','mine_pickaxe_hit_1','mine_pickaxe_hit_2','mine_pickaxe_hit_3','mine_rock_break','farm_plant_seed','farm_water','farm_harvest','farm_pop','farm_collect_goods','ui_coin','ui_coin_count_up','ui_item_fly_tick','fish_cast','fish_bobber_plop','fish_line_reel','fish_nibble','fish_bite','fish_reel_click','fish_splash_small','fish_splash_big'],
+  loadSmp(){const c=this.ctx;if(!c||this.bufs)return;this.bufs={};this.smpLast={};this.smpN=0;this.SMP.forEach(n=>{fetch('sprites/sfx/'+(n.startsWith('farm_')?'farm':n.startsWith('ui_')?'ui':n.startsWith('fish_')?'fishing':'lumber_mine')+'/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(b=>{this.bufs[n]=b}).catch(()=>{})})},
   smp(n,v=1,off=0,cd=.045){const c=this.ctx,b=this.bufs&&this.bufs[n];if(!c||!b)return false;const t=c.currentTime;if(t-(this.smpLast[n]||-1)<cd||this.smpN>=4)return true;this.smpLast[n]=t;
     const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;g.gain.value=v*(.93+Math.random()*.07);s.connect(g);g.connect(this.sfx);this.smpN++;s.onended=()=>{this.smpN=Math.max(0,this.smpN-1)};s.start(t,off);return true},
   /* Rob (Dec 17): recorded plant/water/harvest for farm plot actions only (Mill/Kitchen buttons keep their synth taps).
@@ -794,7 +794,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261217175041';
+const FJ_BUILD='20261217181106';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1656,7 +1656,7 @@ class BaseUI extends Phaser.Scene{
     if(k==='mine')return mineOpen()&&this.scene.key!=='mineui'?D(()=>U().goMine(),['mine','mineui']):null;
     if(k&&k.bld)return ()=>U().goBuild(k.bld);return null}
   goSrc(fn){this.closeModal(true);if(this===G.ui){this.time.delayedCall(0,fn);return}
-    /* Rob: from town (or any other spot) go straight to the woods/mine, no stop at the farm */const WK={townui:'town',fishui:'fish',lumui:'lum',mineui:'mine'}[this.scene.key];if(fn.dest&&WK&&!this.leaving){if(this.scene.key===fn.dest[1])return;this.leaving=true;Snd.whoosh(true);this.cameras.main.fadeOut(220,30,20,20);const wc=this.scene.get(WK);wc&&wc.cameras.main.fadeOut(220,30,20,20);this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;sm.sleep(WK);sm.sleep(this.scene.key);Snd.weatherAmb('clear');sm.run(fn.dest[0]);sm.run(fn.dest[1])});return}if(this.leave){this.leave();setTimeout(()=>{const u=G.ui;if(u&&u.sys.isActive()&&!u.modal&&!u.leaving)fn()},700)}}
+    /* Rob: from town (or any other spot) go straight to the woods/mine, no stop at the farm */const WK={townui:'town',fishui:'fish',lumui:'lum',mineui:'mine'}[this.scene.key];if(fn.dest&&WK&&!this.leaving){if(this.scene.key===fn.dest[1])return;this.leaving=true;Snd.whoosh(true);this.cameras.main.fadeOut(220,30,20,20);const wc=this.scene.get(WK);wc&&wc.cameras.main.fadeOut(220,30,20,20);this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;/* Rob (Dec 17): mine was black on the next visit: clear the fade before sleeping */this.cameras.main.resetFX();wc&&wc.cameras.main.resetFX();sm.sleep(WK);sm.sleep(this.scene.key);Snd.weatherAmb('clear');sm.run(fn.dest[0]);sm.run(fn.dest[1])});return}if(this.leave){this.leave();setTimeout(()=>{const u=G.ui;if(u&&u.sys.isActive()&&!u.modal&&!u.leaving)fn()},700)}}
   costList(cost){const st=G.st;return [['iplank','Planks',cost.planks||0,st.lum.planks,this.srcGo('plank')],['inails','Nails',cost.nails||0,st.nails,this.srcGo('nail')],['coin','Gold',cost.gold||0,st.gold,null]].filter(r=>r[2]>0)}
   fitW(t,maxW){if(t.width>maxW)t.setScale(t.scaleX*maxW/t.width);return t}
   costRows(c,w,y0,rows){const u=v=>this.u(v);let ok=true;rows.forEach(([ic,name,need,have,go],i)=>{const y=y0+i*u(56),good=have>=need,g=!good&&typeof go==='function';ok=ok&&good;c.add(this.slice(0,y,w-u(32),u(50),'chip'));c.add(this.img(-w/2+u(40),y,ic,ic==='coin'?.65:.7));
