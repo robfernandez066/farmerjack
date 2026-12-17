@@ -13,8 +13,13 @@ The feet line up with the old sheets on every frame (checked with bounding boxes
 
 ## Layers (draw in this order)
 1. `X_body_m.png` or `X_body_f.png`: skin, shirt, overalls (male) or a pinafore dress over the shirt with white socks (female), boots, and the tool (rod/axe/pickaxe). No hair, no hat. The female has eyelashes and puffed sleeves.
-2. `X_hair_1..4.png`: 1 short (today's), 2 messy, 3 ponytail, 4 braids. Each is drawn in full even where a hat covers it. Parts hidden behind the body (e.g. the ponytail behind the head in front view, or an arm) are already cut out.
+2. Hair, 1 short, 2 messy, 3 ponytail, 4 braids:
+   - no hat: `X_hair_K.png`
+   - with a hat: `X_hair_K_straw.png` / `X_hair_K_cap.png` / `X_hair_K_beanie.png`. This hair is fitted under that hat: the top tufts are tucked in and everything under the hat is cut away, so the combo is seamless with no spikes poking through and no gaps. Always use the fitted file when a hat is on.
+   Parts hidden behind the body (e.g. the ponytail behind the head in front view, or an arm) are already cut out.
 3. `X_hat_straw.png`, `X_hat_cap.png`, `X_hat_beanie.png`. Nothing is needed for no hat.
+
+v25 polish (Rob's feedback): the hairstyles were remodelled with tapered locks, strand lines and a shine (messy = fluffy tufts, ponytail = curved tapered tail with a tie, braids = plaited segments with ribbon ties). The hats got detail: weave lines on the straw hat, panel seams and a badge on the cap, a round ribbed beanie with a cream pom. The creator icons were redrawn.
 
 Both genders share the same head position, so there are no _f hair or hat layers. Every hair and hat works on both bodies.
 
@@ -25,4 +30,4 @@ shirt #FF0000, overalls/dress #0000FF, boots #00FF00, hat #FFFF00, hair #FF00FF,
 Default colours are today's farmer: red shirt, blue overalls, brown boots, brown hair, straw hat. The cap is red and the beanie is green by default. Every region keeps 3-5 shades of shading for luminance recolouring.
 
 ## creator_ui.png
-256x32, 32x32 HUD-style icons: cr_male, cr_female, cr_hair (comb + lock), cr_hat, cr_shirt, cr_overalls, cr_boots, cr_dice.
+256x32, 32x32 HUD-style icons: cr_male, cr_female, cr_hair (a little face with a big hairdo), cr_hat, cr_shirt, cr_overalls, cr_boots, cr_dice.
