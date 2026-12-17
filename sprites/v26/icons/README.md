@@ -75,3 +75,30 @@ Each file below is a drop-in copy of the old sheet, with the same size, frame la
 | items.png | sprites/v20/items.png | 0:dibber, 1:can, 2:scythe, 3:item_turnip, 4:item_carrot, 5:item_wheat |
 
 Not in this batch: the building cards (bld_*, b_*), ljack, pet/shop/recipe UI, wagon/compost UI, weather icons and friendship hearts. They come in batch 3.
+
+## Batch 3: building cards, characters, pet, shop, recipe, wagon and hearts
+
+Drop-in sheets use the same format as batch 2. Only the listed frames are redrawn.
+
+| New file | Replaces | Redrawn frames (frame:key) |
+|---|---|---|
+| items_v19.png | sprites/v19/items_v19.png | 3:bld_greenhouse |
+| items_v21.png | sprites/v21/items_v21.png | 4:bld_museum |
+| items_v22.png | sprites/v22/items_v22.png | 4:bld_loom |
+| items_v23.png | sprites/v23/items_v23.png | 0:bld_creamery |
+| mill_items.png | sprites/mill/mill_items.png | 2:bld_mill |
+| pet_ui.png | sprites/v10/pet_ui.png | 0:petBowl, 1:petBed |
+| pet_mat.png | sprites/v10/pet_mat.png | 0:mat_scale, 1:mat_pearl, 2:mat_charm, 3:slotOpen, 4:slotLocked, 8:pawStar |
+| shop_ui.png | sprites/v6/shop_ui.png | 1:icAdSkip, 2:icAuto, 3:ui_refill_fish, 4:ui_refill_lumber, 5:ui_bonus_gold |
+| recipe_ui.png | sprites/v12/recipe_ui.png | 1:recUnknown, 2:recCook, 3:recOk, 4:recNo |
+| wagon_ui.png | sprites/v24/wagon_ui.png | 0:crateE, 1:crateF, 2:icWagon, 3:icComp |
+| friendship.png | sprites/v8/friendship.png | 0:heartBig |
+
+New sheets (repoint these keys):
+
+| New file | Frames (frame:key) | Note |
+|---|---|---|
+| bld_icons.png (32x32) | 0:b_mill, 1:b_coop, 2:b_barn, 3:b_kitch, 4:ljack, 5:townSign | Use these instead of the shrunk world sprites (mill/coop/barn/jamk/ljk) and the town_tiles frame. bld_mill on mill_items is the same mill icon. |
+| hearts32.png (32x32) | 0:heartF, 1:heart half, 2:heartE | Replaces the 16px hearts8 sheet. Draw at ICON_SM or ICON_PX, not at the old 16px scale. |
+
+Not redrawn: the weather particles icSnow, icLeaf and icRain are FX, not menu icons. The lk_* creator icons were already redone in v25 creator_ui v2.
