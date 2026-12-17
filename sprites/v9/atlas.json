@@ -1,0 +1,86 @@
+{
+ "fest_deco.png": {
+  "cell": {
+   "w": 32,
+   "h": 64
+  },
+  "frames": {
+   "fest_arch": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 64
+   },
+   "fest_lantern": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 64
+   },
+   "fest_pumpkins": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 64
+   },
+   "fest_snowman": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 64
+   }
+  }
+ },
+ "fest_bunting.png": {
+  "cell": {
+   "w": 32,
+   "h": 16
+  },
+  "frames": {
+   "fest_bunting": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 16
+   }
+  }
+ },
+ "fest_ui.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "festival_badge": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "festival_basket": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "trophy": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "book": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "_notes": {
+  "palette": "v8 140 colours + 8 new",
+  "fest_deco": "32x64, bottom-anchored like v8 deco: bottom 32px row = the tile, tile centre px (16, 48). Order: fest_arch (Blossom Fair), fest_lantern (Sunny Fest, the lantern glows), fest_pumpkins (Harvest Festival), fest_snowman (Starlight Night).",
+  "fest_bunting": "32x16 front view, tiles left-right (string is at y~10 on both edges). Hang along the path top edge.",
+  "fest_ui": "32x32: festival_badge, festival_basket, trophy, book."
+ }
+}

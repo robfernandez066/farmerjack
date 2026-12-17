@@ -1,0 +1,268 @@
+{
+ "lake_water.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "lake_water_0": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "lake_water_1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "lake_water_2": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "lake_water_3": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "lake_tiles.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "lake_bank_n": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "lake_bank_s": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "lake_pine.png": {
+  "cell": {
+   "w": 32,
+   "h": 64
+  },
+  "frames": {
+   "lake_pine": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 64
+   }
+  }
+ },
+ "lake_rock.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "lake_rock": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "lake_boat.png": {
+  "cell": {
+   "w": 64,
+   "h": 32
+  },
+  "frames": {
+   "lake_boat": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 32
+   }
+  }
+ },
+ "lake_props.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "frames": {
+   "lake_cattails": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   }
+  }
+ },
+ "fish_v19.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "fish_walleye": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "fish_whitefish": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "fish_muskie": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "fish_mistfin": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "fish_moonkoi": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "fish_old_misty": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "crops_v19.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "frames": {
+   "sunflower_seed": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "sunflower_sprout": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "sunflower_growing": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "sunflower_ripe": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   }
+  }
+ },
+ "items_v19.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "item_sunflower": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "seeds_sunflower": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_muffin": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "bld_greenhouse": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_commission": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "seed_sunflower": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "greenhouse.png": {
+  "cell": {
+   "w": 96,
+   "h": 96
+  },
+  "frames": {
+   "greenhouse_0_site": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "greenhouse_1_built": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "greenhouse_site": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "greenhouse_built": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   }
+  }
+ },
+ "_notes": {
+  "origins": "greenhouse.png 96x96 frames: origin bottom-centre px (48,80), footprint 3 wide x 2 deep, same convention as the mill (frame bottom = 0.5 tile below origin). Crops 32x48: bottom 32px sits on the plot. lake_pine 32x64 / lake_props 32x48 / lake_rock 32x32: base at the bottom tile centre. lake_boat 64x32 sits on water tiles (mooring post on the left).",
+  "lake": "lake_water_0..3 seamless 32x32, deep patches fixed, ripples drift +x a quarter tile per frame (play slow, ~3 fps, for a calm lake). lake_bank_n/s same layout as river_bank_n/s (grass + pebble beach, transparent water side).",
+  "fish": "keys walleye, whitefish, muskie, mistfin, moonkoi, old_misty; singles sprites/fish_<key>.png",
+  "items": "items_v19.png order: item_sunflower, seeds_sunflower (alias seed_sunflower), item_muffin (Sunny Muffin), bld_greenhouse, item_commission"
+ }
+}

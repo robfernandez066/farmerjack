@@ -1,0 +1,363 @@
+{
+ "hud_icons.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "hud_gear": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "hud_fish": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "hud_axe": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "hud_shop": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "hud_heart": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "hud_deco": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "hud_paw": {
+    "x": 192,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "hud_book": {
+    "x": 224,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "hud_town": {
+    "x": 0,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "hud_close": {
+    "x": 32,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "hud_close_red": {
+    "x": 64,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "hud_back": {
+    "x": 96,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "hud_ad": {
+    "x": 128,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "hud_play": {
+    "x": 160,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "hud_lock": {
+    "x": 192,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "hud_unlock": {
+    "x": 224,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "hud_dice": {
+    "x": 0,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "hud_refresh": {
+    "x": 32,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "hud_star": {
+    "x": 64,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "hud_coin": {
+    "x": 96,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "hud_spring": {
+    "x": 128,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "hud_summer": {
+    "x": 160,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "hud_autumn": {
+    "x": 192,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "hud_winter": {
+    "x": 224,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "hud_plus": {
+    "x": 0,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "hud_dot": {
+    "x": 32,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "hud_music": {
+    "x": 64,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "hud_sound": {
+    "x": 96,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "hud_hand": {
+    "x": 128,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "_notes": {
+  "palette": "v12 176 colours + 10 new",
+  "hud": "32x32 each, centred, ~1px transparent margin. Drawn for display at 20-32 CSS px (integer or near-integer scales look crispest; 0.75x of a 32px texture = 24px). Old procedural key each one replaces:",
+  "replaces": {
+   "hud_gear": "gear",
+   "hud_fish": "fish",
+   "hud_axe": "iaxe (HUD button)",
+   "hud_shop": "icShop",
+   "hud_heart": "heartBig",
+   "hud_deco": "icDeco",
+   "hud_paw": "icPaw",
+   "hud_book": "recBook",
+   "hud_town": "town button",
+   "hud_close": "icX",
+   "hud_close_red": "icX on light panels",
+   "hud_back": "arrowL",
+   "hud_ad": "tv",
+   "hud_play": "icPlay",
+   "hud_lock": "lock / lockOn",
+   "hud_unlock": "lockOff",
+   "hud_dice": "icReroll",
+   "hud_refresh": "reset",
+   "hud_star": "star (level badge)",
+   "hud_coin": "coin",
+   "hud_spring": "season chip (spring)",
+   "hud_summer": "icSun",
+   "hud_autumn": "season chip (autumn)",
+   "hud_winter": "season chip (winter)",
+   "hud_plus": "plus",
+   "hud_dot": "dot",
+   "hud_music": "note",
+   "hud_sound": "sound toggle",
+   "hud_hand": "hand (tool + tutorial pointer)"
+  },
+  "farmhouse": {
+   "frame": "128x112 each, frames 0-4 = Little Cabin, Cozy Cottage, Farmhouse, Homestead, Manor. Draw at 0.5 scale (64x56 world px), origin bottom-centre (64, 112). All tiers share the same door spot and footprint (~2 tiles wide).",
+   "points_px_in_frame": {
+    "farmhouse_0": {
+     "title": "Little Cabin",
+     "door": [
+      64.0,
+      96.0
+     ],
+     "smoke": [
+      92.8,
+      31.5
+     ]
+    },
+    "farmhouse_1": {
+     "title": "Cozy Cottage",
+     "door": [
+      64.0,
+      96.0
+     ],
+     "smoke": [
+      96.0,
+      30.2
+     ]
+    },
+    "farmhouse_2": {
+     "title": "Farmhouse",
+     "door": [
+      64.0,
+      96.0
+     ],
+     "smoke": [
+      28.8,
+      28.3
+     ]
+    },
+    "farmhouse_3": {
+     "title": "Homestead",
+     "door": [
+      64.0,
+      96.0
+     ],
+     "smoke": [
+      25.6,
+      26.9
+     ],
+     "lantern": [
+      74.9,
+      85.8
+     ]
+    },
+    "farmhouse_4": {
+     "title": "Manor",
+     "door": [
+      64.0,
+      96.0
+     ],
+     "smoke": [
+      20.5,
+      10.9
+     ]
+    }
+   }
+  },
+  "sprinkler": "32x48 single frame like deco.png: show at 0.5, the base sits on the bottom 16px (world) tile.",
+  "home_ui": "32x32: frame 0 home_house_star (milestone badge), 1 home_check, 2 home_lock."
+ },
+ "sprinkler.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "frames": {
+   "sprinkler": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   }
+  }
+ },
+ "home_ui.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "home_house_star": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "home_check": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "home_lock": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "farmhouse.png": {
+  "cell": {
+   "w": 128,
+   "h": 112
+  },
+  "frames": {
+   "farmhouse_0": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 112
+   },
+   "farmhouse_1": {
+    "x": 128,
+    "y": 0,
+    "w": 128,
+    "h": 112
+   },
+   "farmhouse_2": {
+    "x": 256,
+    "y": 0,
+    "w": 128,
+    "h": 112
+   },
+   "farmhouse_3": {
+    "x": 384,
+    "y": 0,
+    "w": 128,
+    "h": 112
+   },
+   "farmhouse_4": {
+    "x": 512,
+    "y": 0,
+    "w": 128,
+    "h": 112
+   }
+  }
+ }
+}

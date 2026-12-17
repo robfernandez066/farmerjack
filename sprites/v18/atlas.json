@@ -1,0 +1,2 @@
+{"portraits.png": {"cell": {"w": 96, "h": 96}, "rows": ["granny", "pip", "walt", "fern", "bruno", "hazel", "gus", "oakley", "greta", "mabel"], "cols": ["neutral", "happy"],
+ "note": "Drop-in for sprites/v16/portraits.png (same 192x960 layout). Detailed face-only headshots, Rob-approved look (Hazel, rounder chin)."}}

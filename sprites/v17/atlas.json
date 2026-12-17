@@ -1,0 +1,134 @@
+{
+"pet_cat.png": {
+"cell": {
+"w": 32,
+"h": 32
+},
+"note": "Same layout as v10: rows down,left,right,up x idle,walk1,walk2,sit,sleep,happy. Charm pass: chibi proportions, big glinting eyes, blush, collar + bell."
+},
+"pet_dog.png": {
+"cell": {
+"w": 32,
+"h": 32
+},
+"note": "Same layout as v10."
+},
+"mill.png": {
+"cell": {
+"w": 96,
+"h": 128
+},
+"origin_px": [
+48,
+112
+],
+"note": "Drop-in for sprites/mill/mill.png, same 7 frames: site,build,idle,work1-4. Charm: pointed ribbed cap + pennant, half-timbering, ivy, lantern lit when working, wheelbarrow, pots, stepping stones."
+},
+"forge.png": {
+"cell": {
+"w": 96,
+"h": 128
+},
+"note": "Drop-in for the v6 sheet, same 6 frames: site,build,idle,work1-3, same origin. Charm: taller timber walls + lower slate roof, lantern, ivy, moss, firewood stack, window box, path."
+},
+"jam_kitchen.png": {
+"cell": {
+"w": 96,
+"h": 128
+},
+"note": "Drop-in for the v6 sheet, same 6 frames: site,build,idle,work1-3, same origin. Charm: taller walls + lower roof, door wreath, lantern, ivy, shutters, bench with pie + jar, path."
+},
+"coop.png": {
+"cell": {
+"w": 96,
+"h": 96
+},
+"origin_px": [
+48,
+80
+],
+"note": "Drop-in for v7 coop.png, same 4 frames: site,build,idle,idle_eggs. Charm: teal scalloped roof, taller red walls, glowing window, flower box, lantern, sunflowers, egg sign, chick on the ramp."
+},
+"barn.png": {
+"cell": {
+"w": 96,
+"h": 96
+},
+"note": "Drop-in for v11 barn.png, same 4 frames: site,build,idle,milk_ready, same origin. Charm: teal standing-seam roof (matches coop), glowing windows with flower boxes, lantern, horseshoe, rooster vane, wagon wheel, ivy, milk can."
+},
+"farmhouse.png": {
+"cell": {
+"w": 128,
+"h": 112
+},
+"note": "Drop-in for v13 farmhouse.png, same 5 tiers, door px (64,96), smoke px unchanged. Charm: warm lit windows, door lantern, red mailbox, flower pots."
+},
+"crops_v17.png": {
+"cell": {
+"w": 32,
+"h": 48
+},
+"rows": [
+"corn",
+"blueberry"
+],
+"cols": [
+"seed",
+"sprout",
+"growing",
+"ripe"
+],
+"note": "Same layout as crops5/crops_v5.png; bottom 32px sits on the plot."
+},
+"produce_v17.png": {
+"cell": {
+"w": 32,
+"h": 32
+},
+"frames": [
+"corn",
+"blueberry",
+"cornbread",
+"blueberry_pie",
+"popcorn"
+]
+},
+"seeds_v17.png": {
+"cell": {
+"w": 32,
+"h": 32
+},
+"frames": [
+"corn",
+"blueberry"
+],
+"note": "Matches seed_packets.png."
+},
+"chars/": {
+"cell": {
+"w": 32,
+"h": 48
+},
+"note": "Walk sheets 96x192, same layout as before (rows down,left,right,up x idle,walk1,walk2). Chibi charm: 1.22x head, bigger eyes, 0.92 overall. Drop-ins: farmer.png->sprites/farmer.png, villager.png->sprites/villager.png, carpenter.png->mill/carpenter.png, baker/kid/grandpa/florist.png->mill/villager_*.png, blacksmith.png->v6/blacksmith.png, monger.png->fishing/monger.png, lumberjack.png->lumber/lumberjack.png. Mabel (v12) unchanged."
+},
+"trees_season.png": {
+"cell": {
+"w": 64,
+"h": 96
+},
+"frames": [
+"spring",
+"summer",
+"fall",
+"winter"
+],
+"note": "Drop-in for v8 trees_season.png (origin .5, 84/96 unchanged). Charm: puffy clustered canopy, root flare + knot hole, blossoms + petals, apples, falling leaves, cardinal in winter."
+},
+"seed_bag.png": {
+"cell": {
+"w": 32,
+"h": 32
+},
+"note": "Seed bag HUD button icon (replaces procedural icSeedBag). Same hud render kind as v13 hud_icons."
+}
+}

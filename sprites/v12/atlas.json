@@ -1,0 +1,407 @@
+{
+ "recipe_ui.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "recipe_book": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "recipe_unknown": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "cook_pot": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ingredient_check": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ingredient_missing": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "fish_v12.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "fish_bluegill": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "fish_catfish": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "fish_salmon": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "fish_stormscale": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "fish_glowfin": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "fish_river_king": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "river_water.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "river_water_0": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "river_water_1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "river_water_2": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "river_water_3": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "river_tiles.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "river_bank_n": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "river_bank_s": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "river_bridge.png": {
+  "cell": {
+   "w": 64,
+   "h": 160
+  },
+  "frames": {
+   "river_bridge": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 160
+   }
+  }
+ },
+ "willow.png": {
+  "cell": {
+   "w": 64,
+   "h": 96
+  },
+  "frames": {
+   "willow_tree": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   }
+  }
+ },
+ "river_props.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "frames": {
+   "night_reeds": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   }
+  }
+ },
+ "river_rock.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "river_rock": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "town_houses.png": {
+  "cell": {
+   "w": 64,
+   "h": 80
+  },
+  "frames": {
+   "house_rose": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "house_pip": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "house_walt": {
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "house_fern": {
+    "x": 192,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "house_bruno": {
+    "x": 256,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   }
+  }
+ },
+ "town_props.png": {
+  "cell": {
+   "w": 64,
+   "h": 64
+  },
+  "frames": {
+   "market_stall": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "town_well": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   }
+  }
+ },
+ "town_tiles.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "tile_cobble": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "town_sign": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "mabel.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "frames": {
+   "char_mabel_down_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "char_mabel_down_walk1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "char_mabel_down_walk2": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "char_mabel_left_idle": {
+    "x": 0,
+    "y": 48,
+    "w": 32,
+    "h": 48
+   },
+   "char_mabel_left_walk1": {
+    "x": 32,
+    "y": 48,
+    "w": 32,
+    "h": 48
+   },
+   "char_mabel_left_walk2": {
+    "x": 64,
+    "y": 48,
+    "w": 32,
+    "h": 48
+   },
+   "char_mabel_right_idle": {
+    "x": 0,
+    "y": 96,
+    "w": 32,
+    "h": 48
+   },
+   "char_mabel_right_walk1": {
+    "x": 32,
+    "y": 96,
+    "w": 32,
+    "h": 48
+   },
+   "char_mabel_right_walk2": {
+    "x": 64,
+    "y": 96,
+    "w": 32,
+    "h": 48
+   },
+   "char_mabel_up_idle": {
+    "x": 0,
+    "y": 144,
+    "w": 32,
+    "h": 48
+   },
+   "char_mabel_up_walk1": {
+    "x": 32,
+    "y": 144,
+    "w": 32,
+    "h": 48
+   },
+   "char_mabel_up_walk2": {
+    "x": 64,
+    "y": 144,
+    "w": 32,
+    "h": 48
+   }
+  }
+ },
+ "_notes": {
+  "palette": "v11 164 colours + 12 new (sheets/palette.png)",
+  "recipe": {
+   "order": [
+    "recipe_book",
+    "recipe_unknown",
+    "cook_pot",
+    "ingredient_check",
+    "ingredient_missing"
+   ],
+   "display_names": {
+    "recipe_book": "Recipe Book",
+    "recipe_unknown": "Unknown recipe",
+    "cook_pot": "Cook",
+    "ingredient_check": "Have it",
+    "ingredient_missing": "Missing"
+   }
+  },
+  "fish": {
+   "order": [
+    "fish_bluegill",
+    "fish_catfish",
+    "fish_salmon",
+    "fish_stormscale",
+    "fish_glowfin",
+    "fish_river_king"
+   ],
+   "rarity": {
+    "fish_bluegill": "common",
+    "fish_catfish": "common",
+    "fish_salmon": "rare",
+    "fish_stormscale": "epic",
+    "fish_glowfin": "epic",
+    "fish_river_king": "legendary"
+   },
+   "display_names": {
+    "fish_bluegill": "Bluegill",
+    "fish_catfish": "Whisker Catfish",
+    "fish_salmon": "River Salmon",
+    "fish_stormscale": "Stormscale",
+    "fish_glowfin": "Glowfin (night)",
+    "fish_river_king": "River King"
+   },
+   "note": "Singles in sprites/fish_*.png, also fish_v12.png. Epic/legendary have a tinted outline like the v2 epic fish; River King has a gold glow ring."
+  },
+  "river_water": "4-frame flowing loop river_water_0..3, seamless both ways, current flows left to right; ~4 fps.",
+  "river_banks": "32x32, drawn over grass at the river edge. river_bank_n = grass edge on the NORTH side of the river (water below it), river_bank_s = south edge (water above). Transparent where water shows.",
+  "river_bridge": "64x160, runs NORTH-SOUTH across the river: footprint 2 tiles wide x 4 tall (bank_s row, 2 water rows, bank_n row) = bottom 64x128; the arch and rails poke up into the top 32px. Origin px (32, 160) bottom-centre = south end. Walkable deck is x 10..54.",
+  "willow": "64x96 like the v3 tree: trunk base at the bottom-centre tile (2x1 footprint).",
+  "night_reeds": "32x48 like crops; tips glow, show at night only (or always, dimmer by day).",
+  "river_rock": "32x32 prop in the water.",
+  "town_houses": "64x80 each, footprint 2x1 tiles (bottom 64x32), origin px (32, 80) bottom-centre. Door centre ~px (32, 76). Hints: Rose = flowers, Pip = kite, Walt = bench/pipe, Fern = flower boxes, Bruno = bread sign.",
+  "town_props": "64x64, footprint 2x1 tiles, bottom-centre origin. market_stall is Mabel's (stand her in front, feet ~px 32,60).",
+  "tile_cobble": "32x32 seamless town ground.",
+  "town_sign": "32x32 icon for the 'Town' map button.",
+  "mabel": "32x48, rows down,left,right,up x idle,walk1,walk2 (same as the other villagers). Feet at about px (15, 44)."
+ }
+}

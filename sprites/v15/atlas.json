@@ -1,0 +1,23 @@
+{
+ "fruit_trees.png": {
+  "cell": {
+   "w": 64,
+   "h": 96
+  },
+  "note": "Same layout as v14: 0-3 apple sapling/young/full/fruit, 4-7 peach. Frames 2/6 blossoms and 3/7 fruit sit inside the canopy; Rob: fruit frames now have 5 bigger fruits."
+ },
+ "forest_props.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "note": "Same layout as lumber/forest_props.png: bush, bush_berry, fern, mushrooms, mushrooms_glow, rock_mossy, log_pile. Only bush_berry (frame 1) changed: berries centred on the bush."
+ },
+ "tree.png": {
+  "cell": {
+   "w": 64,
+   "h": 96
+  },
+  "note": "lumber tree sheet, 10 frames: 0-6 unchanged (idle, chop1-3, shake_l, shake_r, stump), 7 sapling1 and 8 sapling2 now grow from a fresh dirt mound (no stump), 9 dug = empty mound. Base at the same spot."
+ }
+}

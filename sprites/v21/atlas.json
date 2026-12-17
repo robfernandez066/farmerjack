@@ -1,0 +1,278 @@
+{
+ "fountain.png": {
+  "cell": {
+   "w": 64,
+   "h": 64
+  },
+  "frames": {
+   "fountain_0": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "fountain_1": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   }
+  }
+ },
+ "crops_lavender.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "frames": {
+   "lavender_seed": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "lavender_sprout": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "lavender_growing": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "lavender_ripe": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   }
+  }
+ },
+ "items_v21.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "item_truffle": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_lavender": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "seeds_lavender": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_lavender_soap": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "bld_museum": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "museum.png": {
+  "cell": {
+   "w": 96,
+   "h": 96
+  },
+  "frames": {
+   "museum_site": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "museum_built": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   }
+  }
+ },
+ "trophies.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "trophy_golden_turnip": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "trophy_fish_plaque": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "trophy_giant_pumpkin": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "trophy_axe_medal": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "trophy_pet_collar": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "trophy_festival_cup": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "winter_snowman.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "frames": {
+   "winter_snowman": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   }
+  }
+ },
+ "winter_lantern_string.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "winter_lantern_string": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "autumn_leaf_piles.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "autumn_leaf_pile_0": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "autumn_leaf_pile_1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "spring_petals.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "spring_petals_0": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "spring_petals_1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "spring_petals_2": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "spring_petals_3": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "pig_truffle.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "rows": [
+   "down",
+   "left",
+   "right",
+   "up"
+  ],
+  "cols": [
+   "idle",
+   "walk1",
+   "walk2",
+   "sniff"
+  ]
+ },
+ "icon_hammer.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  }
+ },
+ "hud_pod.png": {
+  "cell": {
+   "w": 48,
+   "h": 48
+  },
+  "nine_slice": [
+   12,
+   12,
+   12,
+   12
+  ]
+ },
+ "_notes": {
+  "fountain": "64x64, same footprint/origin convention as v12 town_well (base at bottom tile centre). Frames alternate for the water (~4 fps).",
+  "museum": "96x96, origin bottom-centre px (48,80) like the mill and greenhouse. Footprint 3 wide x 2 deep.",
+  "lantern_string": "tiles horizontally; the wire meets both tile edges at the same height.",
+  "spring_petals": "transparent overlay tile, seamless; petals drift right+down a quarter tile per frame."
+ }
+}

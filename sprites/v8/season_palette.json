@@ -1,0 +1,49 @@
+{
+ "spring": {
+  "g1": "#86c262",
+  "g2": "#72ae54",
+  "g3": "#a2d478",
+  "g4": "#5e9a4a",
+  "g5": "#528a40",
+  "flowers": [
+   "#f8bed2",
+   "#fadc78",
+   "#fbf6ec"
+  ]
+ },
+ "summer": {
+  "g1": "#7cb65a",
+  "g2": "#68a24c",
+  "g3": "#94c96a",
+  "g4": "#548f43",
+  "g5": "#4a7f3b",
+  "flowers": [
+   "#fadc78",
+   "#f0aac8"
+  ]
+ },
+ "fall": {
+  "g1": "#a39a4e",
+  "g2": "#8f8642",
+  "g3": "#b8ad5c",
+  "g4": "#7a7038",
+  "g5": "#685e30",
+  "flowers": [
+   "#e2782c",
+   "#c44632",
+   "#ecb840"
+  ]
+ },
+ "winter": {
+  "g1": "#eef4fa",
+  "g2": "#d6e2f0",
+  "g3": "#ffffff",
+  "g4": "#b8c8e0",
+  "g5": "#9fb2d2",
+  "flowers": [
+   "#c8d8ec",
+   "#96b096"
+  ]
+ },
+ "_note": "g1 base, g2 mid, g3 light, g4/g5 dark, same roles as the current game palette (summer = today's values). Fall 'flowers' are fallen-leaf dots; winter dots are snow sparkles and a few grass tips poking through."
+}

@@ -1,0 +1,468 @@
+{
+ "bird.png": {
+  "cell": {
+   "w": 16,
+   "h": 16
+  },
+  "frames": {
+   "bird_robin_hop1": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "bird_robin_hop2": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "bird_robin_peck": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "bird_robin_fly1": {
+    "x": 48,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "bird_robin_fly2": {
+    "x": 64,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "bird_blue_hop1": {
+    "x": 0,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "bird_blue_hop2": {
+    "x": 16,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "bird_blue_peck": {
+    "x": 32,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "bird_blue_fly1": {
+    "x": 48,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "bird_blue_fly2": {
+    "x": 64,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   }
+  }
+ },
+ "squirrel.png": {
+  "cell": {
+   "w": 24,
+   "h": 24
+  },
+  "frames": {
+   "squirrel_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "squirrel_run1": {
+    "x": 24,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "squirrel_run2": {
+    "x": 48,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "squirrel_nibble": {
+    "x": 72,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   }
+  }
+ },
+ "butterfly.png": {
+  "cell": {
+   "w": 8,
+   "h": 8
+  },
+  "frames": {
+   "butterfly_orange_flap1": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "butterfly_orange_flap2": {
+    "x": 8,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "butterfly_blue_flap1": {
+    "x": 0,
+    "y": 8,
+    "w": 8,
+    "h": 8
+   },
+   "butterfly_blue_flap2": {
+    "x": 8,
+    "y": 8,
+    "w": 8,
+    "h": 8
+   },
+   "butterfly_yellow_flap1": {
+    "x": 0,
+    "y": 16,
+    "w": 8,
+    "h": 8
+   },
+   "butterfly_yellow_flap2": {
+    "x": 8,
+    "y": 16,
+    "w": 8,
+    "h": 8
+   }
+  }
+ },
+ "rabbit.png": {
+  "cell": {
+   "w": 16,
+   "h": 16
+  },
+  "frames": {
+   "rabbit_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "rabbit_hop1": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "rabbit_hop2": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "rabbit_twitch": {
+    "x": 48,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  }
+ },
+ "duck.png": {
+  "cell": {
+   "w": 16,
+   "h": 16
+  },
+  "frames": {
+   "duck_drake_swim1": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "duck_drake_swim2": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "duck_drake_dip": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "duck_hen_swim1": {
+    "x": 0,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "duck_hen_swim2": {
+    "x": 16,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "duck_hen_dip": {
+    "x": 32,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   }
+  }
+ },
+ "ground_decor.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "flowers_pink": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "flowers_yellow": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "flowers_purple": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "mushroom_ring": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "grass_tuft1": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "grass_tuft2": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "berry_bush": {
+    "x": 192,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "mossy_log": {
+    "x": 224,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pond_reeds": {
+    "x": 256,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "farmhouse_v23.png": {
+  "cell": {
+   "w": 160,
+   "h": 144
+  },
+  "frames": {
+   "farmhouse23_0": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 144
+   },
+   "farmhouse23_1": {
+    "x": 160,
+    "y": 0,
+    "w": 160,
+    "h": 144
+   },
+   "farmhouse23_2": {
+    "x": 320,
+    "y": 0,
+    "w": 160,
+    "h": 144
+   },
+   "farmhouse23_3": {
+    "x": 480,
+    "y": 0,
+    "w": 160,
+    "h": 144
+   },
+   "farmhouse23_4": {
+    "x": 640,
+    "y": 0,
+    "w": 160,
+    "h": 144
+   }
+  }
+ },
+ "creamery.png": {
+  "cell": {
+   "w": 96,
+   "h": 96
+  },
+  "frames": {
+   "creamery_site": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "creamery_built": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "creamery_working": {
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   }
+  }
+ },
+ "items_v23.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "bld_creamery": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_cream": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "fanfare.png": {
+  "cell": {
+   "w": 64,
+   "h": 64
+  },
+  "frames": {
+   "fanfare_0": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "fanfare_1": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "fanfare_2": {
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "fanfare_3": {
+    "x": 192,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   }
+  }
+ },
+ "_notes": {
+  "farmhouse_v23": {
+   "farmhouse23_0": {
+    "w": 0.7,
+    "title": "Little Cabin",
+    "door": [
+     80.0,
+     125.2
+    ],
+    "smoke": [
+     113.8,
+     49.4
+    ]
+   },
+   "farmhouse23_1": {
+    "w": 0.78,
+    "title": "Cozy Cottage",
+    "door": [
+     80.0,
+     125.2
+    ],
+    "smoke": [
+     117.6,
+     47.9
+    ]
+   },
+   "farmhouse23_2": {
+    "w": 0.84,
+    "title": "Farmhouse",
+    "door": [
+     80.0,
+     125.2
+    ],
+    "smoke": [
+     38.6,
+     45.7
+    ]
+   },
+   "farmhouse23_3": {
+    "w": 0.9,
+    "title": "Homestead",
+    "door": [
+     80.0,
+     125.2
+    ],
+    "smoke": [
+     34.9,
+     44.0
+    ],
+    "lantern": [
+     92.8,
+     113.2
+    ]
+   },
+   "farmhouse23_4": {
+    "w": 0.95,
+    "title": "Manor",
+    "door": [
+     80.0,
+     125.2
+    ],
+    "smoke": [
+     28.9,
+     25.2
+    ]
+   }
+  }
+ }
+}

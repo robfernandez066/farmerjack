@@ -1,0 +1,438 @@
+{
+ "pet_cat.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "pet_cat_down_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_down_walk1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_down_walk2": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_down_sit": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_down_sleep": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_down_happy": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_left_idle": {
+    "x": 0,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_left_walk1": {
+    "x": 32,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_left_walk2": {
+    "x": 64,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_left_sit": {
+    "x": 96,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_left_sleep": {
+    "x": 128,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_left_happy": {
+    "x": 160,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_right_idle": {
+    "x": 0,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_right_walk1": {
+    "x": 32,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_right_walk2": {
+    "x": 64,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_right_sit": {
+    "x": 96,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_right_sleep": {
+    "x": 128,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_right_happy": {
+    "x": 160,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_up_idle": {
+    "x": 0,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_up_walk1": {
+    "x": 32,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_up_walk2": {
+    "x": 64,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_up_sit": {
+    "x": 96,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_up_sleep": {
+    "x": 128,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "pet_cat_up_happy": {
+    "x": 160,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "pet_dog.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "pet_dog_down_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_down_walk1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_down_walk2": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_down_sit": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_down_sleep": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_down_happy": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_left_idle": {
+    "x": 0,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_left_walk1": {
+    "x": 32,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_left_walk2": {
+    "x": 64,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_left_sit": {
+    "x": 96,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_left_sleep": {
+    "x": 128,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_left_happy": {
+    "x": 160,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_right_idle": {
+    "x": 0,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_right_walk1": {
+    "x": 32,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_right_walk2": {
+    "x": 64,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_right_sit": {
+    "x": 96,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_right_sleep": {
+    "x": 128,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_right_happy": {
+    "x": 160,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_up_idle": {
+    "x": 0,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_up_walk1": {
+    "x": 32,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_up_walk2": {
+    "x": 64,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_up_sit": {
+    "x": 96,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_up_sleep": {
+    "x": 128,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "pet_dog_up_happy": {
+    "x": 160,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "pet_ui.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "pet_bowl": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pet_bed": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "paw": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "lamp_glow.png": {
+  "cell": {
+   "w": 64,
+   "h": 64
+  },
+  "frames": {
+   "lamp_glow": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   }
+  }
+ },
+ "pet_mat.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "mat_1": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "mat_2": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "mat_3": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "slot_open": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "slot_locked": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "lock_on": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "lock_off": {
+    "x": 192,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "reroll": {
+    "x": 224,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "paw_star": {
+    "x": 256,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "_notes": {
+  "palette": "v9 148 colours + 8 new",
+  "pets": "32x32, rows down,left,right,up x idle,walk1,walk2,sit,sleep,happy. Feet at about px (16, 29) (bottom-anchored). happy has a small heart over the head; sleep is curled up with eyes closed and a little z.",
+  "pet_ui": "32x32: pet_bowl and pet_bed are bottom-anchored world props (tile centre px (16, 16)), paw is a UI icon.",
+  "pet_mat": {
+   "order": [
+    "mat_1",
+    "mat_2",
+    "mat_3",
+    "slot_open",
+    "slot_locked",
+    "lock_on",
+    "lock_off",
+    "reroll",
+    "paw_star"
+   ],
+   "display_names": {
+    "mat_1": "Glimmer Scale",
+    "mat_2": "Moon Pearl",
+    "mat_3": "Starfish Charm",
+    "slot_open": "Open slot",
+    "slot_locked": "Locked slot",
+    "lock_on": "Locked",
+    "lock_off": "Unlocked",
+    "reroll": "Reroll",
+    "paw_star": "Pet level"
+   }
+  },
+  "lamp_glow": "64x64 warm light only (alpha bands, transparent edges). Centre it on the light source and draw with ADD or SCREEN blend at night; scale for windows."
+ }
+}

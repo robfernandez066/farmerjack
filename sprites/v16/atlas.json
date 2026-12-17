@@ -1,0 +1,134 @@
+{
+ "portraits.png": {
+  "cell": {
+   "w": 96,
+   "h": 96
+  },
+  "frames": {
+   "portrait_granny_neutral": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_granny_happy": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_pip_neutral": {
+    "x": 0,
+    "y": 96,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_pip_happy": {
+    "x": 96,
+    "y": 96,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_walt_neutral": {
+    "x": 0,
+    "y": 192,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_walt_happy": {
+    "x": 96,
+    "y": 192,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_fern_neutral": {
+    "x": 0,
+    "y": 288,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_fern_happy": {
+    "x": 96,
+    "y": 288,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_bruno_neutral": {
+    "x": 0,
+    "y": 384,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_bruno_happy": {
+    "x": 96,
+    "y": 384,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_hazel_neutral": {
+    "x": 0,
+    "y": 480,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_hazel_happy": {
+    "x": 96,
+    "y": 480,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_gus_neutral": {
+    "x": 0,
+    "y": 576,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_gus_happy": {
+    "x": 96,
+    "y": 576,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_oakley_neutral": {
+    "x": 0,
+    "y": 672,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_oakley_happy": {
+    "x": 96,
+    "y": 672,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_greta_neutral": {
+    "x": 0,
+    "y": 768,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_greta_happy": {
+    "x": 96,
+    "y": 768,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_mabel_neutral": {
+    "x": 0,
+    "y": 864,
+    "w": 96,
+    "h": 96
+   },
+   "portrait_mabel_happy": {
+    "x": 96,
+    "y": 864,
+    "w": 96,
+    "h": 96
+   }
+  }
+ },
+ "_notes": {
+  "palette": "v14 196 colours + 16 new",
+  "portraits": "96x96 head-and-shoulders, transparent background, one row per villager: frame 0 neutral (gentle smile), frame 1 happy (eyes closed, open smile). Rows: 0 granny = Granny Rose, 1 pip = Pip, 2 walt = Old Walt, 3 fern = Fern the Florist, 4 bruno = Bruno the Baker, 5 hazel = Hazel (carpenter), 6 gus = Gus (Fish Monger), 7 oakley = Oakley (Lumberjack), 8 greta = Greta the Blacksmith, 9 mabel = Mabel the Merchant. Shoulders run off the bottom edge, so put them in a frame box that clips the bottom. They look best at 1x, 2x or 3x (e.g. 96 or 192 CSS px)."
+ }
+}

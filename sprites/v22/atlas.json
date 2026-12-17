@@ -1,0 +1,570 @@
+{
+ "sheep.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "sheep_down_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_down_walk1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_down_walk2": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_down_sheared": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_left_idle": {
+    "x": 0,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_left_walk1": {
+    "x": 32,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_left_walk2": {
+    "x": 64,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_left_sheared": {
+    "x": 96,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_right_idle": {
+    "x": 0,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_right_walk1": {
+    "x": 32,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_right_walk2": {
+    "x": 64,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_right_sheared": {
+    "x": 96,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_up_idle": {
+    "x": 0,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_up_walk1": {
+    "x": 32,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_up_walk2": {
+    "x": 64,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "sheep_up_sheared": {
+    "x": 96,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "loom.png": {
+  "cell": {
+   "w": 96,
+   "h": 96
+  },
+  "frames": {
+   "loom_site": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "loom_built": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "loom_working": {
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   }
+  }
+ },
+ "items_v22.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "item_wool": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_cloth": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_rug": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_sweater": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "bld_loom": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "mine_bg.png": {
+  "cell": {
+   "w": 16,
+   "h": 16
+  },
+  "frames": {
+   "mine_floor": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "mine_floor2": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "mine_wall": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "mine_backwall": {
+    "x": 48,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  }
+ },
+ "mine_support.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "frames": {
+   "mine_support": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   }
+  }
+ },
+ "ore_rock.png": {
+  "cell": {
+   "w": 64,
+   "h": 64
+  },
+  "frames": {
+   "ore_stone_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "ore_stone_crack1": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "ore_stone_crack2": {
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "ore_stone_broken": {
+    "x": 192,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "ore_copper_idle": {
+    "x": 0,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "ore_copper_crack1": {
+    "x": 64,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "ore_copper_crack2": {
+    "x": 128,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "ore_copper_broken": {
+    "x": 192,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "ore_iron_idle": {
+    "x": 0,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "ore_iron_crack1": {
+    "x": 64,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "ore_iron_crack2": {
+    "x": 128,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "ore_iron_broken": {
+    "x": 192,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "ore_gold_idle": {
+    "x": 0,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "ore_gold_crack1": {
+    "x": 64,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "ore_gold_crack2": {
+    "x": 128,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "ore_gold_broken": {
+    "x": 192,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "ore_gem_idle": {
+    "x": 0,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "ore_gem_crack1": {
+    "x": 64,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "ore_gem_crack2": {
+    "x": 128,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "ore_gem_broken": {
+    "x": 192,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   }
+  }
+ },
+ "miner.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "frames": {
+   "char_miner_down_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "char_miner_down_walk1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "char_miner_down_walk2": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "char_miner_left_idle": {
+    "x": 0,
+    "y": 48,
+    "w": 32,
+    "h": 48
+   },
+   "char_miner_left_walk1": {
+    "x": 32,
+    "y": 48,
+    "w": 32,
+    "h": 48
+   },
+   "char_miner_left_walk2": {
+    "x": 64,
+    "y": 48,
+    "w": 32,
+    "h": 48
+   },
+   "char_miner_right_idle": {
+    "x": 0,
+    "y": 96,
+    "w": 32,
+    "h": 48
+   },
+   "char_miner_right_walk1": {
+    "x": 32,
+    "y": 96,
+    "w": 32,
+    "h": 48
+   },
+   "char_miner_right_walk2": {
+    "x": 64,
+    "y": 96,
+    "w": 32,
+    "h": 48
+   },
+   "char_miner_up_idle": {
+    "x": 0,
+    "y": 144,
+    "w": 32,
+    "h": 48
+   },
+   "char_miner_up_walk1": {
+    "x": 32,
+    "y": 144,
+    "w": 32,
+    "h": 48
+   },
+   "char_miner_up_walk2": {
+    "x": 64,
+    "y": 144,
+    "w": 32,
+    "h": 48
+   }
+  }
+ },
+ "mine_stall.png": {
+  "cell": {
+   "w": 64,
+   "h": 96
+  },
+  "frames": {
+   "mine_stall_back": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "mine_stall_front": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   }
+  }
+ },
+ "farmer_mine.png": {
+  "cell": {
+   "w": 96,
+   "h": 80
+  },
+  "frames": {
+   "farmer_mine_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 80
+   },
+   "farmer_mine_windup": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 80
+   },
+   "farmer_mine_swing": {
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 80
+   },
+   "farmer_mine_hit": {
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 80
+   },
+   "farmer_mine_celebrate": {
+    "x": 384,
+    "y": 0,
+    "w": 96,
+    "h": 80
+   }
+  }
+ },
+ "mine_items.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "ore_copper": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ore_iron": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ore_gold": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "gem_amethyst": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "gem_emerald": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "gem_ruby": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "pickaxe": {
+    "x": 192,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "hud_pick.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "hud_pick": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "_notes": {
+  "farmer_mine_pick_tip_px": {
+   "idle": [
+    37.8,
+    38.7
+   ],
+   "windup": [
+    43.8,
+    20.9
+   ],
+   "swing": [
+    88.8,
+    56.5
+   ],
+   "hit": [
+    85.3,
+    76.8
+   ],
+   "celebrate": [
+    69.5,
+    25.9
+   ]
+  }
+ }
+}

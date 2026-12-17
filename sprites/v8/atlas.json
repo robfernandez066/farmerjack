@@ -1,0 +1,436 @@
+{
+ "hearts.png": {
+  "cell": {
+   "w": 16,
+   "h": 16
+  },
+  "frames": {
+   "heart_full": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "heart_half": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "heart_empty": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "heart_pop_0": {
+    "x": 48,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "heart_pop_1": {
+    "x": 64,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "heart_pop_2": {
+    "x": 80,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  }
+ },
+ "friendship.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "heart_big": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ui_bubble_heart": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "gift_box": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "recipe_card": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "gift_ribbon": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_veggie_stew": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_pumpkin_pie": {
+    "x": 192,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "paths.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "path_stone": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "path_wood": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "path_gravel": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "deco.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "frames": {
+   "fence_h": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "fence_v": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "fence_post": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "flowerbed_red": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "flowerbed_yellow": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "flowerbed_blue": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "barrel_planter": {
+    "x": 192,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "birdbath": {
+    "x": 224,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   }
+  }
+ },
+ "deco_tall.png": {
+  "cell": {
+   "w": 32,
+   "h": 64
+  },
+  "frames": {
+   "lamppost": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 64
+   },
+   "scarecrow": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 64
+   }
+  }
+ },
+ "bench.png": {
+  "cell": {
+   "w": 64,
+   "h": 48
+  },
+  "frames": {
+   "bench": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 48
+   }
+  }
+ },
+ "season_tiles.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "tile_grass_spring": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "tile_grass_summer": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "tile_grass_fall": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "tile_grass_winter": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "plot_empty_winter": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "plot_tilled_winter": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "trees_season.png": {
+  "cell": {
+   "w": 64,
+   "h": 96
+  },
+  "frames": {
+   "tree_spring": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "tree_summer": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "tree_fall": {
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "tree_winter": {
+    "x": 192,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   }
+  }
+ },
+ "bushes_season.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "bush_spring": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "bush_summer": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "bush_fall": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "bush_winter": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "weather_drop.png": {
+  "cell": {
+   "w": 8,
+   "h": 16
+  },
+  "frames": {
+   "rain_drop_0": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   },
+   "rain_drop_1": {
+    "x": 8,
+    "y": 0,
+    "w": 8,
+    "h": 16
+   }
+  }
+ },
+ "weather_16.png": {
+  "cell": {
+   "w": 16,
+   "h": 16
+  },
+  "frames": {
+   "rain_splash_0": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "rain_splash_1": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "rain_splash_2": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  }
+ },
+ "weather_8.png": {
+  "cell": {
+   "w": 8,
+   "h": 8
+  },
+  "frames": {
+   "snowflake_0": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "snowflake_1": {
+    "x": 8,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "leaf_fall_0": {
+    "x": 16,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "leaf_fall_1": {
+    "x": 24,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   }
+  }
+ },
+ "_notes": {
+  "pixels_per_tile": 32,
+  "palette": "v7 128 colours + 12 new (sheets/palette.png)",
+  "hearts": "16x16: heart_full / heart_half / heart_empty for 5- or 10-heart rows; heart_pop_0..2 (~110ms each) floats up from a villager when hearts rise.",
+  "friendship": {
+   "order": [
+    "heart_big",
+    "ui_bubble_heart",
+    "gift_box",
+    "recipe_card",
+    "gift_ribbon",
+    "item_veggie_stew",
+    "item_pumpkin_pie"
+   ],
+   "display_names": {
+    "heart_big": "Friendship",
+    "ui_bubble_heart": "Happy villager",
+    "gift_box": "Gift",
+    "recipe_card": "Recipe",
+    "gift_ribbon": "Best Friends",
+    "item_veggie_stew": "Veggie Stew",
+    "item_pumpkin_pie": "Pumpkin Pie"
+   },
+   "note": "ui_bubble_heart matches the other 32x32 bubbles (flat white, tail down-left)."
+  },
+  "deco": {
+   "anchor": "Every deco frame is bottom-anchored: the bottom 32px row is the tile it stands on, origin (0.5, 1) minus 16px, i.e. tile centre = px (16, h-16) (bench: (32, 32), spans 2 tiles wide).",
+   "paths": "32x32 top-down tiles, transparent gaps between stones so the ground shows through; path_wood and path_gravel fill the tile edge to edge so they tile seamlessly.",
+   "fence": "fence_h runs left-right (rails reach the tile edges so neighbours join), fence_v runs up-down, fence_post for ends/corners. 32x48."
+  },
+  "seasons": {
+   "tiles": "tile_grass_<season> are reference tiles (same tuft layout each season); plot_empty_winter / plot_tilled_winter are snowy plots for winter.",
+   "trees": "64x96, bottom-anchored, trunk base at px (32, ~86). Same shape each season (spring blossoms, summer green with apples, fall orange/red with fallen leaves, winter bare with snow). Show at 0.5 on the farm.",
+   "bushes": "32x32, bottom-anchored, base at px (16, ~28).",
+   "ground_palette": "see season_palette.json (g1-g5 grass + flower dot colours per season for the procedural ground)."
+  },
+  "weather": "rain_drop_0/1 8x16 (fall fast diagonally, alternate frames), rain_splash_0..2 16x16 where a drop lands (~80ms each), snowflake_0/1 8x8 (drift + sway, swap frames slowly), leaf_fall_0/1 8x8 (fall season, sway)."
+ }
+}

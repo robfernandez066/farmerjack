@@ -1,0 +1,404 @@
+{
+ "coop.png": {
+  "cell": {
+   "w": 96,
+   "h": 96
+  },
+  "frames": {
+   "coop_site": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "coop_build": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "coop_idle": {
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "coop_idle_eggs": {
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   }
+  }
+ },
+ "notice_board.png": {
+  "cell": {
+   "w": 64,
+   "h": 64
+  },
+  "frames": {
+   "board_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "board_new": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   }
+  }
+ },
+ "items_v7.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "item_egg": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_custard": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ui_bubble_wheat": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ui_bubble_egg": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ui_quest": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "bld_coop": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "hen_white.png": {
+  "cell": {
+   "w": 24,
+   "h": 24
+  },
+  "frames": {
+   "hen_white_down_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_down_walk1": {
+    "x": 24,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_down_walk2": {
+    "x": 48,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_down_peck1": {
+    "x": 72,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_down_peck2": {
+    "x": 96,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_left_idle": {
+    "x": 0,
+    "y": 24,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_left_walk1": {
+    "x": 24,
+    "y": 24,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_left_walk2": {
+    "x": 48,
+    "y": 24,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_left_peck1": {
+    "x": 72,
+    "y": 24,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_left_peck2": {
+    "x": 96,
+    "y": 24,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_right_idle": {
+    "x": 0,
+    "y": 48,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_right_walk1": {
+    "x": 24,
+    "y": 48,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_right_walk2": {
+    "x": 48,
+    "y": 48,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_right_peck1": {
+    "x": 72,
+    "y": 48,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_right_peck2": {
+    "x": 96,
+    "y": 48,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_up_idle": {
+    "x": 0,
+    "y": 72,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_up_walk1": {
+    "x": 24,
+    "y": 72,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_up_walk2": {
+    "x": 48,
+    "y": 72,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_up_peck1": {
+    "x": 72,
+    "y": 72,
+    "w": 24,
+    "h": 24
+   },
+   "hen_white_up_peck2": {
+    "x": 96,
+    "y": 72,
+    "w": 24,
+    "h": 24
+   }
+  }
+ },
+ "hen_brown.png": {
+  "cell": {
+   "w": 24,
+   "h": 24
+  },
+  "frames": {
+   "hen_brown_down_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_down_walk1": {
+    "x": 24,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_down_walk2": {
+    "x": 48,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_down_peck1": {
+    "x": 72,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_down_peck2": {
+    "x": 96,
+    "y": 0,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_left_idle": {
+    "x": 0,
+    "y": 24,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_left_walk1": {
+    "x": 24,
+    "y": 24,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_left_walk2": {
+    "x": 48,
+    "y": 24,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_left_peck1": {
+    "x": 72,
+    "y": 24,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_left_peck2": {
+    "x": 96,
+    "y": 24,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_right_idle": {
+    "x": 0,
+    "y": 48,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_right_walk1": {
+    "x": 24,
+    "y": 48,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_right_walk2": {
+    "x": 48,
+    "y": 48,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_right_peck1": {
+    "x": 72,
+    "y": 48,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_right_peck2": {
+    "x": 96,
+    "y": 48,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_up_idle": {
+    "x": 0,
+    "y": 72,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_up_walk1": {
+    "x": 24,
+    "y": 72,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_up_walk2": {
+    "x": 48,
+    "y": 72,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_up_peck1": {
+    "x": 72,
+    "y": 72,
+    "w": 24,
+    "h": 24
+   },
+   "hen_brown_up_peck2": {
+    "x": 96,
+    "y": 72,
+    "w": 24,
+    "h": 24
+   }
+  }
+ },
+ "_notes": {
+  "pixels_per_tile": 32,
+  "palette": "v6 118 colours + 10 new (sheets/palette.png); earlier colours first, same order",
+  "coop": {
+   "frame": "96x96, footprint = bottom 96x64 (3x2 tiles). All states share one origin: front-centre of the footprint at px (48, 80), i.e. bottom-centre of the footprint is px (48, ~80-96).",
+   "states": [
+    "coop_site",
+    "coop_build",
+    "coop_idle",
+    "coop_idle_eggs"
+   ],
+   "suggested": "coop_site (locked / needs materials) -> coop_build (build timer) -> coop_idle; coop_idle_eggs when eggs are ready (nest-box lid open, eggs + sparkle) with ui_bubble_egg over the roof at about px (60, 4). Hen door / ramp foot ~px (31, 86); feed trough ~px (66, 86) - a good spot for ui_bubble_wheat when hens are hungry."
+  },
+  "hens": {
+   "sheets": [
+    "hen_white.png",
+    "hen_brown.png"
+   ],
+   "frame": "24x24, rows down,left,right,up x idle,walk1,walk2,peck1,peck2",
+   "feet": "feet (bottom-centre) at about px (12, 19) in every frame; draw a small shadow there",
+   "suggested": "wander: walk1/idle/walk2/idle at ~140ms while moving ~12px/s; stop now and then and play peck1, peck2, peck1, idle (~120ms)."
+  },
+  "notice_board": {
+   "frame": "64x64, footprint 2x1 tiles (bottom 64x32), origin px (32, 56) = front-centre of the footprint.",
+   "states": [
+    "board_idle",
+    "board_new"
+   ],
+   "suggested": "board_new while an unclaimed daily quest is waiting (bright yellow note with a red '!'), board_idle otherwise. ui_quest is the matching 32x32 icon for the quest popup/HUD."
+  },
+  "items": {
+   "order": [
+    "item_egg",
+    "item_custard",
+    "ui_bubble_wheat",
+    "ui_bubble_egg",
+    "ui_quest",
+    "bld_coop"
+   ],
+   "display_names": {
+    "item_egg": "Egg",
+    "item_custard": "Egg Custard",
+    "ui_bubble_wheat": "Hungry (wheat)",
+    "ui_bubble_egg": "Eggs ready",
+    "ui_quest": "Daily Quest",
+    "bld_coop": "Chicken Coop"
+   },
+   "note": "Egg is brown (white vanished on the white bubbles). Bubbles match the v4 Mill bubbles: 32x32, tail points down-left."
+  }
+ }
+}

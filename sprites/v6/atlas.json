@@ -1,0 +1,470 @@
+{
+ "forge.png": {
+  "cell": {
+   "w": 96,
+   "h": 128
+  },
+  "frames": {
+   "forge_site": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "forge_build": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "forge_idle": {
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "forge_work1": {
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "forge_work2": {
+    "x": 384,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "forge_work3": {
+    "x": 480,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   }
+  }
+ },
+ "jam_kitchen.png": {
+  "cell": {
+   "w": 96,
+   "h": 128
+  },
+  "frames": {
+   "jam_site": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "jam_build": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "jam_idle": {
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "jam_work1": {
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "jam_work2": {
+    "x": 384,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   },
+   "jam_work3": {
+    "x": 480,
+    "y": 0,
+    "w": 96,
+    "h": 128
+   }
+  }
+ },
+ "fx_v6.png": {
+  "cell": {
+   "w": 16,
+   "h": 16
+  },
+  "frames": {
+   "smoke_0": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "smoke_1": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "smoke_2": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "steam_0": {
+    "x": 0,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "steam_1": {
+    "x": 16,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "steam_2": {
+    "x": 32,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   }
+  }
+ },
+ "tool_tiers.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "dibber_copper": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "dibber_iron": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "dibber_enchanted": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "can_copper": {
+    "x": 0,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "can_iron": {
+    "x": 32,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "can_enchanted": {
+    "x": 64,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "scythe_copper": {
+    "x": 0,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "scythe_iron": {
+    "x": 32,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "scythe_enchanted": {
+    "x": 64,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "items_v6.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "item_jam_strawberry": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_preserve_pumpkin": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_jar_empty": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "nails_bundle": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "nails_box": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "bld_forge": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "bld_jam": {
+    "x": 192,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "shop_ui.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "ui_watch_ad": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ui_ad_skip": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ui_auto_fish": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ui_refill_fish": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ui_refill_lumber": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ui_bonus_gold": {
+    "x": 160,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ui_bonus_xp": {
+    "x": 192,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "ui_shop": {
+    "x": 224,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "blacksmith.png": {
+  "cell": {
+   "w": 32,
+   "h": 48
+  },
+  "frames": {
+   "char_blacksmith_down_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "char_blacksmith_down_walk1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "char_blacksmith_down_walk2": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 48
+   },
+   "char_blacksmith_left_idle": {
+    "x": 0,
+    "y": 48,
+    "w": 32,
+    "h": 48
+   },
+   "char_blacksmith_left_walk1": {
+    "x": 32,
+    "y": 48,
+    "w": 32,
+    "h": 48
+   },
+   "char_blacksmith_left_walk2": {
+    "x": 64,
+    "y": 48,
+    "w": 32,
+    "h": 48
+   },
+   "char_blacksmith_right_idle": {
+    "x": 0,
+    "y": 96,
+    "w": 32,
+    "h": 48
+   },
+   "char_blacksmith_right_walk1": {
+    "x": 32,
+    "y": 96,
+    "w": 32,
+    "h": 48
+   },
+   "char_blacksmith_right_walk2": {
+    "x": 64,
+    "y": 96,
+    "w": 32,
+    "h": 48
+   },
+   "char_blacksmith_up_idle": {
+    "x": 0,
+    "y": 144,
+    "w": 32,
+    "h": 48
+   },
+   "char_blacksmith_up_walk1": {
+    "x": 32,
+    "y": 144,
+    "w": 32,
+    "h": 48
+   },
+   "char_blacksmith_up_walk2": {
+    "x": 64,
+    "y": 144,
+    "w": 32,
+    "h": 48
+   }
+  }
+ },
+ "_notes": {
+  "pixels_per_tile": 32,
+  "palette": "v5 106 colours + 12 new (sheets/palette.png); earlier colours come first in the same order",
+  "forge": {
+   "frame": "96x128, footprint = bottom 96x64 (3x2 tiles). All states share one origin: front-centre of the footprint at px (48, 112), so frames swap in place. site = staked plot with a sign (locked / needs materials), build = scaffolding (build timer), idle, work1..N = loop.",
+   "states": [
+    "forge_site",
+    "forge_build",
+    "forge_idle",
+    "forge_work1",
+    "forge_work2",
+    "forge_work3"
+   ],
+   "suggested": "Blacksmith's forge (unlocks at level 12). Working: loop forge_work1..3 at ~130ms (fire flickers, sparks fly off the anvil); spawn smoke_0..2 from the chimney top at px (~22, ~24) drifting up every ~0.9s. Idle: forge_idle (embers low, hammer resting on the anvil). Door/mouth bottom ~px (37, 110); anvil ~px (68, 104)."
+  },
+  "jam_kitchen": {
+   "frame": "96x128, footprint = bottom 96x64 (3x2 tiles). All states share one origin: front-centre of the footprint at px (48, 112), so frames swap in place. site = staked plot with a sign (locked / needs materials), build = scaffolding (build timer), idle, work1..N = loop.",
+   "states": [
+    "jam_site",
+    "jam_build",
+    "jam_idle",
+    "jam_work1",
+    "jam_work2",
+    "jam_work3"
+   ],
+   "suggested": "Working: loop jam_work1..3 at ~160ms (pot bubbles, stove fire, warm window, door open); spawn steam_0..2 from the pot at px (~83, ~100) and from the chimney at px (~64, ~30). Idle: lid on, stove cold. Ready: show the v4 ui_bubble_ready style with item_jam_strawberry, or the item icon bobbing over the roof."
+  },
+  "fx": "16x16 puffs, play _0, _1, _2 (~120ms each) while drifting up and fading. smoke = grey (forge), steam = white (jam pot / chimney).",
+  "tool_tiers": {
+   "layout": "rows dibber, can (watering can), scythe x columns copper, iron, enchanted",
+   "display_names": {
+    "dibber_copper": "Copper Dibber",
+    "dibber_iron": "Iron Dibber",
+    "dibber_enchanted": "Enchanted Dibber",
+    "can_copper": "Copper Watering Can",
+    "can_iron": "Iron Watering Can",
+    "can_enchanted": "Enchanted Watering Can",
+    "scythe_copper": "Copper Scythe",
+    "scythe_iron": "Iron Scythe",
+    "scythe_enchanted": "Enchanted Scythe"
+   },
+   "note": "Same tier colours as the v3 axes: copper = warm orange, iron = steel + red grip, enchanted = purple with cyan glow, purple outline and a sparkle. The base (starter) tools stay the v1 tool_* icons."
+  },
+  "items": {
+   "order": [
+    "item_jam_strawberry",
+    "item_preserve_pumpkin",
+    "item_jar_empty",
+    "nails_bundle",
+    "nails_box",
+    "bld_forge",
+    "bld_jam"
+   ],
+   "display_names": {
+    "item_jam_strawberry": "Strawberry Jam (game id item_jam)",
+    "item_preserve_pumpkin": "Pumpkin Preserve (game id item_preserve)",
+    "item_jar_empty": "Empty Jar",
+    "nails_bundle": "Nails (small pack)",
+    "nails_box": "Nails (big box)",
+    "bld_forge": "Forge",
+    "bld_jam": "Jam Kitchen"
+   },
+   "note": "item_jar_empty is optional (no recipe uses it yet). nails_bundle / nails_box = the two real-money nail packs at the Blacksmith; v3 item_nails stays the single-nail inventory icon. bld_* are build-menu / unlock-popup icons."
+  },
+  "shop_ui": {
+   "order": [
+    "ui_watch_ad",
+    "ui_ad_skip",
+    "ui_auto_fish",
+    "ui_refill_fish",
+    "ui_refill_lumber",
+    "ui_bonus_gold",
+    "ui_bonus_xp",
+    "ui_shop"
+   ],
+   "meaning": {
+    "ui_watch_ad": "generic 'watch an ad' button",
+    "ui_ad_skip": "permanent ad-skip purchase (no-ads sign)",
+    "ui_auto_fish": "auto-fishing pack",
+    "ui_refill_fish": "daily ad: fishing stamina refill (blue)",
+    "ui_refill_lumber": "daily ad: lumber stamina refill (green)",
+    "ui_bonus_gold": "rewarded ad: bonus gold (coins + play badge)",
+    "ui_bonus_xp": "rewarded ad: bonus XP (star + play badge)",
+    "ui_shop": "Shop button (market stall)"
+   }
+  },
+  "blacksmith": "32x48, rows down,left,right,up x idle,walk1,walk2 (same as every villager). Guess: strong smith with dark hair in a bun, red bandana, brass goggles on her forehead, leather apron and gloves, hammer in hand. Suggested name: Greta the Blacksmith."
+ }
+}

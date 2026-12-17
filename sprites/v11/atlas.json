@@ -1,0 +1,350 @@
+{
+ "barn.png": {
+  "cell": {
+   "w": 96,
+   "h": 96
+  },
+  "frames": {
+   "barn_site": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "barn_build": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "barn_idle": {
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "barn_milk_ready": {
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   }
+  }
+ },
+ "cow_brown.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "cow_brown_down_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_down_walk1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_down_walk2": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_down_graze": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_down_happy": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_left_idle": {
+    "x": 0,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_left_walk1": {
+    "x": 32,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_left_walk2": {
+    "x": 64,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_left_graze": {
+    "x": 96,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_left_happy": {
+    "x": 128,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_right_idle": {
+    "x": 0,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_right_walk1": {
+    "x": 32,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_right_walk2": {
+    "x": 64,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_right_graze": {
+    "x": 96,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_right_happy": {
+    "x": 128,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_up_idle": {
+    "x": 0,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_up_walk1": {
+    "x": 32,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_up_walk2": {
+    "x": 64,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_up_graze": {
+    "x": 96,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "cow_brown_up_happy": {
+    "x": 128,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "cow_white.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "cow_white_down_idle": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_down_walk1": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_down_walk2": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_down_graze": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_down_happy": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_left_idle": {
+    "x": 0,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_left_walk1": {
+    "x": 32,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_left_walk2": {
+    "x": 64,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_left_graze": {
+    "x": 96,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_left_happy": {
+    "x": 128,
+    "y": 32,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_right_idle": {
+    "x": 0,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_right_walk1": {
+    "x": 32,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_right_walk2": {
+    "x": 64,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_right_graze": {
+    "x": 96,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_right_happy": {
+    "x": 128,
+    "y": 64,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_up_idle": {
+    "x": 0,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_up_walk1": {
+    "x": 32,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_up_walk2": {
+    "x": 64,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_up_graze": {
+    "x": 96,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   },
+   "cow_white_up_happy": {
+    "x": 128,
+    "y": 96,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "items_v11.png": {
+  "cell": {
+   "w": 32,
+   "h": 32
+  },
+  "frames": {
+   "item_milk": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_cheese": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_butter": {
+    "x": 64,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "item_hay": {
+    "x": 96,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "bubble_milk": {
+    "x": 128,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "_notes": {
+  "palette": "v10 156 colours + 8 new",
+  "barn": "96x96 like coop.png: footprint 3x2 tiles, origin px (48, 80) front-centre. States barn_site, barn_build, barn_idle, barn_milk_ready (two milk cans + sparkle by the door, right of centre). Door centre bottom ~px (48, 86); bubble spot over the roof ~px (60, 0).",
+  "cows": "32x32, rows down,left,right,up x idle,walk1,walk2,graze,happy (heart). Feet at about px (16, 29).",
+  "items": {
+   "order": [
+    "item_milk",
+    "item_cheese",
+    "item_butter",
+    "item_hay",
+    "bubble_milk"
+   ],
+   "display_names": {
+    "item_milk": "Milk",
+    "item_cheese": "Cheese",
+    "item_butter": "Butter",
+    "item_hay": "Hay",
+    "bubble_milk": "Milk ready"
+   },
+   "note": "bubble_milk matches the v7 egg/wheat bubbles (flat white, tail down-left)."
+  }
+ }
+}
