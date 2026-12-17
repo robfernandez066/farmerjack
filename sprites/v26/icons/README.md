@@ -102,3 +102,7 @@ New sheets (repoint these keys):
 | hearts32.png (32x32) | 0:heartF, 1:heart half, 2:heartE | Replaces the 16px hearts8 sheet. Draw at ICON_SM or ICON_PX, not at the old 16px scale. |
 
 Not redrawn: the weather particles icSnow, icLeaf and icRain are FX, not menu icons. The lk_* creator icons were already redone in v25 creator_ui v2.
+
+## Inventory satchel (Dec 17)
+
+**satchel.png** (key icSatchel; identical copy icon_satchel.png, 32x32) is the new Inventory button icon, a brown leather satchel (Rob). It follows the same icon rule as the rest.
