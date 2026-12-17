@@ -624,7 +624,7 @@ const Snd={ctx:null,
     this.sfx=c.createGain();this.sfx.gain.value=(G.st&&G.st.sfx===false)?0:.6;const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=5200;this.sfx.connect(soft);soft.connect(this.master);
     this.mus=c.createGain();this.mus.gain.value=0;this.mus.connect(this.master);
     this.dl=c.createDelay();this.dl.delayTime.value=.59;const fb=c.createGain();fb.gain.value=.32;const dlf=c.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=1800;this.dl.connect(dlf);dlf.connect(fb);fb.connect(this.dl);dlf.connect(this.mus);
-    const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;
+    const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;window.__Snd=this;this.loadSmp();
     setTimeout(()=>{if(G.ui&&G.ui.buildWeather&&G.ui.sys.isActive())G.ui.buildWeather()},200);
   },
   tone({f=440,f2=null,type='sine',a=.004,d=.15,v=.2,t=0,dest=null,detune=0}){if(!this.ctx)return;if(!isFinite(f)||!isFinite(d)||!isFinite(v)||!isFinite(t))return;if(f2!=null&&!isFinite(f2))f2=null; /* a NaN here crashed greenhouse planting */const c=this.ctx,t0=c.currentTime+t,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);o.detune.value=detune;if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d*.8);
@@ -689,15 +689,23 @@ const Snd={ctx:null,
     lfo.frequency.value=wind?.08:.17;lg.gain.value=.03;lfo.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(this.master);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.045,c.currentTime+2);s.start();lfo.start();this.amb={s,lfo,g}},
   stopAmb(){if(!this.amb)return;const a=this.amb,c=this.ctx;this.amb=null;a.g.gain.cancelScheduledValues(c.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,c.currentTime);a.g.gain.linearRampToValueAtTime(0,c.currentTime+.8);setTimeout(()=>{try{a.s.stop();a.lfo.stop()}catch(e){}},1000)},
   // ---- lumber sfx (soft woody knocks, never harsh) ----
-  swing(){this.noise({f:500,f2:1700,q:.8,d:.08,v:.05})},
-  thock(i=0){const p=1+i*.08;this.noise({type:'lowpass',f:1100,d:.05,v:.3});this.tone({f:170,f2:85,d:.12,v:.28});this.tone({f:540*p,f2:430*p,type:'triangle',d:.11,v:.12});this.tone({f:1080*p,d:.03,v:.03});this.noise({f:3200,q:2,d:.015,v:.07})},
-  creak(){this.tone({f:120,f2:72,type:'sawtooth',d:.7,v:.03,a:.08});this.tone({f:176,f2:96,type:'sawtooth',d:.55,v:.018,a:.1,t:.14,detune:15});this.noise({f:900,f2:320,q:3,d:.55,v:.05,a:.1})},
-  timber(){this.tone({f:95,f2:42,d:.45,v:.36});this.noise({type:'lowpass',f:500,d:.35,v:.3});this.noise({type:'highpass',f:2800,f2:1400,d:.6,v:.06,t:.03});this.tone({f:140,f2:70,d:.2,v:.1,t:.18})},
-  logPop(i=0){const p=1+Math.min(i,8)*.05;this.tone({f:380*p,f2:560*p,type:'triangle',d:.07,v:.09});this.noise({type:'lowpass',f:800,d:.04,v:.07})},
-  logBounce(){this.tone({f:250+Math.random()*60,f2:190,type:'triangle',d:.05,v:.05})},
-  logGet(i=0){const p=1+Math.min(i,10)*.035;this.tone({f:720*p,f2:600*p,type:'triangle',d:.05,v:.07});this.tone({f:1440*p,d:.04,v:.022,t:.02})},
-  sprout(){this.tone({f:380,f2:900,d:.18,v:.06});this.tone({f:this.n(86),type:'triangle',d:.3,v:.035,t:.12});this.noise({type:'highpass',f:3000,d:.2,v:.025})},
-  plankSting(){[79,83,86,91].forEach((m,i)=>{this.tone({f:this.n(m),type:'triangle',d:.45,v:.1,t:i*.08});this.tone({f:this.n(m+12),d:.3,v:.025,t:i*.08})});for(let i=0;i<8;i++)this.tone({f:this.n(96+this.pent[i%6]),d:.2,v:.02,t:.4+i*.05})},
+  /* Rob (Dec 17): recorded lumber/mine SFX pack (sprites/sfx/lumber_mine). Samples go through the sfx bus (mute/volume unchanged);
+     synth versions stay as fallback until a file has decoded. Small rate/gain variation, 4-voice cap, 45ms debounce per clip. */
+  SMP:['lumber_axe_swing','lumber_chop_1','lumber_chop_2','lumber_chop_3','lumber_tree_creak','lumber_timber_fall','lumber_log_pop','lumber_log_bounce','lumber_log_collect','lumber_sapling_sprout','lumber_plank_found','mine_pickaxe_hit_1','mine_pickaxe_hit_2','mine_pickaxe_hit_3','mine_rock_break'],
+  loadSmp(){const c=this.ctx;if(!c||this.bufs)return;this.bufs={};this.smpLast={};this.smpN=0;this.SMP.forEach(n=>{fetch('sprites/sfx/lumber_mine/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(b=>{this.bufs[n]=b}).catch(()=>{})})},
+  smp(n,v=1,off=0){const c=this.ctx,b=this.bufs&&this.bufs[n];if(!c||!b)return false;const t=c.currentTime;if(t-(this.smpLast[n]||-1)<.045||this.smpN>=4)return true;this.smpLast[n]=t;
+    const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;g.gain.value=v*(.93+Math.random()*.07);s.connect(g);g.connect(this.sfx);this.smpN++;s.onended=()=>{this.smpN=Math.max(0,this.smpN-1)};s.start(t,off);return true},
+  pickHit(){const o=this.pkOrd&&this.pkOrd.length?this.pkOrd:(this.pkOrd=[1,2,3].sort(()=>Math.random()-.5));if(!this.smp('mine_pickaxe_hit_'+o.pop()))this.thock(1)},
+  rockBreak(){if(!this.smp('mine_rock_break')){this.thock(2);this.noise({type:'lowpass',f:700,d:.18,v:.25})}},
+  swing(){if(this.smp('lumber_axe_swing'))return;this.noise({f:500,f2:1700,q:.8,d:.08,v:.05})},
+  thock(i=0){if(this.smp('lumber_chop_'+(i%3+1)))return;const p=1+i*.08;this.noise({type:'lowpass',f:1100,d:.05,v:.3});this.tone({f:170,f2:85,d:.12,v:.28});this.tone({f:540*p,f2:430*p,type:'triangle',d:.11,v:.12});this.tone({f:1080*p,d:.03,v:.03});this.noise({f:3200,q:2,d:.015,v:.07})},
+  creak(){if(this.smp('lumber_tree_creak'))return;this.tone({f:120,f2:72,type:'sawtooth',d:.7,v:.03,a:.08});this.tone({f:176,f2:96,type:'sawtooth',d:.55,v:.018,a:.1,t:.14,detune:15});this.noise({f:900,f2:320,q:3,d:.55,v:.05,a:.1})},
+  timber(){if(this.smp('lumber_timber_fall',1,.12))return;this.tone({f:95,f2:42,d:.45,v:.36});this.noise({type:'lowpass',f:500,d:.35,v:.3});this.noise({type:'highpass',f:2800,f2:1400,d:.6,v:.06,t:.03});this.tone({f:140,f2:70,d:.2,v:.1,t:.18})},
+  logPop(i=0){if(this.smp('lumber_log_pop'))return;const p=1+Math.min(i,8)*.05;this.tone({f:380*p,f2:560*p,type:'triangle',d:.07,v:.09});this.noise({type:'lowpass',f:800,d:.04,v:.07})},
+  logBounce(){if(this.smp('lumber_log_bounce'))return;this.tone({f:250+Math.random()*60,f2:190,type:'triangle',d:.05,v:.05})},
+  logGet(i=0){if(this.smp('lumber_log_collect'))return;const p=1+Math.min(i,10)*.035;this.tone({f:720*p,f2:600*p,type:'triangle',d:.05,v:.07});this.tone({f:1440*p,d:.04,v:.022,t:.02})},
+  sprout(){if(this.smp('lumber_sapling_sprout'))return;this.tone({f:380,f2:900,d:.18,v:.06});this.tone({f:this.n(86),type:'triangle',d:.3,v:.035,t:.12});this.noise({type:'highpass',f:3000,d:.2,v:.025})},
+  plankSting(){if(this.smp('lumber_plank_found'))return;[79,83,86,91].forEach((m,i)=>{this.tone({f:this.n(m),type:'triangle',d:.45,v:.1,t:i*.08});this.tone({f:this.n(m+12),d:.3,v:.025,t:i*.08})});for(let i=0;i<8;i++)this.tone({f:this.n(96+this.pent[i%6]),d:.2,v:.02,t:.4+i*.05})},
   woodpecker(){const b=850+Math.random()*150;for(let i=0;i<6;i++){this.tone({f:b,f2:b*.8,d:.025,v:.018,t:i*.045});this.noise({f:2400,q:3,d:.01,v:.012,t:i*.045})}},
   // music
   musicOn:false,track:'farm',
@@ -779,7 +787,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261217171923';
+const FJ_BUILD='20261217172324';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -3258,10 +3266,10 @@ class MineWorld extends Phaser.Scene{
   setPips(){const m=mineSt(),n=PICKS[m.pick].hits;this.pips.forEach((p,i)=>p.setVisible(m.hits>0&&i<n).setX(MRX+(i-(n-1)/2)*8).setTexture(i<m.hits?'pip1':'pip0'))}
   hit(){const m=mineSt(),mu=G.mui;if(!mu||mu.modal||mu.leaving||this.busy||this.time.now<this.nextSwing)return;
     if(m.hits===0){if(mineEn()<MEN_COST){Snd.nope();mu.noEnergy();return}mineDaily();m.en-=MEN_COST}
-    this.nextSwing=this.time.now+260;m.hits++;Snd.swing();this.pl.setFrame(this.textures.exists('fmine22')?2:1);this.time.delayedCall(90,()=>{this.pl.setFrame(this.textures.exists('fmine22')?3:2);Snd.thock(Math.min(2,m.hits-1));haptic(10);this.emChip.explode(8,MRX,MRY-14);this.tweens.add({targets:this.rock,x:{from:MRX-2,to:MRX},duration:80})});
+    this.nextSwing=this.time.now+260;m.hits++;Snd.swing();this.pl.setFrame(this.textures.exists('fmine22')?2:1);this.time.delayedCall(90,()=>{this.pl.setFrame(this.textures.exists('fmine22')?3:2);if(m.hits>=PICKS[m.pick].hits)Snd.rockBreak();else Snd.pickHit();haptic(10);this.emChip.explode(8,MRX,MRY-14);this.tweens.add({targets:this.rock,x:{from:MRX-2,to:MRX},duration:80})});
     this.time.delayedCall(220,()=>this.pl.setFrame(0));
     if(m.hits>=PICKS[m.pick].hits){this.busy=true;this.setPips(); /* Rob: the last pip fills on the breaking hit */this.time.delayedCall(160,()=>this.breakRock())}else{this.setRock();save()}mu.refresh()}
-  breakRock(){const st=G.st,m=mineSt(),k=m.rock,d=mineDrop(k);const R=MROCKS.find(r=>r.k===k)||MROCKS[0];this.rock.setFrame(R.f*4+3);Snd.thock(2);Snd.noise&&Snd.noise({type:'lowpass',f:700,d:.18,v:.25});haptic(18);this.emChip.explode(18,MRX,MRY-10);if(k==='gem'||k==='gold')this.emSpark.explode(16,MRX,MRY-16);
+  breakRock(){const st=G.st,m=mineSt(),k=m.rock,d=mineDrop(k);const R=MROCKS.find(r=>r.k===k)||MROCKS[0];this.rock.setFrame(R.f*4+3);haptic(18);this.emChip.explode(18,MRX,MRY-10);if(k==='gem'||k==='gold')this.emSpark.explode(16,MRX,MRY-16);
     m.hits=0;m.rock=null;m.tot++;st.xp+=d.xp;if(d.gold){st.gold+=d.gold}if(d.item){st.items[d.item]=(st.items[d.item]||0)+d.n}save();
     const s=this.toScreen(MRX,MRY-20);G.mui.afterBreak(d,s);this.time.delayedCall(650,()=>{this.tweens.add({targets:this.rock,alpha:0,duration:150,onComplete:()=>{this.setRock();this.rock.setAlpha(0).setScale(.4);this.tweens.add({targets:this.rock,alpha:1,scale:.5,duration:220,ease:'Back.Out',onComplete:()=>{this.busy=false;G.mui.refresh()}})}})})}
 }
