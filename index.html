@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>FarmerJack</title>
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FarmerJack"><meta name="theme-color" content="#2e4a2c">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="FarmerJack"><meta name="theme-color" content="#2e4a2c">
 <link rel="apple-touch-icon" href="sprites/app/icon180.png"><link rel="icon" href="sprites/app/icon192.png"><link rel="manifest" href="sprites/app/manifest.json">
 <meta name="claude:search" content="FarmerJack is a cozy pixel-art farming game prototype for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -752,7 +752,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261217002930';
+const FJ_BUILD='20261217003100';
 (()=>{try{const h=location.hash||'';if(h.startsWith('#fjimport=')){const raw=decodeURIComponent(h.slice(10));JSON.parse(raw);if(!localStorage.getItem(KEY))localStorage.setItem(KEY,raw);history.replaceState(null,'',location.pathname+location.search)}}catch(e){}})();
 function fjUpdCheck(){if(FJ_BUILD.startsWith('__')||!/^https?:/.test(location.protocol)||document.getElementById('fjupd'))return;
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===FJ_BUILD||document.getElementById('fjupd'))return;
