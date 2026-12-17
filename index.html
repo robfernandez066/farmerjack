@@ -752,7 +752,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261217010335';
+const FJ_BUILD='20261217012315';
 (()=>{try{const h=location.hash||'';if(h.startsWith('#fjimport=')){const raw=decodeURIComponent(h.slice(10));JSON.parse(raw);if(!localStorage.getItem(KEY))localStorage.setItem(KEY,raw);history.replaceState(null,'',location.pathname+location.search)}}catch(e){}})();
 function fjUpdCheck(){if(FJ_BUILD.startsWith('__')||!/^https?:/.test(location.protocol)||document.getElementById('fjupd'))return;
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===FJ_BUILD||document.getElementById('fjupd'))return;
@@ -1129,7 +1129,7 @@ class Farm extends Phaser.Scene{
       if(stg===3&&!v.sway){v.sway=this.tweens.add({targets:v.crop,angle:{from:-3,to:3},duration:1300+Math.random()*500,yoyo:true,repeat:-1,ease:'Sine.InOut'})}
       if(stg!==3&&v.sway){v.sway.stop();v.sway=null;v.crop.angle=0}
       /* golden crops: a rare shiny ripe crop worth a bonus */if(stg===3&&p.g){v.crop.setTint(0xffd040);if(!v.gg){this.ensureGlowTex();v.gg=this.add.image(v.crop.x,v.crop.y,v.crop.texture.key,v.crop.frame.name).setOrigin(v.crop.originX,v.crop.originY).setScale(.5).setTintFill(0xffe070).setBlendMode(Phaser.BlendModes.ADD).setDepth(v.crop.depth+1).setAlpha(.5);this.tweens.add({targets:v.gg,alpha:.15,duration:900,yoyo:true,repeat:-1,ease:'Sine.InOut'})}if(!v.gfx){v.gfx=this.time.addEvent({delay:650,loop:true,callback:()=>{if(v.crop.visible)this.emSpark.explode(1,p.c*T+4+Math.random()*8,p.r*T-4+Math.random()*8)}})}}else{v.crop.clearTint();if(v.gfx){v.gfx.remove();v.gfx=null}if(v.gg){v.gg.destroy();v.gg=null}}}
-    const needDrop=p.crop&&!p.w&&G.st.tut>=99;if(needDrop&&!v.drop){v.drop=this.add.image(p.c*T+8,p.r*T-2,'pDrop').setScale(1.5).setDepth(9000);this.tweens.add({targets:v.drop,y:'-=3',duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'})}
+    const needDrop=p.crop&&!p.w; /* Rob (Dec 17): dry plots show the water drop during the tutorial too */if(needDrop&&!v.drop){v.drop=this.add.image(p.c*T+8,p.r*T-2,'pDrop').setScale(1.5).setDepth(9000);this.tweens.add({targets:v.drop,y:'-=3',duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'})}
     if(!needDrop&&v.drop){v.drop.destroy();v.drop=null}
     v.stage=stg}
   buildCoop(){(this.coopObjs||[]).forEach(o=>o.destroy());this.coopObjs=[];this.coopBub=null;this.hens=[];const st=G.st,c=st.coop,O=o=>{this.coopObjs.push(o);return o};if(st.tut<99)return;
