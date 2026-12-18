@@ -1,7 +1,7 @@
 /* ================= LUMBERJACKING: FOREST WORLD ================= */
 class LumWorld extends Phaser.Scene{
   constructor(){super('lum')}
-  create(){G.lw=this;this.felling=false;this.growing=false;this.nextSwing=0;const l=G.st.lum;
+  create(){G.lw=this;this.time.addEvent({delay:1000,loop:true,callback:()=>seaApply(this,SEA_TEX.lum)});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.lum));this.felling=false;this.growing=false;this.nextSwing=0;const l=G.st.lum;
     this.add.image(0,0,'forestGround').setOrigin(0).setDepth(-1000);
     LDECOR.forEach(d=>{const [sh,fr,oy]=LPROP[d.k],s=this.add.image(d.x,d.y,sh,fr).setOrigin(.5,oy).setScale(.5).setDepth(d.y);if(sh==='lbg')this.tweens.add({targets:s,scaleX:{from:.5,to:.515},duration:2400+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})});
     for(let i=0;i<12;i++){const m=this.add.image(Math.random()*LW,30+Math.random()*(LH-40),'px').setDepth(9000).setTint(0xfff3a6).setAlpha(0);this.tweens.add({targets:m,alpha:{from:0,to:.8},y:'-=10',x:'+='+(Math.random()*10-5),duration:2800,yoyo:true,repeat:-1,delay:Math.random()*4000})}
@@ -35,7 +35,7 @@ class LumWorld extends Phaser.Scene{
     this.time.addEvent({delay:1700,loop:true,callback:()=>this.ambLeaf()});
     this.events.on('wake',this.enter,this);this.events.once('shutdown',()=>this.events.off('wake',this.enter,this));this.enter();
   }
-  enter(){if(G.st&&G.st.lum)G.st.lum.woodsHint=true;if(G.lumDirty){G.lumDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('lum');Snd.startAmb('wind');
+  enter(){if(G.st&&G.st.lum)G.st.lum.woodsHint=true;if(G.lumDirty){G.lumDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb('wind');
     const l=G.st.lum;this.setPose(this.pose||'idle');if(!this.felling&&!this.growing){this.tree.setFrame(l.hits>0?TF['chop'+l.hits]:TF.idle);this.tintTree();this.setPips(l.hits)}this.glowFx.emitting=!!l.glow&&!this.felling}
   makePig(){const pg=this.add.image(205,200,'pig21',0).setScale(.5).setOrigin(.5,.9).setDepth(200);this.pig=pg;this.pigSh=this.add.ellipse(205,201,12,3,0x000000,.2).setDepth(-900);
     this.pigBub=this.add.container(205,186).setDepth(9000).setVisible(false);this.pigBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.pigBub.add(this.add.image(0,-7.5,'truf21',0).setScale(.32));this.tweens.add({targets:this.pigBub,y:'-=2',duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});
@@ -152,7 +152,7 @@ class MineUI extends BaseUI{
     this.pickBtn=this.button(W-u(52),H-u(52),u(88),u(56),{label:'Pick',icon:'hudPick',iconScale:.6,size:15,onTap:()=>this.openPick()});
     this.events.on('wake',this.onWake,this);this.events.once('shutdown',()=>this.events.off('wake',this.onWake,this));this.enter()}
   onWake(){this.cameras.main.fadeIn(320,30,20,20);this.enter()}
-  enter(){const m=mineSt();mineDaily();Snd.setTrack&&Snd.setTrack('farm');Snd.weatherAmb('clear');Snd.startAmb('cave');this.refresh();gEv('mineIn',this);if(!m.met){m.met=1;save();this.time.delayedCall(500,()=>this.toast('Welcome to the Mine!'))}}
+  enter(){const m=mineSt();mineDaily();Snd.setTrack&&Snd.setTrack('mine');Snd.weatherAmb('clear');Snd.startAmb('cave');this.refresh();gEv('mineIn',this);if(!m.met){m.met=1;save();this.time.delayedCall(500,()=>this.toast('Welcome to the Mine!'))}}
   refresh(){const st=G.st,m=mineSt(),en=mineEn(),mw=G.mw,u=v=>this.u(v);{const ad=this.adBtn.visible;if(!this.podG||this.podAd!==ad){this.podAd=ad;this.screenPods([],u(84))}}
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/MEN_MAX));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${MEN_MAX}`);
     this.enSub.setText(en>=MEN_MAX?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next rock in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((MEN_MAX-en)*MEN_MS));
@@ -202,7 +202,7 @@ class LumUI extends BaseUI{
     this.events.on('wake',this.onWake,this);this.events.once('shutdown',()=>this.events.off('wake',this.onWake,this));
     this.enter()}
   onWake(){if(G.luiDirty){G.luiDirty=false;this.scene.restart();return}this.cameras.main.fadeIn(320,30,20,20);this.enter()}
-  enter(){const l=G.st.lum;lumDaily();this.logShown=l.logs;this.plShown=l.planks;this.refresh();
+  enter(){const l=G.st.lum;lumDaily();this.logShown=l.logs;this.plShown=l.planks;this.refresh();UI.prototype.buildWeather.call(this);
     if(l.tut===0)this.hint('Chop the tree!',()=>G.lw&&G.lw.treePt());else this.hint(null);gEv('lumIn',this)}
   refresh(){const st=G.st,l=st.lum,en=lumEn(),lw=G.lw;{const ad=this.adBtn?this.adBtn.visible:0;if(!this.podG||this.podAd!==ad){this.podAd=ad;this.screenPods([],this.u(84))}}
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/EN_MAX));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${EN_MAX}`);

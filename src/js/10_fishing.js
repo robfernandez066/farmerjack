@@ -1,6 +1,6 @@
 class FishWorld extends Phaser.Scene{
   constructor(){super('fish')}
-  create(){G.fw=this;this.state='idle';this.hold=false;this.space=false;this.timers=[];this.sag=5;this.bobOut=false;
+  create(){G.fw=this;this.time.addEvent({delay:1000,loop:true,callback:()=>seaApply(this,SEA_TEX.fish)});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.fish));this.state='idle';this.hold=false;this.space=false;this.timers=[];this.sag=5;this.bobOut=false;
     this.add.image(0,0,'pondGround').setOrigin(0).setDepth(-1000);
     // water: 4-frame Blender loop (~3.5 fps) with a very slow drift
     const wx=PC0*TS,wy=PR0*TS,ww=(PC1-PC0+1)*TS,wh=(PR1-PR0+1)*TS;
@@ -63,7 +63,7 @@ class FishWorld extends Phaser.Scene{
     const nt=isNight();RPROPS.forEach(([k,c,r])=>{const s=O(this.add.image(c*TS+8,(r+1)*TS,k==='rock'?'rrock':'nreeds').setScale(.5).setOrigin(.5,1).setDepth(k==='rock'?-970:(r+1)*TS));if(k!=='rock'){this.tweens.add({targets:s,angle:{from:-3,to:3},duration:1500+Math.random()*900,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*1500});
       if(nt&&this.textures.exists('glow')){const g=O(this.add.image(s.x,s.y-20,'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(.35).setTint(0x9fffe0).setAlpha(.6).setDepth(9000));this.tweens.add({targets:g,alpha:.25,duration:1400,yoyo:true,repeat:-1})}}});
     for(let i=0;i<7;i++){const y=(PR0+1.5+Math.random()*(PR1-PR0-2))*TS,x=(PC0+2+Math.random()*(PC1-PC0-4))*TS,l=O(this.add.rectangle(x,y,10+Math.random()*14,1,0xe8f6ff,.55).setDepth(-960));this.tweens.add({targets:l,x:x+60,alpha:{from:.55,to:0},duration:2400+Math.random()*1600,repeat:-1,delay:Math.random()*2000})}}
-  enter(){if(G.fishDirty){G.fishDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('fish');Snd.startAmb();if(this.water)this.applyLoc();this.hold=false;this.space=false;if(this.state==='idle')this.setPose('idle')}
+  enter(){if(G.fishDirty){G.fishDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb();if(this.water)this.applyLoc();this.hold=false;this.space=false;if(this.state==='idle')this.setPose('idle')}
   fit(){const S=G.S,W=this.scale.width,H=this.scale.height,top=100*S,bot=112*S,ah=Math.max(120,H-top-bot);const z=Math.max(1.2,Math.min(W/160,ah/150));const c=this.cameras.main;c.setZoom(z);c.centerOn(FOCUS_X,FOCUS_Y-(top-bot)/2/z)}
   setPose(k){this.pose=k;this.pl.setFrame(FF[k])}
   holding(){return this.hold||this.space}
@@ -153,7 +153,7 @@ class FishUI extends BaseUI{
     const fw=G.fw;if(fw&&fw.state==='reel')this.startReel(fw.cur);else if(fw&&fw.state==='land'&&fw.held.visible)this.showCatch(fw.cur,false);
   }
   onWake(){if(G.fuiDirty){G.fuiDirty=false;this.scene.restart();return}this.cameras.main.fadeIn(320,30,20,20);this.enter()}
-  enter(){const f=G.st.fish;fishDaily();this.tokShown=f.tok;this.refresh();gEv('fishIn',this);
+  enter(){const f=G.st.fish;fishDaily();this.tokShown=f.tok;this.refresh();gEv('fishIn',this);UI.prototype.buildWeather.call(this);
     if(f.tut===0)this.hint('Cast out your line!',()=>this.ptOf(this.castBtn));else if(f.tut===2)this.hint('Sell your fish to Gus!',()=>this.ptOf(this.shopBtn));else this.hint(null);
     /* Rob (Dec 18): no timed Gus hint; it shows when you next come to the pond */}
   refresh(){const st=G.st,f=st.fish,sta=fishSta(),mx=fishMax();if(this.locBtn&&!f.lakeSeen&&lakeOpen()){f.lakeSeen=1;save();this.toast('Misty Lake is open!')}if(this.locBtn){const ro=riverOpen();this.locBtn.setVisible(ro);{const nx=nextLoc(fishLoc());this.locBtn.label.setText(nx==='pond'?'< Lily Pond':FLOC[nx].name+' >')}}if(this.colBtn){const L=fishLoc();this.colBtn.setVisible(f.tut>1||riverOpen());this.colBtn.label.setText(`${locGot(L)}/${locKs(L).length}`);this.colDot.setVisible(this.colBtn.visible&&jAny())}{const u=v=>this.u(v),cv=this.colBtn&&this.colBtn.visible,lv=this.locBtn&&this.locBtn.visible;this.screenPods(cv||lv?[[this.W-u(148),u(104),this.W-u(4),lv?u(180):u(144)]] /* Rob: one journal button (count + claim dot), travel only when another spot is open */:[],u(this.baitC&&this.baitC.visible?128:80))}

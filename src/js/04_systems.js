@@ -23,6 +23,17 @@ function festTake(k){/* FJ-002: crops that still count toward the last prize (ne
 function festState(){const st=G.st,id=festId();if(!st.fest||st.fest.id!==id)st.fest={id,n:0,got:0};return st.fest}
 const festReward=i=>{const L=G.st.level;return i===0?{gold:100+20*L}:i===1?{gold:250+40*L,xp:60+15*L}:{deco:FEST[seasonIdx()].deco,gold:150+20*L}};
 // repaint the procedural ground with a season's grass + flower colours (cached per season)
+/* Rob (Dec 18): fishing + woods share the farm's season (the mine keeps its own). Green pixels of their art take the farm's
+   season colours: each pixel becomes the season's version of its nearest summer grass shade, keeping its own brightness. */
+const SEA_TEX={fish:['pondGround','lbank','rbank','lpine','willow','flily','fprops','tree0','tree1','bush','stump'],lum:['forestGround','ltree','lprops','lbg']};
+function seaTexKey(sc,key,si){if(si===1||!sc.textures.exists(key))return key;const nk=key+'_sea'+si;if(sc.textures.exists(nk))return nk;
+  const T0=sc.textures.get(key),src=T0.getSourceImage(),cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;const x=cv.getContext('2d');x.drawImage(src,0,0);
+  const id=x.getImageData(0,0,cv.width,cv.height),D=id.data,G5=['g1','g2','g3','g4','g5'],A=G5.map(k=>hexrgb(SEASON_PAL.summer[k])),B=G5.map(k=>hexrgb(SEASON_PAL[SEASONS[si]][k]));
+  for(let i=0;i<D.length;i+=4){if(!D[i+3])continue;const r=D[i],g=D[i+1],b=D[i+2];if(g<=r||g<=b)continue;const mx=g,mn=Math.min(r,b),sat=(mx-mn)/mx;if(sat<.12)continue;
+    let bi=0,bd=1e9;for(let j=0;j<5;j++){const a=A[j],d=(a[0]-r)**2+(a[1]-g)**2+(a[2]-b)**2;if(d<bd){bd=d;bi=j}}
+    const w=Math.min(1,(sat-.12)/.2),a=A[bi],t=B[bi],lr=(.3*r+.59*g+.11*b)/(.3*a[0]+.59*a[1]+.11*a[2]);[r,g,b].forEach((v,c)=>{D[i+c]=Math.max(0,Math.min(255,Math.round(v*(1-w)+t[c]*lr*w)))})}
+  x.putImageData(id,0,0);const ct=sc.textures.addCanvas(nk,cv);T0.getFrameNames().forEach(n=>{const f=T0.get(n);if(!ct.has(n))ct.add(n,0,f.cutX,f.cutY,f.cutWidth,f.cutHeight)});return nk}
+function seaApply(sc,keys){const si=seasonIdx(),walk=L=>L.forEach(o=>{if(o.list)walk(o.list);if(!o.texture||!o.setTexture)return;const k0=o.__k0||o.texture.key;if(!(keys.includes(k0)||k0.startsWith('shore_')))return;o.__k0=k0;const nk=seaTexKey(sc,k0,si);if(o.texture.key!==nk){const fr=o.frame&&o.frame.name;o.setTexture(nk,fr)}});walk(sc.children.list)}
 function seasonGround(sc,si){const key=si===1?'ground':'ground_'+SEASONS[si];if(sc.textures.exists(key))return key;
   const src=sc.textures.get('ground').getSourceImage(),cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;const x=cv.getContext('2d');x.drawImage(src,0,0);const id=x.getImageData(0,0,cv.width,cv.height),D=id.data;
   const S=SEASON_PAL[SEASONS[si]],hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],map=new Map();

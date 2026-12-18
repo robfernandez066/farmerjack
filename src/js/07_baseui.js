@@ -136,7 +136,7 @@ class BaseUI extends Phaser.Scene{
       add('Sound effects',14,'#4a2f22',1);
       add('"UI Click Soft Wood V04" and "UI Cancel Back V03" by Zeno Sounds (freesound.org/s/885316, freesound.org/s/885382), CC BY 4.0 (creativecommons.org/licenses/by/4.0). Trimmed, converted to mono, level adjusted.',11,'#4a2f22');
       add('"Chopping Logs" by PapercutterJohn via Pixabay, Pixabay Content License.',11,'#4a2f22');
-      add('CC0 sounds from freesound.org by BenjaminNelan, OwlStorm, HenKonen, Valenspire, ilyaShevelev, el_boss, SpliceSound, Melon11, BranndyBottle, mwchristian95, paulprit, Nox_Sound, TRP, soundrecorder7, peterkotrha, L.i.Z.e.L.l.E_+, vibe_crc, Ali_6868, wobesound, qubodup and michorvath.',11,'#6a4a3a')},{onClose:()=>this.openSettings()})}
+      add('CC0 sounds from freesound.org by BenjaminNelan, OwlStorm, HenKonen, Valenspire, ilyaShevelev, el_boss, SpliceSound, Melon11, BranndyBottle, mwchristian95, paulprit, Nox_Sound, TRP, soundrecorder7, peterkotrha, L.i.Z.e.L.l.E_+, vibe_crc, Ali_6868, wobesound, qubodup, michorvath, alexanderdanner, waterboy920, Naïma, TheKingOfGeeks360 and melle_teich.',11,'#6a4a3a')},{onClose:()=>this.openSettings()})}
   // ---------- move my farm (round 6): the whole save as a copy/paste code, browser <-> phone app, no account needed ----------
   async farmCode(){save();const j=JSON.stringify(G.st),b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
     try{const z=new Uint8Array(await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return 'FJ1.'+b64(z)}catch(e){return 'FJ0.'+b64(new TextEncoder().encode(j))}}

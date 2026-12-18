@@ -20,7 +20,7 @@ const Snd={ctx:null,
     g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+a+d);s.connect(fl);fl.connect(g);g.connect(this.sfx);s.start(t0,Math.random()*.5);s.stop(t0+a+d+.05)},
   pent:[0,2,4,7,9,12,14,16,19,21,24,26],
   n(m){return 440*Math.pow(2,(m-69)/12)},
-  revive(){const old=this.ctx;this.stale=false;const mus=!!this.musT||!!(G.st&&G.st.music);clearInterval(this.musT);this.musT=null;this.musicOn=false;const ak=this.amb&&this.amb.kind,wk=this.wxKind;this.amb=null;this.wxAmb=null;this.wxKind=null;this.ctx=null;try{old&&old.close()}catch(e){}
+  revive(){const old=this.ctx;this.stale=false;const mus=!!this.musT||!!(G.st&&G.st.music);clearInterval(this.musT);this.musT=null;this.musF=null;this.musicOn=false;const ak=this.amb&&this.amb.kind,wk=this.wxKind;this.amb=null;this.wxAmb=null;this.wxKind=null;this.ctx=null;try{old&&old.close()}catch(e){}
     /* Rob (Dec 18): sounds half-broken after minimize: the new context's clock restarts at 0, so old per-clip cooldown times blocked clips (coins, plant, harvest) */
     this.smpLast={};this.smpEnd=[];this.lastA=-9;this.bigT=-9;
     this.init();if(!this.ctx)return;this.ctx.resume().catch(()=>{});if(mus&&G.st&&G.st.music!==false)this.startMusic();if(ak)this.startAmb(ak);if(wk&&wk!=='clear')this.weatherAmb(wk)},
@@ -43,7 +43,7 @@ const Snd={ctx:null,
   coin(i=0){if(this.smp('ui_coin',1.35,0,.06))return;const p=1+Math.min(i,8)*.03;this.tone({f:1568*p,type:'triangle',d:.18,v:.09});this.tone({f:2093*p,type:'triangle',d:.3,v:.08,t:.06})},
   pop(){if(this.smp('farm_pop',1,0,.05))return;this.tone({f:420,f2:900,d:.08,v:.12})},
   grow(){this.tone({f:this.n(91),d:.25,v:.03});this.tone({f:this.n(96),d:.3,v:.025,t:.05})},
-  whoosh(up=true){this.uiDed();if(this.smp(up?'ui_menu_open':'ui_menu_close',1,0,.15))return;this.noise({f:up?400:1400,f2:up?1600:350,q:.9,d:.18,v:.09})},
+  whoosh(up=true){if(up&&this.ctx&&this.ctx.currentTime-(this.sigT??-9)<.4)return;/* a building's own open sound replaces the page turn */this.uiDed();if(this.smp(up?'ui_menu_open':'ui_menu_close',1,0,.15))return;this.noise({f:up?400:1400,f2:up?1600:350,q:.9,d:.18,v:.09})},
   carp(){this.tone({f:330,f2:390,type:'triangle',d:.1,v:.1});this.tone({f:440,f2:500,type:'triangle',d:.12,v:.09,t:.13})},
   flour(){this.noise({type:'lowpass',f:900,f2:300,d:.25,v:.18});this.tone({f:this.n(79),type:'triangle',d:.2,v:.05,t:.03})},
   /* Rob's construction pack (Dec 18): one recorded hammer strike per hit, no pitch ladder */
@@ -65,6 +65,8 @@ const Snd={ctx:null,
     if(k.startsWith('fence')||k==='bench'||k==='barrel_planter'||k==='scarecrow'){this.noise({type:'lowpass',f:1000,d:.05,v:.28});this.tone({f:180*p,f2:95,d:.1,v:.24});this.tone({f:560*p,f2:450*p,type:'triangle',d:.1,v:.1});this.tone({f:this.n(84),type:'triangle',d:.25,v:.04,t:.08});return}
     if(k.startsWith('flowerbed')){this.noise({type:'highpass',f:2500,f2:4000,d:.18,v:.06});this.noise({type:'lowpass',f:600,d:.07,v:.2});this.tone({f:this.n(88)*p,type:'triangle',d:.3,v:.06,t:.05});this.tone({f:this.n(95)*p,d:.25,v:.03,t:.12});return}
     this.noise({type:'lowpass',f:800,d:.06,v:.25});this.tone({f:150,f2:90,d:.12,v:.2});[84,91].forEach((m,j)=>this.tone({f:this.n(m),type:'triangle',d:.35,v:.05,t:.06+j*.08}))},
+  /* Rob's building pack (Dec 18): each production building has its own sound when the player taps it open (once per open, not on re-renders) */
+  bldOpen(k){const c=this.ctx,n='building_'+k+'_open';if(!c||!(this.bufs&&this.bufs[n]))return;this.uiDed();if(this.sigSrc){try{this.sigSrc.stop(c.currentTime+.08)}catch(e){}this.sigSrc=null}if(this.smp(n,1,0,.25)){this.sigSrc=this.lastSrc;this.sigT=c.currentTime}},
   anvil(){if(!this.smp('farm_nail_buy',1,0,.1))this.tone({f:1900,d:.06,v:.05})},
   decoRemove(){this.uiDed();if(this.smp('build_remove_item',1,0,.06))return;this.tone({f:900,f2:420,d:.1,v:.1});this.noise({f:1600,f2:500,q:.9,d:.14,v:.07,t:.02})},
   // rain = soft filtered noise + the odd drip; snow = a hush of wind. Separate from the fishing/woods ambience slot
@@ -103,8 +105,8 @@ const Snd={ctx:null,
   // ---- lumber sfx (soft woody knocks, never harsh) ----
   /* Rob (Dec 17): recorded lumber/mine SFX pack (sprites/sfx/lumber_mine). Samples go through the sfx bus (mute/volume unchanged);
      synth versions stay as fallback until a file has decoded. Small rate/gain variation, 4-voice cap, 45ms debounce per clip. */
-  SMP:['farm_hammer','farm_nail_buy','build_place_item','build_place_flowerbed','build_place_path','build_place_fence','build_remove_item','ui_button_tap','ui_menu_open','ui_menu_close','ui_select_tool','ui_nope','lumber_axe_swing','lumber_chop_1','lumber_chop_2','lumber_chop_3','lumber_tree_creak','lumber_timber_fall','lumber_log_pop','lumber_log_bounce','lumber_log_collect','lumber_sapling_sprout','lumber_plank_found','mine_pickaxe_hit_1','mine_pickaxe_hit_2','mine_pickaxe_hit_3','mine_rock_break','farm_plant_seed','farm_water','farm_harvest','farm_pop','farm_collect_goods','ui_coin','ui_coin_count_up','ui_item_fly_tick','fish_cast','fish_bobber_plop','fish_line_reel','fish_nibble','fish_bite','fish_reel_click','fish_splash_small','fish_splash_big','mine_pickaxe_hit_1_cave','mine_pickaxe_hit_2_cave','mine_pickaxe_hit_3_cave','mine_rock_break_cave'],
-  loadSmp(){const c=this.ctx;if(!c||this.bufs)return;this.bufs={};this.smpLast={};this.smpEnd=[];this.SMP.forEach(n=>{fetch('sprites/sfx/'+(n.startsWith('farm_')||n.startsWith('build_')?'farm':n.startsWith('ui_')?'ui':n.startsWith('fish_')?'fishing':'lumber_mine')+'/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(b=>{this.bufs[n]=b}).catch(()=>{})})},
+  SMP:['building_mill_open','building_creamery_open','building_loom_open','building_coop_open','building_dairy_barn_open','farm_hammer','farm_nail_buy','build_place_item','build_place_flowerbed','build_place_path','build_place_fence','build_remove_item','ui_button_tap','ui_menu_open','ui_menu_close','ui_select_tool','ui_nope','lumber_axe_swing','lumber_chop_1','lumber_chop_2','lumber_chop_3','lumber_tree_creak','lumber_timber_fall','lumber_log_pop','lumber_log_bounce','lumber_log_collect','lumber_sapling_sprout','lumber_plank_found','mine_pickaxe_hit_1','mine_pickaxe_hit_2','mine_pickaxe_hit_3','mine_rock_break','farm_plant_seed','farm_water','farm_harvest','farm_pop','farm_collect_goods','ui_coin','ui_coin_count_up','ui_item_fly_tick','fish_cast','fish_bobber_plop','fish_line_reel','fish_nibble','fish_bite','fish_reel_click','fish_splash_small','fish_splash_big','mine_pickaxe_hit_1_cave','mine_pickaxe_hit_2_cave','mine_pickaxe_hit_3_cave','mine_rock_break_cave'],
+  loadSmp(){const c=this.ctx;if(!c||this.bufs)return;this.bufs={};this.smpLast={};this.smpEnd=[];this.SMP.forEach(n=>{fetch('sprites/sfx/'+(n.startsWith('building_')?'buildings':n.startsWith('farm_')||n.startsWith('build_')?'farm':n.startsWith('ui_')?'ui':n.startsWith('fish_')?'fishing':'lumber_mine')+'/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(b=>{this.bufs[n]=b}).catch(()=>{})})},
   smp(n,v=1,off=0,cd=.045){const c=this.ctx,b=this.bufs&&this.bufs[n];if(!c||!b)return false;const t=c.currentTime;this.smpEnd=(this.smpEnd||[]).filter(e=>e>t);if(t-(this.smpLast[n]??-9)<cd||this.smpEnd.length>=4)return true;this.smpLast[n]=t;
     const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;g.gain.value=v*(.93+Math.random()*.07);s.connect(g);g.connect(this.sfx);this.smpEnd.push(t+Math.max(.05,b.duration-off)/s.playbackRate.value);s.start(t,off);this.lastSrc=s;return true},
   /* Rob (Dec 17): recorded plant/water/harvest for farm plot actions only (Mill/Kitchen buttons keep their synth taps).
@@ -124,15 +126,25 @@ const Snd={ctx:null,
   woodpecker(){const b=850+Math.random()*150;for(let i=0;i<6;i++){this.tone({f:b,f2:b*.8,d:.025,v:.018,t:i*.045});this.noise({f:2400,q:3,d:.01,v:.012,t:i*.045})}},
   // music
   musicOn:false,track:'farm',
-  setTrack(k){if(this.track===k)return;this.track=k;if(!this.ctx||!this.musT)return;const c=this.ctx;clearInterval(this.musT);this.musT=null;
+  setTrack(k){if(this.track===k)return;this.track=k;if(!this.ctx||(!this.musT&&!this.musF))return;const c=this.ctx;clearInterval(this.musT);this.musT=null;if(this.musF){const f=this.musF;this.musF=null;try{f.stop(c.currentTime+.65)}catch(e){}}
     this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,c.currentTime);this.mus.gain.linearRampToValueAtTime(0,c.currentTime+.6);
     clearTimeout(this.swT);this.swT=setTimeout(()=>{if(G.st.music)this.startMusic()},750)},
-  startMusic(){if(!this.ctx||this.musT)return;this.musicOn=true;this.bar=0;this.next=this.ctx.currentTime+.2;const tk=this.track,fish=tk==='fish',lum=tk==='lum',win=this.winter=tk==='farm'&&!!G.st&&seasonIdx()===3;this.bl=fish?3*60/80:lum?4*60/88:win?4*60/66:4*60/74;this.mel=7;this.dl.delayTime.value=fish?.5625:lum?.511:.59;
+  /* Rob (Dec 18): music slots. Farm, woods and pond play the season's track; the mine plays its own all year.
+     Files go in sprites/music/ and are listed in sprites/music/music.json ({"farm_spring":"farm_spring.mp3",...,"mine":"mine.mp3"}).
+     A slot with no file plays the old synth song as a stand-in. */
+  musSlot(){return this.track==='mine'?'mine':'farm_'+SEASONS[G.st?seasonIdx():1]},
+  musLoad(n){const c=this.ctx;if(!c)return;this.musBufs=this.musBufs||{};
+    const go=()=>{const f=this.musMan&&this.musMan[n];if(!f||n in this.musBufs)return;this.musBufs[n]=null;fetch('sprites/music/'+f).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(b=>{this.musBufs[n]=b;if(this.musicOn&&this.musSlot()===n&&!this.musF){const t=this.track;this.track='';this.setTrack(t)}}).catch(()=>{})};
+    if(this.musMan)return go();if(this.musManP)return this.musManP.then(go);this.musManP=fetch('sprites/music/music.json').then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>{this.musMan=m||{}});this.musManP.then(go)},
+  startMusic(){if(!this.ctx||this.musT||this.musF)return;this.musicOn=true;
+    {const slot=this.musSlot(),b=this.musBufs&&this.musBufs[slot];if(b){const c=this.ctx,s=c.createBufferSource();s.buffer=b;s.loop=true;s.connect(this.mus);s.start(c.currentTime+.1);s.slot=slot;this.musF=s;this.winter=seasonIdx()===3;
+      this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,c.currentTime);this.mus.gain.linearRampToValueAtTime(.28,c.currentTime+2.5);return}this.musLoad(slot)}this.bar=0;this.next=this.ctx.currentTime+.2;const tk=this.track,fish=tk==='fish',lum=tk==='lum',win=this.winter=tk==='farm'&&!!G.st&&seasonIdx()===3;this.bl=fish?3*60/80:lum?4*60/88:win?4*60/66:4*60/74;this.mel=7;this.dl.delayTime.value=fish?.5625:lum?.511:.59;
     this.musT=setInterval(()=>{const c=this.ctx;if(c.state!=='running')return;while(this.next<c.currentTime+.8){const b=this.bar++;fish?this.playFishBar(b,this.next):lum?this.playLumBar(b,this.next):win?this.playWinterBar(b,this.next):this.playBar(b,this.next);this.next+=this.bl}},120);
     this.mus.gain.cancelScheduledValues(this.ctx.currentTime);this.mus.gain.linearRampToValueAtTime(.28,this.ctx.currentTime+3)},
-  stopMusic(){if(!this.ctx)return;this.musicOn=false;clearInterval(this.musT);this.musT=null;this.mus.gain.cancelScheduledValues(this.ctx.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,this.ctx.currentTime);this.mus.gain.linearRampToValueAtTime(0,this.ctx.currentTime+.8)},
+  stopMusic(){if(!this.ctx)return;this.musicOn=false;clearInterval(this.musT);this.musT=null;if(this.musF){const f=this.musF;this.musF=null;try{f.stop(this.ctx.currentTime+.85)}catch(e){}}this.mus.gain.cancelScheduledValues(this.ctx.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,this.ctx.currentTime);this.mus.gain.linearRampToValueAtTime(0,this.ctx.currentTime+.8)},
   // restart the farm song when the season flips into or out of winter
-  refreshSeason(){if(this.track!=='farm'||!this.musT||!G.st)return;if((seasonIdx()===3)===!!this.winter)return;this.track='';this.setTrack('farm')},
+  refreshSeason(){if(!G.st||(!this.musT&&!this.musF))return;const slot=this.musSlot(),has=!!(this.musBufs&&this.musBufs[slot]);
+    if(this.musF?this.musF.slot===slot:(!has&&(this.track!=='farm'||(seasonIdx()===3)===!!this.winter))){if(!has)this.musLoad(slot);return}const t=this.track;this.track='';this.setTrack(t)},
   // ---- "First Snow": winter farm song, 4/4 at 66 bpm in D major. Soft sine pads, a music-box melody and faint sleigh bells ----
   winChords:[[50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61],[50,57,62,64],[42,49,54,57],[43,50,55,59],[45,52,55,61]],
   playWinterBar(b,t){const c=this.ctx,ch=this.winChords[b%8],bl=this.bl,beat=bl/4;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=800;lp.connect(this.mus);
