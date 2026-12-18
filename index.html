@@ -67,7 +67,7 @@ function fishCond(k){const c=FISH[k].cond;if(!c)return true;if(c==='rain'){const
 const RAR=[{name:'Common',col:'#8fdc5f',hex:0x7ac25a,fill:.22,drain:.14,speed:.25,ivl:[1.2,2.2],dart:0},
   {name:'Rare',col:'#7fc4ee',hex:0x5fa8d8,fill:.19,drain:.17,speed:.45,ivl:[.8,1.6],dart:.12},
   {name:'Epic',col:'#c9a2f2',hex:0xb07ae8,fill:.16,drain:.2,speed:.7,ivl:[.5,1.1],dart:.25},
-  {name:'Legendary',col:'#f5c542',hex:0xf5c542,fill:.13,drain:.24,speed:.95,ivl:[.35,.8],dart:.4}];
+  {name:'Legendary',col:'#f5c542',hex:0xf5c542,fill:.155,drain:.2,speed:.72,ivl:[.5,1.05],dart:.26} /* Rob (Dec 18): was far too hard; now just a bit harder than Epic */];
 const RODS=[{name:'Twig Rod',cost:0,odds:[80,16,3.5,.5],zone:1,max:100,perk:'None'},
   {name:'Willow Rod',cost:40,odds:[76,19,4.3,.7],zone:1.15,max:100,perk:'Green reel bar 15% bigger'},
   {name:'Oak Rod',cost:100,odds:[72,21,6,1],zone:1.15,max:110,perk:'Max stamina 110'},
@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218174944';
+const FJ_BUILD='20261218175344';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1948,8 +1948,11 @@ class UI extends BaseUI{
     const on=st.tut>=99&&!G.deco;this.invBtn.setVisible(on);
     const kids=[this.shopBtn,this.frBtn,this.decoBtn,this.buildBtn,this.bookBtn,this.calBtn,this.devBtn].filter(b=>b&&(b===this.devBtn?on:b.visible));if(this.devBtn&&!on)this.devBtn.setPosition(u(34),u(92));this.moreKids=kids;
     this.moreBtn.setVisible(on&&kids.length>0);const open=!!st.moreOpen;this.moreBtn.icon.setTexture(...(open?ICON.icX:ICON.plus).slice(0,2));
-    const S=u(50),Y0=u(98);let y=Y0;this.mineBtn.setVisible(G.st.tut>=99&&!G.deco);this.mineLock.setVisible(!mineOpen());this.townBtn.setVisible(G.st.tut>=99&&!G.deco);this.townLock.setVisible(!(G.st.level>=TOWN_UNLOCK||!!(G.st.town&&G.st.town.day)));[this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn].forEach(b=>{if(b.visible){b.setPosition(x,y);y+=S}});if(this.invBtn.visible){this.invBtn.setPosition(x,y);y+=S}if(this.moreBtn.visible){this.moreBtn.setPosition(x,y);y+=S}const cols=[];if(y>Y0)cols.push([x,Y0,y-S]);
-    {const lim=this.H-u(120);let cx=x,cy0=y;kids.forEach(b=>{b.setVisible(open&&on);if(open){if(y>lim){if(cx===x&&cols.length)cols[0][2]=y-S;else cols.push([cx,cy0,y-S]);cx-=u(60);y=Y0+S*([this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn,this.invBtn].filter(q=>q.visible).length);cy0=y}b.setPosition(cx,y);b.homeX=cx;y+=S}});if(open&&kids.length){if(cx===x&&cols.length)cols[0][2]=y-S;else cols.push([cx,cy0,y-S])}}this.drawRail(G.deco?[]:cols); /* never runs into the seed bag area (Rob's phone, Dec 14) */
+    const S=u(50),Y0=u(98);let y=Y0;this.mineBtn.setVisible(G.st.tut>=99&&!G.deco);this.mineLock.setVisible(!mineOpen());this.townBtn.setVisible(G.st.tut>=99&&!G.deco);
+    /* Rob (Dec 18): the right rail folds away with its own small tab; the + menu stays */{const RB=[this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn,this.invBtn];if(!this.railBtn){this.railBtn=this.button(x,Y0,u(44),u(26),{icon:'arrowL',iconScale:.4,style:'btn',onTap:()=>{G.st.railMin=!G.st.railMin;save();Snd.tap(G.st.railMin?.9:1.2);this.refreshHud()}});this.railDot=this.img(u(18),-u(9),'dot',.45).setVisible(false);this.railBtn.add(this.railDot)}
+      const mini=on&&!!st.railMin;this.fishBtn.setVisible(!mini);this.lumBtn.setVisible(!mini);if(mini){this.townBtn.setVisible(false);this.mineBtn.setVisible(false);this.invBtn.setVisible(false)}this.railBtn.setVisible(on);
+      if(on){this.railBtn.icon.setAngle(mini?-90:90);this.railBtn.setPosition(x,y);y+=u(41);const hasDot=b=>b.list&&b.list.some(o=>o.visible&&o!==b.icon&&o.texture&&(ICON.dot?o.texture.key===ICON.dot[0]&&String(o.frame.name)===String(ICON.dot[1]):o.texture.key==='dot'));this.railDot.setVisible(mini&&RB.some(hasDot))}}this.townLock.setVisible(!(G.st.level>=TOWN_UNLOCK||!!(G.st.town&&G.st.town.day)));[this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn].forEach(b=>{if(b.visible){b.setPosition(x,y);y+=S}});if(this.invBtn.visible){this.invBtn.setPosition(x,y);y+=S}if(this.moreBtn.visible){this.moreBtn.setPosition(x,y);y+=S}const cols=[];if(y>Y0)cols.push([x,Y0,y-S]);
+    {const lim=this.H-u(120);let cx=x,cy0=y;kids.forEach(b=>{b.setVisible(open&&on);if(open){if(y>lim){if(cx===x&&cols.length)cols[0][2]=y-S;else cols.push([cx,cy0,y-S]);cx-=u(60);y=Y0+(on?u(41):0)+S*([this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn,this.invBtn].filter(q=>q.visible).length);cy0=y}b.setPosition(cx,y);b.homeX=cx;y+=S}});if(open&&kids.length){if(cx===x&&cols.length)cols[0][2]=y-S;else cols.push([cx,cy0,y-S])}}this.drawRail(G.deco?[]:cols); /* never runs into the seed bag area (Rob's phone, Dec 14) */
     /* Rob (Dec 18): any red dot hidden in the + menu shows on the + button */this.moreDot.setVisible(!open&&(()=>{const ds=Object.keys(this).filter(k=>/Dot$/.test(k)&&k!=='moreDot').map(k=>this[k]).filter(d=>d&&d.visible);return kids.some(b=>b!==this.devBtn&&b.list&&b.list.some(ch=>ds.includes(ch)))})())}
   openInv(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330));
     const rows=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level||st.items[k]>0).map(k=>['item_'+k,st.items[k]||0,k]).concat(Object.keys(this.mats).map(k=>[k==='plank'?'iplank':k==='nail'?'inails':'item_'+k,k==='plank'?st.lum.planks:k==='nail'?st.nails:(st.items[k]||0),k]).filter(r=>r[1]>0)).concat(EXO_K.concat(EXO_R).filter(k=>st.items[k]>0).map(k=>['item_'+k,st.items[k],k]));
@@ -2198,7 +2201,7 @@ class UI extends BaseUI{
   bldIntro(k){const st=G.st,it=bItem(k),id='b_'+k;this.introPend=0;if(!it||bOwned(it)||it.lv>st.level)return;if(gIs(id)||gStart(id))return;
     /* another guide is running: just open Build mode on it */if(!this.modal&&!G.deco&&!st.gd){this.decoPg=0;G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};this.enterDeco(false,true);this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}}
   /* building guide hand: Build button, then its tab/page, its card, then the preview's Build button */
-  gBtn(b){if(!b)return null;if((this.moreKids||[]).includes(b)&&!G.st.moreOpen)return this.moreBtn.visible?this.ptOf(this.moreBtn):null;return b.visible?this.ptOf(b):null}
+  gBtn(b){if(!b)return null;if(G.st.railMin&&this.railBtn&&this.railBtn.visible&&[this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn,this.invBtn].includes(b))return this.ptOf(this.railBtn);if((this.moreKids||[]).includes(b)&&!G.st.moreOpen)return this.moreBtn.visible?this.ptOf(this.moreBtn):null;return b.visible?this.ptOf(b):null}
   bldPt(k){if(this.modal)return null;const D=G.deco;if(!D)return this.gBtn(this.buildBtn);if(D.k===k&&D.pv&&this.pvBB&&this.pvBB.active)return this.ptOf(this.pvBB);const b=this.decoCells&&this.decoCells[k];if(b&&b.active)return this.ptOf(b);const tb=this.decoTabB&&this.decoTabB[bTab(k)];if(tb&&tb.active&&D.tab!==bTab(k))return this.ptOf(tb);return this.decoMore&&this.decoMore.active?this.ptOf(this.decoMore):null}
   decoUndo(){const st=G.st,F=G.farm,x=(this.undo||[]).pop();if(!x){Snd.nope();return}const {o,d}=x;
     if(x.t==='add'){const i=st.deco.indexOf(o);if(i>=0){st.deco.splice(i,1);if(d.sprk){const pp=st.plots.find(p=>p.c===o.c&&p.r===o.r);if(pp)pp.sk=0}if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1}else{st.gold+=d.cost;if(d.pl)st.lum.planks+=d.pl}}}
@@ -2991,7 +2994,7 @@ class FishWorld extends Phaser.Scene{
   clearTimers(){this.timers.forEach(e=>e.remove(false));this.timers=[]}
   tapMonger(){const fu=G.fui;if(!fu||fu.modal||fu.blocking)return;this.tweens.add({targets:this.mg,scaleY:.43,scaleX:.55,duration:70,yoyo:true});Snd.tap(.9);haptic();if(this.state!=='idle'){fu.toast('Finish this cast first!');return}fu.openMonger()}
   tryCast(){if(this.state!=='idle')return false;const st=G.st,f=st.fish,fu=G.fui;if(fishSta()<STA_COST){Snd.nope();fu.noStamina();return false}
-    fishDaily();f.sta-=STA_COST;/* Rob (Dec 16): a fish that got away bites again on the next cast */if(f.again){this.cur={...f.again};delete this.cur.big;delete this.cur.go;f.again=null}else this.cur=rollFish();save();fu.refresh();if(f.tut===0){f.tut=1;save();fu.hint(null)}
+    fishDaily();f.sta-=STA_COST;/* Rob (Dec 16): a fish that got away bites again on the next cast */if(f.again){this.cur={...f.again};delete this.cur.go;f.again=null}/* Rob (Dec 18): the 'Whoa!' moment only the first time; a retry keeps cur.big */else this.cur=rollFish();save();fu.refresh();if(f.tut===0){f.tut=1;save();fu.hint(null)}
     this.state='cast';Snd.cast();haptic(6);this.setPose('cast1');const tx=PLX+36+Math.random()*62,ty=FEET-38+Math.random()*58;
     this.later(170,()=>{this.setPose('cast2');const tp=this.tip(),sx=tp.x,sy=tp.y,o={t:0};this.bob.setFrame(0).setPosition(sx,sy).setVisible(true).setDepth(700);this.bobOut=true;Snd.reelOut();
       this.later(260,()=>{if(this.state==='cast'||this.state==='wait')this.setPose('idle')});
@@ -3156,7 +3159,7 @@ class FishUI extends BaseUI{
       const ch=this.img(0,-u(20),'chestC',2.4);c.add(ch);ch.setScale(0);this.tweens.add({targets:ch,scale:G.P*1.2,duration:380,ease:'Back.Out'});const wob=this.tweens.add({targets:ch,angle:{from:-4,to:4},duration:180,yoyo:true,repeat:-1});
       const lines=[`${r.gold} gold`,`${r.tok} Fishy Tokens`].concat(r.bait?['1 Shiny Bait']:[],r.mat?['1 Glimmer Scale']:[]);const out=this.txt(0,u(62),'',13,'#4a2f22',{bold:true});out.setVisible(false);c.add(out);
       let opened=false;const b=this.button(0,h/2-u(34),u(140),u(44),{label:'Open it!',style:'btnG',size:18,color:'#24401a',onTap:()=>{if(opened){this.closeModal();this.refresh();return}opened=true;wob.stop();ch.setAngle(0);ch.setTexture('items14',8);this.tweens.add({targets:ch,scale:G.P*1.35,duration:160,yoyo:true});Snd.chime();Snd.level();haptic(25);
-        const m=ch.getWorldTransformMatrix();this.flyTokens&&this.flyTokens(r.tok,m.tx,m.ty);out.setText(lines.join('\n')).setVisible(true);b.label.setText('Sweet!');this.refresh()}});c.add(b)})}
+        const m=ch.getWorldTransformMatrix();this.flyTokens&&this.flyTokens(r.tok,m.tx,m.ty);out.setText(lines.join('\n')).setVisible(true);b.label.setText('Sweet!');this.refresh()}});c.add(b)},{lock:true}) /* Rob (Dec 18): only the button closes the chest */}
   flyTokens(n,sx,sy){const tx=this.tokIc.x,ty=this.tokIc.y,count=Math.min(12,Math.max(1,n));let arrived=0;const per=n/count;
     for(let i=0;i<count;i++){const c=this.img(sx,sy,'token',.55).setDepth(95);const ox=(Math.random()-.5)*this.u(90),oy=(Math.random()-.5)*this.u(60);
       this.tweens.chain({targets:c,tweens:[{x:sx+ox,y:sy+oy,duration:220,ease:'Quad.Out'},{x:tx,y:ty,duration:450,delay:i*45,ease:'Quad.In',onComplete:()=>{c.destroy();arrived++;const f=G.st.fish;this.tokShown=arrived===count?f.tok:Math.min(f.tok,Math.round(this.tokShown+per));this.tokTxt.setText(String(this.tokShown));Snd.token(i);{const ti=this.tokIc;this.tweens.killTweensOf(ti);ti.setScale(ti.base);this.tweens.add({targets:ti,scale:ti.base*1.3,duration:60,yoyo:true,onComplete:()=>ti.setScale(ti.base)})}}}]})}}
