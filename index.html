@@ -42,7 +42,7 @@ const UNLOCKS={2:['Pan and zoom the camera','Farm expansion','Carrot seeds','Vil
    old app's save moves over (only Rob had the old app), or by tapping the Settings title 7 times. Desktop/claude.ai copies keep it on. */
 const DEV_BUILD=(()=>{try{if(!/github\.io$/.test(location.hostname))return true;if((location.hash||'').startsWith('#fjimport='))localStorage.setItem('fj.dev','1');return localStorage.getItem('fj.dev')==='1'}catch(e){return false}})();
 /* ---- fishing (numbers from the economy doc; all [guess]) ---- */
-const FISH_UNLOCK=4;
+const FISH_UNLOCK=4,HINT_GAP=15000;
 const FISH={
   minnow:{name:'Pond Minnow',r:0,tok:1,xp:3},perch:{name:'Sunny Perch',r:0,tok:1,xp:3},carp:{name:'Mud Carp',r:0,tok:1,xp:3},
   trout:{name:'Rainbow Trout',r:1,tok:4,xp:10},koi:{name:'Pond Koi',r:1,tok:4,xp:10},
@@ -817,7 +817,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218003830';
+const FJ_BUILD='20261218013821';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1927,10 +1927,10 @@ class UI extends BaseUI{
     for(let i=0;i<5;i++){const k=pool[i%pool.length],sx=this.W/2+(Math.random()-.5)*u(120),sy=this.H*.55+(Math.random()-.5)*u(60),ic=this.img(sx,sy,'item_'+k,.5).setDepth(90).setAlpha(0);
       this.tweens.chain({targets:ic,tweens:[{alpha:1,y:sy-u(16),duration:200,delay:300+i*260,ease:'Quad.Out'},{x:t.x,y:t.y,scale:ic.scale*.6,duration:520,ease:'Cubic.In',onComplete:()=>{ic.destroy();Snd.tap&&Snd.tap(1.3+i*.08)}}]})}}
   // one-time hints for round-3 features, shown only when nothing else is on screen (after the tutorial)
-  featureHints(){const st=G.st;if(st.tut<99||this.modal||this.guideShown||this.introPend||this.tutBox.visible||this.pointerTarget||G.deco)return;const tn=Date.now();if(tn-(this.hintAt||0)<9000||tn-(this.bornAt||tn)<4000){if(!this.bornAt)this.bornAt=tn;return}
+  featureHints(){const st=G.st;const tn=Date.now();/* Rob (Dec 18): hints and tutorial steps never chain: wait for 15s of calm (no popup, guide, pointer or other hint) before the next one */if(st.tut<99||this.modal||this.guideShown||this.introPend||this.tutBox.visible||this.pointerTarget||G.deco){this.calmAt=tn;return}if(tn-(this.calmAt||0)<HINT_GAP||tn-(this.hintAt||0)<HINT_GAP||tn-(this.bornAt||tn)<4000){if(!this.bornAt)this.bornAt=tn;return}
     st.hints=st.hints||{};const H=[{k:'fest',lv:FEST_UNLOCK,c:()=>festOn(),b:this.seaChip,t:'Festival!',fx:1},{k:'season',lv:SEASON_UNLOCK,b:this.seaChip,t:'New season!'},{k:'build',lv:DECO_UNLOCK,b:this.buildBtn,t:'Build mode!'},{k:'sprk',lv:7,c:()=>!(st.deco||[]).some(o=>o.k==='sprinkler'),b:this.buildBtn,t:'Sprinklers!',ic:'d_sprinkler'},/* FJ-010 (Rob) */{k:'pet',lv:PET_UNLOCK,b:G.farm&&G.farm.petSpr,wp:1,t:'A stray!'},{k:'home',lv:HOME_UNLOCK,b:G.farm&&G.farm.houseSpr,wp:1,t:'Your house!'},{k:'town',lv:TOWN_UNLOCK,b:this.townBtn,t:'Town is open!'},{k:'comm',lv:COMM_UNLOCK,b:this.townBtn,t:'Mabel has a big order!',fx:'comm'},{k:'mine',lv:MINE_UNLOCK,b:this.mineBtn,t:'The Mine is open!',ic:'gem_ruby'},{k:'jewel',lv:JEWEL_UNLOCK,b:this.townBtn,t:'A jeweler opened in town!',ic:'icJewel'},{k:'wagon',lv:WAG_UNLOCK,b:G.farm&&G.farm.wagSpr,wp:1,t:'Market Wagon!',ic:'coin'},{k:'pig',lv:12,b:this.lumBtn,t:'A truffle pig is in the woods!',ic:'item_truffle'},{k:'sheep',lv:SHEEP_UNLOCK,c:()=>bBuilt('barn'),b:G.farm&&G.farm.barnSpr,wp:1,t:'Sheep!',ic:'item_wool'},{k:'compost',lv:9,b:this.buildBtn,t:'Compost Bin!',ic:'icComp'},{k:'gift',lv:4,b:this.calBtn,t:'Daily gift!'},{k:'ped',lv:PED_UNLOCK,c:()=>!!(G.farm&&G.farm.ped&&G.farm.ped.ready),b:G.farm&&G.farm.ped,wp:1,t:'A peddler!'},{k:'fount',lv:FOUNT_UNLOCK,b:this.townBtn,t:'Wishing fountain!',fx:'fount'}]; /* Rob: no recipe book hint */
     const MK=this.moreKids||[],vis=b=>b&&(b.visible||MK.includes(b)),h=H.find(x=>!st.hints[x.k]&&st.level>=x.lv&&(!x.c||x.c())&&vis(x.b));if(!h)return;if(MK.includes(h.b)&&!st.moreOpen)h.b=this.moreBtn;this.time.delayedCall(h.wp?650:0,()=>{if(h.ic)this.signFx(h.b,h.ic,h.wp?.6:.5);else if(h.fx==='comm')this.signFx(h.b,'item_comm');else if(h.fx==='fount')this.signFx(h.b,'fount21',.7);else if(h.fx)this.festFx(h.b)});st.hints[h.k]=1;save();this.hintAt=tn;this.toast(h.t);if(h.wp){const sx=h.b.scaleX,sy=h.b.scaleY;this.tweens.add({targets:h.b,scaleX:sx*1.05,scaleY:sy*1.05,duration:400,yoyo:true,repeat:2,ease:'Sine.InOut',onComplete:()=>h.b.setScale(sx,sy)})}else this.tweens.add({targets:h.b,scale:1.18,duration:220,yoyo:true,repeat:5,ease:'Sine.InOut'}); /* Rob: the farmhouse bounce was far too violent */if(h.wp)G.farm.cameras.main.pan(h.b.x,h.b.y,600,'Sine.easeInOut');this.pointerTarget=()=>this.modal?null:h.wp?G.farm.toScreen(h.b.x,h.b.y-18):this.ptOf(h.b);this.time.delayedCall(4500,()=>{if(!this.guideShown)this.pointerTarget=null})}
-  fishHint(){this.toast('The pond is open!');this.tweens.add({targets:this.fishBtn,scale:1.18,duration:220,yoyo:true,repeat:5,ease:'Sine.InOut'});this.pointerTarget=()=>this.modal?null:this.ptOf(this.fishBtn);this.time.delayedCall(4500,()=>{if(G.st.tut>=99)this.pointerTarget=null})}
+  fishHint(){this.hintAt=Date.now();this.toast('The pond is open!');this.tweens.add({targets:this.fishBtn,scale:1.18,duration:220,yoyo:true,repeat:5,ease:'Sine.InOut'});this.pointerTarget=()=>this.modal?null:this.ptOf(this.fishBtn);this.time.delayedCall(4500,()=>{if(G.st.tut>=99)this.pointerTarget=null})}
   goFishing(){const st=G.st;if(st.level<FISH_UNLOCK){Snd.nope();this.toast(`Fishing unlocks at level ${FISH_UNLOCK}.`);return}if(st.tut<99){this.toast('Finish the farm tutorial first.');return}if(this.modal||this.leaving)return;
     this.leaving=true;if(G.deco)this.exitDeco();/* Rob: leaving the farm ends Build mode */this.pointerTarget=null;G.tool=null;this.refreshTools();Snd.whoosh(true);this.cameras.main.fadeOut(240,30,20,20);G.farm.cameras.main.fadeOut(240,30,20,20);
     this.time.delayedCall(260,()=>{this.leaving=false;const sm=this.scene;sm.sleep('farm');sm.sleep('ui');Snd.weatherAmb('clear');sm.run('fish');sm.run('fishui')})}
@@ -2133,9 +2133,9 @@ class UI extends BaseUI{
       if(k!=='kitch'){const p=k==='mill'?[MILL_X,MILL_Y]:k==='coop'?[COOP_X,COOP_Y]:[BARN_X,BARN_Y];F.panTo(p[0],p[1]-20,Math.max(F.cameras.main.zoom,G.z0*.9),700)}})}
   /* level-up: open Build mode on the new building so the player sees it (never forces a purchase) */
   bldIntroFor(lv){const st=G.st;if(st.tut<99)return;const it=BLDS.concat(DECO.filter(bigPiece)).find(d=>d.lv===lv&&d.k!=='mill'&&!bOwned(bItem(d.k)));if(it){this.introPend=1;this.bldIntro(it.k)}}
-  bldIntro(k,tries=0){const st=G.st;/* Rob: one hint at a time, so wait for any hint on screen */if(this.modal||G.deco||this.leaving||Date.now()-(this.hintAt||0)<5000){if(tries<20)this.time.delayedCall(1500,()=>this.bldIntro(k,tries+1));else this.introPend=0;return}this.introPend=0;const it=bItem(k);if(!it||bOwned(it)||it.lv>st.level)return;
+  bldIntro(k,tries=0){const st=G.st;/* Rob: one hint at a time, so wait for any hint on screen */if(this.modal||G.deco||this.leaving||(this.guideShown&&this.guideShown!=='bld')||this.pointerTarget||Date.now()-(this.hintAt||0)<HINT_GAP){if(tries<60)this.time.delayedCall(1500,()=>this.bldIntro(k,tries+1));else this.introPend=0;return}this.introPend=0;const it=bItem(k);if(!it||bOwned(it)||it.lv>st.level)return;
     this.decoPg=0;G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};st.seenB=st.seenB||{};this.enterDeco(false,true);st.seenB[k]=1;save();this.enterDeco(true);G.farm.pvAuto(k);this.decoSel();
-    this.guideShown='bld';this.showTutText(`New: ${it.name}! Tap Build to place it, or Done to wait.`);this.pointerTarget=null}
+    this.guideShown='bld';this.hintAt=Date.now();this.showTutText(`New: ${it.name}! Tap Build to place it, or Done to wait.`);this.pointerTarget=null}
   decoUndo(){const st=G.st,F=G.farm,x=(this.undo||[]).pop();if(!x){Snd.nope();return}const {o,d}=x;
     if(x.t==='add'){const i=st.deco.indexOf(o);if(i>=0){st.deco.splice(i,1);if(d.sprk){const pp=st.plots.find(p=>p.c===o.c&&p.r===o.r);if(pp)pp.sk=0}if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1}else{st.gold+=d.cost;if(d.pl)st.lum.planks+=d.pl}}}
     else{if(!decoFree(o.c,o.r,d)||(!d.fest&&(st.gold<d.cost||(d.pl&&st.lum.planks<d.pl)))){Snd.nope();this.toast("Can't undo that.");this.decoSel();return}if(d.fest)st.festOwn[d.k]--;else{st.gold-=d.cost;if(d.pl)st.lum.planks-=d.pl}st.deco.push(o);if(d.sprk){const pp=st.plots.find(p=>p.c===o.c&&p.r===o.r);if(pp)pp.sk=1}}
@@ -2438,7 +2438,7 @@ class UI extends BaseUI{
       const L=this.scrollList(c,w-u(8),-h/2+u(42),h/2-u(50),Math.ceil(items.length/2)*u(42)+u(4));items.forEach(([lab,fn],i)=>{const b=this.button((i%2?1:-1)*(bw/2+u(4)),u(22)+Math.floor(i/2)*u(42),bw,u(36),{label:lab,size:13,style:lab==='Back'?'btnG':'btn',onTap:()=>fn(b)});b.tutKey='any';L.add(b)});L.refresh();
       c.add(this.txt(0,h/2-u(28),'Carpenter now also resets today\'s request.',10,'#6a4a3a',{wrap:w-u(30)}))})}
   // ---------- Blacksmith ----------
-  smithHint(){const st=G.st;st.smith.intro=true;save();this.guideShown='smith';G.farm.panTo(FORGE_X-16,FORGE_Y-20,Math.max(G.farm.cameras.main.zoom,G.z0*.85),900);
+  smithHint(){const st=G.st;this.hintAt=Date.now();st.smith.intro=true;save();this.guideShown='smith';G.farm.panTo(FORGE_X-16,FORGE_Y-20,Math.max(G.farm.cameras.main.zoom,G.z0*.85),900);
     this.showTutText('Greta\'s forge: nails and better tools!');this.iconsAt(FORGE_X,FORGE_Y-62,['inails','can','scythe','dibber']);this.pointerTarget=()=>this.modal?null:G.farm.toScreen(FORGE_X,FORGE_Y-34)}
   openSmith(tab){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(24),u(470));if(st.level<SMITH_UNLOCK)return;shopDaily();
     if(this.guideShown==='smith'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
