@@ -642,9 +642,11 @@ const Snd={ctx:null,
   vol(){const st=G.st;if(!st)return{m:1,mu:1,sf:1,am:.5};if(!st.vol)st.vol={m:1,mu:st.music===false?0:1,sf:st.sfx===false?0:1,am:.5};return st.vol},
   applyVol(){const v=this.vol(),c=this.ctx;if(!c)return;const set=(n,x)=>{if(!n)return;n.gain.cancelScheduledValues(c.currentTime);n.gain.setTargetAtTime(x,c.currentTime,.03)};set(this.master,.9*v.m);set(this.musV,v.mu);set(this.sfx,.6*v.sf);set(this.ambB,.55*v.am)},
   applySfx(){this.applyVol()},
-  tap(p=1){this.tone({f:640*p,f2:520*p,d:.09,v:.2});this.tone({f:1280*p,d:.04,v:.04})},
-  select(){this.tap(1.15);this.tone({f:this.n(84),type:'triangle',d:.15,v:.07,t:.04})},
-  nope(){this.tone({f:240,f2:190,type:'triangle',d:.13,v:.12})},
+  /* Rob's UI pack (Dec 18): recorded tap/open/close/select/nope. A dedicated UI sound replaces a button click from the same press (no stacked clicks). */
+  uiDed(){const c=this.ctx;if(!c)return;const t=c.currentTime;if(this.tapSrc&&t-this.tapT<.14){try{this.tapSrc.stop()}catch(e){}}this.tapSrc=null;this.dedT=t},
+  tap(p=1){const c=this.ctx;if(c&&c.currentTime-(this.dedT??-9)<.14)return;if(this.bufs&&this.bufs.ui_button_tap){if(this.smp('ui_button_tap',1,0,.04)){this.tapSrc=this.lastSrc;this.tapT=c.currentTime}return}this.tone({f:640*p,f2:520*p,d:.09,v:.2});this.tone({f:1280*p,d:.04,v:.04})},
+  select(){this.uiDed();if(this.smp('ui_select_tool',1,0,.08))return;this.tone({f:640*1.15,f2:520*1.15,d:.09,v:.2});this.tone({f:this.n(84),type:'triangle',d:.15,v:.07,t:.04})},
+  nope(){this.uiDed();if(this.smp('ui_nope',1,0,.2))return;this.tone({f:240,f2:190,type:'triangle',d:.13,v:.12})},
   plant(i){this.noise({type:'lowpass',f:700,d:.07,v:.35});this.tone({f:190,f2:110,d:.1,v:.25});this.tone({f:this.n(72+this.pent[Math.min(Math.max(0,i|0),11)]),type:'triangle',d:.22,v:.08,t:.02})},
   water(i){this.noise({f:2600,f2:1100,q:1.5,d:.2,v:.16});this.tone({f:700+i*45,f2:1100+i*60,d:.07,v:.07,t:.03});this.tone({f:900+i*45,f2:1400+i*60,d:.06,v:.05,t:.09})},
   harvest(i){this.noise({f:1400,f2:5000,q:.8,d:.12,v:.16});this.tone({f:this.n(76+this.pent[Math.min(Math.max(0,i|0),11)]),type:'triangle',d:.28,v:.12,t:.03});this.tone({f:this.n(88+this.pent[Math.min(Math.max(0,i|0),11)]),d:.15,v:.03,t:.03})},
@@ -655,7 +657,7 @@ const Snd={ctx:null,
   coin(i=0){if(this.smp('ui_coin',1.35,0,.06))return;const p=1+Math.min(i,8)*.03;this.tone({f:1568*p,type:'triangle',d:.18,v:.09});this.tone({f:2093*p,type:'triangle',d:.3,v:.08,t:.06})},
   pop(){if(this.smp('farm_pop',1,0,.05))return;this.tone({f:420,f2:900,d:.08,v:.12})},
   grow(){this.tone({f:this.n(91),d:.25,v:.03});this.tone({f:this.n(96),d:.3,v:.025,t:.05})},
-  whoosh(up=true){this.noise({f:up?400:1400,f2:up?1600:350,q:.9,d:.18,v:.09})},
+  whoosh(up=true){this.uiDed();if(this.smp(up?'ui_menu_open':'ui_menu_close',1,0,.15))return;this.noise({f:up?400:1400,f2:up?1600:350,q:.9,d:.18,v:.09})},
   carp(){this.tone({f:330,f2:390,type:'triangle',d:.1,v:.1});this.tone({f:440,f2:500,type:'triangle',d:.12,v:.09,t:.13})},
   flour(){this.noise({type:'lowpass',f:900,f2:300,d:.25,v:.18});this.tone({f:this.n(79),type:'triangle',d:.2,v:.05,t:.03})},
   build(i){this.noise({type:'lowpass',f:1000,d:.06,v:.3});this.tone({f:160+i*30,f2:90,d:.09,v:.2})},
@@ -712,10 +714,10 @@ const Snd={ctx:null,
   // ---- lumber sfx (soft woody knocks, never harsh) ----
   /* Rob (Dec 17): recorded lumber/mine SFX pack (sprites/sfx/lumber_mine). Samples go through the sfx bus (mute/volume unchanged);
      synth versions stay as fallback until a file has decoded. Small rate/gain variation, 4-voice cap, 45ms debounce per clip. */
-  SMP:['lumber_axe_swing','lumber_chop_1','lumber_chop_2','lumber_chop_3','lumber_tree_creak','lumber_timber_fall','lumber_log_pop','lumber_log_bounce','lumber_log_collect','lumber_sapling_sprout','lumber_plank_found','mine_pickaxe_hit_1','mine_pickaxe_hit_2','mine_pickaxe_hit_3','mine_rock_break','farm_plant_seed','farm_water','farm_harvest','farm_pop','farm_collect_goods','ui_coin','ui_coin_count_up','ui_item_fly_tick','fish_cast','fish_bobber_plop','fish_line_reel','fish_nibble','fish_bite','fish_reel_click','fish_splash_small','fish_splash_big','mine_pickaxe_hit_1_cave','mine_pickaxe_hit_2_cave','mine_pickaxe_hit_3_cave','mine_rock_break_cave'],
+  SMP:['ui_button_tap','ui_menu_open','ui_menu_close','ui_select_tool','ui_nope','lumber_axe_swing','lumber_chop_1','lumber_chop_2','lumber_chop_3','lumber_tree_creak','lumber_timber_fall','lumber_log_pop','lumber_log_bounce','lumber_log_collect','lumber_sapling_sprout','lumber_plank_found','mine_pickaxe_hit_1','mine_pickaxe_hit_2','mine_pickaxe_hit_3','mine_rock_break','farm_plant_seed','farm_water','farm_harvest','farm_pop','farm_collect_goods','ui_coin','ui_coin_count_up','ui_item_fly_tick','fish_cast','fish_bobber_plop','fish_line_reel','fish_nibble','fish_bite','fish_reel_click','fish_splash_small','fish_splash_big','mine_pickaxe_hit_1_cave','mine_pickaxe_hit_2_cave','mine_pickaxe_hit_3_cave','mine_rock_break_cave'],
   loadSmp(){const c=this.ctx;if(!c||this.bufs)return;this.bufs={};this.smpLast={};this.smpEnd=[];this.SMP.forEach(n=>{fetch('sprites/sfx/'+(n.startsWith('farm_')?'farm':n.startsWith('ui_')?'ui':n.startsWith('fish_')?'fishing':'lumber_mine')+'/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(b=>{this.bufs[n]=b}).catch(()=>{})})},
   smp(n,v=1,off=0,cd=.045){const c=this.ctx,b=this.bufs&&this.bufs[n];if(!c||!b)return false;const t=c.currentTime;this.smpEnd=(this.smpEnd||[]).filter(e=>e>t);if(t-(this.smpLast[n]??-9)<cd||this.smpEnd.length>=4)return true;this.smpLast[n]=t;
-    const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;g.gain.value=v*(.93+Math.random()*.07);s.connect(g);g.connect(this.sfx);this.smpEnd.push(t+Math.max(.05,b.duration-off)/s.playbackRate.value);s.start(t,off);return true},
+    const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;g.gain.value=v*(.93+Math.random()*.07);s.connect(g);g.connect(this.sfx);this.smpEnd.push(t+Math.max(.05,b.duration-off)/s.playbackRate.value);s.start(t,off);this.lastSrc=s;return true},
   /* Rob (Dec 17): recorded plant/water/harvest for farm plot actions only (Mill/Kitchen buttons keep their synth taps).
      Drags: 100ms cooldown per clip; a watering pour keeps playing for .45s instead of restarting on every plot. */
   farmAct(fn,i){const n={plant:'farm_plant_seed',water:'farm_water',harvest:'farm_harvest'}[fn];if(!n||!this.smp(n,1,0,fn==='water'?.45:.1))this[fn](i)},
@@ -819,7 +821,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218184805';
+const FJ_BUILD='20261218185149';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */

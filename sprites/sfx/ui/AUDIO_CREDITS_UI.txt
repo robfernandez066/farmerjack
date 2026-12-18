@@ -1,0 +1,22 @@
+FarmerJack — UI Audio Credits
+
+"UI Click Soft Wood V04" by Zeno Sounds (zenosounds)
+Source: https://freesound.org/people/zenosounds/sounds/885316/
+Licensed under Creative Commons Attribution 4.0 International:
+https://creativecommons.org/licenses/by/4.0/
+Modified for FarmerJack: converted to mono PCM WAV, trimmed, gain-adjusted, edge fades added.
+
+"UI Cancel Back V03" by Zeno Sounds (zenosounds)
+Source: https://freesound.org/people/zenosounds/sounds/885382/
+Licensed under Creative Commons Attribution 4.0 International:
+https://creativecommons.org/licenses/by/4.0/
+Modified for FarmerJack: converted to mono PCM WAV, trimmed, gain-adjusted, edge fades added.
+
+Additional CC0 1.0 sound credits:
+"Wooden Click" — BenjaminNelan
+https://freesound.org/people/BenjaminNelan/sounds/321083/
+"Page Turn (1)" — OwlStorm (Ashe Kirk / Owlish Media)
+https://freesound.org/people/OwlStorm/sounds/151220/
+"Metal Click.wav" — HenKonen
+https://freesound.org/people/HenKonen/sounds/682140/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
