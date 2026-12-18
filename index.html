@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218175413';
+const FJ_BUILD='20261218175520';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1841,7 +1841,7 @@ class UI extends BaseUI{
   build(){const W=this.scale.width,H=this.scale.height,u=v=>this.u(v);this.W=W;this.H=H;
     // top bar
     this.lvBadge=this.button(u(34),u(34),u(52),u(48),{style:'btnSel',pitch:1.1,onTap:()=>{if(G.st.tut<99){this.toast(`Level ${G.st.level}: ${G.st.xp-xpFor(G.st.level)} / ${xpFor(G.st.level+1)-xpFor(G.st.level)} XP to next level`);return}this.openAch()}});this.achDot=this.img(u(20),-u(18),'dot',.6).setVisible(false);this.lvBadge.add(this.achDot);
-    this.lvStar=this.img(-u(10),-u(2),'star',.6);this.lvBadge.add(this.lvStar);this.lvText=this.txt(u(10),-u(2),'1',18,'#4a2f22',{bold:true});this.lvBadge.add(this.lvText);
+    this.lvStar=this.img(-u(12),-u(2),'star',.6);this.lvStar.setDisplaySize(u(17),u(17));/* Rob (Dec 18): smaller HUD star */this.lvBadge.add(this.lvStar);this.lvText=this.txt(u(9),-u(2),'1',18,'#4a2f22',{bold:true});this.lvBadge.add(this.lvText);
     this.xpBg=this.slice(u(66)+u(48),u(34),u(96),u(28),'bar');this.xpFill=this.add.rectangle(u(66)+u(4),u(34),u(88),u(16),0x8fdc5f).setOrigin(0,.5);this.xpW=u(88);
     this.xpTxt=this.txt(u(114),u(35),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});
     {const x0=u(166),x1=W-u(140),narrow=x1-x0<u(82),cw=narrow?u(34):Math.min(u(84),x1-x0-u(4));this.seaChip=this.add.container((x0+x1)/2,u(34));const sb=this.slice(0,0,cw,u(34),'chip');this.seaIc=this.img(narrow?0:-cw/2+u(14),0,'icSun',.5);this.seaTxt=this.txt(u(9),-u(1),'',12,'#ffffff',{stroke:'#3d2b2e',bold:true}).setVisible(!narrow); /* narrow phones: icon-only season chip so the word isn't cut off */this.seaChip.add([sb,this.seaIc,this.seaTxt]);
@@ -2087,7 +2087,7 @@ class UI extends BaseUI{
     const gp=this.giveBtn.getWorldTransformMatrix();this.closeModal(true);Snd.buy();this.refreshHud();
     this.flyCoins(g,gp.tx,gp.ty,()=>{this.flyStars(this.W/2,this.H/2);this.time.delayedCall(900,()=>{if(fr&&fr.ups.length)this.friendUp(o.who,fr.ups.slice(),()=>this.checkLevel(prevLv));else this.checkLevel(prevLv)})});G.farm.villagerLeave();save();this.tutEvent('give');if(mul>1)this.toast(`Double gold! +${g}`)}
   // ---------- seasons + weather ----------
-  seaKey(wx){const si=seasonIdx();if(wx==='rain')return['icRain',1.3];if(wx==='snow')return['icSnow',1.6];return[['hudSpring','icSun','hudAutumn','hudWinter'][si],[1,1,1,1][si]]}
+  seaKey(wx){const si=seasonIdx();if(wx==='rain')return['icRain',.62];/* Rob (Dec 18): smaller cloud on the HUD */if(wx==='snow')return['icSnow',1.6];return[['hudSpring','icSun','hudAutumn','hudWinter'][si],[1,1,1,1][si]]}
   buildWeather(){(this.wxObjs||[]).forEach(o=>o.destroy());this.wxObjs=[];const st=G.st,wx=weather(),si=seasonIdx(),W=this.W,H=this.H,P=G.P;Snd.weatherAmb(wx);Snd.refreshSeason();
     if(wx==='rain'){this.wxObjs.push(this.add.rectangle(0,0,W,H,0x2e4258,.16).setOrigin(0).setDepth(-2));
       this.wxObjs.push(this.add.particles(0,0,'wdrop',{frame:[0,1],x:{min:-60,max:W+20},y:-24,lifespan:Math.round(1000*H/(H*.95))+200,speedY:{min:H*.85,max:H*1.05},speedX:{min:-90,max:-60},scale:P*.5,alpha:{start:.75,end:.5},frequency:16,quantity:2}).setDepth(-1))}
