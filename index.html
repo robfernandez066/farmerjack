@@ -20,9 +20,10 @@
 {
 /* ================= CONFIG / TUNABLES (guesses, easy to change) ================= */
 const CROPS={
-  turnip:{name:'Turnip',pl:'turnips',sell:3,grow:60,seedCost:2,xp:1,unlock:1,row:0,color:'pink'},
+  /* Rob (Dec 18): wheat is the starter crop (stockpile for Mill/coop); turnips took wheat's old stats and unlock at L5 */
+  wheat:{name:'Wheat',pl:'wheat',sell:3,grow:60,seedCost:2,xp:1,unlock:1,row:2,color:'wh2'},
   carrot:{name:'Carrot',pl:'carrots',sell:6,grow:120,seedCost:4,xp:2,unlock:2,row:1,color:'c1'},
-  wheat:{name:'Wheat',pl:'wheat',sell:9,grow:300,seedCost:6,xp:3,unlock:5,row:2,color:'wh2'},
+  turnip:{name:'Turnip',pl:'turnips',sell:9,grow:300,seedCost:6,xp:3,unlock:5,row:0,color:'pink'},
   pumpkin:{name:'Pumpkin',pl:'pumpkins',sell:15,grow:600,seedCost:10,xp:5,unlock:8,row:0,sheet:'crops2',color:'c1'},
   strawberry:{name:'Strawberry',pl:'strawberries',sell:21,grow:900,seedCost:14,xp:7,unlock:10,row:1,sheet:'crops2',color:'red'},
   corn:{name:'Corn',pl:'corn',sell:30,grow:1200,seedCost:20,xp:9,unlock:14,row:0,sheet:'crops3',color:'wh2'},
@@ -32,7 +33,7 @@ const CROPS={
 }; /* corn + blueberry (Dec 14): late crops so L14+ still unlocks something [numbers are guesses] */
 const TUT_GROW=10; /* Rob (Dec 17): forced tutorial steps use a short cycle */ // seconds: the very first tutorial batch grows fast
 const LEVELS=[0,0,40,120,250,420,650,950,1350,2000,2900,4100,5600,7400]; // total XP needed to reach level i (balance pass Dec 13: L8-13 slower, steeper tail; first-hour levels unchanged)
-const UNLOCK_UI={2:[['plus','Expansion'],['seed_carrot','Carrots'],['heartBig','Friends']],3:[['plus','Expansion'],['ui_quest','Quests'],['star','Home goals']],4:[['plus','Expansion'],['hudFish','Fishing'],['icCal','Daily gift']],5:[['seed_wheat','Wheat'],['season','Seasons']],
+const UNLOCK_UI={2:[['plus','Expansion'],['seed_carrot','Carrots'],['heartBig','Friends']],3:[['plus','Expansion'],['ui_quest','Quests'],['star','Home goals']],4:[['plus','Expansion'],['hudFish','Fishing'],['icCal','Daily gift']],5:[['seed_turnip','Turnips'],['season','Seasons']],
   6:[['inails','Nails'],['plus','Expansion'],['icBuild','Build mode']],7:[['bld_mill','Mill'],['item_bread','Bread'],['hudAxe','Woods']],8:[['seed_pumpkin','Pumpkins'],['plus','Expansion'],['icFest','Festivals'],['icBuild','Mill Lv 2']],9:[['item_egg','Chicken coop'],['icComp','Compost'],['hudTown','Town']],
   10:[['seed_strawberry','Strawberries'],['plus','Expansion'],['icPaw','Pet'],['icBuild','Upgrades'],['item_wheat','Peddler']],11:[['item_milk','Dairy barn'],['bld_creamery','Creamery']],12:[['item_truffle','Truffle pig'],['inails','Blacksmith'],['can','Tool upgrades'],['icBuild','Barn Lv 2']],13:[['item_jam','Jam Kitchen'],['bld_museum','Museum']],
   14:[['seed_corn','Corn'],['item_cornbread','Cornbread'],['item_comm','Commissions'],['icBuild','Upgrades']],15:[['hudFish','Misty Lake'],['icBuild','Barn Lv 3']],16:[['seed_blueberry','Blueberries'],['item_bpie','Blueberry pie'],['coin','Wishing Fountain']],17:[['seed_sunflower','Sunflowers'],['item_muffin','Sunny Muffin']],
@@ -93,7 +94,7 @@ const LW=480,LH=380,TRX=262,TRY=182,LPX=243,LSX=168,LSY=150,LFX=230,LFY=152;
 const CARP_UNLOCK=6,MILL_UNLOCK=7,MILL_COST={gold:150},BREAD_WHEAT=3,BREAD_MS=300000,BREAD_FIRST_MS=15000,MILL_QUEUE=3,BREAD_ORDER_CHANCE=1/3,BREAD_ORDER_MUL=1.5;
 // villagers: who visits, from what level, what they like (3x weight), and their quirks [guess]
 const VILLS=[
-  {id:'granny',key:'vill',name:'Granny Rose',lv:1,likes:['turnip','carrot','egg','custard','stew','soap','sweater'],q:'"Could I get some {pl}? They look wonderful!"'},
+  {id:'granny',key:'vill',name:'Granny Rose',lv:1,likes:['wheat','carrot','egg','custard','stew','soap','sweater'],q:'"Could I get some {pl}? They look wonderful!"'},
   {id:'kid',key:'v_kid',file:'villager_kid.png',name:'Pip',lv:2,likes:['carrot','strawberry','jam','milk','honey','blueberry','wool'],qty:.6,xp:1.3,q:'"Mom sent me for {pl}! Can I have some, please?"'},
   {id:'grandpa',key:'v_grandpa',file:'villager_grandpa.png',name:'Old Walt',lv:3,likes:['turnip','wheat','pumpkin','preserve','stew','cheese','corn','rug'],qty:1.3,gold:1.15,q:'"Back in my day we grew {pl} by the cartload. Spare a few?"'},
   {id:'florist',key:'v_florist',file:'villager_florist.png',name:'Fern the Florist',lv:4,likes:['carrot','strawberry','jam','peach','bpie','sunflower','lavender'],gold:1.1,q:'"I\'m making a harvest bouquet! I need {pl}."'},
@@ -818,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218021956';
+const FJ_BUILD='20261218023224';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -852,7 +853,7 @@ function fjUpdCheck(){if(FJ_BUILD.startsWith('__')||!/^https?:/.test(location.pr
     d.innerHTML='<span>Update ready!</span><button style="font:inherit;background:#8fdc5f;color:#24401a;border:3px solid #3d2b2e;border-radius:8px;padding:6px 14px">Restart</button><span style="cursor:pointer;padding:0 4px">x</span>';
     d.children[1].onclick=()=>{try{save()}catch(e){}location.reload()};d.children[2].onclick=()=>d.remove();document.body.appendChild(d)}).catch(()=>{})}
 setTimeout(fjUpdCheck,8000);setInterval(fjUpdCheck,180000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fjUpdCheck,1500)});
-function fresh(){return{v:2,px:1,sd0:dayIdx(),gold:0,xp:0,level:1,toff:0,dev:{adSkip:false,packs:false},seeds:{turnip:6,carrot:0,wheat:0,pumpkin:0,strawberry:0},items:{turnip:0,carrot:0,wheat:0,bread:0,pumpkin:0,strawberry:0,jam:0,preserve:0,egg:0,custard:0,stew:0,pie:0},friend:{},deco:[],nails:0,coop:freshCoop(),mill:freshMill(),carp:freshCarp(),shop:{day:'',ads:0,own:{}},seen:0,smith:freshSmith(),kitch:freshKitch(),plots:INIT_PLOTS.map(([c,r])=>({c,r,crop:null,w:false,t:0})),exp:0,tut:1,cam:false,order:null,nextOrder:0,music:true,zoom:1,vis:0,fish:freshFish(),lum:freshLum()}}
+function fresh(){return{v:2,px:1,sd0:dayIdx(),gold:0,xp:0,level:1,toff:0,dev:{adSkip:false,packs:false},seeds:{wheat:6,carrot:0,turnip:0,pumpkin:0,strawberry:0},items:{turnip:0,carrot:0,wheat:0,bread:0,pumpkin:0,strawberry:0,jam:0,preserve:0,egg:0,custard:0,stew:0,pie:0},friend:{},deco:[],nails:0,coop:freshCoop(),mill:freshMill(),carp:freshCarp(),shop:{day:'',ads:0,own:{}},seen:0,smith:freshSmith(),kitch:freshKitch(),plots:INIT_PLOTS.map(([c,r])=>({c,r,crop:null,w:false,t:0})),exp:0,tut:1,cam:false,order:null,nextOrder:0,music:true,zoom:1,vis:0,fish:freshFish(),lum:freshLum()}}
 function freshFish(toff=0){return{sta:100,t:Date.now()+toff,rod:0,tok:0,bag:{},log:{},pity:0,bait:0,boost:{green:0,lucky:0,friendly:0,quick:0},day:'',adUsed:false,deal:'green',autoOn:false,force:null,autoWin:false,tut:0}}
 function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!s||s.v!==2)s=fresh();if(!s.px){(s.plots||[]).forEach(p=>p.c--);s.px=1} /* Rob: plots shifted 1 col left to line up with the fence */
   if(s.tut>=1&&s.tut<=11){const f=fresh();f.music=s.music;s=f}
@@ -881,7 +882,7 @@ function millAdd(){const st=G.st,m=st.mill;millSync();if((st.items.wheat||0)<BRE
 const carpDue=()=>{const st=G.st;return st.level>=CARP_UNLOCK&&st.tut>=99&&st.carp.doneDay!==dayKey()};
 function makeCarpReq(){const st=G.st,L=st.level;
   // Rob: farm goods only, never fish/logs/planks (stamina could already be spent and the request would sit for a day)
-  if(st.carp.first)return{lines:[{k:'item',id:'wheat',n:6},{k:'item',id:'carrot',n:4},{k:'item',id:'turnip',n:6}],gold:100,xp:120,nails:2}; /* lighter first request keeps the Mill inside the first hour (balance pass) */
+  if(st.carp.first)return{lines:[{k:'item',id:'wheat',n:10},{k:'item',id:'carrot',n:4},{k:'item',id:'turnip',n:4}],gold:100,xp:120,nails:2}; /* lighter first request keeps the Mill inside the first hour (balance pass) */
   const lines=[{k:'item',id:'wheat',n:6+L}];
   lines.push(st.mill.built&&Math.random()<.6?{k:'item',id:'bread',n:1+Math.floor(L/5)}:{k:'item',id:'carrot',n:6+L});
   {const late=['turnip'].concat(L>=8?['pumpkin']:[],L>=10?['strawberry']:[],L>=14?['corn']:[],L>=16?['blueberry']:[],L>=17?['sunflower']:[],L>=20?['lavender']:[]),id=late[Math.random()*late.length|0],sl=CROPS[id].grow>=600;lines.push({k:'item',id,n:sl?3+Math.floor(L/3):6+L})}
@@ -1016,7 +1017,7 @@ const ETFMT=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'n
 const dayKey=()=>ETFMT.format(new Date(now()));
 // ---- seasons + weather (round 3): shared by every player, seasons rotate every SEASON_DAYS ET days; rain waters crops [lengths/odds are guesses] ----
 const SEASONS=['spring','summer','fall','winter'],SEASON_NAMES=['Spring','Summer','Fall','Winter'],SEASON_DAYS=7,SEASON_FAST=.8,SEASON_UNLOCK=5;
-const CROP_SEASONS={turnip:[0,3],carrot:[0,2],wheat:[1,2],pumpkin:[2],strawberry:[0,1],corn:[1,2],blueberry:[1,3],sunflower:[1,2],lavender:[0,1]};
+const CROP_SEASONS={wheat:[0,3],carrot:[0,2],turnip:[1,2],pumpkin:[2],strawberry:[0,1],corn:[1,2],blueberry:[1,3],sunflower:[1,2],lavender:[0,1]};
 const RAIN_P=[.35,.15,.3,0],SNOW_P=[0,0,0,.45];
 const SEASON_PAL={spring:{g1:'#86c262',g2:'#72ae54',g3:'#a2d478',g4:'#5e9a4a',g5:'#528a40',flowers:['#f8bed2','#fadc78','#fbf6ec']},summer:{g1:'#7cb65a',g2:'#68a24c',g3:'#94c96a',g4:'#548f43',g5:'#4a7f3b',flowers:['#ffffff','#f29bb0','#f5c542','#b7a6f2']},
   fall:{g1:'#a39a4e',g2:'#8f8642',g3:'#b8ad5c',g4:'#7a7038',g5:'#685e30',flowers:['#e2782c','#c44632','#ecb840']},winter:{g1:'#eef4fa',g2:'#d6e2f0',g3:'#ffffff',g4:'#b8c8e0',g5:'#9fb2d2',flowers:['#c8d8ec','#96b096']}};
@@ -1149,7 +1150,7 @@ function wagSt(){const st=G.st;if(!st.wagon)st.wagon={t:0,cr:null,n:0};return st
 function wagPool(){const st=G.st,D=st.deco||[],P=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),add=(on,...ks)=>{if(on)P.push(...ks)};
   add(st.mill&&st.mill.built,'bread');add(st.coop&&st.coop.built,'egg');add(st.barn&&st.barn.built,'milk');add(D.some(o=>o.k==='beehive'),'honey');add(D.some(o=>o.k==='tree_apple'),'apple');add(D.some(o=>o.k==='tree_peach'),'peach');
   add(D.some(o=>o.k==='creamery'),'cheese','butter');add(st.barn&&st.barn.sheep&&st.barn.sheep.length,'wool');add(st.kitch&&st.kitch.built,'jam');return P}
-function wagCrate(ex){const P=wagPool().filter(k=>!ex.includes(k)),k=P[Math.floor(Math.random()*P.length)]||'turnip',it=itemOf(k);
+function wagCrate(ex){const P=wagPool().filter(k=>!ex.includes(k)),k=P[Math.floor(Math.random()*P.length)]||'wheat',it=itemOf(k);
   const n=CROPS[k]?Math.max(4,Math.min(24,Math.round(180/it.sell)*2)):Math.max(2,Math.min(8,Math.round(540/it.sell)));return{k,n,done:0,sw:0}}
 function wagArrive(){const w=wagSt(),cr=[];for(let i=0;i<3;i++)cr.push(wagCrate(cr.map(c=>c.k)));w.cr=cr;w.t=0;save()}
 function wagHere(){const st=G.st;if(!st||st.tut<99||st.level<WAG_UNLOCK)return false;const w=wagSt();if(!w.cr&&now()>=w.t)wagArrive();return !!w.cr}
@@ -1199,7 +1200,7 @@ function rollFish(){const f=G.st.fish,o=RODS[f.rod].odds;let r=0,bait=false;
   f.pity=r===0?f.pity+1:0;const loc=fishLoc(),pool=x=>Object.keys(FISH).filter(k=>FISH[k].r===x&&(FISH[k].loc||'pond')===loc&&fishCond(k));
   f.npity=(f.npity||0)+1;if(f.force==null&&f.npity>NEW_PITY){const miss=locKs(loc).filter(k=>!(f.log[k]>0)&&fishCond(k)).sort((a,b)=>FISH[a].r-FISH[b].r);if(miss.length){f.npity=0;return{sp:miss[0],r:FISH[miss[0]].r,bait}}} /* new-fish pity: after 20 casts with no new kind, a missing fish bites */
   let sp=pool(r);while(!sp.length&&r>0){r--;sp=pool(r)}return{sp:sp[Math.random()*sp.length|0],r,bait}}
-const G={st:null,tool:null,seed:'turnip',ev:null,z0:3,dpr:1};
+const G={st:null,tool:null,seed:'wheat',ev:null,z0:3,dpr:1};
 function save(){if(G.loading)return;try{localStorage.setItem(KEY,JSON.stringify(G.st))}catch(e){}}
 const xpFor=l=>{if(l<LEVELS.length)return LEVELS[l];let x=LEVELS[LEVELS.length-1];for(let i=LEVELS.length;i<=l;i++)x+=1800+400*(i-13);return x}; /* past L13 each level costs 400 more than the last (old flat +400 gave ~10 levels a day) */
 function plotMode(p){if(p.sk&&!p.crop)return null;const s=plotStage(p);return s===3?'scythe':(p.crop&&!p.w)?'can':!p.crop?'dibber':null}
@@ -1628,7 +1629,7 @@ class Farm extends Phaser.Scene{
   refreshSign(){this.buildExpansionArea()}
   expand(){const i=G.st.exp,e=EXPANSIONS[i];G.st.exp++;
     // new land comes with starter seeds for every new plot (cheapest crop) so it can be filled right away [guess]
-    {const n=(e.c1-e.c0+1)*(e.r1-e.r0+1),cb=i===0?4:0;G.st.seeds.turnip=(G.st.seeds.turnip||0)+n;G.st.seeds.carrot=(G.st.seeds.carrot||0)+cb;this.time.delayedCall(900,()=>{G.ui.refreshHud();G.ui.toast(`You've received ${n} turnip seeds${cb?` and ${cb} carrot seeds`:''}!`)})}let d=0;
+    {const n=(e.c1-e.c0+1)*(e.r1-e.r0+1),cb=i===0?4:0;G.st.seeds.wheat=(G.st.seeds.wheat||0)+n;G.st.seeds.carrot=(G.st.seeds.carrot||0)+cb;this.time.delayedCall(900,()=>{G.ui.refreshHud();G.ui.toast(`You've received ${n} wheat seeds${cb?` and ${cb} carrot seeds`:''}!`)})}let d=0;
     this.weeds.filter(w=>w.ex===i).forEach(w=>{this.emGreen.explode(5,w.x,w.y);w.destroy()});
     for(let r=e.r0;r<=e.r1;r++)for(let c=e.c0;c<=e.c1;c++){const p={c,r,crop:null,w:false,t:0};G.st.plots.push(p);this.addPlot(p,d+=60);this.time.delayedCall(d,()=>Snd.pop())}
     save();this.buildExpansionArea()}
@@ -1915,7 +1916,7 @@ class UI extends BaseUI{
     const showTray=st.tut<99?G.tool==='dibber':(!!this.bagOpen&&!this.bagHide&&!G.deco);if(showTray!==this.tray.visible){this.tray.setVisible(showTray);if(showTray){this.tray.setScale(.85).setAlpha(0);this.tweens.add({targets:this.tray,scale:1,alpha:1,duration:200,ease:'Back.Out'})}}this.refreshReplant()}
   selectTool(k){if(G.tool===k&&k){k=null}G.tool=k;Snd.select();this.refreshTools();this.refreshQuick();this.tutEvent('tool',k||'hand')}
   tutPlotTap(w){/* Rob: tapping a plot during the tutorial did nothing on phones. Tapping the right plot now picks the tool (and seed) for you. */const s=G.st.tut,q=G.farm.pmap.get(Math.floor(w.x/T)+','+Math.floor(w.y/T));if(!q)return;const m=plotMode(q);
-    if((s===1||s===2||s===3)&&m==='dibber'){if(G.tool!=='dibber'){G.tool='dibber';this.refreshTools()}if(G.seed!=='turnip'){G.seed='turnip';G.st.seed='turnip';this.refreshHud()}if(s!==3)this.setStep(3)}
+    if((s===1||s===2||s===3)&&m==='dibber'){if(G.tool!=='dibber'){G.tool='dibber';this.refreshTools()}if(G.seed!=='wheat'){G.seed='wheat';G.st.seed='wheat';this.refreshHud()}if(s!==3)this.setStep(3)}
     else if((s===4||s===5)&&m==='can'){if(G.tool!=='can'){G.tool='can';this.refreshTools()}if(s!==5)this.setStep(5)}
     else if((s===7||s===8)&&m==='scythe'){if(G.tool!=='scythe'){G.tool='scythe';this.refreshTools()}if(s!==8)this.setStep(8)}}
   selectSeed(k){if(CROPS[k].unlock>G.st.level){this.toast(`${CROPS[k].name} seeds unlock at level ${CROPS[k].unlock}.`);return}G.seed=k;G.st.seed=k;save();this.refreshHud();this.refreshQuick();this.tutEvent('seed',k)}
@@ -2021,8 +2022,8 @@ class UI extends BaseUI{
         const cnt=this.txt(-w/2+u(54),y-u(8),'x'+st.items[k],14,'#ffffff',{ox:0,stroke:'#3d2b2e'});c.add(cnt);c.add(this.img(-w/2+u(60),y+u(11),'coin',.35));c.add(this.txt(-w/2+u(70),y+u(11),ITEM(k).sell+' each',11,'#fff3a6',{ox:0,stroke:'#3d2b2e'}));
         const b1=this.button(w/2-u(122),y,u(66),u(36),{label:'Sell 1',style:'btnG',size:14,color:'#24401a',onTap:()=>sell(1)}),b2=this.button(w/2-u(50),y,u(70),u(36),{label:'Sell all',style:'btnSel',size:14,onTap:()=>sell(st.items[k])});
         const upd=()=>{cnt.setText('x'+st.items[k]);this.setEnabled(b1,st.items[k]>0);this.setEnabled(b2,st.items[k]>0)};
-        const sell=n=>{n=Math.min(n,st.items[k]);if(n<=0)return;if(CROPS[k])qProg('ship',{n});st.items[k]-=n;this.chipOf(k).shown=st.items[k];const g=Math.round(n*ITEM(k).sell*(1+pb('bin')+jb('bluegill')));st.gold+=g;save();upd();this.refreshHud();const m=b2.getWorldTransformMatrix();this.flyCoins(g,m.tx,m.ty);if(st.tut===16&&!(st.items.turnip>0))this.time.delayedCall(700,()=>this.tutCycle2())};
-        c.add([b1,b2]);if(k==='turnip'&&st.tut===16)this.binTut=b2;upd()});
+        const sell=n=>{n=Math.min(n,st.items[k]);if(n<=0)return;if(CROPS[k])qProg('ship',{n});st.items[k]-=n;this.chipOf(k).shown=st.items[k];const g=Math.round(n*ITEM(k).sell*(1+pb('bin')+jb('bluegill')));st.gold+=g;save();upd();this.refreshHud();const m=b2.getWorldTransformMatrix();this.flyCoins(g,m.tx,m.ty);if(st.tut===16&&!(st.items.wheat>0))this.time.delayedCall(700,()=>this.tutCycle2())};
+        c.add([b1,b2]);if(k==='wheat'&&st.tut===16)this.binTut=b2;upd()});
     })}
   declineOrder(){const st=G.st;if(st.tut<99)return;this.closeModal();st.order=null;st.nextOrder=now()+(15+Math.random()*20)*1000;G.farm.villagerLeave(true);save();this.toast('No problem!')}
   fulfil(mul=1){const st=G.st,o=st.order;if(!o||(st.items[o.crop]||0)<o.qty)return;qProg('order');const fr=st.tut>=99&&st.level>=FR_UNLOCK?frGain(o.who,o.crop):null;if(fr){const v=G.farm.vil;if(v){const p=G.farm.toScreen(v.x,v.y-44);this.time.delayedCall(250,()=>this.heartPop(p.x,p.y,fr.add))}}st.items[o.crop]-=o.qty;this.chipOf(o.crop).shown=st.items[o.crop];const g=o.gold*mul;if(mul>1){shopDaily();st.shop.ads++}st.gold+=g;const prevLv=st.level;st.xp+=o.xp;st.order=null;st.nextOrder=now()+(20+Math.random()*25)*1000;
@@ -2621,7 +2622,7 @@ class UI extends BaseUI{
     this.tutEvent('signTap')}
   buyExpansion(i){const st=G.st,e=EXPANSIONS[i];if(st.gold<e.cost||st.lum.planks<(e.pl||0))return;st.gold-=e.cost;st.lum.planks-=(e.pl||0);this.goldShown=st.gold;this.closeModal(true);Snd.buy();haptic(12);G.farm.expand();this.refreshHud();this.tutEvent('expanded')}
   confirmReset(){const u=v=>this.u(v),w=Math.min(this.W-u(24),u(290)),h=u(180);this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(30),'Start over?',20,'#4a2f22',{bold:true}));c.add(this.txt(0,-u(14),'This erases your farm and replays the tutorial.',14,'#6a4a3a',{wrap:w-u(40)}));
-    const y=this.button(u(56),h/2-u(34),u(100),u(44),{label:'Reset',style:'btnR',size:16,onTap:()=>{const m=G.st.music,f0=fresh();f0.music=m;/* Rob (Dec 17): fresh() lacks fields loadState() adds (barn etc.), so reload through loadState */try{localStorage.setItem(KEY,JSON.stringify(f0))}catch(e){}G.st=loadState();save();G.tool=null;G.seed='turnip';this.scene.get('farm').scene.restart();this.scene.restart()}});
+    const y=this.button(u(56),h/2-u(34),u(100),u(44),{label:'Reset',style:'btnR',size:16,onTap:()=>{const m=G.st.music,f0=fresh();f0.music=m;/* Rob (Dec 17): fresh() lacks fields loadState() adds (barn etc.), so reload through loadState */try{localStorage.setItem(KEY,JSON.stringify(f0))}catch(e){}G.st=loadState();save();G.tool=null;G.seed='wheat';this.scene.get('farm').scene.restart();this.scene.restart()}});
     const n=this.button(-u(56),h/2-u(34),u(100),u(44),{label:'Keep',style:'btn',size:16,onTap:()=>this.closeModal()});y.tutKey=n.tutKey='any';c.add([y,n])},{lock:true})}
   showTitle(){if(G.started){this.startTut();return}const W=this.W,H=this.H,u=v=>this.u(v);const dim=this.add.rectangle(0,0,W,H,0x1e2a1a,.55).setOrigin(0).setDepth(95).setInteractive();
     const t=this.txt(W/2,H*.36,'FarmerJack',48,'#fff3a6',{bold:true,stroke:'#3d2b2e'}).setDepth(96);const s=this.txt(W/2,H*.36+u(48),'a cozy little farm',16,'#f6e7c8',{stroke:'#3d2b2e'}).setDepth(96);
@@ -2643,27 +2644,27 @@ class UI extends BaseUI{
         sws.forEach(([s,r,col])=>{const on=L.c[r]===col;s.setStrokeStyle(Math.max(1,u(on?3:2)),on?0xffffff:0x3d2b2e);s.setScale(on?1.12:1)});save()};upd()},first?{lock:true}:{onClose:()=>{this.closeModal()}})}
   // ---------- tutorial ----------
   startTut(){const st=G.st;if(st.tut===1&&!lookSt().set){this.time.delayedCall(200,()=>this.openLook(true,()=>this.startTut()));return}if(st.tut<99){if(st.tut>=12&&st.cam===false){}this.setStep(st.tut)}else{this.hideTut()}}
-  tutAllows(key){const s=G.st.tut;const map={1:['tool:dibber'],2:['seed:turnip','tool:dibber'],3:['tool:dibber','seed:turnip'],4:['tool:can'],5:['tool:can'],6:[],7:['tool:scythe'],8:['tool:scythe'],9:[],10:['give'],11:['levelContinue'],12:['tool:hand','any'],13:['any'],14:['buyExp'],15:['any']};
+  tutAllows(key){const s=G.st.tut;const map={1:['tool:dibber'],2:['seed:wheat','tool:dibber'],3:['tool:dibber','seed:wheat'],4:['tool:can'],5:['tool:can'],6:[],7:['tool:scythe'],8:['tool:scythe'],9:[],10:['give'],11:['levelContinue'],12:['tool:hand','any'],13:['any'],14:['buyExp'],15:['any']};
     return (map[s]||[]).includes(key)||key==='any'}
-  toolUsable(t){const s=G.st.tut;if(s>=99)return true;return(s===3&&t==='dibber'&&G.seed==='turnip')||(s===5&&t==='can')||(s===8&&t==='scythe')}
+  toolUsable(t){const s=G.st.tut;if(s>=99)return true;return(s===3&&t==='dibber'&&G.seed==='wheat')||(s===5&&t==='can')||(s===8&&t==='scythe')}
   setStep(n){const st=G.st;if(n===4){G.tool='can';n=5}if(n===7){G.tool='scythe';n=8}st.tut=n;save();const u=v=>this.u(v);
-    const steps={1:'Welcome to your farm! Tap the seed bag.',2:'Now pick your turnip seeds.',3:G.st.tutC?'Plant again! Drag across the empty plots.':'Drag across the empty plots to plant.',4:'Seeds need water. Tap the watering can.',5:'Drag over your seeds to water them.',6:'Your turnips are growing...',7:'Ready to harvest! Tap the scythe.',8:'Drag over the ripe turnips to harvest them.',9:'Someone is visiting! Tap them to see what they need.',10:'Tap Give to fill the order.',12:'Your farm is growing! Feel free to look around.',13:'Let\'s make room for more crops. Tap the sign to expand your farm.',16:'Sell your turnips in the shipping bin.',15:'You unlocked carrot seeds! Fill orders for the best pay, or sell extra crops in the shipping bin.'};
+    const steps={1:'Welcome to your farm! Tap the seed bag.',2:'Now pick your wheat seeds.',3:G.st.tutC?'Plant again! Drag across the empty plots.':'Drag across the empty plots to plant.',4:'Seeds need water. Tap the watering can.',5:'Drag over your seeds to water them.',6:'Your wheat is growing...',7:'Ready to harvest! Tap the scythe.',8:'Drag over the ripe wheat to harvest it.',9:'Someone is visiting! Tap them to see what they need.',10:'Tap Give to fill the order.',12:'Your farm is growing! Feel free to look around.',13:'Let\'s make room for more crops. Tap the sign to expand your farm.',16:'Sell your wheat in the shipping bin.',15:'You unlocked carrot seeds! Fill orders for the best pay, or sell extra crops in the shipping bin.'};
     this.pointerTarget=null;this.ghostPath=null;this.ghost.setVisible(false);if(this.ghostTw){this.ghostTw.stop();this.ghostTw=null}
     if(n===11||n===10||n===14){this.tutBox.setVisible(n!==11);}
     if(steps[n])this.showTutText(steps[n],n===12?'Got it':n===15?"Let's farm!":null);else this.hideTut();
     const tb=this.toolBtn;
     if(n===1)this.pointerTarget=()=>this.ptOf(this.bagBtn);
-    if(n===2)this.pointerTarget=()=>this.ptOf(this.seedBtn.turnip);
+    if(n===2)this.pointerTarget=()=>this.ptOf(this.seedBtn.wheat);
     if(n===3||n===5||n===8)this.startGhost();
     if(n===4)this.pointerTarget=()=>this.ptOf(tb.can);
     if(n===7)this.pointerTarget=()=>this.ptOf(tb.scythe);
-    if(n===9){if(!st.order){st.order={crop:'turnip',qty:6,gold:50,xp:40,who:'granny'};save()}if(!G.farm.vil)G.farm.spawnVillager(st.order);{const F=G.farm;F.panTo(STOP_X-10,PATH_Y-18,F.cameras.main.zoom,900)}this.pointerTarget=()=>{const v=G.farm.vil;return v&&v.ready?G.farm.toScreen(v.x,v.y-12):null}}
+    if(n===9){if(!st.order){st.order={crop:'wheat',qty:6,gold:50,xp:40,who:'granny'};save()}if(!G.farm.vil)G.farm.spawnVillager(st.order);{const F=G.farm;F.panTo(STOP_X-10,PATH_Y-18,F.cameras.main.zoom,900)}this.pointerTarget=()=>{const v=G.farm.vil;return v&&v.ready?G.farm.toScreen(v.x,v.y-12):null}}
     if(n===10)this.pointerTarget=()=>this.giveBtn&&this.modal?this.ptOf(this.giveBtn):null;
     if(n===12){st.cam=true;G.tool=null;this.refreshTools();G.farm.panAmt=0;save()}
     if(n===13){G.farm.refreshSign();const e=EXPANSIONS[0];G.farm.panTo((e.c0+e.c1+1)/2*T,(e.r0+e.r1+1)/2*T,G.z0*.85,900);this.pointerTarget=()=>{const s=G.farm.sign;return s?G.farm.toScreen(s.x,s.y-14):null}}
     if(n===14)this.pointerTarget=()=>this.modal?this.ptOf(this.modal.list.find(o=>o.tutKey==='buyExp')):null;
     if(n===16){const F=G.farm;if(F.binSpr)F.panTo(F.binSpr.x,F.binSpr.y,F.cameras.main.zoom,900);this.pointerTarget=()=>this.modal?(this.binTut?this.ptOf(this.binTut):null):(F.binSpr?F.toScreen(F.binSpr.x,F.binSpr.y-10):null)}
-    if(n===15){G.seed='turnip';G.farm.panTo(CAM0.x+8,CAM0.y,G.z0*.72,1200);this.refreshHud()}
+    if(n===15){G.seed='wheat';G.farm.panTo(CAM0.x+8,CAM0.y,G.z0*.72,1200);this.refreshHud()}
     this.refreshTools();this.refreshHud()}
   ptOf(o){if(!o)return null;const m=o.getWorldTransformMatrix();return{x:m.tx,y:m.ty-this.u(4)}}
   showTutText(s,btn){const u=v=>this.u(v),W=this.W,c=this.tutBox;c.removeAll(true);const w=Math.min(W-u(68),u(340));const t=this.txt(0,0,s,16,'#4a2f22',{wrap:w-u(36)});const h=t.height+u(28)+(btn?u(52):0);
@@ -2676,7 +2677,7 @@ class UI extends BaseUI{
     this.ghostTw=this.tweens.add({targets:o,t:1,duration:2600,repeat:-1,repeatDelay:500,onUpdate:()=>{const path=this.ghostPath,f=o.t*(path.length-1),i=Math.min(path.length-2,Math.floor(f)),k=f-i;const wx=path[i].x+(path[i+1].x-path[i].x)*k,wy=path[i].y+(path[i+1].y-path[i].y)*k;const s=G.farm.toScreen(wx,wy);this.ghost.setPosition(s.x,s.y);this.ghost.setAlpha(o.t<.08?o.t/.08:o.t>.92?(1-o.t)/.08:.85)}})}
   tutEvent(type,arg){const st=G.st,s=st.tut;if(s>=99)return;
     if(s===1&&type==='tool'&&arg==='dibber')this.setStep(2);
-    else if(s===2&&type==='seed'&&arg==='turnip')this.setStep(3);
+    else if(s===2&&type==='seed'&&arg==='wheat')this.setStep(3);
     else if(s===4&&type==='tool'&&arg==='can')this.setStep(5);
     else if(s===7&&type==='tool'&&arg==='scythe')this.setStep(8);
     else if((s===3||s===5||s===8)&&type==='tool'){/* re-selected */const need={3:'dibber',5:'can',8:'scythe'}[s];if(arg!==need){G.tool=need;this.refreshTools()}}
@@ -2689,7 +2690,7 @@ class UI extends BaseUI{
     else if(s===14&&type==='cancelExp')this.setStep(13);
     else if(s===14&&type==='expanded')this.setStep(15);
     else if(s===15&&type==='gotit'){st.tut=99;st.nextOrder=now()+12000;this.hideTut();save();this.refreshHud();this.toast('A villager will stop by soon.')}}
-  tutCycle2(){const st=G.st;if(st.tut!==16)return;this.closeModal(true);this.binTut=null;st.tutC=1;st.seeds.turnip=Math.max(st.seeds.turnip||0,6)+6; /* 6 for this cycle + 6 spare after the tutorial */G.seed='turnip';G.tool='dibber';this.bagOpen=true;this.refreshTools();save();this.setStep(3);/* Rob: after the tutorial bin sale, frame the farm again */if(G.farm&&G.farm.openView)G.farm.openView()}
+  tutCycle2(){const st=G.st;if(st.tut!==16)return;this.closeModal(true);this.binTut=null;st.tutC=1;st.seeds.wheat=Math.max(st.seeds.wheat||0,6)+6; /* 6 for this cycle + 6 spare after the tutorial */G.seed='wheat';G.tool='dibber';this.bagOpen=true;this.refreshTools();save();this.setStep(3);/* Rob: after the tutorial bin sale, frame the farm again */if(G.farm&&G.farm.openView)G.farm.openView()}
   onPlanted(){this.refreshHud();if(G.st.tut===3&&G.st.plots.slice(0,6).every(p=>p.crop)){G.tool=null;this.refreshTools();this.setStep(4)}}
   onWatered(){if(G.st.tut===5&&G.st.plots.slice(0,6).every(p=>p.w)){G.tool=null;this.refreshTools();this.setStep(6)}}
   onHarvested(){if(G.st.tut===8&&G.st.plots.slice(0,6).every(p=>!p.crop)){G.tool=null;this.refreshTools();this.time.delayedCall(700,()=>this.setStep(G.st.tutC?9:16))}} /* Rob: 1st harvest goes to the bin, 2nd to the villager */
@@ -2713,12 +2714,12 @@ class UI extends BaseUI{
   onTick({ripe}){const st=G.st;this.refreshQuick();
     if(st.level>=FISH_UNLOCK){const full=fishSta()>=fishMax()-1e-6;if(this.fishDot.visible!==full){this.fishDot.setVisible(full);if(full&&this.fullSeen!==undefined){Snd.chime();this.tweens.add({targets:this.fishBtn,scale:1.15,duration:120,yoyo:true})}}this.fullSeen=full}
     if(st.level>=LUM_UNLOCK){const full=lumEn()>=EN_MAX-1e-6;if(this.lumDot.visible!==full){this.lumDot.setVisible(full);if(full&&this.lumSeen!==undefined){Snd.chime();this.tweens.add({targets:this.lumBtn,scale:1.15,duration:120,yoyo:true})}}this.lumSeen=full}
-    if(st.tut===6){const ps=st.plots.slice(0,6);if(ps.every(p=>plotStage(p)===3))this.setStep(7);else{const left=Math.max(0,Math.ceil(Math.max(...ps.map(p=>(p.t+TUT_GROW*1000-now())/1000)))); if(this.tutBox.tt)this.tutBox.tt.setText(`Your turnips are growing... ${left}s`)}}
+    if(st.tut===6){const ps=st.plots.slice(0,6);if(ps.every(p=>plotStage(p)===3))this.setStep(7);else{const left=Math.max(0,Math.ceil(Math.max(...ps.map(p=>(p.t+TUT_GROW*1000-now())/1000)))); if(this.tutBox.tt)this.tutBox.tt.setText(`Your wheat is growing... ${left}s`)}}
     if(st.tut===12&&G.farm.panAmt>40){this.setStep(13)}
     if(st.tut>=99&&!this.modal&&!this.leaving){const m=st.mill;if((m.tut===3&&!m.q.length&&!m.out)||(m.tut===1&&m.built))this.millGuide(2);else if(m.tut===3)this.millGuide(4);if(st.level>=MILL_UNLOCK&&!m.built&&m.tut===0)this.millGuide(1);else if(m.tut>0&&m.tut<99&&this.guideShown!==m.tut&&this.guideShown!=='woods')this.millGuide(m.tut);
       if(m.tut===4&&m.out>0)this.millGuide(5);if(m.tut===4&&this.tutBox.tt&&m.q.length)this.tutBox.tt.setText(`Baking your first bread... ${Math.max(0,Math.ceil((m.q[0]-now())/1000))}s`)}
     // safety: never soft-lock with no seeds, no gold, nothing growing
-    if(st.tut>=99&&st.gold<2&&!Object.values(st.seeds).some(v=>v>0)&&!st.plots.some(p=>p.crop)&&Object.values(st.items).reduce((a,b)=>a+b,0)<3){st.seeds.turnip=4;save();this.refreshHud();this.toast('A kind neighbor left you 4 turnip seeds.')}
+    if(st.tut>=99&&st.gold<2&&!Object.values(st.seeds).some(v=>v>0)&&!st.plots.some(p=>p.crop)&&Object.values(st.items).reduce((a,b)=>a+b,0)<3){st.seeds.wheat=4;save();this.refreshHud();this.toast('A kind neighbor left you 4 wheat seeds.')}
   }
   update(){this.cropTimers();this.prodLabels();const tg=this.pointerTarget&&this.pointerTarget();if(tg&&!this.modalBlocks()){this.pointer.setVisible(true);this.pointerBob+=.12;this.pointer.setPosition(tg.x,tg.y+this.u(10)+Math.sin(this.pointerBob)*this.u(6))}else this.pointer.setVisible(false);
     if(this.ghost.visible!==!!this.ghostTw)this.ghost.setVisible(!!this.ghostTw)}
