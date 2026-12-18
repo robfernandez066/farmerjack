@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218180937';
+const FJ_BUILD='20261218181051';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2058,7 +2058,8 @@ class UI extends BaseUI{
       const upd=()=>{if(this.modal!==c){ev.remove();return}const s=Math.ceil(ms()/60000);sub.setText(`New quests in ${Math.floor(s/60)}h ${String(s%60).padStart(2,'0')}m (midnight ET)`)};const ev=this.time.addEvent({delay:1000,loop:true,callback:upd});upd()},{onClose:()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})}})}
   onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),adN=st.tut>=99?adsLeft():0,w=Math.min(this.W-u(24),u(320)),h=adN?u(356):u(290);
     this.openModal(w,h,(c)=>{const V=vill(o.who),showH=st.tut>=99&&st.level>=FR_UNLOCK;c.add(this.txt(0,-h/2+u(showH?22:26),V.name,20,'#4a2f22',{bold:true}));if(showH)c.add(this.heartRow(0,-h/2+u(44),hearts(o.who),.8));
-      const port=this.portrait(0,-u(52),V.id,0,u(76));c.add(port);/* Rob (Dec 18): no order speech, the item row says it */
+      const port=this.portrait(-w/2+u(48),-u(52),V.id,0,u(76));c.add(port);/* Rob (Dec 18): villager order lines stay */
+      c.add(this.txt(-w/2+u(96),-u(58),V.q.replace('{pl}',ITEM(o.crop).pl),14,'#6a4a3a',{ox:0,align:'left',wrap:w-u(116)}));
       const have=st.items[o.crop]||0,ok=have>=o.qty;
       const row=this.slice(0,u(18),w-u(32),u(44),'chip');c.add(row);c.add(this.img(-w/2+u(44),u(18),'item_'+o.crop,.75));c.add(this.txt(-w/2+u(66),u(17),`x${o.qty}`,18,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
       c.add(this.txt(w/2-u(26),u(17),`have ${have}`,14,ok?'#b5ec8f':'#f6b0a2',{ox:1,stroke:'#3d2b2e'}));
