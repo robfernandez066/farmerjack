@@ -155,7 +155,7 @@ const EXPANSIONS=[
   {c0:19,c1:21,r0:24,r1:25,cost:1000,pl:8,lvl:10}]; /* late expansions also take planks (plank sink, Dec 14) */
 // mill upgrades (nail sink) [guess]
 /* Rob (Dec 15): unlocking a building is a small gold fee; every upgrade tier costs progressively more planks + nails [numbers are guesses] */
-const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:4,nails:1,gold:200,lvl:8},{slots:5,mul:.75,planks:8,nails:3,gold:500,lvl:10},{slots:6,mul:.6,planks:14,nails:6,gold:1200,lvl:14}];
+const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:2,nails:1,gold:200,lvl:8},{slots:5,mul:.75,planks:5,nails:3,gold:500,lvl:10},{slots:6,mul:.6,planks:10,nails:6,gold:1200,lvl:14}];
 const CAM0={x:17.5*T,y:19.4*T};
 let MILL_X=25.5*T,MILL_Y=19.6*T;const CARP_X=16*T;
 /* ---- shop + ads (Rob: opt-in small buttons only, never popups; ad-skip keeps every daily cap) [prices are guesses] ---- */
@@ -172,14 +172,14 @@ const TOOL_TIERS=['Basic','Copper','Iron','Enchanted'],TIER_COL=['#f6e7c8','#f0a
 const TOOLS_UP={can:{name:'Watering Can',icon:'can',v:[.05,.1,.15],eff:v=>`+${Math.round(v*100)}% grow speed`},
   scythe:{name:'Scythe',icon:'scythe',v:[.05,.1,.15],eff:v=>`${Math.round(v*100)}% double harvest`},
   dibber:{name:'Seed Dibber',icon:'dibber',v:[.1,.2,.3],eff:v=>`${Math.round(v*100)}% seed save`}};
-const TOOL_COST=[{gold:500,planks:2,nails:1},{gold:1500,planks:4,nails:3},{gold:4000,planks:8,nails:6}];
+const TOOL_COST=[{gold:700,planks:0,nails:1},{gold:2000,planks:0,nails:3},{gold:5000,planks:0,nails:6}]; /* Rob (Dec 18): tool upgrades take no planks, a bit more gold; nails unchanged */
 /* ---- Jam Kitchen (L13): second production building, uses late crops [all guesses] ---- */
-const KITCH_UNLOCK=13,KITCH_COST={gold:800},KITCH_SLOTS=3,KITCH_UP=[{slots:3,mul:1},{slots:4,mul:1,planks:6,nails:2,gold:600,lvl:14},{slots:4,mul:.75,planks:10,nails:4,gold:1200,lvl:16},{slots:5,mul:.6,planks:16,nails:8,gold:2500,lvl:19}],kitchSlots=()=>KITCH_UP[(G.st.kitch&&G.st.kitch.lv)||0].slots,kitchMul=()=>KITCH_UP[(G.st.kitch&&G.st.kitch.lv)||0].mul,KITCH_FIRST_MS=30000;let KITCH_X=8.5*T,KITCH_Y=18.8*T;
+const KITCH_UNLOCK=13,KITCH_COST={gold:800},KITCH_SLOTS=3,KITCH_UP=[{slots:3,mul:1},{slots:4,mul:1,planks:3,nails:2,gold:600,lvl:14},{slots:4,mul:.75,planks:6,nails:4,gold:1200,lvl:16},{slots:5,mul:.6,planks:12,nails:8,gold:2500,lvl:19}],kitchSlots=()=>KITCH_UP[(G.st.kitch&&G.st.kitch.lv)||0].slots,kitchMul=()=>KITCH_UP[(G.st.kitch&&G.st.kitch.lv)||0].mul,KITCH_FIRST_MS=30000;let KITCH_X=8.5*T,KITCH_Y=18.8*T;
 const RECIPES={honeycake:{name:'Honey Cake',need:{honey:2,wheat:3},ms:540000},jam:{name:'Strawberry Jam',need:{strawberry:3},ms:600000},preserve:{name:'Pumpkin Preserve',need:{pumpkin:3},ms:360000},custard:{name:'Egg Custard',need:{egg:3},ms:480000},cheese:{name:'Cheese',need:{milk:3},ms:720000},butter:{name:'Butter',need:{milk:2},ms:360000},stew:{name:'Veggie Stew',need:{turnip:4,carrot:4},ms:300000,learn:'granny'},pie:{name:'Pumpkin Pie',need:{pumpkin:2,wheat:3},ms:420000,learn:'baker'},cornbread:{name:'Cornbread',need:{corn:2,wheat:2},ms:480000,lv:14},bpie:{name:'Blueberry Pie',need:{blueberry:3,wheat:2},ms:720000,lv:16},muffin:{name:'Sunny Muffin',need:{sunflower:2,egg:2,wheat:2},ms:900000,lv:17},soap:{name:'Lavender Soap',need:{lavender:3,honey:1},ms:720000,lv:20}};
 /* ---- chicken coop (L9) [numbers are guesses]: feed each hen 1 wheat, she lays an egg a few minutes later ---- */
-const COOP_UNLOCK=9,COOP_COST={gold:300},COOP_UP=[{hens:3,mul:1},{hens:4,mul:1,planks:4,nails:1,gold:300,lvl:10},{hens:5,mul:.8,planks:8,nails:3,gold:800,lvl:13},{hens:6,mul:.65,planks:14,nails:6,gold:1800,lvl:17}],COOP_HENS=3,EGG_MS=240000,EGG_FIRST_MS=15000;let COOP_X=10*T,COOP_Y=26.6*T;
+const COOP_UNLOCK=9,COOP_COST={gold:300},COOP_UP=[{hens:3,mul:1},{hens:4,mul:1,planks:2,nails:1,gold:300,lvl:10},{hens:5,mul:.8,planks:5,nails:3,gold:800,lvl:13},{hens:6,mul:.65,planks:10,nails:6,gold:1800,lvl:17}],COOP_HENS=3,EGG_MS=240000,EGG_FIRST_MS=15000;let COOP_X=10*T,COOP_Y=26.6*T;
 /* ---- dairy barn (round 5, L11) [numbers are guesses]: feed each cow 2 wheat, she gives milk a few minutes later; cheese + butter cook in the Jam Kitchen ---- */
-const BARN_UNLOCK=11,BARN_COST={gold:600},BARN_UP=[{cows:2,mul:1},{cows:3,mul:1,planks:6,nails:2,gold:600,lvl:12},{cows:4,mul:.8,planks:10,nails:4,gold:1400,lvl:15},{cows:4,mul:.6,planks:16,nails:8,gold:2800,lvl:19}],BARN_COWS=2,BARN_FEED=2,MILK_MS=360000,MILK_FIRST_MS=30000;let BARN_X=4.5*T,BARN_Y=26.6*T;
+const BARN_UNLOCK=11,BARN_COST={gold:600},BARN_UP=[{cows:2,mul:1},{cows:3,mul:1,planks:3,nails:2,gold:600,lvl:12},{cows:4,mul:.8,planks:6,nails:4,gold:1400,lvl:15},{cows:4,mul:.6,planks:12,nails:8,gold:2800,lvl:19}],BARN_COWS=2,BARN_FEED=2,MILK_MS=360000,MILK_FIRST_MS=30000;let BARN_X=4.5*T,BARN_Y=26.6*T;
 /* Rob (Dec 15): in Build mode, press and hold moves buildings too. st.bpos {key:[x,y]} overrides the default spots */
 const BDEF={mill:[25.5*T,19.6*T],forge:[30.5*T,19.8*T],kitch:[8.5*T,18.8*T],coop:[10*T,26.6*T],barn:[4.5*T,26.6*T]};
 function applyBpos(){const b=(G.st&&G.st.bpos)||{},g=k=>b[k]||BDEF[k];[MILL_X,MILL_Y]=g('mill');[FORGE_X,FORGE_Y]=g('forge');[KITCH_X,KITCH_Y]=g('kitch');[COOP_X,COOP_Y]=g('coop');[BARN_X,BARN_Y]=g('barn')}

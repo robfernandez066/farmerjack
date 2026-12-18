@@ -134,8 +134,8 @@ const PIG_UNLOCK=12,TRUF_MS=1200000,TRUF_CAP=3;
 function pigSt(){const l=G.st.lum;if(!l.pig)l.pig={t:now()-TRUF_MS,n:0};return l.pig}
 function pigSync(){const p=pigSt(),tn=now();if(p.n>=TRUF_CAP){p.t=tn;return p}const k=Math.floor((tn-p.t)/TRUF_MS);if(k>0){p.n=Math.min(TRUF_CAP,p.n+k);p.t+=k*TRUF_MS;if(p.n>=TRUF_CAP)p.t=tn}return p}
 /* workshop pieces (Loom, Creamery) and the Greenhouse level up too */
-const WS_UP=[{slots:2,mul:1},{slots:3,mul:1,planks:4,nails:1,gold:400,lvl:0},{slots:3,mul:.75,planks:8,nails:3,gold:1000,lvl:0},{slots:4,mul:.6,planks:14,nails:6,gold:2200,lvl:0}];
-const GH_UP=[{y:3,mul:1},{y:4,mul:1,planks:6,nails:2,gold:800,lvl:0},{y:4,mul:.75,planks:10,nails:4,gold:1600,lvl:0},{y:5,mul:.6,planks:16,nails:8,gold:3000,lvl:0}];
+const WS_UP=[{slots:2,mul:1},{slots:3,mul:1,planks:2,nails:1,gold:400,lvl:0},{slots:3,mul:.75,planks:5,nails:3,gold:1000,lvl:0},{slots:4,mul:.6,planks:10,nails:6,gold:2200,lvl:0}];
+const GH_UP=[{y:3,mul:1},{y:4,mul:1,planks:3,nails:2,gold:800,lvl:0},{y:4,mul:.75,planks:6,nails:4,gold:1600,lvl:0},{y:5,mul:.6,planks:12,nails:8,gold:3000,lvl:0}];
 const CREAM_R={cheese:{need:{milk:3},ms:720000},butter:{need:{milk:2},ms:360000}};
 const coopUp=()=>COOP_UP[G.st.coop.lv||0],barnUp=()=>BARN_UP[G.st.barn.lv||0],wsR=o=>o.k==='creamery'?CREAM_R:LOOM_R,wsUp=o=>WS_UP[o.lv||0],ghUp=o=>GH_UP[o.lv||0];
 const hasCream=()=>(G.st.deco||[]).some(o=>o.k==='creamery'),creamObj=()=>(G.st.deco||[]).find(o=>o.k==='creamery');
