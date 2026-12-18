@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218175344';
+const FJ_BUILD='20261218175413';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1415,7 +1415,7 @@ class Farm extends Phaser.Scene{
       s.on('pointerdown',p=>{if(G.ui.modal||G.deco)return;p.__ui=p.downTime;Snd.tap(.9);haptic();this.tweens.add({targets:s,scaleY:.47,duration:70,yoyo:true});G.ui.openWagon()});
       if(wagCan()){const b=O(this.add.container(WX+14,WY-30).setDepth(9001));b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));b.add(this.add.image(0,-12,'wui24',w.cr.every(c=>c.done)?2:1).setScale(.4));bob(b)}}
     const d=digSt();if(d){const s=O(this.add.image(d.x,d.y,'dig24',d.done?1:0).setScale(.75).setOrigin(.5,.75).setDepth(d.y-6));this.digSpr=s;if(!d.done){s.setInteractive(new Phaser.Geom.Rectangle(-4,-4,24,22),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{if(G.ui.modal||G.deco)return;p.__ui=p.downTime;this.tapDig()});this.tweens.add({targets:s,scale:.85,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'})}}
-    (this.decoObjs||[]).forEach(im=>{if(!im.comp||!im.active)return;const o=im.comp;im.setFrame(compReady(o)?2:(o.cm||0)>0?1:0);if(compReady(o)){const b=O(this.add.container(im.x+8,im.y-26).setDepth(9001));b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));b.add(this.add.image(0,-12,'wui24',3).setScale(.4));bob(b)}else if(!((o.cm||0)>0)){/* Rob (Dec 18): an empty bin asks for crops, like hungry animals */const b=O(this.hungryBub());b.setPosition(im.x+5,im.y-9).setDepth(9001);bob(b)}})}
+    (this.decoObjs||[]).forEach(im=>{if(!im.comp||!im.active)return;const o=im.comp;im.setFrame(compReady(o)?2:(o.cm||0)>0?1:0);if(compReady(o)){const b=O(this.add.container(im.x+8,im.y-26).setDepth(9001));b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));b.add(this.add.image(0,-12,'wui24',3).setScale(.4));bob(b)}else if(!((o.cm||0)>0)){/* Rob (Dec 18): an empty bin asks for crops, like hungry animals */const b=O(this.add.image(im.x+3,im.y-8,'bubble').setOrigin(0,1).setDepth(9001));bob(b)}})}
   wagLeave(){const s=this.wagSpr;if(!s){this.buildLate2();return}this.wagGo=1;s.disableInteractive();s.setFrame(1);Snd.whoosh&&Snd.whoosh();this.tweens.add({targets:s,x:s.x+140,alpha:0,duration:1600,ease:'Sine.In',onComplete:()=>{this.wagGo=0;this.buildLate2()}})}
   tapDig(){const d=digSt(),s=this.petSpr;if(!d||d.done||this.digging)return;this.digging=1;const fin=()=>{d.done=1;const r=digPrize();save();this.digging=0;Snd.collect();haptic(12);this.emDirt&&this.emDirt.explode(10,d.x,d.y);this.emSpark.explode(8,d.x,d.y-6);const q=this.toScreen(d.x,d.y-10);
       if(r.g)G.ui.flyCoins(r.g,q.x,q.y);else if(r.sd)G.ui.toast(`Your pet dug up ${r.n} ${CROPS[r.sd].name} seeds!`);else if(r.it){G.ui.flyItem&&G.ui.flyItem(r.it,q.x,q.y);G.ui.toast('Your pet found a truffle!')}else if(r.xp){G.ui.flyStars(q.x,q.y);G.ui.gainPop&&G.ui.gainPop(q.x,q.y-20,'+'+r.xp+' XP')}
