@@ -710,7 +710,7 @@ class UI extends BaseUI{
       b.add(this.txt(-w/2+u(62),y-u(14),'Pouch of 5 nails',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.txt(-w/2+u(62),y+u(8),'Optional real-money pack',10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
       b.add(this.button(w/2-u(54),y,u(84),u(34),{label:PRODUCTS.nails.price,style:'btnO',size:13,pitch:1.15,onTap:()=>this.buyStub('nails',()=>{this.refreshHud();this.toast(`+${PRODUCTS.nails.n} nails!`);this.openSmith('nails')})}));
       b.add(this.txt(0,y+u(70),'',11,'#6a4a3a',{wrap:w-u(40)}))}}
-  buyNailGold(){const st=G.st;if(nailsLeft()<=0||st.gold<NAIL_GOLD)return;st.gold-=NAIL_GOLD;st.nails++;st.smith.bought++;this.goldShown=st.gold;save();Snd.buy();Snd.tone({f:1900,d:.06,v:.05});haptic(10);this.refreshHud();
+  buyNailGold(){const st=G.st;if(nailsLeft()<=0||st.gold<NAIL_GOLD)return;st.gold-=NAIL_GOLD;st.nails++;st.smith.bought++;this.goldShown=st.gold;save();Snd.buy();Snd.anvil();haptic(10);this.refreshHud();
     this.bump(this.mats.nail,1.3,120);G.farm.clink();this.smithTab('nails')}
   upgradeTool(k){const st=G.st,lv=toolLv(k),nx=TOOL_COST[lv];if(!nx||st.gold<nx.gold||st.lum.planks<nx.planks||st.nails<nx.nails)return;st.gold-=nx.gold;st.lum.planks-=nx.planks;st.nails-=nx.nails;st.smith.tools[k]=lv+1;this.goldShown=st.gold;save();
     Snd.buy();Snd.level();haptic(15);this.refreshHud();G.farm.clink();G.farm.emSpark.explode(10,FORGE_X,FORGE_Y-30);const T_=TOOLS_UP[k];this.toast(`${toolName(k)}! ${T_.eff(T_.v[lv])[0].toUpperCase()+T_.eff(T_.v[lv]).slice(1)}.`);this.smithTab('tools');this.refreshTools()}
