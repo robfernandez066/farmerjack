@@ -817,7 +817,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218020733';
+const FJ_BUILD='20261218021332';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1332,7 +1332,7 @@ class Farm extends Phaser.Scene{
     this.coopFx();G.ui.time.delayedCall(900,()=>{if(!G.ui.modal)G.ui.checkLevel()})}
   // season look: repainted ground + Blender trees/bushes for the current season (v8 art)
   seasonDress(si){/* v21 seasonal dressing: spring petals drift, autumn leaf piles under trees, winter snowman + lanterns on the fence */(this.sDress||[]).forEach(o=>o.destroy());this.sDress=[];if(this.petEv){this.petEv.remove();this.petEv=null}const A=(o)=>{this.sDress.push(o);return o},has=k=>this.textures.exists(k);
-    if(si===0&&has('petal21')){const ts=A(this.add.tileSprite(0,0,WW,WH,'petal21',0).setOrigin(0).setDepth(8400).setAlpha(.55));let f=0;this.petEv=this.time.addEvent({delay:250,loop:true,callback:()=>{if(!ts.active)return;f=(f+1)%4;ts.setFrame(f);ts.tilePositionX-=1;ts.tilePositionY-=1}})}
+    /* Rob (Dec 18): spring petals stay but very sparse: a few single petals drift in UI.buildWeather instead of the full-map overlay */
     if(si===2&&has('leaf21')){let n=0;this.decorImgs.forEach(({d,s:sp})=>{if(n>=8||!d.k.startsWith('tree'))return;n++;A(this.add.image(d.x+(n%2?9:-9),d.y+1,'leaf21',n%2).setOrigin(.5,1).setScale(.5).setDepth(d.y-1))})}
     if(si===3&&has('snowman21')){A(this.add.image(23.7*T,16*T+13,'snowman21').setOrigin(.5,1).setScale(.5).setDepth(16*T+13));for(let c=14;c<=22;c++)A(this.add.image(c*T+8,16*T-4,'lant21').setOrigin(.5,0).setScale(.5).setDepth(16*T+12))}}
   applySeason(){const si=seasonIdx();this.groundImg.setTexture(seasonGround(this,si));this.seasonDress(si);if(this.lifeObjs&&this.lifeSi!==si){this.lifeSi=si;this.buildLife()}
@@ -2034,6 +2034,8 @@ class UI extends BaseUI{
       this.wxObjs.push(this.add.particles(0,0,'wdrop',{frame:[0,1],x:{min:-60,max:W+20},y:-24,lifespan:Math.round(1000*H/(H*.95))+200,speedY:{min:H*.85,max:H*1.05},speedX:{min:-90,max:-60},scale:P*.5,alpha:{start:.75,end:.5},frequency:16,quantity:2}).setDepth(-1))}
     else if(wx==='snow'){this.wxObjs.push(this.add.rectangle(0,0,W,H,0xdfe8ff,.05).setOrigin(0).setDepth(-2));
       this.wxObjs.push(this.add.particles(0,0,'w8',{frame:[0,1],x:{min:-20,max:W+20},y:-12,lifespan:Math.round(H/45*1000),speedY:{min:30,max:60},speedX:{min:-18,max:18},scale:{min:P*.4,max:P*.62},alpha:.75,rotate:{min:0,max:360},frequency:110}).setDepth(-1))}
+    else if(si===0&&this.textures.exists('petal21')){const tx=this.textures.get('petal21');[['pA',18,2,3,4],['pB',14,12,4,4],['pC',27,27,4,3]].forEach(([k,x,y,w,h])=>{if(!tx.has(k))tx.add(k,0,x,y,w,h)});
+      this.wxObjs.push(this.add.particles(0,0,'petal21',{frame:['pA','pB','pC'],x:{min:0,max:W},y:-12,lifespan:Math.round(H/36*1000),speedY:{min:24,max:44},speedX:{min:-26,max:6},scale:P*.75,rotate:{start:0,end:360},alpha:{start:.9,end:.6},frequency:3500}).setDepth(-1))}
     else if(si===2&&st.tut>=99)this.wxObjs.push(this.add.particles(0,0,'w8',{frame:[2,3],x:{min:0,max:W},y:-12,lifespan:Math.round(H/40*1000),speedY:{min:28,max:50},speedX:{min:-30,max:10},scale:P*.6,rotate:{start:0,end:540},frequency:1400}).setDepth(-1))}
   openSeason(){const st=G.st,u=v=>this.u(v),si=seasonIdx(),wx=weather(),d=seasonDay(),left=SEASON_DAYS-d+1,w=Math.min(this.W-u(24),u(320));
     const crops=Object.keys(CROPS).filter(k=>(CROP_SEASONS[k]||[]).includes(si)&&CROPS[k].unlock<=st.level),cr=Math.max(1,Math.ceil(crops.length/2)),ch=cr*u(34)+u(12),h=u(240)+Math.max(0,ch-u(46));
