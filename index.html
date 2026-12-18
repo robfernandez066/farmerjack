@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218175520';
+const FJ_BUILD='20261218175617';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2448,7 +2448,7 @@ class UI extends BaseUI{
       c.add(this.fitW(this.txt(-w/2+u(74),-h/2+u(32),PED_NAME,17,'#4a2f22',{ox:0,bold:true}),w-u(130)));const lv=this.ntxt(-w/2+u(74),-h/2+u(56),'',12,'#6a4a3a',{ox:0});c.add(lv);
       p.items.forEach((it,i)=>{const y=-h/2+u(104)+i*rh,k=it.k,left=PED_CAP-it.n;c.add(this.slice(0,y,w-u(20),rh-u(6),'chip'));c.add(this.img(-w/2+u(32),y,'item_'+k,.6));
         const tx=-w/2+u(52),mw=(w/2-u(14)-3*(bw+u(4)))-tx;c.add(this.fitW(this.txt(tx,y-u(10),CROPS[k].name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}),mw));c.add(this.fitW(this.ntxt(tx,y+u(11),`${pedPrice(k)}g · ${left} left`,11,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}),mw));
-        PED_B.forEach(([n,d],j)=>{const cost=pedCost(k,n,d),bx=w/2-u(14)-bw/2-(2-j)*(bw+u(4));const b=this.button(bx,y,bw,u(44),{label:'x'+n+'\n'+cost,size:12,style:d?'btnSel':'btnG',color:'#24401a',pitch:1.1+j*.05,onTap:()=>{if(!pedBuy(i,n,d)){Snd.nope();return}Snd.buy();haptic(10);this.refreshHud();const m=b.getWorldTransformMatrix();this.flyItem&&this.flyItem(k,m.tx,m.ty);/* Rob (Dec 18): bought out = Pete rides off, no text */if(p.items.every(x=>PED_CAP-x.n<PED_B[0][0])){p.t1=now();save();this.closeModal(true);this.time.delayedCall(500,()=>{if(G.farm&&G.farm.ped)G.farm.pedLeave()});return}this.time.delayedCall(0,()=>{if(this.modal===c)this.openPed()})}});this.setEnabled(b,st.gold>=cost&&left>=n);c.add(b)})});
+        PED_B.forEach(([n,d],j)=>{const cost=pedCost(k,n,d),bx=w/2-u(14)-bw/2-(2-j)*(bw+u(4));const b=this.button(bx,y,bw,u(44),{label:'x'+n+'\n'+cost,size:12,style:d?'btnSel':'btnG',color:'#24401a',pitch:1.1+j*.05,onTap:()=>{if(!pedBuy(i,n,d)){Snd.nope();return}Snd.buy();haptic(10);this.refreshHud();const m=b.getWorldTransformMatrix();this.flyItem&&this.flyItem(k,m.tx,m.ty);/* Rob (Dec 18): bought out = Pete rides off, no text */if(p.items.every(x=>PED_CAP-x.n<PED_B[0][0])){p.t1=now();save();this.closeModal(true);this.time.delayedCall(500,()=>{if(G.farm&&G.farm.ped)G.farm.pedLeave()});return}this.time.delayedCall(0,()=>{if(this.modal===c)this.openPed()})}});if(left<n){/* Rob (Dec 18): sold out = grey */b.addAt(this.add.rectangle(0,0,bw-u(4),u(40),0x9c9c9c,1),b.list.indexOf(b.bg)+1);if(b.label)b.label.setColor('#5e5e5e');b.enabled=false}else this.setEnabled(b,st.gold>=cost);c.add(b)})});
       const upd=()=>{if(this.modal!==c){ev.remove();return}if(!pedHere()){this.closeModal(true);return}const s=Math.max(0,Math.ceil((p.t1-now())/60000));lv.setText(`Leaves in ${s>=60?Math.floor(s/60)+'h '+(s%60)+'m':s+'m'}`)};const ev=this.time.addEvent({delay:1000,loop:true,callback:upd});upd()})}
   openMillBuild(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(320);this.guideEvent('openSite');
     const rows=this.costList(MILL_COST);
