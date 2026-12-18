@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218024453';
+const FJ_BUILD='20261218024628';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -3052,7 +3052,7 @@ class FishUI extends BaseUI{
     if(cur.r>=2&&!cur.big){cur.big=1;this.bigBite(cur,()=>this.startReel(cur));return}
     if(f.autoOn&&ownAuto()&&cur.r>=2&&!cur.go){/* Rob (Dec 16): auto-fishing stops on a rare bite and waits for the player to tap Reel In */this.reelBtnShow(cur);return}
     if(f.tut>=2&&f.log[cur.sp]>0){/* Rob: a fish you've caught before lands without the reel mini-game */this.rs={auto:false,R:RAR[cur.r],known:1};this.reeling=false;Snd.tap&&Snd.tap(1.3);this.time.delayedCall(350,()=>this.reelEnd(true));return}
-    this.rs={z:0,v:0,zs:BASE_ZONE*rod.zone,fp:.2+Math.random()*.25,ft:.5,nextT:.5,dash:1,p:.3,clk:0,auto:f.autoWin||(f.autoOn&&ownAuto()&&cur.r<=1),R:RAR[cur.r]};
+    /* Rob (Dec 18): the fish starts inside the green bar and stays calm for a moment */this.rs={z:0,v:0,zs:BASE_ZONE*rod.zone,fp:BASE_ZONE*rod.zone/2,ft:BASE_ZONE*rod.zone/2,calm:1.6,nextT:.6,dash:1,p:.3,clk:0,auto:f.autoWin||(f.autoOn&&ownAuto()&&cur.r<=1),R:RAR[cur.r]};
     this.zone.setSize(this.u(30),this.rs.zs*this.bh);this.reeling=true;this.reel.setVisible(true).setScale(.6).setAlpha(0);this.tweens.add({targets:this.reel,scale:1,alpha:1,duration:200,ease:'Back.Out'});
     this.reelHint.setText(this.rs.auto?'Auto-reeling...':((navigator.maxTouchPoints>0?'Hold to reel':'Hold mouse or Space')));
     if(f.tut<=1&&!this.rs.auto){this.hint('Hold to raise the bar.\nKeep the fish inside!');/* Rob (Dec 18): the reel panel hid the guide; keep it above the panel */if(this.hintC){const s0=this.reel.scale,h0=this.hintC.scale;this.reel.setScale(1);this.hintC.setScale(1);const rb=this.reel.getBounds(),hb=this.hintC.getBounds();this.reel.setScale(s0);this.hintC.setScale(h0);if(hb.bottom>rb.top-this.u(6))this.hintC.y-=hb.bottom-(rb.top-this.u(6))}if(!f.reelIntro){this.rs.wait=1;this.rs.waitT=now()+1200;this.reelHint.setText('Tap and hold to start')}} /* Rob: first reel waits so the player can read the rules */
@@ -3061,7 +3061,7 @@ class FishUI extends BaseUI{
     const b=this.button(this.W/2,this.H-u(150),u(180),u(54),{label:'Reel In',style:'btnSel',size:20,pitch:1.1,onTap:()=>{if(this.reelBtn!==b)return;this.reelBtn=null;b.destroy();cur.go=1;this.startReel(cur)}});b.setDepth(60);this.reelBtn=b;
     b.setScale(0);this.tweens.add({targets:b,scale:1,duration:260,ease:'Back.Out',onComplete:()=>{if(b.active)this.tweens.add({targets:b,scale:1.08,duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'})}});this.refresh()}
   stepReel(s,t){const r=this.rs,R=r.R,bh=this.bh;if(r.wait){const h=G.fw.holding();if(r.wait===1&&!h&&now()>=r.waitT)r.wait=2;else if(r.wait===2&&h){r.wait=0;G.st.fish.reelIntro=1;save();this.reelHint.setText((navigator.maxTouchPoints>0?'Hold to reel':'Hold mouse or Space'))}if(r.wait)return}
-    r.nextT-=s;if(r.nextT<=0){r.nextT=R.ivl[0]+Math.random()*(R.ivl[1]-R.ivl[0]);if(Math.random()<R.dart){r.ft=r.fp<.5?.72+Math.random()*.22:.06+Math.random()*.22;r.dash=1.9}else{r.ft=Phaser.Math.Clamp(r.fp+(Math.random()-.5)*.6,.05,.95);r.dash=1}}
+    r.nextT-=s;if(r.calm>0)r.calm-=s;if(r.nextT<=0){r.nextT=R.ivl[0]+Math.random()*(R.ivl[1]-R.ivl[0]);if(r.calm>0){r.ft=Phaser.Math.Clamp(r.fp+(Math.random()-.5)*.16,.05,.95);r.dash=.5}else if(Math.random()<R.dart){r.ft=r.fp<.5?.72+Math.random()*.22:.06+Math.random()*.22;r.dash=1.9}else{r.ft=Phaser.Math.Clamp(r.fp+(Math.random()-.5)*.6,.05,.95);r.dash=1}}
     const d=r.ft-r.fp;r.fp+=Math.sign(d)*Math.min(Math.abs(d),R.speed*r.dash*s);r.fp=Phaser.Math.Clamp(r.fp+Math.sin(t*.006)*.0015*(1+R.speed),.03,.97);
     if(r.auto){const tz=Phaser.Math.Clamp(r.fp-r.zs/2,0,1-r.zs);r.z+=(tz-r.z)*Math.min(1,s*8)}
     else{const hold=G.fw.holding();r.v+=(hold?2.4:-2.0)*s;r.v=Phaser.Math.Clamp(r.v,-1.1,1.1);r.z+=r.v*s;if(r.z<0){r.z=0;r.v=r.v<-.3?-r.v*.25:0}if(r.z>1-r.zs){r.z=1-r.zs;r.v=Math.min(r.v,0)}}
