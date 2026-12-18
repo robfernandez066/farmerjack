@@ -233,10 +233,10 @@ class FishUI extends BaseUI{
   showChest(){/* treasure chest fished up alongside a catch: tap to open, opt-in reward moment */this.chestNext=0;const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),h=u(330),L=st.level;
     const r={gold:Math.round((40+L*15)*(1+Math.random())/5)*5,tok:5+Math.floor(Math.random()*16),bait:Math.random()<.35?1:0,mat:st.pet&&st.pet.has&&Math.random()<.25?'scale':null};
     st.stats=st.stats||{};st.stats.chest=(st.stats.chest||0)+1;st.gold+=r.gold;f.tok+=r.tok;f.bait=(f.bait||0)+r.bait;if(r.mat){const p=petSt();p.mats[r.mat]=(p.mats[r.mat]||0)+1}save();achCheck();
-    Snd.splash(true);this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Treasure chest!',21,'#4a2f22',{bold:true}));
+    Snd.splash(true);Snd.treasureFound();this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Treasure chest!',21,'#4a2f22',{bold:true}));
       const ch=this.img(0,-u(20),'chestC',2.4);c.add(ch);ch.setScale(0);this.tweens.add({targets:ch,scale:G.P*1.2,duration:380,ease:'Back.Out'});const wob=this.tweens.add({targets:ch,angle:{from:-4,to:4},duration:180,yoyo:true,repeat:-1});
       const lines=[`${r.gold} gold`,`${r.tok} Fishy Tokens`].concat(r.bait?['1 Shiny Bait']:[],r.mat?['1 Glimmer Scale']:[]);const out=this.txt(0,u(62),'',13,'#4a2f22',{bold:true});out.setVisible(false);c.add(out);
-      let opened=false;const b=this.button(0,h/2-u(34),u(140),u(44),{label:'Open it!',style:'btnG',size:18,color:'#24401a',onTap:()=>{if(opened){this.closeModal();this.refresh();return}opened=true;wob.stop();ch.setAngle(0);ch.setTexture('items14',8);this.tweens.add({targets:ch,scale:G.P*1.35,duration:160,yoyo:true});Snd.chime();Snd.level();haptic(25);
+      let opened=false;const b=this.button(0,h/2-u(34),u(140),u(44),{label:'Open it!',style:'btnG',size:18,color:'#24401a',onTap:()=>{if(opened){this.closeModal();this.refresh();return}opened=true;wob.stop();ch.setAngle(0);ch.setTexture('items14',8);this.tweens.add({targets:ch,scale:G.P*1.35,duration:160,yoyo:true});Snd.chestOpen();haptic(25);
         const m=ch.getWorldTransformMatrix();this.flyTokens&&this.flyTokens(r.tok,m.tx,m.ty);out.setText(lines.join('\n')).setVisible(true);b.label.setText('Sweet!');this.refresh()}});c.add(b)},{lock:true}) /* Rob (Dec 18): only the button closes the chest */}
   flyTokens(n,sx,sy){const tx=this.tokIc.x,ty=this.tokIc.y,count=Math.min(12,Math.max(1,n));let arrived=0;const per=n/count;
     for(let i=0;i<count;i++){const c=this.img(sx,sy,'token',.55).setDepth(95);const ox=(Math.random()-.5)*this.u(90),oy=(Math.random()-.5)*this.u(60);
