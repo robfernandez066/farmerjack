@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218024628';
+const FJ_BUILD='20261218024827';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -3078,7 +3078,7 @@ class FishUI extends BaseUI{
       G.fw.landFish(cur.sp,()=>{if((auto&&f.autoOn&&cur.r<=1)||(!isNew&&cur.r<=1&&f.tut>=2)){ /* repeat common/uncommon catches: quick toast, no popup (review Dec 14) */Snd.sting(cur.r);this.toast(`Caught a ${fd.name}! +${fd.xp} XP`);this.time.delayedCall(800,()=>{G.fw.afterCatch();this.refresh();if(this.chestNext)this.time.delayedCall(300,()=>this.showChest())})}else this.showCatch(cur,isNew)})}
     else{/* Rob (Dec 16): a miss costs no stamina, and the same fish bites on the next cast */fishSta();f.sta=Math.min(fishMax(),f.sta+STA_COST);f.again={...cur};save();Snd.escape();G.fw.escape();this.toast(cur.r>=2?'Something big got away! Cast again, it\'s still there.':'It got away! Cast again, no stamina used.')}
     this.refresh()}
-  showCatch(cur,isNew){const u=v=>this.u(v),fd=FISH[cur.sp],R=RAR[fd.r],w=Math.min(this.W-u(24),u(300)),h=u(330);Snd.sting(fd.r);haptic(fd.r>=2?25:10);const t0=Date.now();
+  showCatch(cur,isNew){this.lastNew=!!isNew;const u=v=>this.u(v),fd=FISH[cur.sp],R=RAR[fd.r],w=Math.min(this.W-u(24),u(300)),h=u(330);Snd.sting(fd.r);haptic(fd.r>=2?25:10);const t0=Date.now();
     this.openModal(w,h,c=>{c.add(this.add.rectangle(0,-h/2+u(30),w-u(36),u(30),R.hex).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e));c.add(this.txt(0,-h/2+u(29),R.name,17,'#ffffff',{bold:true,stroke:'#3d2b2e'}));
       if(fd.r>=1){const n=4+fd.r*4;for(let i=0;i<n;i++){const s=this.img(0,-u(46),'star',.45);c.add(s);const a=i/n*Math.PI*2;this.tweens.add({targets:s,x:Math.cos(a)*u(110),y:-u(46)+Math.sin(a)*u(60),alpha:0,scale:G.P*.2,duration:1000,ease:'Quad.Out',repeat:fd.r>=2?-1:0,repeatDelay:300,delay:i*30})}}
       const fi=this.img(0,-u(46),'fish_'+cur.sp,4.4);c.add(fi);fi.setScale(0);this.tweens.add({targets:fi,scale:G.P*2.2,duration:420,ease:'Back.Out'});this.tweens.add({targets:fi,angle:{from:-5,to:5},duration:650,yoyo:true,repeat:-1,ease:'Sine.InOut'});
@@ -3088,7 +3088,7 @@ class FishUI extends BaseUI{
       if(cur.bait)c.add(this.txt(0,u(96),'Shiny Bait worked its magic!',11,'#6a4a3a'));
       c.add(this.button(0,h/2-u(34),u(130),u(44),{label:'Nice!',style:'btnG',size:18,color:'#24401a',onTap:()=>this.closeCatch()}));
       this.dim.on('pointerdown',p=>{if(this.modal===c&&Date.now()-t0>600&&(Math.abs(p.x-this.W/2)>w/2||Math.abs(p.y-this.H/2)>h/2))this.closeCatch()})},{lock:true})}
-  closeCatch(){this.closeModal();G.fw.afterCatch();const f=G.st.fish;if(this.chestNext){this.time.delayedCall(250,()=>this.showChest());this.refresh();return}if(f.tut===1){f.tut=2;f.jHint=2;save();this.jHintT=Date.now()+15000;/* Rob (Dec 18): just the news; the Journal's red dot does the rest */this.time.delayedCall(300,()=>this.toast('New Species Caught!'))}this.refresh()}
+  closeCatch(){this.closeModal();G.fw.afterCatch();const f=G.st.fish;/* Rob (Dec 18): every new species gets the news, not only the first */if(this.lastNew){this.lastNew=false;this.time.delayedCall(300,()=>this.toast('New Species Caught!'))}if(this.chestNext){this.time.delayedCall(250,()=>this.showChest());this.refresh();return}if(f.tut===1){f.tut=2;f.jHint=2;save();this.jHintT=Date.now()+15000}this.refresh()}
   showChest(){/* treasure chest fished up alongside a catch: tap to open, opt-in reward moment */this.chestNext=0;const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),h=u(330),L=st.level;
     const r={gold:Math.round((40+L*15)*(1+Math.random())/5)*5,tok:5+Math.floor(Math.random()*16),bait:Math.random()<.35?1:0,mat:st.pet&&st.pet.has&&Math.random()<.25?'scale':null};
     st.stats=st.stats||{};st.stats.chest=(st.stats.chest||0)+1;st.gold+=r.gold;f.tok+=r.tok;f.bait=(f.bait||0)+r.bait;if(r.mat){const p=petSt();p.mats[r.mat]=(p.mats[r.mat]||0)+1}save();achCheck();
