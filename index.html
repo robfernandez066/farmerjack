@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218031852';
+const FJ_BUILD='20261218132952';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1648,7 +1648,57 @@ function makeOrder(){const st=G.st;
   return{crop,qty,gold:Math.round(qty*val*fG),xp:Math.round((qty*CROPS[crop].xp*6+8)*(v.xp||1)*fX),who:v.id}}
 
 /* ================= UI SCENE ================= */
+
+/* Rob (Dec 18) hint standard: after the tutorial every hint says "You can now ...!", a pointer hand walks the player through the menus until they do it, then a short cozy note says what it's for. One guide at a time; later ones wait in st.gq. */
+const G_BW={coop:['Your hens moved in!',()=>[COOP_X,COOP_Y-20],"Keep your hens fed and they'll lay fresh eggs."],barn:['Cows moved in!',()=>[BARN_X,BARN_Y-20],"Keep your cows fed and they'll give you fresh milk."],kitch:['Jam Kitchen ready!',()=>[KITCH_X,KITCH_Y-24],'Cook your harvest into jams, pies and other sweet treats.'],greenhouse:['Your Greenhouse is ready!',null,'Grow rare exotic crops in the cozy warmth of the greenhouse.'],loom:['Your Loom is ready!',null,"Spin your sheep's soft wool into cozy goods."],museum:['Your Museum is ready!',null,'Show off your finest treasures for the whole valley to see.']};
+const gSpr=n=>()=>{const o=G.farm&&G.farm[n];return o&&o.active!==false?[o.x,o.y-18]:null};
+const GUIDES={
+  home:{s:[{t:'You can now upgrade your farmhouse!',wp:gSpr('houseSpr'),ev:'home'}],end:'Your farmhouse grows with your farm. Reach its goals to make it bigger and cozier!'},
+  pond:{s:[{t:'You can now go fishing at the pond!',at:u=>u.gBtn(u.fishBtn),ev:'fishIn'},{sc:'fishui',ev:'fishDone',ok:()=>G.st.fish.tut>=3||!!G.st.fish.jHint}],end:'At the pond you can catch fish, sell them to Gus, and fill your Journal.'},
+  season:{s:[{t:'You can now grow seasonal crops!',at:u=>u.gBtn(u.seaChip),ev:'season'}],end:'Every season has favorite crops. They grow faster, and villagers ask for them more.'},
+  woods:{c:()=>lumOpen()&&!G.st.lum.woodsHint,s:[{t:'You can now access the woods!',at:u=>u.gBtn(u.lumBtn),ev:'lumIn'},{sc:'lumui',ev:'lumDone',ok:()=>G.st.lum.tut>=2}],end:'In the woods you can chop trees for logs, and Oakley turns them into planks for building.'},
+  pet:{s:[{t:'You can now adopt a pet!',wp:gSpr('petSpr'),ev:'pet'}],end:'Your new friend keeps you company and digs up little treasures.'},
+  ped:{s:[{t:'You can now shop with Pete!',wp:()=>{const p=G.farm&&G.farm.ped;return p&&p.ready?[p.x+30,p.y-34]:null},ev:'ped'}],end:'Pete rolls by now and then with fresh crops to sell.'},
+  smith:{s:[{t:'You can now upgrade your tools!',wp:()=>[FORGE_X,FORGE_Y-34],ev:'smith'}],end:'Greta forges nails and sturdier tools for your farm.'},
+  comm:{s:[{t:'You can now take on big orders!',at:u=>u.gBtn(u.townBtn),ev:'townIn'},{sc:'townui',t:'You can now take on big orders!',tw:()=>[T_STALL[0]*T,T_STALL[1]*T-34],ev:'market'}],end:'Mabel takes big orders at her stall and pays extra for them.'},
+  fount:{s:[{t:'You can now restore the wishing fountain!',at:u=>u.gBtn(u.townBtn),ev:'townIn'},{sc:'townui',t:'You can now restore the wishing fountain!',tw:()=>[T_WELL[0]*T,T_WELL[1]*T-30],ev:'fount'}],end:'Fix up the old fountain and it grants an extra wish each day.'},
+  jewel:{s:[{t:'You can now create jewelry!',at:u=>u.gBtn(u.townBtn),ev:'townIn'},{sc:'townui',t:'You can now create jewelry!',tw:()=>[13.8*T,20.2*T-30],ev:'jewel'}],end:'Opal crafts jewelry from your gems to help your farm grow.'},
+  wagon:{s:[{t:'You can now send the Market Wagon!',wp:gSpr('wagSpr'),ev:'wagon'}],end:'Fill the wagon with goods and it comes home with gold.'},
+  mine:{s:[{t:'You can now access the Mine!',at:u=>u.gBtn(u.mineBtn),ev:'mineIn'}],end:'In the Mine you can break rocks for stone, ore and shiny gems.'},
+  fest:{s:[{t:'You can now join the festival!',at:u=>u.gBtn(u.seaChip),ev:'fest'}],end:'Bring your best crops to the festival to win special prizes.'},
+  sheep:{s:[{t:'You can now raise sheep!',wp:gSpr('barnSpr'),ev:'barn'}],end:'Your sheep grow soft wool you can spin at the Loom.'}};
+const G_LV={3:'home',4:'pond',5:'season',10:'pet',12:'smith',14:'comm',16:'fount',19:'wagon',22:'mine',23:'jewel'};
+function gDef(id){if(GUIDES[id])return GUIDES[id];if(!id||id.slice(0,2)!=='b_')return null;const k=id.slice(2),it=bItem(k);if(!it)return null;const B=G_BW[k],s=[{t:`You can now build ${/^[AEIOU]/.test(it.name)?'an':'a'} ${it.name}!`,at:u=>u.bldPt(k),ev:'built_'+k,deco:1}];if(B)s.push({t:B[0],wp:()=>B[1]?B[1]():(G.st.gd&&G.st.gd.p),ev:'open_'+k,dl:1700});return{s,end:B&&B[2]}}
+function gDone(id){const st=G.st,h=st.hints||{};if((st.gdone||{})[id])return true;if(id.slice(0,2)==='b_'){const it=bItem(id.slice(2));return !it||bOwned(it)}if(id==='smith')return !!st.smith.intro;if(id==='woods')return !!st.lum.woodsHint&&!(st.gd&&st.gd.id==='woods');return !!h[id==='pond'?'fish':id]}
+function gStep(){const g=G.st&&G.st.gd;if(!g)return null;const D=gDef(g.id);return D&&D.s[g.i]||null}
+function gIs(id){return !!(G.st&&G.st.gd&&G.st.gd.id===id)}
+function gBusy(){return !!(G.st.gd||G.notePend===1||(G.notePend&&G.notePend.active))}
+function gStart(id){const st=G.st,D=gDef(id);if(!D||st.tut<99||gDone(id)||(D.c&&!D.c()))return false;if(st.gd||gBusy()){if(!st.gd||st.gd.id!==id){st.gq=st.gq||[];if(!st.gq.includes(id)){st.gq.push(id);save()}}return false}st.gd={id,i:0};G.gdT=Date.now();if(st.gq)st.gq=st.gq.filter(x=>x!==id);save();return true}
+function gMark(id){const st=G.st;st.gdone=st.gdone||{};st.gdone[id]=1;if(st.gq)st.gq=st.gq.filter(x=>x!==id)}
+function gEv(name,sc){const st=G.st,g=st&&st.gd;if(!g)return;const D=gDef(g.id);if(!D){st.gd=null;save();return}const j=D.s.findIndex((s,i)=>i>=g.i&&s.ev===name);if(j<0)return;g.i=j+1;G.gdT=Date.now();if(g.i<D.s.length){save();return}
+  gMark(g.id);st.gd=null;save();if(D.end)(sc&&sc.gNote?sc:G.ui).gNote(D.end);else gNext()}
+function gNext(){const st=G.st;if(gBusy())return;while(st.gq&&st.gq.length){const id=st.gq.shift();if(gStart(id))return}save()}
 class BaseUI extends Phaser.Scene{
+  init(){this.events.off('update',this.gTick,this);this.events.on('update',this.gTick,this);this.gC=null;this.gH=null;this.gK=null}
+  /* guide box + hand for the current step, in whichever scene the step belongs to */
+  gTick(){const st=G.st;if(!st||!this.W)return;const s=gStep(),g=st.gd,key=this.sys.settings.key,u=v=>this.u(v);
+    if(!this.gC){this.gC=this.add.container(0,0).setDepth(52).setVisible(false);this.gH=this.img(0,0,'hand',1).setVisible(false).setDepth(96).setOrigin(.4,0);this.gBob=0}
+    let on=!!(s&&(s.sc||'ui')===key&&st.tut>=99&&!this.modal&&!this.leaving&&Date.now()-(G.gdT||0)>=(s.dl||0));
+    if(on&&key==='ui'&&(this.tutBox.visible||this.pointerTarget||(G.deco&&!s.deco)))on=false;
+    if(on&&s.ok&&s.ok()){gEv(s.ev,this);return}
+    if(!on){this.gC.setVisible(false);this.gH.setVisible(false);return}
+    const kk=g.id+':'+g.i;if(this.gK!==kk){this.gK=kk;this.gBuild(s.t);this.gCam(s)}
+    this.gC.setVisible(!!s.t);const tg=this.gPt(s);if(tg&&s.tw&&G.tw&&(tg.x<u(20)||tg.x>this.W-u(20)||tg.y<u(60)||tg.y>this.H-u(20))&&!G.tw.cameras.main.panEffect.isRunning&&Date.now()-(this.gPanAt||0)>1200){this.gPanAt=Date.now();this.gCam(s)}if(tg){this.gH.setVisible(true);this.gBob+=.12;this.gH.setPosition(tg.x,tg.y+u(10)+Math.sin(this.gBob)*u(6))}else this.gH.setVisible(false)}
+  gBuild(m){const c=this.gC,u=v=>this.u(v),W=this.W;c.removeAll(true);if(!m)return;const w=Math.min(W-u(68),u(340)),t=this.txt(0,0,m,16,'#4a2f22',{wrap:w-u(36)}),h=t.height+u(28);c.add(this.slice(0,0,w,h,'panel'));c.add(t);
+    if(this.sys.settings.key==='ui'){const roomy=W/2-w/2>u(190)&&W/2+w/2<W-u(150);c.y=(roomy?u(12):u(134))+h/2;c.x=roomy?W/2:Math.min(W/2,W-u(52)-w/2)}else{c.x=W/2;c.y=u(72)+h/2}
+    c.setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
+  gCam(s){if(s.wp&&G.farm&&G.farm.sys.isActive()){const p=s.wp();if(p)G.farm.panTo(p[0],p[1],G.farm.cameras.main.zoom,800)}if(s.tw&&G.tw){const p=s.tw();G.tw.cameras.main.pan(p[0],p[1],700,'Sine.easeInOut')}}
+  gPt(s){if(s.at)return s.at(this);if(s.wp){const p=s.wp();return p&&G.farm?G.farm.toScreen(p[0],p[1]):null}if(s.tw&&G.tw){const p=s.tw(),c=G.tw.cameras.main;return{x:(p[0]-c.worldView.x)*c.zoom,y:(p[1]-c.worldView.y)*c.zoom}}return null}
+  /* the short cozy note that ends a guide: waits for any open popup to close first */
+  gNote(m){G.notePend=1;const go=()=>{if(!this.sys.isActive()||this.leaving||this.modal){this.time.delayedCall(300,go);return}const u=v=>this.u(v),w=Math.min(this.W-u(40),u(300)),tw=w-u(44),t0=this.txt(0,0,m,15,'#4a2f22',{wrap:tw}),th=t0.height,h=th+u(100);t0.destroy();
+      const fin=()=>{this.closeModal();G.notePend=0;if(G.ui)G.ui.hintAt=Date.now();gNext()};
+      const c=this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(30)+th/2,m,15,'#4a2f22',{wrap:tw}));c.add(this.button(0,h/2-u(34),u(120),u(42),{label:'Got it',style:'btnG',size:16,onTap:fin}))},{onClose:fin});G.notePend=c};this.time.delayedCall(450,go)}
+
   u(v){return v*G.S}
   allowed(){return true}
   // ---------- primitives ----------
@@ -1774,7 +1824,7 @@ class BaseUI extends Phaser.Scene{
 }
 class UI extends BaseUI{
   constructor(){super('ui')}
-  init(){this.cropTL=null;this.prodL=null} /* scene.restart reuses this object: drop labels from the old run */
+  init(){super.init();this.cropTL=null;this.prodL=null} /* scene.restart reuses this object: drop labels from the old run */
   allowed(c){const st=G.st;if(st.tut>=99||!c.tutKey)return true;return this.tutAllows(c.tutKey)}
   create(){this.cameras.main.setRoundPixels(true); /* Rob: crisper menus */
     G.ui=this;this.modal=null;this.layer=[];this.guideShown=null;this.pointerTarget=null;this.leaving=false;this.pressed=null;G.ev.removeAllListeners();
@@ -1808,7 +1858,7 @@ class UI extends BaseUI{
     this.bookBtn=this.button(W-u(28),u(318),u(44),u(44),{icon:'recBook',style:'btn',iconScale:0.6,onTap:()=>this.openRecipes()});
     this.calBtn=this.button(W-u(28),u(358),u(44),u(44),{icon:'icCal',style:'btn',iconScale:0.6,onTap:()=>this.openLogin()});this.calDot=this.img(u(17),-u(16),'dot',.55).setVisible(false);this.calBtn.add(this.calDot);
     this.petBtn=this.button(W-u(28),u(278),u(44),u(44),{icon:'icPaw',style:'btn',iconScale:0.6,onTap:()=>{const p=petSt();p.has?this.openPet():this.openPetAdopt()}});this.petDot=this.img(u(17),-u(16),'dot',.55).setVisible(false);this.petBtn.add(this.petDot);
-    this.decoBtn=this.button(W-u(28),u(238),u(44),u(44),{icon:'icDeco',style:'btn',iconScale:0.5,onTap:()=>this.enterDeco()});this.buildBtn=this.button(W-u(28),u(398),u(44),u(44),{icon:'icBuild',style:'btn',iconScale:0.6,onTap:()=>{if(!this.modal){G.deco=null;this.decoPg=0;this.enterDeco(false,true)}}});this.decoPanel=null;if(G.deco)this.time.delayedCall(0,()=>this.enterDeco(true));
+    this.decoBtn=this.button(W-u(28),u(238),u(44),u(44),{icon:'icDeco',style:'btn',iconScale:0.5,onTap:()=>this.enterDeco()});this.buildBtn=this.button(W-u(28),u(398),u(44),u(44),{icon:'icBuild',style:'btn',iconScale:0.6,onTap:()=>{if(!this.modal){G.deco=null;this.decoPg=0;const g=G.st.gd,gk=g&&g.id.slice(0,2)==='b_'?g.id.slice(2):null;if(gk)this.decoTab=bTab(gk);this.enterDeco(false,true);if(gk){let n=0;while(this.decoCells&&!this.decoCells[gk]&&n++<6){this.decoPg++;this.enterDeco(true)}}}}});this.decoPanel=null;if(G.deco)this.time.delayedCall(0,()=>this.enterDeco(true));
     /* Rob: declutter. Crops and goods live in one Inventory button; rarely used buttons fold into a More toggle */
     this.invBtn=this.button(W-u(28),u(158),u(44),u(44),{icon:'icSatchel',style:'btn',iconScale:0.66,onTap:()=>this.openInv()});
     this.moreBtn=this.button(W-u(28),u(198),u(44),u(44),{icon:'plus',style:'btn',iconScale:0.66,onTap:()=>{G.st.moreOpen=!G.st.moreOpen;this.time.delayedCall(0,()=>this.refreshReplant());if(G.st.moreOpen&&this.bagOpen){this.bagOpen=false;this.refreshTools()}save();Snd.tap(G.st.moreOpen?1.2:.9);this.refreshHud()}});this.moreDot=this.img(u(17),-u(16),'dot',.55).setVisible(false);this.moreBtn.add(this.moreDot);
@@ -1930,11 +1980,9 @@ class UI extends BaseUI{
     for(let i=0;i<5;i++){const k=pool[i%pool.length],sx=this.W/2+(Math.random()-.5)*u(120),sy=this.H*.55+(Math.random()-.5)*u(60),ic=this.img(sx,sy,'item_'+k,.5).setDepth(90).setAlpha(0);
       this.tweens.chain({targets:ic,tweens:[{alpha:1,y:sy-u(16),duration:200,delay:300+i*260,ease:'Quad.Out'},{x:t.x,y:t.y,scale:ic.scale*.6,duration:520,ease:'Cubic.In',onComplete:()=>{ic.destroy();Snd.tap&&Snd.tap(1.3+i*.08)}}]})}}
   // one-time hints for round-3 features, shown only when nothing else is on screen (after the tutorial)
-  featureHints(lvNow,markOnly){const st=G.st;const tn=Date.now();/* lvNow: called right after closing that level's popup, so its hint shows at once (Rob) */if(lvNow){if(st.tut<99||this.modal||this.guideShown||G.deco)return}else{/* Rob (Dec 18): hints and tutorial steps never chain: wait for 15s of calm (no popup, guide, pointer or other hint) before the next one */if(st.tut<99||this.modal||this.guideShown||this.introPend||this.tutBox.visible||this.pointerTarget||G.deco){this.calmAt=tn;return}if(tn-(this.calmAt||0)<HINT_GAP||tn-(this.hintAt||0)<HINT_GAP||tn-(this.bornAt||tn)<4000){if(!this.bornAt)this.bornAt=tn;return}}
-    st.hints=st.hints||{};const H=[{k:'fest',lv:FEST_UNLOCK,c:()=>festOn(),b:this.seaChip,t:'Festival!',fx:1},{k:'season',lv:SEASON_UNLOCK,b:this.seaChip,t:'New season!'},/* Rob (Dec 18): no sprinkler hint for now, a better intro comes later */{k:'pet',lv:PET_UNLOCK,b:G.farm&&G.farm.petSpr,wp:1,t:'A stray!'},{k:'fish',lv:FISH_UNLOCK,c:()=>!G.st.fish.tut,b:this.fishBtn,t:'The pond is open!'},{k:'home',lv:HOME_UNLOCK,b:G.farm&&G.farm.houseSpr,wp:1,t:'Your house!'},{k:'town',lv:TOWN_UNLOCK,b:this.townBtn,t:'Town is open!'},{k:'comm',lv:COMM_UNLOCK,b:this.townBtn,t:'Mabel has a big order!',fx:'comm'},{k:'mine',lv:MINE_UNLOCK,b:this.mineBtn,t:'The Mine is open!',ic:'gem_ruby'},{k:'jewel',lv:JEWEL_UNLOCK,b:this.townBtn,t:'A jeweler opened in town!',ic:'icJewel'},{k:'wagon',lv:WAG_UNLOCK,b:G.farm&&G.farm.wagSpr,wp:1,t:'Market Wagon!',ic:'coin'},{k:'pig',lv:12,b:this.lumBtn,t:'A truffle pig is in the woods!',ic:'item_truffle'},{k:'sheep',lv:SHEEP_UNLOCK,c:()=>bBuilt('barn'),b:G.farm&&G.farm.barnSpr,wp:1,t:'Sheep!',ic:'item_wool'},/* Rob (Dec 18): no daily gift hint, its red dot is enough */{k:'ped',lv:PED_UNLOCK,c:()=>!!(G.farm&&G.farm.ped&&G.farm.ped.ready),b:G.farm&&G.farm.ped,wp:1,t:'A peddler!'},{k:'fount',lv:FOUNT_UNLOCK,b:this.townBtn,t:'Wishing fountain!',fx:'fount'}]; /* Rob: no recipe book hint */
-    const MK=this.moreKids||[],vis=b=>b&&(b.visible||MK.includes(b)),ok=x=>!st.hints[x.k]&&st.level>=x.lv&&(!x.c||x.c())&&vis(x.b),h=markOnly?null:lvNow?H.find(x=>x.lv===lvNow&&ok(x)):H.find(ok);
-    /* Rob (Dec 18): one intro per level-up; that level's other unlocks (and any skipped levels') are shown by the level popup and red dots, never later */if(lvNow){let ch=0;H.forEach(x=>{if(x!==h&&!['fest','ped','sheep'].includes(x.k)&&x.lv<=st.level&&!st.hints[x.k]){st.hints[x.k]=1;ch=1}});if(ch)save()}
-    if(!h)return false;if(MK.includes(h.b)&&!st.moreOpen)h.b=this.moreBtn;this.time.delayedCall(h.wp?650:0,()=>{if(h.ic)this.signFx(h.b,h.ic,h.wp?.6:.5);else if(h.fx==='comm')this.signFx(h.b,'item_comm');else if(h.fx==='fount')this.signFx(h.b,'fount21',.7);else if(h.fx)this.festFx(h.b)});st.hints[h.k]=1;save();this.hintAt=tn;this.toast(h.t);if(h.wp){const sx=h.b.scaleX,sy=h.b.scaleY;this.tweens.add({targets:h.b,scaleX:sx*1.05,scaleY:sy*1.05,duration:400,yoyo:true,repeat:2,ease:'Sine.InOut',onComplete:()=>h.b.setScale(sx,sy)})}else this.tweens.add({targets:h.b,scale:1.18,duration:220,yoyo:true,repeat:5,ease:'Sine.InOut'}); /* Rob: the farmhouse bounce was far too violent */if(h.wp)G.farm.cameras.main.pan(h.b.x,h.b.y,600,'Sine.easeInOut');this.pointerTarget=()=>this.modal?null:h.wp?G.farm.toScreen(h.b.x,h.b.y-18):this.ptOf(h.b);this.time.delayedCall(4500,()=>{if(!this.guideShown)this.pointerTarget=null});return true}
+  featureHints(){const st=G.st;const tn=Date.now();if(st.tut<99)return false;/* Rob (Dec 18): hints never chain; event guides wait for calm */if(gBusy()||this.modal||this.guideShown||this.introPend||this.tutBox.visible||this.pointerTarget||G.deco){this.calmAt=tn;return false}if(tn-(this.calmAt||0)<HINT_GAP||tn-(this.hintAt||0)<HINT_GAP||tn-(this.bornAt||tn)<4000){if(!this.bornAt)this.bornAt=tn;return false}
+    if(st.gq&&st.gq.length){gNext();if(st.gd){this.hintAt=tn;return true}}
+    const E=[['fest',()=>st.level>=FEST_UNLOCK&&festOn()],['ped',()=>st.level>=PED_UNLOCK&&!!(G.farm&&G.farm.ped&&G.farm.ped.ready)],['sheep',()=>st.level>=SHEEP_UNLOCK&&bBuilt('barn')&&!!(G.farm&&G.farm.barnSpr)]],e=E.find(([k,c])=>!gDone(k)&&c());if(e&&gStart(e[0])){this.hintAt=tn;return true}return false}
   fishHint(){this.hintAt=Date.now();this.toast('The pond is open!');this.tweens.add({targets:this.fishBtn,scale:1.18,duration:220,yoyo:true,repeat:5,ease:'Sine.InOut'});this.pointerTarget=()=>this.modal?null:this.ptOf(this.fishBtn);this.time.delayedCall(4500,()=>{if(G.st.tut>=99)this.pointerTarget=null})}
   goFishing(){const st=G.st;if(st.level<FISH_UNLOCK){Snd.nope();this.toast(`Unlocks at level ${FISH_UNLOCK}.`);return}if(st.tut<99){this.toast('Finish the farm tutorial first.');return}if(this.modal||this.leaving)return;
     this.leaving=true;if(G.deco)this.exitDeco();/* Rob: leaving the farm ends Build mode */this.pointerTarget=null;G.tool=null;this.refreshTools();Snd.whoosh(true);this.cameras.main.fadeOut(240,30,20,20);G.farm.cameras.main.fadeOut(240,30,20,20);
@@ -2044,7 +2092,7 @@ class UI extends BaseUI{
     else if(si===0&&this.textures.exists('petal21')){const tx=this.textures.get('petal21');[['pA',18,2,3,4],['pB',14,12,4,4],['pC',27,27,4,3]].forEach(([k,x,y,w,h])=>{if(!tx.has(k))tx.add(k,0,x,y,w,h)});
       this.wxObjs.push(this.add.particles(0,0,'petal21',{frame:['pA','pB','pC'],x:{min:0,max:W},y:-12,lifespan:Math.round(H/36*1000),speedY:{min:24,max:44},speedX:{min:-26,max:6},scale:P*.75,rotate:{start:0,end:360},alpha:{start:.9,end:.6},frequency:3500}).setDepth(-1))}
     else if(si===2&&st.tut>=99)this.wxObjs.push(this.add.particles(0,0,'w8',{frame:[2,3],x:{min:0,max:W},y:-12,lifespan:Math.round(H/40*1000),speedY:{min:28,max:50},speedX:{min:-30,max:10},scale:P*.6,rotate:{start:0,end:540},frequency:1400}).setDepth(-1))}
-  openSeason(){const st=G.st,u=v=>this.u(v),si=seasonIdx(),wx=weather(),d=seasonDay(),left=SEASON_DAYS-d+1,w=Math.min(this.W-u(24),u(320));
+  openSeason(){gEv('season',this);const st=G.st,u=v=>this.u(v),si=seasonIdx(),wx=weather(),d=seasonDay(),left=SEASON_DAYS-d+1,w=Math.min(this.W-u(24),u(320));
     const crops=Object.keys(CROPS).filter(k=>(CROP_SEASONS[k]||[]).includes(si)&&CROPS[k].unlock<=st.level),cr=Math.max(1,Math.ceil(crops.length/2)),ch=cr*u(34)+u(12),h=u(240)+Math.max(0,ch-u(46));
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),SEASON_NAMES[si],22,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(50),`Day ${d} of ${SEASON_DAYS}. ${SEASON_NAMES[(si+1)%4]} in ${left} day${left>1?'s':''}.`,12,'#6a4a3a'));
       const [ik,isc]=this.seaKey(wx);c.add(this.slice(0,-u(40),w-u(32),u(44),'chip'));c.add(this.img(-w/2+u(38),-u(40),ik,isc*1.3));
@@ -2068,7 +2116,7 @@ class UI extends BaseUI{
       /* Rob (FJ-019): one button claims every finished tier on every page */{let tot=0;ACH.forEach(a=>{const t=achTier(a);for(let i=st.achC[a.id]||0;i<t;i++)tot+=ACH_GOLD[i]});const ca=D(this.button(0,h/2-u(30),u(170),u(40),{label:tot?'Claim all +'+tot:'Claim all',icon:'coin',iconScale:.4,style:'btnSel',size:14,pitch:1.3,onTap:()=>{let g=0;ACH.forEach(a=>{const t=achTier(a);while((st.achC[a.id]||0)<t){g+=ACH_GOLD[st.achC[a.id]||0];st.achC[a.id]=(st.achC[a.id]||0)+1}});if(!g)return;st.gold+=g;save();Snd.level();const m=ca.getWorldTransformMatrix();this.flyCoins(g,m.tx,m.ty);this.refreshHud();this.time.delayedCall(0,()=>{if(this.modal===c)draw(pg)})}}));this.setEnabled(ca,tot>0)}};
       draw(pg0)})}
   // ---------- festival ----------
-  openFest(){const st=G.st,u=v=>this.u(v),F=FEST[seasonIdx()],fs=festState(),ks=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),w=Math.min(this.W-u(16),u(330)),h=Math.min(this.H-u(24),u(196)+ks.length*u(46));
+  openFest(){gEv('fest',this);const st=G.st,u=v=>this.u(v),F=FEST[seasonIdx()],fs=festState(),ks=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),w=Math.min(this.W-u(16),u(330)),h=Math.min(this.H-u(24),u(196)+ks.length*u(46));
     const endMs=()=>{const tn=now(),d=new Date(tn),p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour12:false,hour:'2-digit',minute:'2-digit'}).formatToParts(d).map(x=>[x.type,x.value]));return((24-(+p.hour%24))*60-(+p.minute))*60000+(SEASON_DAYS-seasonDay())*864e5};
     this.openModal(w,h,c=>{c.add(this.img(-w/2+u(30),-h/2+u(28),'icFest',.7));c.add(this.txt(0,-h/2+u(26),F.name,21,'#c2456a',{bold:true}));const sub=this.txt(0,-h/2+u(50),'',11,'#6a4a3a');c.add(sub);
       c.add(this.txt(0,-h/2+u(76),'In-season crops count double. Orders +25%.',11,'#6a4a3a'));
@@ -2092,7 +2140,7 @@ class UI extends BaseUI{
     const pw=Math.min(W,u(580)),cell=u(52),cols=Math.max(4,Math.floor((pw-u(24))/cell)),more=ALL.length>cols*2,per=more?cols*2-1:cols*2,pages=Math.max(1,Math.ceil(ALL.length/per));this.decoPg=Math.min(this.decoPg||0,pages-1);
     const ph=u(184),pc=this.add.container(W/2,H-ph/2).setDepth(6);this.decoPanel=pc;const bg=this.slice(0,0,pw,ph,'panel');bg.setInteractive();bg.on('pointerdown',p=>p.__ui=p.downTime);pc.add(bg);
     /* header: category tabs on the left, Remove / Undo / Done on the right */
-    [['bld','icBuild',.55],['farm','item_honey',.45],['deco','icDeco',.5]].forEach(([t,ic,sc],i)=>{const x=-pw/2+u(32)+i*u(50),on=D.tab===t,tb=this.button(x,-ph/2+u(24),u(46),u(34),{icon:ic,iconScale:sc,style:on?'btnSel':'btn',onTap:()=>{if(D.tab===t)return;G.farm.pvClear();G.deco={k:null,erase:false,b:1,tab:t,pv:null};this.decoTab=t;this.decoPg=0;Snd.tap(1.1);this.enterDeco(true)}});pc.add(tb);
+    [['bld','icBuild',.55],['farm','item_honey',.45],['deco','icDeco',.5]].forEach(([t,ic,sc],i)=>{const x=-pw/2+u(32)+i*u(50),on=D.tab===t,tb=this.button(x,-ph/2+u(24),u(46),u(34),{icon:ic,iconScale:sc,style:on?'btnSel':'btn',onTap:()=>{if(D.tab===t)return;G.farm.pvClear();G.deco={k:null,erase:false,b:1,tab:t,pv:null};this.decoTab=t;this.decoPg=0;Snd.tap(1.1);this.enterDeco(true)}});pc.add(tb);(this.decoTabB=this.decoTabB||{})[t]=tb;
       if(keys.some(k=>bTab(k)===t&&isNew(k)))pc.add(this.add.circle(x+u(18),-ph/2+u(12),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff))});
     pc.add(this.button(pw/2-u(40),-ph/2+u(24),u(66),u(34),{label:'Done',style:'btnG',size:14,color:'#24401a',onTap:()=>this.exitDeco()}));
     this.undoBtn=this.button(pw/2-u(100),-ph/2+u(24),u(44),u(34),{icon:'reset',iconScale:.45,onTap:()=>this.decoUndo()});pc.add(this.undoBtn);
@@ -2108,7 +2156,7 @@ class UI extends BaseUI{
       else if(fest)pc.add(this.ntxt(cx,cy+u(13),'x'+(own[k]||0),10,'#ffd0dc',{stroke:'#3d2b2e'}));
       else{/* FJ-006: color each cost on its own */pc.add(this.ntxt(cx,cy+u(13),String(it.cost),10,st.gold>=it.cost?'#fff3a6':'#ff9a8a',{stroke:'#3d2b2e'}));if(it.pl){b.add(this.img(cell/2-u(13),-u(17),'iplank',.3));b.add(this.ntxt(cell/2-u(10),-u(9),String(it.pl),9,st.lum.planks>=it.pl?'#ffffff':'#ff9a8a',{stroke:'#3d2b2e'}))}}
       if(isNew(k))pc.add(this.add.circle(cx+cell/2-u(9),cy-u(24),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));this.decoCells[k]=b});
-    if(more){const i=per,cx=x0+(i%cols)*cell,cy=-ph/2+u(104)+Math.floor(i/cols)*u(56);pc.add(this.button(cx,cy-u(4),cell-u(6),u(48),{label:'>',size:18,onTap:()=>{this.decoPg=(this.decoPg+1)%pages;this.enterDeco(true)}}));pc.add(this.ntxt(cx,cy+u(13),`${this.decoPg+1}/${pages}`,10,'#ffffff',{stroke:'#3d2b2e'}))}
+    this.decoMore=null;if(more){const i=per,cx=x0+(i%cols)*cell,cy=-ph/2+u(104)+Math.floor(i/cols)*u(56);pc.add(this.decoMore=this.button(cx,cy-u(4),cell-u(6),u(48),{label:'>',size:18,onTap:()=>{this.decoPg=(this.decoPg+1)%pages;this.enterDeco(true)}}));pc.add(this.ntxt(cx,cy+u(13),`${this.decoPg+1}/${pages}`,10,'#ffffff',{stroke:'#3d2b2e'}))}
     if(!list.length)pc.add(this.txt(0,-ph/2+u(130),'Nothing here yet',13,'#6a4a3a',{}));
     {let ch=0;list.forEach(k=>{if(isNew(k)){st.seenB[k]=1;ch=1}});if(ch)save()}
     this.decoSel();this.refreshHud();G.farm.drawDecoGrid()}
@@ -2127,31 +2175,35 @@ class UI extends BaseUI{
     c.add(this.fitW(this.txt(-w/2,-u(1),it.name,13,'#4a2f22',{ox:0,bold:true}),w-u(it.pl?290:230)));
     const cx=w/2-u(144);c.add(this.img(cx,0,'coin',.34));c.add(this.ntxt(cx+u(10),0,String(it.cost),14,st.gold>=it.cost?'#7a5a1a':'#b03a2a',{ox:0}));/* FJ-006: planks shown next to gold; only the missing one turns red */if(it.pl){const px=cx-u(58);c.add(this.img(px,0,'iplank',.34));c.add(this.ntxt(px+u(10),0,st.lum.planks+'/'+it.pl,14,st.lum.planks>=it.pl?'#7a5a1a':'#b03a2a',{ox:0}))}
     c.add(this.button(w/2-u(80),0,u(36),u(30),{icon:'icX',iconScale:.42,style:'btnR',onTap:()=>{G.farm.pvClear();D.pv=null;Snd.tap(.9);this.decoSel()}}));
-    const bb=this.button(w/2-u(28),0,u(60),u(30),{label:it.bld?'Build':'Place',style:'btnG',size:12,color:'#24401a',onTap:()=>this.decoConfirm()});this.setEnabled(bb,ok);c.add(bb);
+    const bb=this.button(w/2-u(28),0,u(60),u(30),{label:it.bld?'Build':'Place',style:'btnG',size:12,color:'#24401a',onTap:()=>this.decoConfirm()});this.pvBB=bb;this.setEnabled(bb,ok);c.add(bb);
     if(!D.pv.ok)c.list[0].setText("Can't go here").setColor('#b03a2a')}
   decoConfirm(){const st=G.st,D=G.deco,F=G.farm;if(!D||!D.pv)return;const it=bItem(D.k),pv=D.pv;if(!pv.ok){Snd.nope();return}
     if(st.gold<it.cost){Snd.nope();this.toast('Not enough gold.');return}if(it.pl&&st.lum.planks<it.pl){Snd.nope();this.toast(`Needs ${it.pl} planks.`);return}
     if(it.bld){this.placeBld(it.k,pv.x,pv.y);return}F.pvClear();D.pv=null;this.placeDecoAt(pv.c,pv.r)}
   /* a farm building bought in Build mode: pay, save its spot, rebuild the farm, then play its build animation and short guide */
   placeBld(k,x,y){const st=G.st,it=bItem(k);if(st.level<it.lv||st.gold<it.cost||!bFree(k,x,y)){Snd.nope();return}st.gold-=it.cost;this.goldShown=st.gold;this.camSave=null;st.bpos=st.bpos||{};st.bpos[k]=[x,y];bClearNat(k,x,y);st.seenB[k]=1;st[k].built=true;save();Snd.buy();haptic(15);
-    if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}this.exitDeco();applyBpos();if(st.cam)G.farm.camMoved&&G.farm.camMoved();G.farm.scene.restart();this.refreshHud();
+    if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}this.exitDeco();applyBpos();{const id='b_'+k;if(!st.gd&&!(st.gdone||{})[id]&&k!=='mill')st.gd={id,i:0};gEv('built_'+k,this);if(!gIs(id))gMark(id)}if(st.cam)G.farm.camMoved&&G.farm.camMoved();G.farm.scene.restart();this.refreshHud();
     this.time.delayedCall(160,()=>{const F=G.farm;if(k==='mill'){F.constructMill();st.mill.tut=2;save();this.time.delayedCall(1700,()=>this.millGuide(2))}
-      else if(k==='coop'){F.constructCoop();this.time.delayedCall(1500,()=>{this.guideShown='coop';this.showTutText('Your hens moved in!');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(COOP_X,COOP_Y-20)})}
-      else if(k==='barn'){F.constructBarn();this.time.delayedCall(1500,()=>{this.guideShown='barn';this.showTutText('Cows moved in!');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(BARN_X,BARN_Y-20)})}
-      else{F.constructLate(KITCH_X,KITCH_Y,()=>F.kitchSpr);this.time.delayedCall(1500,()=>{this.guideShown='kitch';this.showTutText('Jam Kitchen ready!');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(KITCH_X,KITCH_Y-24)})}
+      else if(k==='coop')F.constructCoop();
+      else if(k==='barn')F.constructBarn();
+      else F.constructLate(KITCH_X,KITCH_Y,()=>F.kitchSpr);
       if(k!=='kitch'){const p=k==='mill'?[MILL_X,MILL_Y]:k==='coop'?[COOP_X,COOP_Y]:[BARN_X,BARN_Y];F.panTo(p[0],p[1]-20,Math.max(F.cameras.main.zoom,G.z0*.9),700)}})}
   /* level-up: open Build mode on the new building so the player sees it (never forces a purchase) */
   /* Rob (Dec 18): right after the level popup, show ONE intro for that level: Blacksmith, else a new building (Build mode), else the level's feature hint */
-  levelIntro(lv){const st=G.st;if(st.tut<99)return;if(lv===SMITH_UNLOCK&&!st.smith.intro){this.smithHint();this.featureHints(lv,true);return}const it=BLDS.concat(DECO.filter(bigPiece)).find(d=>d.lv===lv&&d.k!=='mill'&&!bOwned(bItem(d.k)));if(it){this.introPend=1;this.bldIntro(it.k,0,true);this.featureHints(lv,true);return}this.featureHints(lv)}
+  levelIntro(lv){const st=G.st;if(st.tut<99)return;const it=BLDS.concat(DECO.filter(bigPiece)).find(d=>d.lv===lv&&d.k!=='mill'&&!bOwned(bItem(d.k))),id=it?'b_'+it.k:G_LV[lv];
+    /* Rob (Dec 18): one intro per level-up; earlier levels' unlocks that never got theirs (skipped levels) are found through red dots */Object.entries(G_LV).forEach(([l,g])=>{if(+l<=lv&&g!==id&&!gIs(g))gMark(g)});st.hints=st.hints||{};['town','pig'].forEach(k=>st.hints[k]=1);save();
+    if(id){gStart(id);if(id==='smith')st.smith.intro=true;save()}}
   bldIntroFor(lv){const st=G.st;if(st.tut<99)return;const it=BLDS.concat(DECO.filter(bigPiece)).find(d=>d.lv===lv&&d.k!=='mill'&&!bOwned(bItem(d.k)));if(it){this.introPend=1;this.bldIntro(it.k)}}
-  bldIntro(k,tries=0,now=false){const st=G.st;/* Rob: one hint at a time, so wait for any hint on screen (a level intro or a tap shows at once) */if(this.modal||G.deco||this.leaving||(!now&&((this.guideShown&&this.guideShown!=='bld')||this.pointerTarget||Date.now()-(this.hintAt||0)<HINT_GAP))){if(tries<60)this.time.delayedCall(now?300:1500,()=>this.bldIntro(k,tries+1,now));else this.introPend=0;return}this.introPend=0;const it=bItem(k);if(!it||bOwned(it)||it.lv>st.level)return;
-    this.decoPg=0;G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};st.seenB=st.seenB||{};this.enterDeco(false,true);st.seenB[k]=1;save();this.enterDeco(true);G.farm.pvAuto(k);this.decoSel();
-    this.guideShown='bld';this.hintAt=Date.now();this.showTutText(`You can build a ${it.name} now! Tap Build to place it.`);this.pointerTarget=null}
+  bldIntro(k){const st=G.st,it=bItem(k),id='b_'+k;this.introPend=0;if(!it||bOwned(it)||it.lv>st.level)return;if(gIs(id)||gStart(id))return;
+    /* another guide is running: just open Build mode on it */if(!this.modal&&!G.deco&&!st.gd){this.decoPg=0;G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};this.enterDeco(false,true);this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}}
+  /* building guide hand: Build button, then its tab/page, its card, then the preview's Build button */
+  gBtn(b){if(!b)return null;if((this.moreKids||[]).includes(b)&&!G.st.moreOpen)return this.moreBtn.visible?this.ptOf(this.moreBtn):null;return b.visible?this.ptOf(b):null}
+  bldPt(k){if(this.modal)return null;const D=G.deco;if(!D)return this.gBtn(this.buildBtn);if(D.k===k&&D.pv&&this.pvBB&&this.pvBB.active)return this.ptOf(this.pvBB);const b=this.decoCells&&this.decoCells[k];if(b&&b.active)return this.ptOf(b);const tb=this.decoTabB&&this.decoTabB[bTab(k)];if(tb&&tb.active&&D.tab!==bTab(k))return this.ptOf(tb);return this.decoMore&&this.decoMore.active?this.ptOf(this.decoMore):null}
   decoUndo(){const st=G.st,F=G.farm,x=(this.undo||[]).pop();if(!x){Snd.nope();return}const {o,d}=x;
     if(x.t==='add'){const i=st.deco.indexOf(o);if(i>=0){st.deco.splice(i,1);if(d.sprk){const pp=st.plots.find(p=>p.c===o.c&&p.r===o.r);if(pp)pp.sk=0}if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1}else{st.gold+=d.cost;if(d.pl)st.lum.planks+=d.pl}}}
     else{if(!decoFree(o.c,o.r,d)||(!d.fest&&(st.gold<d.cost||(d.pl&&st.lum.planks<d.pl)))){Snd.nope();this.toast("Can't undo that.");this.decoSel();return}if(d.fest)st.festOwn[d.k]--;else{st.gold-=d.cost;if(d.pl)st.lum.planks-=d.pl}st.deco.push(o);if(d.sprk){const pp=st.plots.find(p=>p.c===o.c&&p.r===o.r);if(pp)pp.sk=1}}
     F.buildDeco();F.drawDecoGrid();Snd.decoRemove();haptic(8);this.goldShown=st.gold;save();this.refreshHud();this.enterDeco(true)}
-  openHome(){const st=G.st,u=v=>this.u(v),t=homeTier(),cur=HOME_TIERS[t],nx=homeNext(),w=Math.min(this.W-u(24),u(340)),rh=u(44),hc=nx?[nx.pl,nx.nl].filter(x=>x>0).length:0,h=nx?u(230)+nx.goals.length*rh+hc*u(56)-u(30):u(260);
+  openHome(){gEv('home',this);const st=G.st,u=v=>this.u(v),t=homeTier(),cur=HOME_TIERS[t],nx=homeNext(),w=Math.min(this.W-u(24),u(340)),rh=u(44),hc=nx?[nx.pl,nx.nl].filter(x=>x>0).length:0,h=nx?u(230)+nx.goals.length*rh+hc*u(56)-u(30):u(260);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),cur.name,20,'#4a2f22',{bold:true}));
       if(!nx){if(this.textures.exists('farmhouse23'))c.add(this.add.image(0,u(10),'farmhouse23',t).setScale(u(150)/160));c.add(this.txt(0,h/2-u(30),'Fully upgraded. What a home!',14,'#4a2f22',{}));return}
       c.add(this.txt(0,-h/2+u(56),`Next: ${nx.name}`,15,'#7a4a2a',{bold:true}));let y=-h/2+u(92);
@@ -2159,7 +2211,7 @@ class UI extends BaseUI{
         c.add(this.fitW(this.txt(-w/2+u(56),y-u(1),g.t,12,'#ffffff',{ox:0,stroke:'#3d2b2e'}),w-u(130)));if(!ok&&g.k)c.add(this.button(w/2-u(50),y,u(56),u(28),{label:'Go',style:'btnG',size:13,color:'#24401a',onTap:()=>this.goSrc(()=>G.ui.goBuild(g.k))}));else c.add(this.ntxt(w/2-u(36),y,`${v}/${g.n}`,13,ok?'#b5ec8f':'#f6e7c8',{stroke:'#3d2b2e'}));y+=rh});
       /* Rob: planks/nails as cost rows with a Go button when short */const crs=[['iplank','Planks',nx.pl||0,st.lum.planks,this.srcGo('plank')],['inails','Nails',nx.nl||0,st.nails,this.srcGo('nail')]].filter(r=>r[2]>0);this.costRows(c,w,y+u(4),crs);y+=crs.length*u(56)+u(8);c.add(this.img(-w/2+u(34),y,'coin',.4));c.add(this.ntxt(-w/2+u(46),y,'+'+nx.gold,15,'#3f8a2a',{ox:0}));/* FJ-006: reward, not a cost */c.add(this.fitW(this.txt(-w/2+u(110),y,`+${nx.xp} XP, orders +5%`,12,'#2f6f6a',{ox:0}),w-u(124)));
       const ready=homeReady(),b=this.button(0,h/2-u(34),u(190),u(44),{label:'Upgrade house',style:'btnG',size:16,color:'#24401a',pitch:1.2,onTap:()=>{if(!homeReady())return;this.upgradeHome()}});this.setEnabled(b,ready);c.add(b)},
-      {onClose:()=>{this.closeModal();if(nx&&st.lum.planks<nx.pl&&!st.lum.woodsHint&&!st.lum.tut&&lumOpen()){st.lum.woodsHint=true;save();this.time.delayedCall(300,()=>this.woodsHint())}}})}
+      {onClose:()=>{this.closeModal();if(nx&&st.lum.planks<nx.pl&&!st.lum.woodsHint&&!st.lum.tut&&lumOpen()){this.time.delayedCall(300,()=>this.woodsHint())}}})}
   upgradeHome(){const st=G.st,nx=homeNext();if(!nx||!homeReady())return;st.lum.planks-=nx.pl||0;st.nails-=nx.nl||0;st.home=st.home||{tier:0};st.home.tier++;st.gold+=nx.gold;st.xp+=nx.xp;save();this.closeModal(true);
     G.farm.refreshHome();G.farm.homeBub.setVisible(false);this.refreshHud();this.homeFanfare(nx,st.home.tier)}
   /* big celebration each farmhouse tier: golden burst + ribbon with the tier name, the new house, rewards, confetti */
@@ -2192,7 +2244,7 @@ class UI extends BaseUI{
           const b=this.button(x,y,cw,u(56),{style:'btn',onTap:()=>{if(!compAdd(o,k,5))return;Snd.plant?Snd.plant(1):Snd.pop();haptic(8);this.refreshHud();G.farm.refreshLate2(true);this.closeModal(true);this.openComp(o)}});b.add(this.img(0,-u(8),'item_'+k,.5));b.add(this.ntxt(0,u(16),String(st.items[k]),11,'#ffffff',{stroke:'#3d2b2e'}));c.add(b)})}
       const tt=this.txt(0,h/2-u(76),'',13,'#4a2f22');c.add(tt);const cb=this.button(0,h/2-u(34),u(150),u(44),{label:'Spread',style:'btnG',size:16,color:'#24401a',onTap:()=>{const im=(G.farm.decoObjs||[]).find(x=>x.comp===o);this.closeModal(true);if(im)G.farm.tapComp(o,im)}});c.add(cb);
       const upd=()=>{if(!this.modal||!c.active){ev.remove();return}const rd=compReady(o);this.setEnabled(cb,rd);if(!full)tt.setText('');else if(rd)tt.setText('Ready!');else{const s=Math.max(0,Math.ceil((o.ct-now())/1000));tt.setText(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))}};const ev=this.time.addEvent({delay:250,loop:true,callback:upd});upd()})}
-  openWagon(){const st=G.st,wg=wagSt(),u=v=>this.u(v),w=Math.min(this.W-u(24),u(340)),h=u(330);if(!wg.cr)return;
+  openWagon(){gEv('wagon',this);const st=G.st,wg=wagSt(),u=v=>this.u(v),w=Math.min(this.W-u(24),u(340)),h=u(330);if(!wg.cr)return;
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Market Wagon',20,'#4a2f22',{bold:true}));
       wg.cr.forEach((cr,i)=>{const y=-h/2+u(80)+i*u(64),have=st.items[cr.k]||0;c.add(this.slice(0,y,w-u(24),u(56),'chip'));c.add(this.img(-w/2+u(34),y,cr.done?'crateF':'crateE',.6));c.add(this.img(-w/2+u(74),y-u(6),'item_'+cr.k,.5));
         c.add(this.ntxt(-w/2+u(74),y+u(16),cr.done?String(cr.n):Math.min(have,cr.n)+'/'+cr.n,11,cr.done||have>=cr.n?'#9be08a':'#ffffff',{stroke:'#3d2b2e'}));c.add(this.img(-w/2+u(110),y,'coin',.36));c.add(this.ntxt(-w/2+u(122),y,String(wagPay(cr)),13,'#ffe27a',{ox:0,stroke:'#3d2b2e'}));
@@ -2208,7 +2260,7 @@ class UI extends BaseUI{
     s.on('pointerdown',p=>{p.__ui=p.downTime;if(s.got)return;s.got=1;const st=G.st,g=15+3*st.level,xp=5+st.level;st.gold+=g;st.xp+=xp;st.stats=st.stats||{};st.stats.stars=(st.stats.stars||0)+1;save();Snd.level();haptic(15);this.flyCoins(g,s.x,s.y);this.flyStars(s.x,s.y);if(st.stats.stars===1)this.toast('You caught a shooting star!');this.refreshHud();this.checkLevel&&this.checkLevel();
       this.tweens.killTweensOf(s);this.tweens.add({targets:s,scale:s.scale*1.8,alpha:0,duration:300,onComplete:()=>{s.destroy();if(this.star===s)this.star=null}})});
     this.tweens.add({targets:s,alpha:1,duration:200});this.tweens.add({targets:s,x:x1,y:y1,duration:2200,ease:'Sine.In',onComplete:()=>{this.tweens.add({targets:s,alpha:0,duration:200,onComplete:()=>{s.destroy();if(this.star===s)this.star=null}})}});this.time.delayedCall(1400,()=>{if(s.active&&!s.got)s.setFrame(1)})}
-  openLoom(o){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),NS=wsUp(o).slots,RR=wsR(o),nr=Object.keys(RR).length,h=u(176)+NS*u(40)+nr*u(64);o.q=o.q||[];
+  openLoom(o){gEv('open_loom',this);const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),NS=wsUp(o).slots,RR=wsR(o),nr=Object.keys(RR).length,h=u(176)+NS*u(40)+nr*u(64);o.q=o.q||[];
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),decoOf(o.k).name,20,'#4a2f22',{bold:true}));if(WS_UP[(o.lv||0)+1])c.add(this.upBtn(w,h,()=>this.openWsUp(o)));
       const labs=[];for(let i=0;i<NS;i++){const y=-h/2+u(64)+i*u(40),x=o.q[i];c.add(this.slice(0,y,w-u(32),u(34),'chip'));if(x){c.add(this.img(-w/2+u(36),y,'item_'+x.k,.45));const t=this.ntxt(-w/2+u(60),y,'',12,'#ffffff',{ox:0,stroke:'#3d2b2e'});c.add(t);labs.push([t,x])}else c.add(this.txt(0,y,'Empty slot',12,'#d8c8a8',{stroke:'#3d2b2e'}))}
       Object.entries(RR).forEach(([k,r],i)=>{const y=-h/2+u(98)+NS*u(40)+i*u(64);c.add(this.slice(0,y,w-u(24),u(58),'chip'));let x0=-w/2+u(30);Object.entries(r.need).forEach(([n,q])=>{c.add(this.img(x0,y-u(6),'item_'+n,.42));c.add(this.ntxt(x0,y+u(16),'x'+q,10,(st.items[n]||0)>=q?'#9be08a':'#ffffff',{stroke:'#3d2b2e'}));x0+=u(36)});
@@ -2216,14 +2268,14 @@ class UI extends BaseUI{
         const can=o.q.length<NS&&Object.entries(r.need).every(([n,q])=>(st.items[n]||0)>=q);const b=this.button(w/2-u(46),y,u(64),u(34),{label:'Make',style:'btnG',size:13,onTap:()=>{if(!wsAdd(o,k))return;Snd.plant?Snd.plant(1):Snd.pop();haptic(8);this.refreshHud();G.farm.refreshHives();this.closeModal(true);this.openLoom(o)}});this.setEnabled(b,can);c.add(b)});
       const upd=()=>{if(!this.modal||!c.active){ev.remove();return}const tn=now();labs.forEach(([t,x])=>{const s=Math.ceil((x.t-tn)/1000);t.setText(s<=0?GOODS[x.k].name+': ready!':GOODS[x.k].name+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))})};const ev=this.time.addEvent({delay:250,loop:true,callback:upd});upd();
       const cb=this.button(0,h/2-u(30),u(140),u(44),{label:'Collect',style:'btnSel',size:16,onTap:()=>{const im=(G.farm.decoObjs||[]).find(x=>x.loom===o);this.closeModal(true);if(im)G.farm.tapLoom(o,im)}});this.setEnabled(cb,loomSync(o)>0);c.add(cb)})}
-  openMuseum(){const st=G.st,M=musSt(),u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),h=u(380);
+  openMuseum(){gEv('open_museum',this);const st=G.st,M=musSt(),u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),h=u(380);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Museum',18,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(52),`Order gold +${Math.round(MUS_GOLD*musCount()*100)}%`,11,'#6a4a3a'));
       const cw=Math.min(u(98),(w-u(36))/3),ch=u(132);TROPHIES.forEach((t,i)=>{const cx=(i%3-1)*(cw+u(6)),cy=-h/2+u(140)+Math.floor(i/3)*(ch+u(8)),got=!!M.got[t.id],v=Math.min(trophyVal(t),t.n),ready=!got&&v>=t.n;
         c.add(this.slice(cx,cy,cw,ch,'chip'));const im=this.img(cx,cy-u(32),'tr_'+t.id,.9);if(!got)im.setAlpha(ready?.9:.3);c.add(im);c.add(this.txt(cx,cy+u(4),t.name,11,'#f6e7c8',{stroke:'#3d2b2e'}));
         if(got)c.add(this.txt(cx,cy+u(40),'+'+Math.round(MUS_GOLD*100)+'% gold',11,'#9be08a',{stroke:'#3d2b2e'}));
         else if(ready)c.add(this.button(cx,cy+u(40),cw-u(12),u(28),{label:'Place',style:'btnG',size:12,onTap:()=>{M.got[t.id]=1;save();Snd.level();haptic(15);this.closeModal(true);if(G.farm.refreshHives)G.farm.refreshHives();this.toast(t.name+' placed! Order gold +'+Math.round(MUS_GOLD*100)+'%.');this.time.delayedCall(350,()=>this.openMuseum())}}));
         else{c.add(this.txt(cx,cy+u(24),t.d,9,'#d8c8a8',{wrap:cw-u(10)}));c.add(this.ntxt(cx,cy+u(46),v+'/'+t.n,11,'#ffffff',{stroke:'#3d2b2e'}))}})})}
-  openGreenhouse(o){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),h=u(330),crops=EXO_K;o.s=o.s||Array(GH_SLOTS).fill(null);
+  openGreenhouse(o){gEv('open_greenhouse',this);const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),h=u(330),crops=EXO_K;o.s=o.s||Array(GH_SLOTS).fill(null);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Greenhouse',18,'#4a2f22',{bold:true}));if(GH_UP[(o.lv||0)+1])c.add(this.upBtn(w,h,()=>this.openWsUp(o)));
       const sw=u(66),labs=[];o.s.forEach((x,i)=>{const sx=(i-(GH_SLOTS-1)/2)*(sw+u(6)),sy=-h/2+u(112);c.add(this.slice(sx,sy,sw,u(76),'chip'));if(x){const gi=EXO_K.indexOf(x.k),pr=Math.min(1,(now()-x.t)/ghMs(x.k,x.m));if(gi>=0&&this.textures.exists('ghg26'))c.add(this.add.image(sx,sy-u(10),'ghg26',gi*3+(pr>=1?2:pr>=.4?1:0)).setScale(G.P*.6));else c.add(this.img(sx,sy-u(10),'item_'+x.k,.6));const t=this.ntxt(sx,sy+u(24),'',11,'#ffffff',{stroke:'#3d2b2e'});c.add(t);labs.push([t,x])}else c.add(this.txt(sx,sy,'+',24,'#f6e7c8',{stroke:'#3d2b2e'}))});
       const upd=()=>labs.forEach(([t,x])=>{const left=x.t+ghMs(x.k,x.m)-now();t.setText(left<=0?'Ready':left>=3600000?`${Math.floor(left/3600000)}h ${Math.ceil(left%3600000/60000)}m`:left>=60000?`${Math.ceil(left/60000)}m`:`${Math.ceil(left/1000)}s`)});upd();const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(this.modal!==c){ev.remove();return}upd()}});
@@ -2250,7 +2302,7 @@ class UI extends BaseUI{
     const d=decoOf(D.k);if(!d)return;if(d.fest&&!((st.festOwn||{})[d.k]>0)){Snd.nope();this.toast('None left.');return}if(!decoFree(c,r,d)){Snd.nope();F.flashTile(c,r,false);return}if(st.gold<d.cost){Snd.nope();this.toast('Not enough gold.');return}if(d.pl&&st.lum.planks<d.pl){Snd.nope();this.toast(`Needs ${d.pl} planks.`);return}if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max){Snd.nope();this.toast(`You already have a ${d.name}.`);return}
     if(d.fest)st.festOwn[d.k]--;else{st.gold-=d.cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};st.deco.push(o);(this.undo=this.undo||[]).push({t:'add',o,d});if(d.sprk){const pp=st.plots.find(p=>p.c===c&&p.r===r);if(pp){pp.sk=1;pp.last=null}}const spr=F.decoSprite(o);F.decoObjs.push(spr);const sy=spr.scaleY;spr.setScale(spr.scaleX,0);F.tweens.add({targets:spr,scaleY:sy,duration:220,ease:'Back.Out'});F.emGreen&&F.emGreen.explode(4,c*T+8,r*T+10);
     this.decoN=(this.decoN||0)+1;clearTimeout(this.decoNT);this.decoNT=setTimeout(()=>this.decoN=0,1500);Snd.deco(d,this.decoN);haptic();F.drawDecoGrid();achCheck();F.buildGlows();if(d.fest){save();this.enterDeco(true);return}const s=F.toScreen(c*T+8,r*T);this.spendPop(s.x,s.y-this.u(10),d.cost);save();this.refreshHud();
-    {const it=bItem(d.k);if(needConf(it)&&(bigPiece(d)||this.guideShown==='bld')){/* Rob: after Build on a prompted building, close Build mode and move to its next step */if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}this.exitDeco();const px=c*T+8*(d.w||1),py=r*T-8*((d.rows||1)-1);this.time.delayedCall(500,()=>{if(this.modal||G.deco)return;this.guideShown='piece';this.showTutText(`${d.name} built! Tap it.`);this.pointerTarget=()=>this.modal?null:G.farm.toScreen(px,py-10);this.time.delayedCall(6000,()=>{if(this.guideShown==='piece'){this.hideTut();this.guideShown=null;this.pointerTarget=null}})});return}}
+    {const it=bItem(d.k);if(needConf(it)&&(bigPiece(d)||this.guideShown==='bld')){/* Rob: after Build on a prompted building, close Build mode and move to its next step */if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}this.exitDeco();const px=c*T+8*(d.w||1),py=r*T-8*((d.rows||1)-1),id='b_'+d.k;if(!st.gd&&!(st.gdone||{})[id]&&G_BW[d.k])st.gd={id,i:0};if(gIs(id)){st.gd.p=[px,py-10];gEv('built_'+d.k,this)}if(!gIs(id))gMark(id);save();return}}
     this.decoSel();if(bOwned(bItem(d.k)))this.enterDeco(true)}
   // ---------- friendship ----------
   heartRow(x,y,n,s=.8){const c=this.add.container(x,y);for(let i=0;i<5;i++)c.add(this.img(0,0,i<n?'heartF':'heartE',.3)); /* hearts are a small inline icon (ICON_SM) */const gap=c.list[0].displayWidth+this.u(2);c.list.forEach((h,i)=>h.x=(i-2)*gap);return c}
@@ -2271,7 +2323,7 @@ class UI extends BaseUI{
   // ---------- pet ----------
   tierChip(x,y,t,s=1){const u=v=>this.u(v),c=this.add.container(x,y),w=u(t>=8?40:34)*s,h=u(22)*s,r=this.add.rectangle(0,0,w,h,PTIER_COL[t]).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e);c.add(r);c.add(this.txt(0,-u(1),PTIERS[t],13*s,'#ffffff',{bold:true,stroke:'#3d2b2e'}));
     if(t>=6){const g=this.add.rectangle(0,0,w,h,0xffffff,.0);c.add(g);this.tweens.add({targets:r,alpha:.75,duration:500+200*(9-t),yoyo:true,repeat:-1})}return c}
-  openPetAdopt(){const u=v=>this.u(v),p=petSt(),w=Math.min(this.W-u(16),u(320)),h=u(360);let kind=p.kind||'cat',name=p.name||PET_NAMES[kind][Math.floor(Math.random()*8)];
+  openPetAdopt(){gEv('pet',this);const u=v=>this.u(v),p=petSt(),w=Math.min(this.W-u(16),u(320)),h=u(360);let kind=p.kind||'cat',name=p.name||PET_NAMES[kind][Math.floor(Math.random()*8)];
     this.openModal(w,h,c=>{let dyn=null;const draw=()=>{if(dyn)dyn.destroy();dyn=this.add.container(0,0);c.add(dyn);
       dyn.add(this.txt(0,-h/2+u(26),'A stray wandered in!',20,'#4a2f22',{bold:true}));dyn.add(this.txt(0,-h/2+u(52),'',11,'#6a4a3a',{wrap:w-u(40)}));
       ['cat','dog'].forEach((k,i)=>{const x=(i?1:-1)*u(62),y=-h/2+u(126),b=this.button(x,y,u(100),u(96),{style:kind===k?'btnSel':'btn',onTap:()=>{if(kind===k)return;kind=k;name=PET_NAMES[k][Math.floor(Math.random()*8)];Snd.pet(k);draw()}});
@@ -2281,7 +2333,7 @@ class UI extends BaseUI{
       dyn.add(this.button(u(60),-h/2+u(272),u(104),u(34),{label:'Type name',size:13,onTap:()=>{const v=window.prompt('Name your pet',name);if(v&&v.trim()){name=v.trim().slice(0,12);draw()}}}));
       dyn.add(this.button(0,h/2-u(34),u(150),u(44),{label:'Adopt!',style:'btnG',size:18,color:'#24401a',onTap:()=>{p.has=1;p.kind=kind;p.name=name;p.lv=1;p.mats.scale=(p.mats.scale||0)+1;p.slots=[rollPassive([])];p.lock=[false];save();Snd.heartUp();this.closeModal(true);G.farm.buildPet();this.refreshHud();
         this.openPetGuide(0)}}))};draw()})}
-  openPet(first){const u=v=>this.u(v),st=G.st,p=petSt(),w=Math.min(this.W-u(16),u(344)),h=Math.min(this.H-u(20),u(560)),rh=Math.min(u(46),(h-u(250))/PET_MAX);
+  openPet(first){gEv('pet',this);const u=v=>this.u(v),st=G.st,p=petSt(),w=Math.min(this.W-u(16),u(344)),h=Math.min(this.H-u(20),u(560)),rh=Math.min(u(46),(h-u(250))/PET_MAX);
     this.openModal(w,h,c=>{let dyn=null;const draw=(fresh=[])=>{if(dyn)dyn.destroy();dyn=this.add.container(0,0);c.add(dyn);const D=o=>{dyn.add(o);return o};
       D(this.add.image(-w/2+u(42),-h/2+u(48),p.kind==='dog'?'petDog':'petCat',5).setScale(G.P*.9));
       D(this.txt(-w/2+u(76),-h/2+u(34),p.name,20,'#4a2f22',{ox:0,bold:true}));D(this.img(-w/2+u(86),-h/2+u(60),'pawStar',.42));D(this.txt(-w/2+u(100),-h/2+u(60),`Level ${p.lv} of ${PET_MAX}`,13,'#6a4a3a',{ox:0}));
@@ -2351,8 +2403,8 @@ class UI extends BaseUI{
         const lk=V.likes.filter(k=>(CROPS[k]&&CROPS[k].unlock<=st.level)||(GOODS[k]&&st.items[k]!=null&&(k==='bread'?st.mill.built:k==='egg'?st.coop.built:k==='honey'?(st.deco||[]).some(o=>o.k==='beehive'):k==='honeycake'?st.kitch.built&&(st.deco||[]).some(o=>o.k==='beehive'):k==='custard'?st.coop.built&&st.kitch.built:k==='milk'?st.barn.built:k==='cheese'||k==='butter'?hasCream():RECIPES[k]?st.kitch.built&&learned(k):st.kitch.built))).slice(0,5);
         lk.forEach((k,j)=>row.add(this.img(w/2-u(28)-(lk.length-1-j)*u(18),-u(4),'item_'+k,.36)))})})}
   // ---------- carpenter ----------
-  onCarpArrived(){const st=G.st;if(st.carp.intro||st.mill.tut===3)return;if(this.modal||G.deco||this.introPend||(this.guideShown&&this.guideShown!=='carp')||this.pointerTarget){this.time.delayedCall(1000,()=>this.onCarpArrived());return}st.carp.intro=true;save();this.guideShown='carp';
-    G.farm.panTo(CARP_X+30,PATH_Y-30,G.farm.cameras.main.zoom,800);this.showTutText('A traveling carpenter stopped by!');this.pointerTarget=()=>{const v=G.farm.carp;return v&&v.ready&&!this.modal?G.farm.toScreen(v.x,v.y-24):null}}
+  onCarpArrived(){const st=G.st;if(st.carp.intro||st.mill.tut===3)return;if(this.modal||G.deco||this.introPend||gBusy()||(this.guideShown&&this.guideShown!=='carp')||this.pointerTarget){this.time.delayedCall(1000,()=>this.onCarpArrived());return}st.carp.intro=true;save();this.guideShown='carp';
+    G.farm.panTo(CARP_X+30,PATH_Y-30,G.farm.cameras.main.zoom,800);this.showTutText('You can now trade with Hazel!');this.pointerTarget=()=>{const v=G.farm.carp;return v&&v.ready&&!this.modal?G.farm.toScreen(v.x,v.y-24):null}}
   openCarp(){const st=G.st,rq=st.carp.req;if(!rq)return;if(this.guideShown==='carp'){this.hideTut();this.guideShown=null}
     const u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),h=u(236)+rq.lines.length*u(50);
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(26),st.carp.first?'Hazel the Carpenter':'Daily request',22,'#4a2f22',{bold:true}));
@@ -2386,7 +2438,7 @@ class UI extends BaseUI{
     });
     this.guideEvent('openMill')}
   /* Produce Peddler shop: 3 crops, bundles of 10/25/50 (25 and 50 a bit cheaper), 100 per crop per visit */
-  openPed(){const st=G.st,p=pedSt(),u=v=>this.u(v);if(!pedHere()){this.toast('The peddler has moved on.');return}st.hints=st.hints||{};
+  openPed(){gEv('ped',this);const st=G.st,p=pedSt(),u=v=>this.u(v);if(!pedHere()){this.toast('The peddler has moved on.');return}st.hints=st.hints||{};
     const w=Math.min(this.W-u(16),u(340)),rh=u(64),h=u(86)+p.items.length*rh,bw=u(58);
     this.openModal(w,h,c=>{const px=-w/2+u(38),py=-h/2+u(44);c.add(this.slice(px,py,u(54),u(54),'btn'));{const pt=this.textures.exists('portr27')&&this.textures.get('portr27').has(4);c.add(pt?this.add.image(px,py+u(1),'portr27',4).setScale((u(54)-u(8))/96):this.add.image(px,py+u(4),'ped28',4).setScale(u(46)/96))}
       c.add(this.fitW(this.txt(-w/2+u(74),-h/2+u(32),PED_NAME,17,'#4a2f22',{ox:0,bold:true}),w-u(130)));const lv=this.ntxt(-w/2+u(74),-h/2+u(56),'',12,'#6a4a3a',{ox:0});c.add(lv);
@@ -2401,8 +2453,7 @@ class UI extends BaseUI{
       const b=this.button(0,h/2-u(34),u(140),u(44),{label:'Build',style:'btnG',size:18,pitch:1.2,onTap:()=>this.buildMillNow()});this.setEnabled(b,ok);c.add(b)},
       {})}
   // Mill needs planks -> now introduce the woods (Rob: show lumberjacking right when the player needs a plank)
-  woodsHint(){this.guideShown='woods';this.showTutText('The woods are open!');this.tweens.add({targets:this.lumBtn,scale:1.18,duration:220,yoyo:true,repeat:5,ease:'Sine.InOut'});
-    this.pointerTarget=()=>this.modal?null:this.ptOf(this.lumBtn)}
+  woodsHint(){gStart('woods')}
   upBtn(w,h,f){const u=v=>this.u(v);return this.button(-w/2+u(30),-h/2+u(28),u(36),u(32),{icon:'icBuild',iconScale:.48,style:'btnO',onTap:()=>{this.closeModal(true);f()}})}
   upPerk(cur,nx,lab){const p=[];Object.entries(lab).forEach(([k,l])=>{if(nx[k]>cur[k])p.push(`${nx[k]} ${l}`)});if(nx.mul<cur.mul)p.push(`${Math.round((1-nx.mul/cur.mul)*100)}% faster`);return p.join(', ')}
   /* one upgrade panel for every building: Lv a -> b, what gets better, plank/nail/gold rows */
@@ -2418,7 +2469,7 @@ class UI extends BaseUI{
   openKitchUp(){const k=G.st.kitch,lv=k.lv||0,nx=KITCH_UP[lv+1];if(!nx)return;this.openUp('Kitchen',lv,KITCH_UP[lv],nx,{slots:'cooking slots'},()=>{k.lv=lv+1;G.farm.emSpark.explode(14,KITCH_X,KITCH_Y-40)},()=>this.openKitchen())}
   openMillUp(){const st=G.st,m=st.mill,lv=m.lv||0,nx=MILL_UP[lv+1];if(!nx)return;this.openUp('Mill',lv,MILL_UP[lv],nx,{slots:'baking slots'},()=>{m.lv=lv+1;G.farm.emSpark.explode(14,MILL_X,MILL_Y-40)},()=>this.openMill());
     /* the woods are introduced when the player first needs planks (Rob) */
-    if(st.lum.planks<nx.planks&&!st.lum.woodsHint&&!st.lum.tut&&lumOpen()){const c=this.modal;const ev=this.time.addEvent({delay:200,loop:true,callback:()=>{if(this.modal===c)return;ev.remove();if(!this.modal&&!st.lum.woodsHint){st.lum.woodsHint=true;save();this.time.delayedCall(300,()=>this.woodsHint())}}})}}
+    if(st.lum.planks<nx.planks&&!st.lum.woodsHint&&!st.lum.tut&&lumOpen()){const c=this.modal;const ev=this.time.addEvent({delay:200,loop:true,callback:()=>{if(this.modal===c)return;ev.remove();if(!this.modal&&!st.lum.woodsHint){this.time.delayedCall(300,()=>this.woodsHint())}}})}}
   buildMillNow(){const st=G.st,cst=MILL_COST;if(st.lum.planks<cst.planks||st.nails<cst.nails||st.gold<cst.gold)return;st.lum.planks-=cst.planks;st.nails-=cst.nails;st.gold-=cst.gold;this.goldShown=st.gold;
     this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructMill();st.mill.tut=2;save();this.hideTut();this.time.delayedCall(1700,()=>this.millGuide(2))}
   // ---------- mill guide (soft, never blocks other taps) ----------
@@ -2429,7 +2480,7 @@ class UI extends BaseUI{
     else if(n===3){if(st.items.wheat<BREAD_WHEAT){st.items.wheat=BREAD_WHEAT;save();this.refreshHud();this.toast('Hazel left you 3 wheat.')}this.hideTut();this.pointerTarget=()=>this.modal&&this.millBake?this.ptOf(this.millBake):null}
     else if(n===4){this.showTutText('Baking your first bread...');this.pointerTarget=null}
     else if(n===5){this.showTutText('Bread is ready!');this.pointerTarget=mill}
-    else if(n===6){/* Rob (Dec 18): no explainer popup after the first bread */this.hideTut();m.tut=99;save()}
+    else if(n===6){/* Rob (Dec 18): the guide ends with one short cozy note */this.hideTut();m.tut=99;save();this.gNote('The Mill turns your wheat into warm bread. Villagers love it!')}
     else{this.hideTut();m.tut=99;save()}}
   guideEvent(type){const m=G.st.mill,s=m.tut;if(!s||s>=99)return;
     if(s===1&&type==='openSite'){this.hideTut();this.guideShown=1}
@@ -2451,7 +2502,7 @@ class UI extends BaseUI{
   // ---------- Blacksmith ----------
   smithHint(){const st=G.st;this.hintAt=Date.now();st.smith.intro=true;save();this.guideShown='smith';G.farm.panTo(FORGE_X-16,FORGE_Y-20,Math.max(G.farm.cameras.main.zoom,G.z0*.85),900);
     this.showTutText('Greta\'s forge: nails and better tools!');this.iconsAt(FORGE_X,FORGE_Y-62,['inails','can','scythe','dibber']);this.pointerTarget=()=>this.modal?null:G.farm.toScreen(FORGE_X,FORGE_Y-34)}
-  openSmith(tab){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(24),u(470));if(st.level<SMITH_UNLOCK)return;shopDaily();
+  openSmith(tab){gEv('smith',this);const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(24),u(470));if(st.level<SMITH_UNLOCK)return;shopDaily();
     if(this.guideShown==='smith'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     const lines=['Bring me planks and nails and I\'ll make your tools sing.','Sharp tools, happy farmer.','Short on nails? I forge a few every day.','An Enchanted Scythe hums when the crops are ripe!'];
     this.openModal(w,h,c=>{const port=this.portrait(-w/2+u(38),-h/2+u(56),'greta',0,u(54));c.add(port);this.tweens.add({targets:port,y:port.y-u(3),duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'});
@@ -2506,7 +2557,7 @@ class UI extends BaseUI{
   buildBarnNow(){const st=G.st,cst=BARN_COST;if(st.lum.planks<cst.planks||st.nails<cst.nails||st.gold<cst.gold)return;st.lum.planks-=cst.planks;st.nails-=cst.nails;st.gold-=cst.gold;this.goldShown=st.gold;
     this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructBarn();
     this.time.delayedCall(1500,()=>{this.guideShown='barn';this.showTutText('Cows moved in!');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(BARN_X,BARN_Y-20)})}
-  openBarn(){const st=G.st,b=st.barn;if(this.guideShown==='barn'){this.hideTut();this.guideShown=null;this.pointerTarget=null}barnSync();const u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),nc=b.cows.length,ns=(b.sheep||[]).length,shOn=st.level>=SHEEP_UNLOCK,buy=!b.sheep&&shOn,rh=nc+ns>4?u(40):u(46),HD=u(36),h=u(208)+(nc+ns)*rh+HD*(shOn?2:1)-u(4);
+  openBarn(){gEv('barn',this);gEv('open_barn',this);const st=G.st,b=st.barn;if(this.guideShown==='barn'){this.hideTut();this.guideShown=null;this.pointerTarget=null}barnSync();const u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),nc=b.cows.length,ns=(b.sheep||[]).length,shOn=st.level>=SHEEP_UNLOCK,buy=!b.sheep&&shOn,rh=nc+ns>4?u(40):u(46),HD=u(36),h=u(208)+(nc+ns)*rh+HD*(shOn?2:1)-u(4);
     /* Rob (Dec 17): barn upgrade vs sheep was confusing -> labeled Cows and Sheep sections, each with its own button */
     const nxB=BARN_UP[(b.lv||0)+1],cy0=-h/2+u(72),sy0=cy0+HD+nc*rh;
     this.openModal(w,h,m=>{m.add(this.txt(0,-h/2+u(26),'Dairy Barn',22,'#4a2f22',{bold:true}));
@@ -2520,7 +2571,7 @@ class UI extends BaseUI{
       const upd=()=>{if(this.modal!==m){ev.remove();return}barnSync();const tn=now();b.cows.concat(b.sheep||[]).forEach((t,i)=>{const sp=i>=nc;rows[i].setText(t===0?`Hungry: feed ${sp?SHEEP_FEED:BARN_FEED} wheat`:(()=>{const s=Math.max(1,Math.ceil((t-tn)/1000));return (sp?'Growing wool... ':'Making milk... ')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')})())});
         const hu=barnHungry();have.setText(`You have ${st.items.wheat||0} wheat · ${b.out} milk`+(b.sheep?` · ${b.wool||0} wool`:'')+' ready');this.setEnabled(feed,hu>0&&(st.items.wheat||0)>=BARN_FEED);const rd=b.out+(b.wool||0);this.setEnabled(col,rd>0);col.label.setText(rd?`Collect ${rd}`:'Collect');G.farm.barnFx()};
       const ev=this.time.addEvent({delay:250,loop:true,callback:upd});upd()})}
-  openCoop(){const st=G.st,c=st.coop;if(this.guideShown==='coop'){this.hideTut();this.guideShown=null;this.pointerTarget=null}coopSync();const u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),nh=c.hens.length,rh=nh>3?u(40):u(46),h=u(202)+nh*rh;
+  openCoop(){gEv('open_coop',this);const st=G.st,c=st.coop;if(this.guideShown==='coop'){this.hideTut();this.guideShown=null;this.pointerTarget=null}coopSync();const u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),nh=c.hens.length,rh=nh>3?u(40):u(46),h=u(202)+nh*rh;
     this.openModal(w,h,m=>{m.add(this.txt(0,-h/2+u(26),'Chicken Coop',22,'#4a2f22',{bold:true}));if(COOP_UP[(c.lv||0)+1])m.add(this.upBtn(w,h,()=>this.openCoopUp()));/* Rob (Dec 18): no subtitle */
       const rows=c.hens.map((t,i)=>{const y=-h/2+u(92)+i*rh;m.add(this.slice(0,y,w-u(32),rh-u(6),'chip'));m.add(this.add.image(-w/2+u(40),y+u(3),i%2?'henB':'henW',0).setScale(G.P*.6));const tx=this.ntxt(-w/2+u(62),y-u(1),'',13,'#ffffff',{ox:0,stroke:'#3d2b2e'});m.add(tx);return tx});
       const have=this.ntxt(0,h/2-u(96),'',12,'#6a4a3a');m.add(have);
@@ -2538,7 +2589,7 @@ class UI extends BaseUI{
     this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructLate(KITCH_X,KITCH_Y,()=>G.farm.kitchSpr);
     this.time.delayedCall(1500,()=>{this.guideShown='kitch';this.showTutText('Jam Kitchen ready!');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(KITCH_X,KITCH_Y-24)})}
   openKitchen(pg=0){const st=G.st,k=st.kitch;if(!k.built){if(st.level<KITCH_UNLOCK){this.toast(`Unlocks at level ${KITCH_UNLOCK}.`);return}this.bldIntro('kitch',0,true);return}
-    if(this.guideShown==='kitch'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
+    gEv('open_kitch',this);if(this.guideShown==='kitch'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     kitchSync();const u=v=>this.u(v),RS=Object.entries(RECIPES).filter(([r])=>(!EXO_R.includes(r)||hasGH()||Object.keys(RECIPES[r].need).some(i=>EXO[i]&&st.items[i]>0))&&(r!=='custard'||st.coop.built||st.items.egg>0)&&r!=='cheese'&&r!=='butter'&&(r!=='honeycake'||(st.deco||[]).some(o=>o.k==='beehive')||st.items.honey>0)&&learned(r)),pages=Math.ceil(RS.length/4),RP=RS.slice(pg*4,pg*4+4),ex=Math.max(0,Math.min(RS.length,4)-2)*u(56)+(pages>1?u(30):0),w=Math.min(this.W-u(24),u(330)),h=u(392)+ex+(kitchSlots()-3)*u(42);
     this.openModal(w,h,c=>{c.add(this.fitW(this.txt(u(18),-h/2+u(26),'Jam Kitchen',22,'#4a2f22',{bold:true}),w-u(150)));c.add(this.button(-w/2+u(30),-h/2+u(28),u(36),u(32),{icon:'recBook',iconScale:.48,onTap:()=>this.openRecipes()}));if(KITCH_UP[(k.lv||0)+1])c.add(this.button(-w/2+u(70),-h/2+u(28),u(36),u(32),{icon:'icBuild',iconScale:.48,style:'btnO',onTap:()=>{this.closeModal(true);this.openKitchUp()}}));
       if(pages>1){const ay=-h/2+u(74)+Math.min(RS.length,4)*u(56)-u(14);c.add(this.button(-u(60),ay,u(36),u(28),{label:'<',size:15,onTap:()=>this.openKitchen((pg+pages-1)%pages)}));c.add(this.ntxt(0,ay,`${pg+1} / ${pages}`,14,'#6a4a3a',{}));c.add(this.button(u(60),ay,u(36),u(28),{label:'>',size:15,onTap:()=>this.openKitchen((pg+1)%pages)}))}
@@ -2785,7 +2836,7 @@ class TownWorld extends Phaser.Scene{
     this.tweens.add({targets:v,scaleY:{from:.5,to:.47},duration:180,yoyo:true,repeat:Math.max(1,Math.floor(d/o.sp*1000/360))})}
   tap(fn){if(this.drag&&this.drag.moved)return;const tu=G.tu;if(!tu||tu.modal||tu.blocking)return;Snd.tap(.9);fn()}
   fit(){const W=this.scale.width,H=this.scale.height,c=this.cameras.main,z=Math.max(1.5,W/TW,H/TH,Math.min(W/260,(H-140*G.S)/190));c.setZoom(z);c.centerOn(10*16,13*16)}
-  enter(){{const st=G.st;st.hints=st.hints||{};if(!st.hints.tboard&&this.board){st.hints.tboard=1;save();this.time.delayedCall(700,()=>{this.cameras.main.pan(this.board.x,this.board.y-20,700,'Sine.easeInOut');this.tweens.add({targets:this.board,scale:.56,duration:260,yoyo:true,repeat:2,delay:700});G.tu&&G.tu.toast&&G.tu.toast('Town Board!')})}}if(G.townDirty){G.townDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(300,30,20,20);Snd.setTrack('farm');this.refresh()}
+  enter(){{const st=G.st;st.hints=st.hints||{};if(!st.hints.tboard&&this.board&&!st.gd){st.hints.tboard=1;save();this.time.delayedCall(700,()=>{this.cameras.main.pan(this.board.x,this.board.y-20,700,'Sine.easeInOut');this.tweens.add({targets:this.board,scale:.56,duration:260,yoyo:true,repeat:2,delay:700});G.tu&&G.tu.toast&&G.tu.toast('Town Board!')})}}if(G.townDirty){G.townDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(300,30,20,20);Snd.setTrack('farm');this.refresh()}
   setWell(){const w=this.well;if(!w)return;const fo=!!townSt().fount;if(!fo)return;if(this.textures.exists('fount21')){w.setTexture('fount21',0).clearTint();if(!this.fountAnim){this.fountAnim=this.time.addEvent({delay:400,loop:true,callback:()=>{if(w.active)w.setFrame(w.frame.name===0?1:0)}})}}else if(!this.fountFx){w.setTint(0xcfe8ff);this.fountFx=this.time.addEvent({delay:900,loop:true,callback:()=>{if(this.emSpark)this.emSpark.explode(3,w.x,w.y-22)}})}}
   refresh(){const t=townSt(),nl=nightLevel(),si=seasonIdx();if(this.si!==si){this.si=si;this.trees.forEach(s=>s.setFrame(si));const S=SEASON_PAL[SEASONS[si]],h=k=>parseInt((S[k]||PAL[k]).slice(1),16);this.ground.fillColor=h('g3');this.specks.forEach((s,i)=>s.fillColor=h(i%3===0?'g2':i%3===1?'g4':'g5'))}this.night.setAlpha(nl.d);this.glows.forEach(g=>g.setAlpha(nl.d>0?.6*nl.d/NIGHT_A:0));this.wBub.setVisible(t.wish!==dayKey());if(this.rs)RESTO_K.forEach(k=>{const s=this.rs[k];if(!s)return;const d=restDone(k);s.setFrame(k==='cafe'?(d?1:0):RESTO[k].row*2+(d?1:0));if(s.fx)s.fx.setVisible(!d)});if(this.bea)this.bea.setVisible(restDone('cafe'));if(this.bBub){const b=boardSt();this.bBub.setVisible(!b.done)}if(this.fest)this.fest.forEach(f=>f.setVisible(festOn()));this.mBub.setVisible(t.sold<T_WANT_MAX&&(G.st.items[townWant()]||0)>0)}}
 class TownUI extends BaseUI{
@@ -2796,7 +2847,7 @@ class TownUI extends BaseUI{
     this.txt(W/2,u(34),'Maple Town',18,'#ffffff',{bold:true,stroke:'#3d2b2e'});
     this.gChip=this.slice(W-u(66),u(34),u(100),u(34),'chip');this.gIc=this.img(W-u(102),u(34),'coin',.55);this.gTxt=this.ntxt(W-u(88),u(33),'0',17,'#fff3a6',{ox:0,stroke:'#3d2b2e'});
     this.txt(W/2,H-u(26),'',11,'#ffffff',{stroke:'#3d2b2e',wrap:W-u(30)});
-    this.events.on('wake',()=>{this.cameras.main.fadeIn(300,30,20,20);this.refresh()});this.refresh()}
+    this.events.on('wake',()=>{this.cameras.main.fadeIn(300,30,20,20);this.refresh();gEv('townIn',this)});this.refresh();gEv('townIn',this)}
   refresh(){this.gTxt.setText(String(G.st.gold));if(G.tw&&G.tw.refresh)G.tw.refresh()}
   openRestore(k){const st=G.st,u=v=>this.u(v),R=RESTO[k],c0=R.cost,w=Math.min(this.W-u(24),u(320)),rows=this.costList(c0);if(c0.gems)rows.push(['gem_amethyst','Gems',c0.gems,gemN(),this.srcGo('mine')]);const h=u(150)+rows.length*u(56);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Fix the '+R.name,18,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(50),R.perk,12,'#3f7a2e',{bold:true}));const ok=this.costRows(c,w,-h/2+u(88),rows);
@@ -2814,7 +2865,7 @@ class TownUI extends BaseUI{
       const ry=-h/2+u(160);[['coin',R.gold],['star',R.xp],['iplank',R.planks]].forEach(([ic,n],i)=>{const x=(i-1)*u(76);c.add(this.img(x-u(14),ry,ic,.42));c.add(this.ntxt(x+u(4),ry,String(n),13,'#4a2f22',{ox:0}))});
       if(b.done){c.add(this.txt(0,h/2-u(60),'Done! New request tomorrow.',13,'#3f7a2e',{bold:true}));return}
       const bt=this.button(0,h/2-u(40),u(170),u(44),{label:`Give ${Math.min(have,b.n-b.got)}`,style:'btnG',size:15,color:'#24401a',onTap:()=>{const n=Math.min(st.items[b.k]||0,b.n-b.got);if(!n){Snd.nope();return}st.items[b.k]-=n;b.got+=n;Snd.pop();haptic(8);if(b.got>=b.n){b.done=1;b.day=dayKey();st.gold+=R.gold;st.xp+=R.xp;st.lum.planks+=R.planks;Snd.chime();this.toast('The town thanks you!')}save();this.refresh();this.closeModal(true);this.openBoard()}});this.setEnabled(bt,have>0);c.add(bt)})}
-  openJeweler(){const st=G.st,u=v=>this.u(v),J=jwSt(),w=Math.min(this.W-u(24),u(340)),h=u(366),gn=g=>st.items[JW_G[g]]||0;if(this.jwG==null)this.jwG=[2,1,0].find(g=>gn(g)>0)??0;
+  openJeweler(){gEv('jewel',this);const st=G.st,u=v=>this.u(v),J=jwSt(),w=Math.min(this.W-u(24),u(340)),h=u(366),gn=g=>st.items[JW_G[g]]||0;if(this.jwG==null)this.jwG=[2,1,0].find(g=>gn(g)>0)??0;
     this.openModal(w,h,c=>{if(this.textures.exists('portr27'))c.add(this.add.image(-w/2+u(36),-h/2+u(40),'portr27',1).setDisplaySize(u(56),u(56)));else if(this.textures.exists('jeweler27'))c.add(this.add.image(-w/2+u(34),-h/2+u(58),'jeweler27',0).setOrigin(.5,1).setScale(G.P*.8));c.add(this.txt(-w/2+u(66),-h/2+u(30),"Opal's Jewels",17,'#4a2f22',{ox:0,bold:true}));
       /* gem picker: which gem the next piece uses */
       JW_G.forEach((k,g)=>{const x=-w/2+u(90)+g*u(66),y=-h/2+u(70),b=this.button(x,y,u(60),u(38),{style:this.jwG===g?'btnSel':'btn',onTap:()=>{this.jwG=g;Snd.tap(1.1);this.closeModal(true);this.openJeweler()}});b.add(this.img(-u(12),0,k,.5));b.add(this.ntxt(u(10),0,String(gn(g)),13,'#ffffff',{stroke:'#3d2b2e'}));c.add(b)});
@@ -2837,7 +2888,7 @@ class TownUI extends BaseUI{
       c.add(this.txt(0,-h/2+u(180),said?`You already said hello today. ${V.name.split(' ')[V.name.includes(' the ')?0:V.name.split(' ').length-1]} is happy to see you!`:'',11,'#6a4a3a',{wrap:w-u(40)}));
       const b=this.button(0,h/2-u(36),u(160),u(44),{label:said?'See you tomorrow':`Say hello (+${T_HELLO})`,style:'btnG',size:15,color:'#24401a',onTap:()=>{if(t.hello[id]===dayKey())return;t.hello[id]=dayKey();const h0=hearts(id);st.friend[id]=frPts(id)+T_HELLO;const n1=hearts(id);
         if(n1>h0){for(let k=h0;k<n1;k++)giveGift(FR_GIFTS[id][k]);Snd.heartUp();this.toast(`${V.name} gave you a gift!`)}else{Snd.heart();this.toast(`${V.name} waves hello! +${T_HELLO} friendship`)}save();this.refresh();this.openHouse(id)}});this.setEnabled(b,!said);c.add(b)})}
-  openMarket(){const st=G.st,t=townSt(),u=v=>this.u(v),stock=townStock(),want=townWant(),w=Math.min(this.W-u(16),u(340)),rh=u(52),cm=st.level>=COMM_UNLOCK,off=cm?rh:0,h=u(210)+stock.length*rh+off;
+  openMarket(){gEv('market',this);const st=G.st,t=townSt(),u=v=>this.u(v),stock=townStock(),want=townWant(),w=Math.min(this.W-u(16),u(340)),rh=u(52),cm=st.level>=COMM_UNLOCK,off=cm?rh:0,h=u(210)+stock.length*rh+off;
     this.openModal(w,h,c=>{c.add(this.portrait(-w/2+u(38),-h/2+u(46),'mabel',0,u(54)));c.add(this.txt(-w/2+u(72),-h/2+u(30),'Mabel the Merchant',17,'#4a2f22',{ox:0,bold:true}));c.add(this.txt(-w/2+u(72),-h/2+u(52),'"Fresh deals every morning, dear!"',11,'#6a4a3a',{ox:0}));
       if(cm){const y=-h/2+u(96),done=st.town.comm===dayKey();c.add(this.slice(0,y,w-u(24),rh-u(6),'chip'));c.add(this.img(-w/2+u(34),y,'item_comm',.5));c.add(this.txt(-w/2+u(56),y-u(9),'Daily commission',13,'#ffffff',{ox:0,bold:true,stroke:'#3d2b2e'}));c.add(this.txt(-w/2+u(56),y+u(10),done?'Done! New one tomorrow':'3 goods, double pay',10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));c.add(this.button(w/2-u(50),y,u(76),u(34),{label:'View',style:'btnG',size:14,color:'#24401a',onTap:()=>this.openComm()}))}
       stock.forEach((o,i)=>{const y=-h/2+u(96)+off+i*rh,got=t.bought[o.id];c.add(this.slice(0,y,w-u(24),rh-u(6),'chip'));c.add(this.img(-w/2+u(34),y,o.ico,.5));c.add(this.txt(-w/2+u(56),y-u(9),o.t,13,'#ffffff',{ox:0,bold:true,stroke:'#3d2b2e'}));c.add(this.txt(-w/2+u(56),y+u(10),got?'Sold out until tomorrow':o.s,10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
@@ -2850,11 +2901,11 @@ class TownUI extends BaseUI{
       l.forEach(({k,n},i)=>{const y=-h/2+u(100)+i*rh,have=st.items[k]||0;c.add(this.slice(0,y,w-u(24),rh-u(6),'chip'));c.add(this.img(-w/2+u(34),y,'item_'+k,.5));c.add(this.txt(-w/2+u(56),y,ITEM(k).name||k,13,'#ffffff',{ox:0,bold:true,stroke:'#3d2b2e'}));c.add(this.ntxt(w/2-u(24),y,`${Math.min(have,n)}/${n}`,14,have>=n||done?'#b8f08a':'#ffffff',{ox:1,stroke:'#3d2b2e'}))});
       const ry=h/2-u(80);c.add(this.img(-u(70),ry,'coin',.45));c.add(this.ntxt(-u(56),ry,String(rw.gold),14,'#4a2f22',{ox:0}));c.add(this.ntxt(u(20),ry,`+${rw.xp} XP`,14,'#367a7c',{ox:0}));if(st.pet&&st.pet.has)c.add(this.img(u(96),ry,'mat_scale',.4));
       const b=this.button(0,h/2-u(34),u(160),u(44),{label:done?'Done for today':'Deliver',style:'btnG',size:16,color:'#24401a',onTap:()=>{if(done||!l.every(({k,n})=>(st.items[k]||0)>=n))return;l.forEach(({k,n})=>st.items[k]-=n);st.town.comm=dayKey();st.gold+=rw.gold;st.xp+=rw.xp;if(st.pet&&st.pet.has)st.pet.mats.scale=(st.pet.mats.scale||0)+1;save();Snd.level();haptic(20);const m=b.getWorldTransformMatrix();this.flyCoins&&this.flyCoins(rw.gold,m.tx,m.ty);this.toast(`Mabel paid ${rw.gold} gold!`);this.refresh();this.openComm()}});this.setEnabled(b,!done&&ok);c.add(b)})}
-  openFountain(){const st=G.st,t=townSt(),u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(330),nx=FOUNT_COST,rows=this.costList(nx);
+  openFountain(){gEv('fount',this);const st=G.st,t=townSt(),u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(330),nx=FOUNT_COST,rows=this.costList(nx);
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(26),'Wishing Fountain',20,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(54),'2 wishes a day, bigger gifts',14,'#6a4a3a',{wrap:w-u(30)}));
       const ok=this.costRows(c,w,-h/2+u(96),rows);
       const b=this.button(0,h/2-u(34),u(140),u(44),{label:'Build',style:'btnG',size:18,onTap:()=>{if(st.lum.planks<nx.planks||st.nails<nx.nails||st.gold<nx.gold)return;st.lum.planks-=nx.planks;st.nails-=nx.nails;st.gold-=nx.gold;t.fount=1;save();this.closeModal(true);Snd.level();haptic(15);G.tw.setWell();G.tw.emSpark.explode(24,T_WELL[0]*16,T_WELL[1]*16-24);this.toast('The Wishing Fountain is ready!')}});this.setEnabled(b,ok);c.add(b)})}
-  wish(){const st=G.st,t=townSt(),fo=!!t.fount,mx=fo?2:1;if(t.wish!==dayKey()){t.wish=dayKey();t.wishN=0}if((t.wishN||0)>=mx){if(!fo&&st.level>=FOUNT_UNLOCK){this.openFountain();return}this.toast(fo?'The fountain is resting. More wishes tomorrow!':'The well is resting. Make another wish tomorrow!');return}t.wishN=(t.wishN||0)+1;const r=Math.random();let msg;
+  wish(){const st=G.st,t=townSt(),fo=!!t.fount,mx=fo?2:1;if(gIs('fount')&&!fo){this.openFountain();return}if(t.wish!==dayKey()){t.wish=dayKey();t.wishN=0}if((t.wishN||0)>=mx){if(!fo&&st.level>=FOUNT_UNLOCK){this.openFountain();return}this.toast(fo?'The fountain is resting. More wishes tomorrow!':'The well is resting. Make another wish tomorrow!');return}t.wishN=(t.wishN||0)+1;const r=Math.random();let msg;
     if(r<(fo?.12:.05)&&st.pet&&st.pet.has){st.pet.mats.scale=(st.pet.mats.scale||0)+1;msg='A Glimmer Scale floats up from the well!'}
     else if(r<.45){const g=(50+Math.floor(Math.random()*101))*(fo?2:1);st.gold+=g;msg=`You found ${g} gold at the bottom of the well!`}
     else if(r<.75){const ks=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),k=ks[Math.floor(Math.random()*ks.length)];const sn=fo?10:5;st.seeds[k]=(st.seeds[k]||0)+sn;msg=`The ${fo?'fountain':'well'} gives you ${sn} ${CROPS[k].name||k} seeds.`}
@@ -3016,7 +3067,7 @@ class FishUI extends BaseUI{
     const fw=G.fw;if(fw&&fw.state==='reel')this.startReel(fw.cur);else if(fw&&fw.state==='land'&&fw.held.visible)this.showCatch(fw.cur,false);
   }
   onWake(){if(G.fuiDirty){G.fuiDirty=false;this.scene.restart();return}this.cameras.main.fadeIn(320,30,20,20);this.enter()}
-  enter(){const f=G.st.fish;fishDaily();this.tokShown=f.tok;this.refresh();
+  enter(){const f=G.st.fish;fishDaily();this.tokShown=f.tok;this.refresh();gEv('fishIn',this);
     if(f.tut===0)this.hint('Cast out your line!',()=>this.ptOf(this.castBtn));else if(f.tut===2)this.hint('Sell your fish to Gus!',()=>this.ptOf(this.shopBtn));else this.hint(null);
     /* Rob (Dec 18): no timed Gus hint; it shows when you next come to the pond */}
   refresh(){const st=G.st,f=st.fish,sta=fishSta(),mx=fishMax();if(this.locBtn&&!f.lakeSeen&&lakeOpen()){f.lakeSeen=1;save();this.toast('Misty Lake is open!')}if(this.locBtn){const ro=riverOpen();this.locBtn.setVisible(ro);{const nx=nextLoc(fishLoc());this.locBtn.label.setText(nx==='pond'?'< Lily Pond':FLOC[nx].name+' >')}}if(this.colBtn){const L=fishLoc();this.colBtn.setVisible(f.tut>1||riverOpen());this.colBtn.label.setText(`${locGot(L)}/${locKs(L).length}`);this.colDot.setVisible(this.colBtn.visible&&jAny())}{const u=v=>this.u(v),cv=this.colBtn&&this.colBtn.visible,lv=this.locBtn&&this.locBtn.visible;this.screenPods(cv||lv?[[this.W-u(148),u(104),this.W-u(4),lv?u(180):u(144)]] /* Rob: one journal button (count + claim dot), travel only when another spot is open */:[],u(this.baitC&&this.baitC.visible?128:80))}
@@ -3344,7 +3395,7 @@ class MineUI extends BaseUI{
     this.pickBtn=this.button(W-u(52),H-u(52),u(88),u(56),{label:'Pick',icon:'hudPick',iconScale:.6,size:15,onTap:()=>this.openPick()});
     this.events.on('wake',this.onWake,this);this.events.once('shutdown',()=>this.events.off('wake',this.onWake,this));this.enter()}
   onWake(){this.cameras.main.fadeIn(320,30,20,20);this.enter()}
-  enter(){const m=mineSt();mineDaily();Snd.setTrack&&Snd.setTrack('farm');Snd.weatherAmb('clear');Snd.startAmb('cave');this.refresh();if(!m.met){m.met=1;save();this.time.delayedCall(500,()=>this.toast('Welcome to the Mine!'))}}
+  enter(){const m=mineSt();mineDaily();Snd.setTrack&&Snd.setTrack('farm');Snd.weatherAmb('clear');Snd.startAmb('cave');this.refresh();gEv('mineIn',this);if(!m.met){m.met=1;save();this.time.delayedCall(500,()=>this.toast('Welcome to the Mine!'))}}
   refresh(){const st=G.st,m=mineSt(),en=mineEn(),mw=G.mw,u=v=>this.u(v);{const ad=this.adBtn.visible;if(!this.podG||this.podAd!==ad){this.podAd=ad;this.screenPods([],u(84))}}
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/MEN_MAX));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${MEN_MAX}`);
     this.enSub.setText(en>=MEN_MAX?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next rock in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((MEN_MAX-en)*MEN_MS));
@@ -3395,7 +3446,7 @@ class LumUI extends BaseUI{
     this.enter()}
   onWake(){if(G.luiDirty){G.luiDirty=false;this.scene.restart();return}this.cameras.main.fadeIn(320,30,20,20);this.enter()}
   enter(){const l=G.st.lum;lumDaily();this.logShown=l.logs;this.plShown=l.planks;this.refresh();
-    if(l.tut===0)this.hint('Chop the tree!',()=>G.lw&&G.lw.treePt());else this.hint(null)}
+    if(l.tut===0)this.hint('Chop the tree!',()=>G.lw&&G.lw.treePt());else this.hint(null);gEv('lumIn',this)}
   refresh(){const st=G.st,l=st.lum,en=lumEn(),lw=G.lw;{const ad=this.adBtn?this.adBtn.visible:0;if(!this.podG||this.podAd!==ad){this.podAd=ad;this.screenPods([],this.u(84))}}
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/EN_MAX));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${EN_MAX}`);
     this.enSub.setText(en>=EN_MAX?'Energy full!':(en<EN_COST&&l.hits===0)?'Next tree in '+fmtT((EN_COST-en)*enMs()):'Full in '+fmtT((EN_MAX-en)*enMs()));
