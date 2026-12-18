@@ -1,0 +1,31 @@
+/* ================= UI SCENE ================= */
+
+/* Rob (Dec 18) hint standard: after the tutorial every hint says "You can now ...!", a pointer hand walks the player through the menus until they do it, then a short cozy note says what it's for. One guide at a time; later ones wait in st.gq. */
+const G_BW={coop:['Your hens moved in!',()=>[COOP_X,COOP_Y-20],"Keep your hens fed and they'll lay fresh eggs."],barn:['Cows moved in!',()=>[BARN_X,BARN_Y-20],"Keep your cows fed and they'll give you fresh milk."],kitch:['Jam Kitchen ready!',()=>[KITCH_X,KITCH_Y-24],'Cook your harvest into jams, pies and other sweet treats.'],greenhouse:['Your Greenhouse is ready!',null,'Grow rare exotic crops in the cozy warmth of the greenhouse.'],loom:['Your Loom is ready!',null,"Spin your sheep's soft wool into cozy goods."],museum:['Your Museum is ready!',null,'Show off your finest treasures for the whole valley to see.']};
+const gSpr=n=>()=>{const o=G.farm&&G.farm[n];return o&&o.active!==false?[o.x,o.y-18]:null};
+const GUIDES={
+  home:{s:[{t:'You can now upgrade your farmhouse!',wp:gSpr('houseSpr'),ev:'home'}],end:'Your farmhouse grows with your farm. Reach its goals to make it bigger and cozier!'},
+  pond:{s:[{t:'You can now go fishing at the pond!',at:u=>u.gBtn(u.fishBtn),ev:'fishIn'},{sc:'fishui',ev:'fishDone',ok:()=>G.st.fish.tut>=3||!!G.st.fish.jHint}],end:'At the pond you can catch fish, sell them to Gus, and fill your Journal.'},
+  season:{s:[{t:'You can now grow seasonal crops!',at:u=>u.gBtn(u.seaChip),ev:'season'}],end:'Every season has favorite crops. They grow faster, and villagers ask for them more.'},
+  woods:{c:()=>lumOpen()&&!G.st.lum.woodsHint,s:[{t:'You can now access the woods!',at:u=>u.gBtn(u.lumBtn),ev:'lumIn'},{sc:'lumui',ev:'lumDone',ok:()=>G.st.lum.tut>=2}],end:'In the woods you can chop trees for logs, and Oakley turns them into planks for building.'},
+  pet:{s:[{t:'You can now adopt a pet!',wp:gSpr('petSpr'),ev:'pet'}],end:'Your new friend keeps you company and digs up little treasures.'},
+  ped:{s:[{t:'You can now shop with Pete!',wp:()=>{const p=G.farm&&G.farm.ped;return p&&p.ready?[p.x+30,p.y-34]:null},ev:'ped'}],end:'Pete rolls by now and then with fresh crops to sell.'},
+  smith:{s:[{t:'You can now upgrade your tools!',wp:()=>[FORGE_X,FORGE_Y-34],ev:'smith'}],end:'Greta forges nails and sturdier tools for your farm.'},
+  comm:{s:[{t:'You can now take on big orders!',at:u=>u.gBtn(u.townBtn),ev:'townIn'},{sc:'townui',t:'You can now take on big orders!',tw:()=>[T_STALL[0]*T,T_STALL[1]*T-34],ev:'market'}],end:'Mabel takes big orders at her stall and pays extra for them.'},
+  fount:{s:[{t:'You can now restore the wishing fountain!',at:u=>u.gBtn(u.townBtn),ev:'townIn'},{sc:'townui',t:'You can now restore the wishing fountain!',tw:()=>[T_WELL[0]*T,T_WELL[1]*T-30],ev:'fount'}],end:'Fix up the old fountain and it grants an extra wish each day.'},
+  jewel:{s:[{t:'You can now create jewelry!',at:u=>u.gBtn(u.townBtn),ev:'townIn'},{sc:'townui',t:'You can now create jewelry!',tw:()=>[13.8*T,20.2*T-30],ev:'jewel'}],end:'Opal crafts jewelry from your gems to help your farm grow.'},
+  wagon:{s:[{t:'You can now send the Market Wagon!',wp:gSpr('wagSpr'),ev:'wagon'}],end:'Fill the wagon with goods and it comes home with gold.'},
+  mine:{s:[{t:'You can now access the Mine!',at:u=>u.gBtn(u.mineBtn),ev:'mineIn'}],end:'In the Mine you can break rocks for stone, ore and shiny gems.'},
+  fest:{s:[{t:'You can now join the festival!',at:u=>u.gBtn(u.seaChip),ev:'fest'}],end:'Bring your best crops to the festival to win special prizes.'},
+  sheep:{s:[{t:'You can now raise sheep!',wp:gSpr('barnSpr'),ev:'barn'}],end:'Your sheep grow soft wool you can spin at the Loom.'}};
+const G_LV={3:'home',4:'pond',5:'season',10:'pet',12:'smith',14:'comm',16:'fount',19:'wagon',22:'mine',23:'jewel'};
+function gDef(id){if(GUIDES[id])return GUIDES[id];if(!id||id.slice(0,2)!=='b_')return null;const k=id.slice(2),it=bItem(k);if(!it)return null;const B=G_BW[k],s=[{t:`You can now build ${/^[AEIOU]/.test(it.name)?'an':'a'} ${it.name}!`,at:u=>u.bldPt(k),ev:'built_'+k,deco:1}];if(B)s.push({t:B[0],wp:()=>B[1]?B[1]():(G.st.gd&&G.st.gd.p),ev:'open_'+k,dl:1700});return{s,end:B&&B[2]}}
+function gDone(id){const st=G.st,h=st.hints||{};if((st.gdone||{})[id])return true;if(id.slice(0,2)==='b_'){const it=bItem(id.slice(2));return !it||bOwned(it)}if(id==='smith')return !!st.smith.intro;if(id==='woods')return !!st.lum.woodsHint&&!(st.gd&&st.gd.id==='woods');return !!h[id==='pond'?'fish':id]}
+function gStep(){const g=G.st&&G.st.gd;if(!g)return null;const D=gDef(g.id);return D&&D.s[g.i]||null}
+function gIs(id){return !!(G.st&&G.st.gd&&G.st.gd.id===id)}
+function gBusy(){return !!(G.st.gd||G.notePend===1||(G.notePend&&G.notePend.active))}
+function gStart(id){const st=G.st,D=gDef(id);if(!D||st.tut<99||gDone(id)||(D.c&&!D.c()))return false;if(st.gd||gBusy()){if(!st.gd||st.gd.id!==id){st.gq=st.gq||[];if(!st.gq.includes(id)){st.gq.push(id);save()}}return false}st.gd={id,i:0};G.gdT=Date.now();if(st.gq)st.gq=st.gq.filter(x=>x!==id);save();return true}
+function gMark(id){const st=G.st;st.gdone=st.gdone||{};st.gdone[id]=1;if(st.gq)st.gq=st.gq.filter(x=>x!==id)}
+function gEv(name,sc){const st=G.st,g=st&&st.gd;if(!g)return;const D=gDef(g.id);if(!D){st.gd=null;save();return}const j=D.s.findIndex((s,i)=>i>=g.i&&s.ev===name);if(j<0)return;g.i=j+1;G.gdT=Date.now();if(g.i<D.s.length){save();return}
+  gMark(g.id);st.gd=null;save();if(D.end)(sc&&sc.gNote?sc:G.ui).gNote(D.end);else gNext()}
+function gNext(){const st=G.st;if(gBusy())return;while(st.gq&&st.gq.length){const id=st.gq.shift();if(gStart(id))return}save()}

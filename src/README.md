@@ -1,0 +1,24 @@
+# FarmerJack source
+
+`index.html` is generated. Edit the files here, then run `python3 build.py` to bundle them back into one page (the deploy does this too).
+
+- `shell.html`: the page around the game code (fonts, styles, canvas host). `/*@@GAME_JS@@*/` marks where the code goes.
+- `js/` is joined in file-name order, as one classic script, so a later file can use anything declared in an earlier one.
+
+| File | What it holds |
+|---|---|
+| 00_config.js | Tunables: crops, fish, lumber, mill, pets, jeweler, shop, buildings, icons |
+| 01_art.js | Palette, procedural placeholder art, sprite loaders |
+| 02_sound.js | `Snd`: recorded samples, synth SFX, music, ambience |
+| 03_state.js | Save state, character look, mill, Pete, shop, Blacksmith, kitchen, town, barn/coop, mine, lumber, fishing helpers |
+| 04_systems.js | Seasons, weather, day/night, festivals, decorations, farmhouse, daily gift, greenhouse, quests, achievements, compost, wagon, loom, `G`, `save()` |
+| 05_farm.js | Boot scene, Farm scene, villager orders |
+| 06_guides.js | Post-tutorial hint guides (GUIDES engine) |
+| 07_baseui.js | BaseUI: shared HUD, popups, buttons, guide drawing |
+| 08_ui.js | UI scene: farm HUD and every farm menu |
+| 09_town.js | Maple Town world + HUD |
+| 10_fishing.js | Fishing world, reel minigame, Fish Monger |
+| 11_lumber_mine.js | Forest, mine, their HUDs and shops |
+| 12_boot.js | Error reporting and game start |
+
+`python3 build.py --check` reports whether index.html matches src. The build refuses to overwrite a hand-edited index.html.

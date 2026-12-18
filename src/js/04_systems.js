@@ -1,0 +1,190 @@
+// ---- seasons + weather (round 3): shared by every player, seasons rotate every SEASON_DAYS ET days; rain waters crops [lengths/odds are guesses] ----
+const SEASONS=['spring','summer','fall','winter'],SEASON_NAMES=['Spring','Summer','Fall','Winter'],SEASON_DAYS=7,SEASON_FAST=.8,SEASON_UNLOCK=5;
+const CROP_SEASONS={wheat:[0,3],carrot:[0,2],turnip:[1,2],pumpkin:[2],strawberry:[0,1],corn:[1,2],blueberry:[1,3],sunflower:[1,2],lavender:[0,1]};
+const RAIN_P=[.35,.15,.3,0],SNOW_P=[0,0,0,.45];
+const SEASON_PAL={spring:{g1:'#86c262',g2:'#72ae54',g3:'#a2d478',g4:'#5e9a4a',g5:'#528a40',flowers:['#f8bed2','#fadc78','#fbf6ec']},summer:{g1:'#7cb65a',g2:'#68a24c',g3:'#94c96a',g4:'#548f43',g5:'#4a7f3b',flowers:['#ffffff','#f29bb0','#f5c542','#b7a6f2']},
+  fall:{g1:'#a39a4e',g2:'#8f8642',g3:'#b8ad5c',g4:'#7a7038',g5:'#685e30',flowers:['#e2782c','#c44632','#ecb840']},winter:{g1:'#eef4fa',g2:'#d6e2f0',g3:'#ffffff',g4:'#b8c8e0',g5:'#9fb2d2',flowers:['#c8d8ec','#96b096']}};
+const dayIdx=()=>{const [y,m,d]=dayKey().split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)};
+/* Rob (Dec 17): new farms start on Spring day 1 (st.sd0 = start day); older saves keep the shared calendar */
+const sdIdx=()=>dayIdx()-((G.st&&G.st.sd0!=null)?G.st.sd0:0);
+const seasonIdx=()=>{const o=G.st&&G.st.dev&&G.st.dev.season;return o!=null?o:((Math.floor(sdIdx()/SEASON_DAYS)%4)+4)%4};
+const seasonDay=()=>((sdIdx()%SEASON_DAYS)+SEASON_DAYS)%SEASON_DAYS+1;
+const inSeason=k=>!!G.st&&G.st.level>=SEASON_UNLOCK&&G.st.tut>=99&&(CROP_SEASONS[k]||[]).includes(seasonIdx());
+function weather(){const st=G.st;/* Rob (Dec 17): tutorial and a new farm's first day are always clear */if(st.tut<99||(st.sd0!=null&&sdIdx()<=0))return 'clear';const o=st.dev&&st.dev.weather;if(o)return o;if(st.level<SEASON_UNLOCK)return 'clear';const d=dayIdx(),s=seasonIdx();let h=Math.sin(d*12.9898+78.233)*43758.5453;h-=Math.floor(h);return h<RAIN_P[s]?'rain':h<RAIN_P[s]+SNOW_P[s]?'snow':'clear'}
+// ---- day/night (round 5): follows the player's own clock; dusk 17-19:30, night until 5:30, dawn to 7 ----
+const NIGHT_A=.4;
+function nightLevel(){const st=G.st,o=st&&st.dev&&st.dev.hour;const d=new Date(now()),h=o!=null?o:d.getHours()+d.getMinutes()/60;
+  if(h>=7&&h<17)return{d:0,dusk:0};if(h>=17&&h<19.5){const k=(h-17)/2.5;return{d:k*NIGHT_A,dusk:1-k}}if(h>=19.5||h<5.5)return{d:NIGHT_A,dusk:0};const k=(7-h)/1.5;return{d:k*NIGHT_A,dusk:0}}
+// ---- weekly festival (round 4): the last FEST_DAYS days of every season; bring crops to the basket for tier prizes [numbers are guesses] ----
+const FEST=[{name:'Blossom Fair',deco:'fest_arch'},{name:'Sunny Fest',deco:'fest_lantern'},{name:'Harvest Festival',deco:'fest_pumpkins'},{name:'Starlight Night',deco:'fest_snowman'}],FEST_DAYS=2,FEST_TIERS=[40,100,200],FEST_UNLOCK=8,FEST_ORDER=1.25;
+const festOn=()=>{const st=G.st;if(!st||st.tut<99||st.level<FEST_UNLOCK)return false;if(st.dev&&st.dev.fest)return true;return seasonDay()>SEASON_DAYS-FEST_DAYS};
+const festId=()=>Math.floor(sdIdx()/SEASON_DAYS)*4+seasonIdx();
+function festTake(k){/* FJ-002: crops that still count toward the last prize (never more than you have) */const fs=festState(),left=FEST_TIERS[2]-fs.n,have=G.st.items[k]||0;if(left<=0)return 0;return Math.min(have,Math.ceil(left/(inSeason(k)?2:1)))}
+function festState(){const st=G.st,id=festId();if(!st.fest||st.fest.id!==id)st.fest={id,n:0,got:0};return st.fest}
+const festReward=i=>{const L=G.st.level;return i===0?{gold:100+20*L}:i===1?{gold:250+40*L,xp:60+15*L}:{deco:FEST[seasonIdx()].deco,gold:150+20*L}};
+// repaint the procedural ground with a season's grass + flower colours (cached per season)
+function seasonGround(sc,si){const key=si===1?'ground':'ground_'+SEASONS[si];if(sc.textures.exists(key))return key;
+  const src=sc.textures.get('ground').getSourceImage(),cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;const x=cv.getContext('2d');x.drawImage(src,0,0);const id=x.getImageData(0,0,cv.width,cv.height),D=id.data;
+  const S=SEASON_PAL[SEASONS[si]],hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],map=new Map();
+  ['g1','g2','g3','g4','g5'].forEach(g=>map.set(hex(PAL[g]).join(),hex(S[g])));SEASON_PAL.summer.flowers.forEach((f,i)=>map.set(hex(f).join(),hex(S.flowers[i%S.flowers.length])));
+  for(let i=0;i<D.length;i+=4){const m=map.get(D[i]+','+D[i+1]+','+D[i+2]);if(m){D[i]=m[0];D[i+1]=m[1];D[i+2]=m[2]}}
+  x.putImageData(id,0,0);sc.textures.addCanvas(key,cv);return key}
+/* ---- daily quest board (L3): 3 small goals a day, reset at midnight ET, gold+XP rewards [numbers are guesses] ---- */
+const QUEST_UNLOCK=3,QB_X=10.6*T,QB_Y=17.2*T;
+// ---- decorations (round 3): buy and place on free farm tiles; refunded in full when removed [prices/levels are guesses] ----
+const DECO_UNLOCK=6,DECO=[
+  {k:'path_gravel',name:'Gravel Path',sh:'paths8',f:2,cost:5,lv:3,g:1},{k:'path_stone',name:'Stone Path',sh:'paths8',f:0,cost:10,lv:3,g:1},{k:'path_wood',name:'Wood Path',sh:'paths8',f:1,cost:15,lv:3,g:1},
+  {k:'fence_h',name:'Fence',sh:'deco8',f:0,cost:20,lv:3},{k:'fence_v',name:'Side Fence',sh:'deco8',f:1,cost:20,lv:3},{k:'fence_post',name:'Fence Post',sh:'deco8',f:2,cost:15,lv:3},
+  {k:'flowerbed_red',name:'Red Flowers',sh:'deco8',f:3,cost:40,lv:4},{k:'flowerbed_yellow',name:'Yellow Flowers',sh:'deco8',f:4,cost:40,lv:4},{k:'flowerbed_blue',name:'Blue Flowers',sh:'deco8',f:5,cost:40,lv:4},
+  {k:'barrel_planter',name:'Barrel Planter',sh:'deco8',f:6,cost:60,lv:5},{k:'scarecrow',name:'Scarecrow',sh:'decoT8',f:1,cost:100,lv:5,h:64},{k:'bench',name:'Bench',sh:'bench8',f:0,cost:200,lv:6,w:2},
+  {k:'lamppost',name:'Lamppost',sh:'decoT8',f:0,cost:150,lv:8,h:64},{k:'birdbath',name:'Birdbath',sh:'deco8',f:7,cost:120,lv:10},{k:'sprinkler',name:'Sprinkler',sh:'sprk',f:0,cost:500,pl:2,lv:7,sprk:1},{k:'beehive',name:'Beehive',sh:'hive',f:0,cost:600,pl:3,lv:9,hive:1},{k:'compost',name:'Compost Bin',sh:'comp24',f:0,cost:400,pl:2,lv:9,comp:1,max:2},{k:'tree_apple',name:'Apple Tree',sh:'ftree14',f:0,cost:800,lv:8,h:96,fruit:'apple'},{k:'tree_peach',name:'Peach Tree',sh:'ftree14',f:4,cost:1000,lv:10,h:96,fruit:'peach'},{k:'greenhouse',name:'Greenhouse',sh:'gh19',f:1,cost:2000,lv:18,w:3,rows:2,gh:1,max:1},{k:'museum',name:'Museum',sh:'mus21',f:1,cost:1500,lv:13,w:3,rows:2,mus:1,max:1},{k:'loom',name:'Loom',sh:'loom22',f:1,cost:1500,lv:21,w:3,rows:2,loom:1,max:1},{k:'creamery',name:'Creamery',sh:'cream23',f:1,cost:600,lv:11,w:3,rows:2,loom:1,max:1},
+  {k:'fest_arch',name:'Blossom Arch',sh:'fest9',f:0,cost:0,lv:1,h:64,fest:1},{k:'fest_lantern',name:'Sun Lantern',sh:'fest9',f:1,cost:0,lv:1,h:64,fest:1},{k:'fest_pumpkins',name:'Harvest Pile',sh:'fest9',f:2,cost:0,lv:1,h:64,fest:1},{k:'fest_snowman',name:'Snowman',sh:'fest9',f:3,cost:0,lv:1,h:64,fest:1}];
+const ICON_PX=19,ICON_SM=10,ICON_UNI=new Set(['rain29','hud13','hammer26','pick26','seedbag26','bldic26','hearts32','exo26','exoseed26','exog26','jewel27','townic27','satchel26']),ICON_UK=new Set(['b_barn','b_coop','b_kitch','b_mill','bld_creamery','bld_greenhouse','bld_loom','bld_mill','bld_museum','crateE','crateF','heart','heartBig','heartE','heartF','icAdSkip','icAuto','icComp','icWagon','ljack','mat_charm','mat_pearl','mat_scale','pawStar','petBed','petBowl','recCook','recNo','recOk','recUnknown','slotLocked','slotOpen','townSign','ui_bonus_gold','ui_refill_fish','ui_refill_lumber','can','chestC','chestO','dibber','gem_amethyst','gem_emerald','gem_ruby','giftBox','gold_carrot','gold_pumpkin','gold_strawberry','gold_turnip','gold_wheat','iaxe','iaxe1','iaxe2','icBasket','icBook','icCal','icFest','icTrophy','ilog','inails','iplank','item_apple','item_blueberry','item_bpie','item_bread','item_butter','item_carrot','item_cheese','item_cloth','item_comm','item_corn','item_cornbread','item_cream','item_custard','item_egg','item_flour','item_gem_amethyst','item_gem_emerald','item_gem_ruby','item_hay','item_honey','item_honeycake','item_jam','item_lavender','item_milk','item_muffin','item_ore_copper','item_ore_gold','item_ore_iron','item_peach','item_pie','item_preserve','item_pumpkin','item_rug','item_soap','item_stew','item_strawberry','item_sunflower','item_sweater','item_truffle','item_turnip','item_wheat','item_wool','nails_box','nails_bundle','ore_copper','ore_gold','ore_iron','pickaxe','recipeCard','ribbon','scythe','seed_blueberry','seed_carrot','seed_corn','seed_lavender','seed_pumpkin','seed_strawberry','seed_sunflower','seed_turnip','seed_wheat','streakGift','ui_quest']); /* v26 batch 2 redrawn keys */ /* Rob: one icon size everywhere (ICON_PX), plus one small size for inline cost/price badges */
+const decoOf=k=>DECO.find(d=>d.k===k),isBuild=d=>!!(d&&(d.sprk||d.hive||d.fruit||d.gh||d.mus||d.loom||d.comp)),BUILD_UNLOCK=7;ICON.icBuild=['hammer21',0];DECO.forEach(d=>ICON['d_'+d.k]=[d.sh,d.f]);ICON.icDeco=['deco8',3];/* v13 HUD icon pass (replaces procedural icons) */Object.assign(ICON,{gear:['hud13',0],hudFish:['hud13',1],hudAxe:['hud13',2],icShop:['hud13',3],heartBig:['hud13',4],icDeco:['hud13',5],icPaw:['hud13',6],recBook:['hud13',7],hudTown:['hud13',8],icX:['hud13',9],icXr:['hud13',10],arrowL:['hud13',11],tv:['hud13',12],icPlay:['hud13',13],lock:['hud13',14],lockOn:['hud13',14],lockOff:['hud13',15],icReroll:['hud13',16],reset:['hud13',17],star:['hud13',18],coin:['hud13',19],hudSpring:['hud13',20],icSun:['hud13',21],hudAutumn:['hud13',22],hudWinter:['hud13',23],plus:['hud13',24],dot:['hud13',25],note:['hud13',26],hudSound:['hud13',27],hand:['hud13',28]});Object.assign(ICON,{icSatchel:['satchel26',0],icBoard:['townic27',0],icCafe:['townic27',1],icRestore:['townic27',2],icJewel:['townic27',3],icBuild:['hammer26',0],hudPick:['pick26',0],icSeedBag:['seedbag26',0],b_mill:['bldic26',0],b_coop:['bldic26',1],b_barn:['bldic26',2],b_kitch:['bldic26',3],ljack:['bldic26',4],townSign:['bldic26',5],heartF:['hearts32',0],heartH:['hearts32',1],heartE:['hearts32',2]}); /* v26 icon pass batch 3 */ /* v26 icon pass */
+Object.assign(ICON,{icCal:['items14',9],item_honey:['items14',0],item_honeycake:['items14',1],gold_turnip:['items14',2],gold_carrot:['items14',3],gold_wheat:['items14',4],gold_pumpkin:['items14',5],gold_strawberry:['items14',6],chestC:['items14',7],chestO:['items14',8],streakGift:['items14',10],item_apple:['items14',11],item_peach:['items14',12]});
+Object.assign(ICON,{lk_m:['lkui',0],lk_f:['lkui',1],lk_hair:['lkui',2],lk_hat:['lkui',3],lk_shirt:['lkui',4],lk_over:['lkui',5],lk_boots:['lkui',6],lk_dice:['lkui',7]});Object.assign(ICON,{crateE:['wui24',0],crateF:['wui24',1],icWagon:['wui24',2],icComp:['wui24',3]});Object.assign(ICON,{icRain:['rain29',0],icSnow:['w8',0],icLeaf:['w8',2],icFest:['fui9',0],icBasket:['fui9',1],icTrophy:['fui9',2],icBook:['fui9',3]});
+// building footprints in world px [x0,y0,x1,y1]; deco can't overlap them, the plots, the villager path or the pond
+function decoBlocks(){const st=G.st,B=[[12.5*T-38,15*T-62,12.5*T+38,15*T+6],[15.75*T-12,15.5*T-18,15.75*T+12,15.5*T+2],[QB_X-18,QB_Y-30,QB_X+18,QB_Y+4]];
+  [['mill',MILL_X,MILL_Y,st.mill&&st.mill.built],['forge',FORGE_X,FORGE_Y,true],['kitch',KITCH_X,KITCH_Y,st.kitch&&st.kitch.built]].forEach(([k,x,y,on])=>{if(on&&k!==G.movB)B.push([x-26,y-58,x+26,y+10])});if(G.movB!=='coop'&&st.coop&&st.coop.built)B.push([COOP_X-40,COOP_Y-42,COOP_X+40,COOP_Y+24]);if(G.movB!=='barn'&&st.barn&&st.barn.built)B.push([BARN_X-44,BARN_Y-42,BARN_X+44,BARN_Y+28]);return B}
+function decoFree(c,r,d){const st=G.st,cols=d.w||1;if(d.rows>1){for(let k=1;k<d.rows;k++)if(!decoFree(c,r-k,{...d,rows:1}))return false}if(d.sprk){const pp=st.plots.find(p=>p.c===c&&p.r===r);if(pp)return !pp.crop&&!pp.sk&&!(st.deco||[]).some(o=>o.c===c&&o.r===r&&!decoOf(o.k).g)}for(let i=0;i<cols;i++){const cc=c+i,x=cc*T+8,y=r*T+8;
+    if(cc<1||r<2||cc>=WW/T-1||r>=WH/T-1)return false;if(r>=21&&r<=23)return false;if(cc>=11&&cc<=13&&r>=15&&r<=20)return false;
+    if(EXPANSIONS.some(e=>cc>=e.c0&&cc<=e.c1&&r>=e.r0&&r<=e.r1)||st.plots.some(p=>p.c===cc&&p.r===r))return false;
+    if(decoBlocks().some(b=>x>b[0]-4&&x<b[2]+4&&y>b[1]-4&&y<b[3]+4))return false;
+    {const px=26*T,py=28*T,dx=(x-px)/64,dy=(y-py)/42;if(dx*dx+dy*dy<1)return false}
+    if(DECOR.some(o=>{if(o.k==='house'||(d.nonat&&o.k!=='fence'))return false;const dx=Math.abs(o.x-x),dy=o.y-y;if(o.k.startsWith('tree')&&!d.g)return dx<22&&dy>-8&&dy<58; /* objects can't hide behind a tree canopy */return dx<10&&dy>-4&&dy<16}))return false;
+    if((st.deco||[]).some(o=>{const od=decoOf(o.k);return !!od.g===!!d.g&&r<=o.r&&r>o.r-(od.rows||1)&&cc>=o.c&&cc<o.c+(od.w||1)}))return false}
+  return true}
+/* ---- Farmhouse milestones (Rob): tap the house for tiered goals; finishing a tier upgrades the house [numbers are guesses] ---- */
+const SPRK_R=4,HOME_UNLOCK=3,HOME_GOLD=.05;
+const hS=k=>(G.st.stats||{})[k]||0,maxHearts=()=>Math.max(0,...VILLS.map(v=>hearts(v.id))),bestTool=()=>Math.max(0,...Object.values(G.st.smith.tools||{})),riverFish=()=>Object.keys(FISH).filter(k=>FISH[k].loc==='river'&&(G.st.fish.log||{})[k]>0).length;
+/* Rob (Dec 15): farmhouse tiers cost planks + nails and need other buildings at certain tiers; big reward + fanfare each time [numbers are guesses] */
+const bG=(k,n,t)=>({t,k,v:()=>bTier(k),n});
+const HOME_TIERS=[
+  {name:'Little Cabin'},
+  {name:'Cozy Cottage',gold:800,xp:250,pl:3,nl:0,goals:[{t:'Reach level 7',v:()=>G.st.level,n:7},bG('mill',1,'Build the Mill')]},
+  {name:'Farmhouse',gold:2000,xp:600,pl:8,nl:2,goals:[{t:'Reach level 10',v:()=>G.st.level,n:10},bG('mill',2,'Mill at Lv 2'),bG('coop',1,'Build the chicken coop')]},
+  {name:'Homestead',gold:4500,xp:1400,pl:14,nl:5,goals:[{t:'Reach level 13',v:()=>G.st.level,n:13},bG('mill',3,'Mill at Lv 3'),bG('coop',2,'Coop at Lv 2'),bG('barn',1,'Build the dairy barn'),bG('kitch',1,'Build the Jam Kitchen')]},
+  {name:'Manor',gold:9000,xp:3000,pl:22,nl:9,goals:[{t:'Reach level 17',v:()=>G.st.level,n:17},bG('kitch',2,'Jam Kitchen at Lv 2'),bG('barn',2,'Barn at Lv 2'),bG('coop',3,'Coop at Lv 3'),bG('creamery',1,'Place the Creamery')]}];
+const homeTier=()=>(G.st.home&&G.st.home.tier)||0;
+const homeNext=()=>HOME_TIERS[homeTier()+1]||null;
+const homeReady=()=>{const n=homeNext();return !!n&&G.st.tut>=99&&G.st.level>=HOME_UNLOCK&&n.goals.every(g=>g.v()>=g.n)&&G.st.lum.planks>=(n.pl||0)&&G.st.nails>=(n.nl||0)};
+/* ---- Daily gift calendar: one small gift per ET day, 7-day cycle. Missing a day never resets progress (cozy, no pressure). Opt-in button, never a popup. Never nails. [amounts are guesses] ---- */
+const LOGIN_UNLOCK=4;
+function loginSt(){const st=G.st;if(!st.login)st.login={last:'',n:0};return st.login}
+const loginReady=()=>G.st.tut>=99&&G.st.level>=LOGIN_UNLOCK&&loginSt().last!==dayKey();
+function loginGift(d){const st=G.st,L=st.level,g=b=>Math.round(b*(1+L/8)/10)*10,pet=st.pet&&st.pet.has,best=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=L).pop();
+  return [{t:g(60)+'g, 5 seeds',ico:'seed_'+best,gold:g(60),seed:[best,5]},{t:'2 Shiny Bait',ico:'bait',bait:2},{t:g(120)+'g',ico:'coin',gold:g(120)},
+    pet?{t:'Glimmer Scale',ico:'mat_scale',mat:['scale',1]}:{t:g(100)+'g',ico:'coin',gold:g(100)},{t:'Fish stamina',ico:'hudFish',sta:1},{t:g(200)+'g, '+(20+8*L)+' XP',ico:'star',gold:g(200),xp:20+8*L},
+    pet?{t:g(300)+'g, Pearl',ico:'streakGift',gold:g(300),mat:['pearl',1],big:1}:{t:g(400)+'g box',ico:'streakGift',gold:g(400),big:1}][d]}
+function giveLogin(r){const st=G.st;if(r.gold)st.gold+=r.gold;if(r.xp)st.xp+=r.xp;if(r.seed)st.seeds[r.seed[0]]=(st.seeds[r.seed[0]]||0)+r.seed[1];if(r.bait)st.fish.bait=(st.fish.bait||0)+r.bait;if(r.mat){const p=petSt();p.mats[r.mat[0]]=(p.mats[r.mat[0]]||0)+r.mat[1]}if(r.sta){st.fish.sta=fishMax();st.fish.t=now()}}
+const CLEAR_COST={tree:60,bush:15,rock:30,stump:30};
+const natKind=d=>d.k.startsWith('tree')?'tree':d.k;
+function natAt(c,r){/* Rob: let the player clear trees, bushes, rocks and stumps (Decorate > remove) */let best=null,bd=1e9;DECOR.forEach(d=>{if(!CLEAR_COST[natKind(d)])return;const dc=Math.floor(d.x/T),dr=Math.floor(d.y/T),tall=natKind(d)==='tree';if(Math.abs(dc-c)>(tall?1:0))return;if(r>dr||r<dr-(tall?3:0))return;const dist=Math.abs(d.x-(c*T+8))+Math.abs(dr-r)*2;if(dist<bd){bd=dist;best=d}});return best}
+/* Greenhouse (L18): 4 beds, any crop in any season, no watering, 3 crops per seed [numbers are guesses] */
+const GH_SLOTS=4,GH_YIELD=3,GH_SPEED=.8;
+/* ---- Greenhouse exotics (Rob, Dec 17): crops that only grow in the greenhouse, about a day each [numbers are guesses] ---- */
+const EXO={coffee:{name:'Coffee',pl:'coffee beans',grow:72000,sell:140,xp:28,seed:120},cocoa:{name:'Cocoa',pl:'cocoa pods',grow:79200,sell:170,xp:32,seed:150},vanilla:{name:'Vanilla',pl:'vanilla pods',grow:86400,sell:210,xp:38,seed:180},orchid:{name:'Orchid',pl:'orchids',grow:86400,sell:280,xp:46,seed:220}},EXO_K=Object.keys(EXO),EXO_R=['mocha','cocoacake','vpud','bouquet'];
+EXO_K.forEach(k=>GOODS[k]={name:EXO[k].name,pl:EXO[k].pl,sell:EXO[k].sell,xp:EXO[k].xp,seedCost:0});
+Object.assign(GOODS,{mocha:{name:'Mocha',pl:'mochas',sell:420,xp:60,seedCost:0},cocoacake:{name:'Cocoa Cake',pl:'cocoa cakes',sell:520,xp:70,seedCost:0},vpud:{name:'Vanilla Pudding',pl:'vanilla puddings',sell:560,xp:75,seedCost:0},bouquet:{name:'Orchid Bouquet',pl:'orchid bouquets',sell:950,xp:110,seedCost:0}});
+Object.assign(RECIPES,{mocha:{name:'Mocha',need:{coffee:2,milk:1},ms:600000,lv:18},cocoacake:{name:'Cocoa Cake',need:{cocoa:2,wheat:2,egg:1},ms:900000,lv:18},vpud:{name:'Vanilla Pudding',need:{vanilla:1,milk:2,egg:2},ms:900000,lv:18},bouquet:{name:'Orchid Bouquet',need:{orchid:3},ms:600000,lv:18}});
+EXO_R.forEach(r=>BOOK.push({r,b:'kitch',need:'gh'}));
+EXO_K.forEach((k,i)=>{ICON['item_'+k]=['exo26',i];ICON['seed_'+k]=['exoseed26',i]});EXO_R.forEach((k,i)=>ICON['item_'+k]=['exog26',i]);
+[['grandpa',['coffee','mocha']],['baker',['cocoa','cocoacake']],['kid',['vpud']],['florist',['orchid','bouquet']]].forEach(([id,ks])=>{const v=VILLS.find(x=>x.id===id);if(v)ks.forEach(k=>{if(!v.likes.includes(k))v.likes.push(k)})});
+const hasGH=()=>(G.st.deco||[]).some(o=>o.k==='greenhouse'),exoGoods=()=>{const st=G.st;return st.kitch&&st.kitch.built&&hasGH()?EXO_R.filter(r=>learned(r)):[]};
+const ghMs=(k,m)=>Math.round((CROPS[k]||EXO[k]).grow*1000*GH_SPEED*(m||1)*Math.max(.3,1-jb('walleye')-pb('grow'))),ghIsReady=x=>!!x&&now()>=x.t+ghMs(x.k,x.m),ghReady=o=>(o.s||[]).filter(ghIsReady).length;
+function ghCollect(o){const st=G.st,got=[];(o.s||[]).forEach((x,i)=>{if(!ghIsReady(x))return;const n=ghUp(o).y+(Math.random()<jb('muskie')?1:0);st.items[x.k]=(st.items[x.k]||0)+n;st.xp+=ITEM(x.k).xp*n;if(CROPS[x.k])qProg('harvest',{crop:x.k,n});got.push([x.k,n]);o.s[i]=null});if(got.length)save();return got}
+function ghPlant(o,k,one){/* exotic seeds are bought per bed, no seed stock */const st=G.st;o.s=o.s||Array(GH_SLOTS).fill(null);let n=0,spent=0;for(let i=0;i<GH_SLOTS;i++){if(o.s[i])continue;const c=EXO[k].seed;if(st.gold<c)break;st.gold-=c;spent+=c;o.s[i]={k,t:now(),m:ghUp(o).mul};n++;if(one)break}if(n)save();return{n,spent}}
+const HIVE_LV=9,HIVE_MS=900000,HIVE_CAP=3,HIVE_FLOWER=.5; // honey every 15 min, 50% faster near flowerbeds (3 tiles) [guesses]
+function hiveFast(o){return (G.st.deco||[]).some(d=>d.k.startsWith('flowerbed')&&Math.abs(d.c-o.c)<=3&&Math.abs(d.r-o.r)<=3)}
+function hiveMs(o){return Math.round(HIVE_MS/(1+(hiveFast(o)?HIVE_FLOWER:0))*(1-pb('prod')-jb('whitefish')))}
+function hiveSync(){const tn=now();let ch=false;(G.st.deco||[]).forEach(o=>{if(o.k!=='beehive')return;if(o.h==null){o.h=0;o.t=tn-hiveMs(o)+60000;ch=true}const ms=hiveMs(o);if(o.h>=HIVE_CAP){o.t=tn;return}const n=Math.floor((tn-o.t)/ms);if(n>0){o.h=Math.min(HIVE_CAP,o.h+n);o.t+=n*ms;if(o.h>=HIVE_CAP)o.t=tn;ch=true}});if(ch)save();return ch}
+const FT_YOUNG=600000,FT_FULL=1800000,FT_MS=1200000,FT_N=3; // fruit trees: young at 10 min, grown at 30, 3 fruit every 20 min [guesses]
+function ftStage(o){const tn=now();if(o.p==null){o.p=tn;o.f=tn}const age=tn-o.p;return age<FT_YOUNG?0:age<FT_FULL?1:(tn-Math.max(o.f,o.p+FT_FULL)>=FT_MS?3:2)}
+const GOLDEN_P=.03,CHEST_P=[.03,.05,.09,.15]; // treasure chest chance per catch by rarity [guess] // chance a planted crop ripens golden [guess]
+const QUESTS={
+  harvest:{ok:()=>true,make:st=>{const cs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),c=cs[Math.floor(Math.random()*cs.length)];return{crop:c,n:[12,10,8,6,6][Object.keys(CROPS).indexOf(c)]||8}},txt:q=>`Harvest ${q.n} ${CROPS[q.crop].pl}`,ico:q=>'item_'+q.crop},
+  order:{ok:()=>true,make:()=>({n:2+Math.floor(Math.random()*2)}),txt:q=>`Fill ${q.n} villager orders`,ico:()=>'star'},
+  ship:{ok:()=>true,make:()=>({n:10+5*Math.floor(Math.random()*3)}),txt:q=>`Ship ${q.n} crops in the bin`,ico:()=>'coin'},
+  fish:{ok:st=>st.level>=FISH_UNLOCK,make:()=>({n:3+Math.floor(Math.random()*3)}),txt:q=>`Catch ${q.n} fish`,ico:()=>'token'},
+  fell:{ok:()=>lumOpen(),make:()=>({n:2+Math.floor(Math.random()*3)}),txt:q=>`Fell ${q.n} trees`,ico:()=>'ilog'},
+  bread:{ok:st=>st.mill.built,make:()=>({n:2+Math.floor(Math.random()*2)}),txt:q=>`Bake ${q.n} bread`,ico:()=>'item_bread'},
+  milk:{ok:st=>st.barn&&st.barn.built,make:()=>({n:2+Math.floor(Math.random()*3)}),txt:q=>`Collect ${q.n} milk`,ico:()=>'item_milk'},
+  egg:{ok:st=>st.coop&&st.coop.built,make:()=>({n:3+Math.floor(Math.random()*4)}),txt:q=>`Collect ${q.n} eggs`,ico:()=>'item_egg'},
+  jar:{ok:st=>st.kitch&&st.kitch.built,make:()=>({n:2}),txt:q=>`Cook ${q.n} jars in the Jam Kitchen`,ico:()=>'item_jam'}};
+const qReward=()=>{const L=G.st.level;return{gold:20+L*10,xp:10+L*4}},qChest=()=>{const L=G.st.level;return{gold:50+L*15,xp:20+L*5}};
+function questDaily(){const st=G.st;if(!st.quest)st.quest={day:'',list:[],chest:false};const q=st.quest,dk=dayKey();if(q.day===dk&&q.list.length)return q;
+  const ids=Object.keys(QUESTS).filter(k=>QUESTS[k].ok(st)).sort(()=>Math.random()-.5);const pick=[];if(ids.includes('harvest'))pick.push('harvest');ids.forEach(k=>{if(pick.length<3&&!pick.includes(k))pick.push(k)});
+  q.day=dk;q.chest=false;q.list=pick.map(id=>Object.assign({id,p:0,claimed:false},QUESTS[id].make(st)));return q}
+// ---- achievements book (round 4): lifetime stats, tiered goals, claim small gold rewards (never nails) [goals/rewards are guesses] ----
+/* ---- Museum (Build mode, L13): 6 trophies for long goals; each placed trophy adds MUS_GOLD order gold. Numbers are guesses. ---- */
+const MUS_GOLD=.03,TROPHIES=[{id:'golden',name:'Golden Turnip',d:'Golden crops',n:10,f:0},{id:'species',name:'Fish Plaque',d:'Fish kinds',n:12,f:1},{id:'harvest',name:'Prize Ribbon',d:'Harvests',n:1500,f:2},{id:'fell',name:'Axe Medal',d:'Trees felled',n:250,f:3},{id:'petlv',name:'Pet Collar',d:'Pet level',n:4,f:4},{id:'festival',name:'Festival Cup',d:'Festival prizes',n:3,f:5}];
+function musSt(){const st=G.st;if(!st.museum)st.museum={got:{}};return st.museum}
+function trophyVal(t){const st=G.st;if(t.id==='petlv')return (st.pet&&st.pet.has)?(st.pet.lv||1):0;return achVal(t.id)}
+/* ---- Loom (Build mode, L21): wool -> cloth -> rugs and sweaters, 2 slots. Numbers are guesses. ---- */
+const LOOM_SLOTS=2,LOOM_R={cloth:{need:{wool:3},ms:600000},sweater:{need:{wool:2,cloth:1},ms:900000},rug:{need:{cloth:2},ms:1200000}};
+/* ===== Dec 16 overnight: Compost Bin, Market Wagon, pet dig spot, shooting stars (all numbers are guesses) ===== */
+const COMP_NEED=10,COMP_MS=600000,COMP_CUT=.5,WAG_UNLOCK=19,WAG_AWAY=5400000,DIG_UNLOCK=10,STAR_UNLOCK=5;
+const itemOf=k=>CROPS[k]||GOODS[k];
+function compReady(o){return (o.cm||0)>=COMP_NEED&&!!o.ct&&o.ct<=now()}
+function compAdd(o,k,n){const st=G.st;o.cm=o.cm||0;if(o.cm>=COMP_NEED)return 0;n=Math.min(n,COMP_NEED-o.cm,st.items[k]||0);if(n<=0)return 0;st.items[k]-=n;o.cm+=n;if(o.cm>=COMP_NEED)o.ct=now()+Math.round(COMP_MS*(1-pb('prod')));save();return n}
+/* spreading waters every planted crop and cuts its remaining grow time in half */
+function compSpread(o){const st=G.st,tn=now();let n=0;st.plots.forEach(p=>{if(!p.crop||p.f)return;const dur=CROPS[p.crop].grow*1000*growMul(p.crop);if(!p.w){p.w=true;p.t=tn}const rem=p.t+dur-tn;if(rem>0){p.t-=rem*COMP_CUT;n++}});if(!n)return 0;o.cm=0;o.ct=0;st.stats=st.stats||{};st.stats.compost=(st.stats.compost||0)+1;save();return n}
+function wagSt(){const st=G.st;if(!st.wagon)st.wagon={t:0,cr:null,n:0};return st.wagon}
+function wagPool(){const st=G.st,D=st.deco||[],P=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),add=(on,...ks)=>{if(on)P.push(...ks)};
+  add(st.mill&&st.mill.built,'bread');add(st.coop&&st.coop.built,'egg');add(st.barn&&st.barn.built,'milk');add(D.some(o=>o.k==='beehive'),'honey');add(D.some(o=>o.k==='tree_apple'),'apple');add(D.some(o=>o.k==='tree_peach'),'peach');
+  add(D.some(o=>o.k==='creamery'),'cheese','butter');add(st.barn&&st.barn.sheep&&st.barn.sheep.length,'wool');add(st.kitch&&st.kitch.built,'jam');return P}
+function wagCrate(ex){const P=wagPool().filter(k=>!ex.includes(k)),k=P[Math.floor(Math.random()*P.length)]||'wheat',it=itemOf(k);
+  const n=CROPS[k]?Math.max(4,Math.min(24,Math.round(180/it.sell)*2)):Math.max(2,Math.min(8,Math.round(540/it.sell)));return{k,n,done:0,sw:0}}
+function wagArrive(){const w=wagSt(),cr=[];for(let i=0;i<3;i++)cr.push(wagCrate(cr.map(c=>c.k)));w.cr=cr;w.t=0;save()}
+function wagHere(){const st=G.st;if(!st||st.tut<99||st.level<WAG_UNLOCK)return false;const w=wagSt();if(!w.cr&&now()>=w.t)wagArrive();return !!w.cr}
+const wagPay=c=>Math.round(Math.max(c.n*itemOf(c.k).sell*1.5,200+10*G.st.level)+20);
+function wagBonus(){const w=wagSt();return w.cr?Math.round(w.cr.reduce((a,c)=>a+wagPay(c),0)*.5):0}
+function wagFill(i){const st=G.st,w=wagSt(),c=w.cr&&w.cr[i];if(!c||c.done||(st.items[c.k]||0)<c.n)return 0;st.items[c.k]-=c.n;c.done=1;const g=wagPay(c);st.gold+=g;st.xp+=Math.round(g/20);save();return g}
+function wagSwap(i){const w=wagSt(),c=w.cr&&w.cr[i];if(!c||c.done||c.sw)return;const nc=wagCrate(w.cr.map(x=>x.k));nc.sw=1;w.cr[i]=nc;save()}
+function wagCan(){const st=G.st,w=wagSt();return !!w.cr&&(w.cr.every(c=>c.done)||w.cr.some(c=>!c.done&&(st.items[c.k]||0)>=c.n))}
+function wagSend(){const st=G.st,w=wagSt();if(!w.cr||!w.cr.every(c=>c.done))return null;const g=wagBonus(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),sd=crs[Math.max(0,crs.length-1-Math.floor(Math.random()*3))];
+  st.gold+=g;st.xp+=xp;st.seeds[sd]=(st.seeds[sd]||0)+4;w.cr=null;w.t=now()+WAG_AWAY;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;save();return{g,xp,sd}}
+/* the pet digs up one treasure a day near its bed */
+function digSt(){const st=G.st,p=st&&st.pet;if(!p||!p.has||st.tut<99||st.level<DIG_UNLOCK)return null;const dk=dayKey();if(!p.dig||p.dig.day!==dk){let pos=null;const c0=Math.floor(PET_X/T),r0=Math.floor(PET_Y/T);
+  for(let t=0;t<40&&!pos;t++){const c=c0+Math.floor(Math.random()*7)-3,r=r0+Math.floor(Math.random()*5)-1;if(c<1||r<1||(Math.abs(c-c0)<=1&&Math.abs(r-r0)<=1))continue;if(typeof decoFree==='function'&&decoFree(c,r,{k:'_dig'}))pos=[(c+.5)*T,(r+.6)*T]}
+  if(!pos)pos=[PET_X+14,PET_Y+10];p.dig={day:dk,x:pos[0],y:pos[1],done:0}}return p.dig}
+function digPrize(){const st=G.st,r=Math.random();if(r<.45){const g=40+15*st.level;st.gold+=g;return{g}}if(r<.75){const crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),k=crs[Math.floor(Math.random()*crs.length)];st.seeds[k]=(st.seeds[k]||0)+5;return{sd:k,n:5}}
+  if(r<.9){st.items.truffle=(st.items.truffle||0)+1;return{it:'truffle'}}const x=30+5*st.level;st.xp+=x;return{xp:x}}
+function loomSync(o){o.q=o.q||[];return o.q.filter(x=>x.t<=now()).length}
+function loomCollect(o){const st=G.st,tn=now(),got=[];o.q=(o.q||[]).filter(x=>{if(x.t<=tn){st.items[x.k]=(st.items[x.k]||0)+1;st.xp+=GOODS[x.k].xp;got.push(x.k);return false}return true});if(got.length){qProg('jar',{n:got.length});save()}return got}
+const musCount=()=>TROPHIES.filter(t=>musSt().got[t.id]).length,musReady=()=>TROPHIES.filter(t=>!musSt().got[t.id]&&trophyVal(t)>=t.n).length,hasMuseum=()=>(G.st.deco||[]).some(o=>o.k==='museum');
+TROPHIES.forEach(t=>ICON['tr_'+t.id]=['troph21',t.f]);
+const ACH=[
+  {id:'harvest',name:'Green Thumb',d:'Harvest {n} crops',g:[50,500,5000]},{id:'order',name:'Good Neighbor',d:'Fill {n} villager orders',g:[10,100,500]},
+  {id:'ship',name:'Shipping Clerk',d:'Ship {n} crops in the bin',g:[50,500,2500]},{id:'fish',name:'Angler',d:'Catch {n} fish',g:[10,100,500]},
+  {id:'species',name:'Collector',d:'Catch {n} kinds of fish',g:[3,6,8]},{id:'fell',name:'Lumberjack',d:'Fell {n} trees',g:[10,100,500]},
+  {id:'bread',name:'Master Baker',d:'Bake {n} loaves',g:[10,100,500]},{id:'egg',name:'Egg-cellent',d:'Collect {n} eggs',g:[25,250,1000]},{id:'milk',name:'Dairy Dreamer',d:'Collect {n} milk',g:[20,200,800]},
+  {id:'jar',name:'Home Cook',d:'Cook {n} kitchen goods',g:[10,100,500]},{id:'friends',name:'Best Friends',d:'Reach 5 hearts with {n} villagers',g:[1,3,5]},
+  {id:'deco',name:'Decorator',d:'Place {n} decorations',g:[10,50,150]},{id:'festival',name:'Festival Star',d:'Win {n} festival prizes',g:[1,4,12]},
+  {id:'honey',name:'Busy Bee',d:'Collect {n} honey',g:[10,100,400]},{id:'fruit',name:'Orchard Keeper',d:'Pick {n} fruit',g:[15,150,600]},{id:'chest',name:'Treasure Hunter',d:'Fish up {n} treasure chests',g:[1,10,40]},{id:'golden',name:'Midas Touch',d:'Harvest {n} golden crops',g:[1,10,50]},{id:'level',name:'Seasoned Farmer',d:'Reach level {n}',g:[10,15,20]}];
+const ACH_GOLD=[60,200,600],ROMAN=['I','II','III'];
+function achVal(id){const st=G.st,S=st.stats||{};if(id==='species')return Object.keys(st.fish.log||{}).filter(k=>st.fish.log[k]>0).length;if(id==='friends')return VILLS.filter(v=>hearts(v.id)>=5).length;if(id==='deco')return (st.deco||[]).length;if(id==='level')return st.level;if(id==='festival')return S.festival||0;return S[id]||0}
+const achTier=a=>a.g.filter(n=>achVal(a.id)>=n).length;
+const achClaimable=()=>ACH.reduce((s,a)=>s+Math.max(0,achTier(a)-((G.st.achC||{})[a.id]||0)),0);
+// toast once for every newly reached tier
+function achCheck(){const st=G.st;if(st.tut<99||!G.ui||!G.ui.toast)return;st.achSeen=st.achSeen||{};let news=null;ACH.forEach(a=>{const t=achTier(a);if(t>(st.achSeen[a.id]||0)){st.achSeen[a.id]=t;news=a.name+' '+ROMAN[t-1]}});if(news){save();G.ui.time.delayedCall(600,()=>{Snd.chime();G.ui.toast('Achievement unlocked: '+news+'!');G.ui.refreshHud()})}}
+function qProg(ev,d={}){const st=G.st;st.stats=st.stats||{};st.stats[ev]=(st.stats[ev]||0)+(d.n||1);achCheck();if(st.tut<99||st.level<QUEST_UNLOCK)return;const q=questDaily();let fin=false;
+  q.list.forEach(x=>{if(x.id!==ev||x.claimed||x.p>=x.n)return;if(ev==='harvest'&&d.crop!==x.crop)return;x.p=Math.min(x.n,x.p+(d.n||1));if(x.p>=x.n)fin=true});
+  if(fin){save();if(G.ui&&G.ui.toast)G.ui.toast('Quest complete!');if(G.farm&&G.farm.qbFx)G.farm.qbFx()}}
+const qReady=()=>{const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return false;const q=questDaily();return q.list.some(x=>x.p>=x.n&&!x.claimed)||(!q.chest&&q.list.length&&q.list.every(x=>x.claimed))};
+function fishDaily(){const f=G.st.fish,k=dayKey();if(f.day===k)return false;f.day=k;f.adUsed=false;const ks=Object.keys(BOOSTS);f.deal=ks[Math.random()*ks.length|0];save();return true}
+const boostCost=k=>{const f=G.st.fish,c=BOOSTS[k].costs[f.boost[k]];return c==null?null:Math.round(c*(f.deal===k?DEAL:1))};
+const fmtT=ms=>{const m=Math.max(1,Math.ceil(ms/60000));return m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`};
+function rollFish(){const f=G.st.fish,o=RODS[f.rod].odds;let r=0,bait=false;
+  const up=()=>{const t=o[1]+o[2]+o[3];let x=Math.random()*t;for(let i=1;i<4;i++){if(x<o[i])return i;x-=o[i]}return 1};
+  if(f.force!=null)r=f.force;
+  else{let x=Math.random()*100;for(let i=0;i<4;i++){r=i;if(x<o[i])break;x-=o[i]}
+    if(f.bait>0){f.bait--;bait=true;if(r===0)r=up()}else if(r===0&&f.pity>=PITY)r=up()} // pity: 16th cast after 15 straight commons is rare+
+  f.pity=r===0?f.pity+1:0;const loc=fishLoc(),pool=x=>Object.keys(FISH).filter(k=>FISH[k].r===x&&(FISH[k].loc||'pond')===loc&&fishCond(k));
+  f.npity=(f.npity||0)+1;if(f.force==null&&f.npity>NEW_PITY){const miss=locKs(loc).filter(k=>!(f.log[k]>0)&&fishCond(k)).sort((a,b)=>FISH[a].r-FISH[b].r);if(miss.length){f.npity=0;return{sp:miss[0],r:FISH[miss[0]].r,bait}}} /* new-fish pity: after 20 casts with no new kind, a missing fish bites */
+  let sp=pool(r);while(!sp.length&&r>0){r--;sp=pool(r)}return{sp:sp[Math.random()*sp.length|0],r,bait}}
+const G={st:null,tool:null,seed:'wheat',ev:null,z0:3,dpr:1};
+function save(){if(G.loading)return;try{localStorage.setItem(KEY,JSON.stringify(G.st))}catch(e){}}
+const xpFor=l=>{if(l<LEVELS.length)return LEVELS[l];let x=LEVELS[LEVELS.length-1];for(let i=LEVELS.length;i<=l;i++)x+=1800+400*(i-13);return x}; /* past L13 each level costs 400 more than the last (old flat +400 gave ~10 levels a day) */
+function plotMode(p){if(p.sk&&!p.crop)return null;const s=plotStage(p);return s===3?'scythe':(p.crop&&!p.w)?'can':!p.crop?'dibber':null}
+function plotStage(p,tn=now()){if(!p.crop)return -1;if(!p.w)return 0;const pr=(tn-p.t)/((p.f?TUT_GROW:CROPS[p.crop].grow)*1000*growMul(p.f?null:p.crop));return pr>=1?3:Math.min(2,Math.floor(pr*3))}

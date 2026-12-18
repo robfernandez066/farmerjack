@@ -1,0 +1,206 @@
+
+{
+/* ================= CONFIG / TUNABLES (guesses, easy to change) ================= */
+const CROPS={
+  /* Rob (Dec 18): wheat is the starter crop (stockpile for Mill/coop); turnips took wheat's old stats and unlock at L5 */
+  wheat:{name:'Wheat',pl:'wheat',sell:3,grow:60,seedCost:2,xp:1,unlock:1,row:2,color:'wh2'},
+  carrot:{name:'Carrot',pl:'carrots',sell:6,grow:120,seedCost:4,xp:2,unlock:2,row:1,color:'c1'},
+  turnip:{name:'Turnip',pl:'turnips',sell:9,grow:300,seedCost:6,xp:3,unlock:5,row:0,color:'pink'},
+  pumpkin:{name:'Pumpkin',pl:'pumpkins',sell:15,grow:600,seedCost:10,xp:5,unlock:8,row:0,sheet:'crops2',color:'c1'},
+  strawberry:{name:'Strawberry',pl:'strawberries',sell:21,grow:900,seedCost:14,xp:7,unlock:10,row:1,sheet:'crops2',color:'red'},
+  corn:{name:'Corn',pl:'corn',sell:30,grow:1200,seedCost:20,xp:9,unlock:14,row:0,sheet:'crops3',color:'wh2'},
+  blueberry:{name:'Blueberry',pl:'blueberries',sell:42,grow:1800,seedCost:28,xp:12,unlock:16,row:1,sheet:'crops3',color:'c1'},
+  sunflower:{name:'Sunflower',pl:'sunflowers',sell:55,grow:2400,seedCost:36,xp:15,unlock:17,row:0,sheet:'crops4',color:'wh2'},
+  lavender:{name:'Lavender',pl:'lavender',sell:70,grow:3000,seedCost:45,xp:18,unlock:20,row:0,sheet:'crops5',color:'c1'}
+}; /* corn + blueberry (Dec 14): late crops so L14+ still unlocks something [numbers are guesses] */
+const TUT_GROW=10; /* Rob (Dec 17): forced tutorial steps use a short cycle */ // seconds: the very first tutorial batch grows fast
+const LEVELS=[0,0,40,120,250,420,650,950,1350,2000,2900,4100,5600,7400]; // total XP needed to reach level i (balance pass Dec 13: L8-13 slower, steeper tail; first-hour levels unchanged)
+const UNLOCK_UI={2:[['plus','Expansion'],['seed_carrot','Carrots'],['heartBig','Friends']],3:[['plus','Expansion'],['ui_quest','Quests'],['star','Home goals']],4:[['plus','Expansion'],['hudFish','Fishing'],['icCal','Daily gift']],5:[['seed_turnip','Turnips'],['season','Seasons']],
+  6:[['inails','Nails'],['plus','Expansion']],7:[['bld_mill','Mill'],['item_bread','Bread'],['hudAxe','Woods']],8:[['seed_pumpkin','Pumpkins'],['plus','Expansion'],['icBuild','Mill Lv 2']],9:[['item_egg','Chicken coop'],['icComp','Compost'],['hudTown','Town']],
+  10:[['seed_strawberry','Strawberries'],['plus','Expansion'],['icPaw','Pet'],['icBuild','Upgrades'],['item_wheat','Peddler']],11:[['item_milk','Dairy barn'],['bld_creamery','Creamery']],12:[['item_truffle','Truffle pig'],['inails','Blacksmith'],['can','Tool upgrades'],['icBuild','Barn Lv 2']],13:[['item_jam','Jam Kitchen'],['bld_museum','Museum']],
+  14:[['seed_corn','Corn'],['item_cornbread','Cornbread'],['item_comm','Commissions'],['icBuild','Upgrades']],15:[['hudFish','Misty Lake'],['icBuild','Barn Lv 3']],16:[['seed_blueberry','Blueberries'],['item_bpie','Blueberry pie'],['coin','Wishing Fountain']],17:[['seed_sunflower','Sunflowers'],['item_muffin','Sunny Muffin']],
+  18:[['bld_greenhouse','Greenhouse']],19:[['icWagon','Market Wagon']],20:[['seed_lavender','Lavender'],['item_soap','Lavender Soap']],21:[['item_wool','Sheep'],['bld_loom','Loom']],22:[['hudPick','Mine']],23:[['gem_ruby','Jeweler']]};
+const UNLOCKS={2:['Pan and zoom the camera','Farm expansion','Carrot seeds','Villager friendship'],3:['Second expansion','Daily quest board','Farmhouse goals'],4:['Third expansion','Fishing at the pond!','Daily gift calendar'],5:['Wheat seeds','Seasons and weather'],6:['The traveling carpenter','Daily request for nails','Fourth expansion','Build mode'],7:['The Mill blueprint','Bake bread from wheat','Lumberjacking in the woods!'],8:['Pumpkin seeds','Farm expansion south of the path','Weekly festivals','Mill upgrade (Lv 2)'],9:['Chicken coop (eggs!)','Compost Bin (Build mode)','The road to town'],10:['Strawberry seeds','Another expansion','A farm pet (digs up a daily treasure)','Mill and Coop upgrades','A traveling peddler who sells crops'],11:['Dairy barn: cows give milk','The Creamery: cheese and butter (Build mode)'],12:['Truffle pig in the woods','The Blacksmith','Buy nails with gold','Tool upgrades','Barn upgrade (Lv 2)'],13:['The Jam Kitchen','Strawberry jam and pumpkin preserve','The Museum (Build mode)'],14:['Corn seeds','Cornbread recipe',"Mabel's daily commission",'Kitchen and Mill upgrades'],15:['Misty Lake (after every river fish)','Barn upgrade (Lv 3)'],16:['Blueberry seeds','Blueberry Pie recipe','Wishing Fountain (town well upgrade)','Kitchen upgrade (Lv 3)'],17:['Sunflower seeds','Sunny Muffin recipe'],18:['The Greenhouse (Build mode)'],19:['The Market Wagon: big crate orders'],20:['Lavender seeds','Lavender Soap recipe'],21:['Sheep for the barn (wool)','The Loom (Build mode)'],22:['The Mine: ore, gems and Gemma the Miner'],23:['Opal the Jeweler in town']};
+/* Rob (Dec 17): DEV shows only on Rob's copy. On the hosted build it's off unless this device has fj.dev=1: set automatically when the
+   old app's save moves over (only Rob had the old app), or by tapping the Settings title 7 times. Desktop/claude.ai copies keep it on. */
+const DEV_BUILD=(()=>{try{if(!/github\.io$/.test(location.hostname))return true;if((location.hash||'').startsWith('#fjimport='))localStorage.setItem('fj.dev','1');return localStorage.getItem('fj.dev')==='1'}catch(e){return false}})();
+/* ---- fishing (numbers from the economy doc; all [guess]) ---- */
+const FISH_UNLOCK=4,HINT_GAP=5000,SEA_TIP='In season: grows 20% faster, villagers ask for it more.';
+const FISH={
+  minnow:{name:'Pond Minnow',r:0,tok:1,xp:3},perch:{name:'Sunny Perch',r:0,tok:1,xp:3},carp:{name:'Mud Carp',r:0,tok:1,xp:3},
+  trout:{name:'Rainbow Trout',r:1,tok:4,xp:10},koi:{name:'Pond Koi',r:1,tok:4,xp:10},
+  moonfin:{name:'Moonfin',r:2,tok:15,xp:30},crystal_pike:{name:'Crystal Pike',r:2,tok:15,xp:30},sun_koi:{name:'Sunscale Koi',r:3,tok:60,xp:100},
+  /* Willow River (round 6, L8): its epics only bite in the rain (Stormscale) or at night (Glowfin) */
+  bluegill:{name:'Bluegill',r:0,tok:1,xp:3,loc:'river',src:'v12'},catfish:{name:'Whisker Catfish',r:0,tok:1,xp:3,loc:'river',src:'v12'},salmon:{name:'Silver Salmon',r:1,tok:5,xp:12,loc:'river',src:'v12'},
+  stormscale:{name:'Stormscale Bass',r:2,tok:18,xp:34,loc:'river',cond:'rain',src:'v12'},glowfin:{name:'Glowfin Eel',r:2,tok:18,xp:34,loc:'river',cond:'night',src:'v12'},river_king:{name:'River King',r:3,tok:70,xp:120,loc:'river',src:'v12'},
+  walleye:{name:'Glassy Walleye',r:0,tok:2,xp:5,loc:'lake',src:'v19'},whitefish:{name:'Lake Whitefish',r:0,tok:2,xp:5,loc:'lake',src:'v19'},muskie:{name:'Mossback Muskie',r:1,tok:7,xp:16,loc:'lake',src:'v19'},
+  mistfin:{name:'Mistfin',r:2,tok:24,xp:44,loc:'lake',cond:'morn',src:'v19'},moonkoi:{name:'Moon Koi',r:2,tok:24,xp:44,loc:'lake',cond:'night',src:'v19'},old_misty:{name:'Old Misty',r:3,tok:90,xp:160,loc:'lake',src:'v19'}}; /* Misty Lake (L15): 3rd zone after every river fish [numbers are guesses] */
+const RIVER_UNLOCK=8,LAKE_UNLOCK=15,FLOC={pond:{name:'Lily Pond'},river:{name:'Willow River'},lake:{name:'Misty Lake'}},NEW_PITY=20;
+/* Rob: the next zone opens only once every fish in the current zone is caught (old saves that already reached the river keep it) */
+const locKs=L=>Object.keys(FISH).filter(k=>(FISH[k].loc||'pond')===L),locGot=L=>{const f=G.st.fish;return locKs(L).filter(k=>f.log[k]>0).length};
+function riverOpen(){const f=G.st.fish;if(!f.riverOpen&&(f.loc==='river'||locKs('river').some(k=>f.log[k]>0)||locGot('pond')>=locKs('pond').length)){f.riverOpen=1}return !!f.riverOpen}
+function lakeOpen(){const f=G.st.fish;if(!f.lakeOpen&&(f.loc==='lake'||locKs('lake').some(k=>f.log[k]>0)||(G.st.level>=LAKE_UNLOCK&&locGot('river')>=locKs('river').length))){f.lakeOpen=1}return !!f.lakeOpen}
+const LOCS=['pond','river','lake'],locOk=L=>L==='pond'||(L==='river'&&riverOpen())||(L==='lake'&&lakeOpen()),nextLoc=L=>{const o=LOCS.filter(locOk),i=o.indexOf(L);return o[(i+1)%o.length]||'pond'};
+const locHour=()=>{const st=G.st,o=st&&st.dev&&st.dev.hour;const d=new Date(now());return o!=null?o:d.getHours()+d.getMinutes()/60},isMorn=()=>{const h=locHour();return h>=5&&h<11};
+setTimeout(()=>{window.__F={riverOpen,locGot,rollFish}},0);
+const fishLoc=()=>(G.st&&G.st.fish&&G.st.fish.loc)||'pond',isNight=()=>nightLevel().d>=NIGHT_A*.6;
+function fishCond(k){const c=FISH[k].cond;if(!c)return true;if(c==='rain'){const w=weather();return w==='rain'||w==='storm'}if(c==='night')return isNight();if(c==='morn')return isMorn();return true}
+// reel feel per rarity: fill/drain = catch meter per second, speed = fish speed (bar heights/s), ivl = seconds between moves, dart = chance of a big jump
+const RAR=[{name:'Common',col:'#8fdc5f',hex:0x7ac25a,fill:.22,drain:.14,speed:.25,ivl:[1.2,2.2],dart:0},
+  {name:'Rare',col:'#7fc4ee',hex:0x5fa8d8,fill:.19,drain:.17,speed:.45,ivl:[.8,1.6],dart:.12},
+  {name:'Epic',col:'#c9a2f2',hex:0xb07ae8,fill:.16,drain:.2,speed:.7,ivl:[.5,1.1],dart:.25},
+  {name:'Legendary',col:'#f5c542',hex:0xf5c542,fill:.155,drain:.2,speed:.72,ivl:[.5,1.05],dart:.26} /* Rob (Dec 18): was far too hard; now just a bit harder than Epic */];
+const RODS=[{name:'Twig Rod',cost:0,odds:[80,16,3.5,.5],zone:1,max:100,perk:'None'},
+  {name:'Willow Rod',cost:40,odds:[76,19,4.3,.7],zone:1.15,max:100,perk:'Green reel bar 15% bigger'},
+  {name:'Oak Rod',cost:100,odds:[72,21,6,1],zone:1.15,max:110,perk:'Max stamina 110'},
+  {name:'Silver Rod',cost:220,odds:[67,24,7.5,1.5],zone:1.3,max:110,perk:'Green reel bar 30% bigger'},
+  {name:'Starlight Rod',cost:450,odds:[62,26,9.5,2.5],zone:1.3,max:120,perk:'Max stamina 120'}];
+const BOOSTS={green:{name:'Green Thumb',eff:'Crops grow 4% faster per rank',costs:[30,60,100,150,220]},
+  lucky:{name:'Lucky Harvest',eff:'+4% double harvest per rank',costs:[40,80,130,190,260]},
+  friendly:{name:'Friendly Face',eff:'Order gold +5% per rank',costs:[30,60,100,150,220]},
+  quick:{name:'Quick Hands',eff:'Watering wets +1 extra plot',costs:[20,40,70,110,160]}};
+const STA_COST=10, STA_REGEN_MS=288000 /* 1 stamina per 4.8 min = full in 8h */, AD_STA=30, BAIT_COST=8, PITY=15, DEAL=.8, BASE_ZONE=.28;
+// pond layout in world px (16px tiles; Blender sprites drawn at half scale). Pond = tile cols PC0..PC1, rows PR0..PR1; dock runs right along row DR
+const TS=16,PW=720,PH=400,PC0=10,PC1=40,PR0=10,PR1=21,DR=13,DC0=10,DC1=14,FEET=DR*16+13,PLX=DC1*16+6,FOCUS_X=250,FOCUS_Y=186,SX=192,SY=164;
+/* ---- lumberjacking (numbers from the economy doc; all [guess]) ---- */
+const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100,EN_COST=10,EN_REGEN_MS=288000 /* full in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,PLANK_SELL=40,FELL_XP=3,GLOW_XP=15;
+// art: row = axe sprite tier in farmer_chop.png (copper, iron, enchanted); ico = frame in lumber_items.png
+const AXES=[{name:'Copper Axe',cost:0,logs:0,lmin:2,lmax:4,plank:.04,rate:10,perk:'A trusty starter axe',row:0,ico:3},
+  {name:'Sharp Copper Axe',cost:200,logs:20,lmin:2,lmax:4,plank:.06,rate:10,perk:'Plank chance 6%',row:0,ico:3},
+  {name:'Iron Axe',cost:600,logs:50,lmin:3,lmax:5,plank:.06,rate:10,perk:'3 to 5 logs per tree',row:1,ico:4},
+  {name:'Enchanted Axe',cost:1500,logs:100,lmin:3,lmax:5,plank:.09,rate:8,perk:'Plank chance 9%, 8 logs per plank',row:2,ico:5}];
+const TF={idle:0,chop1:1,chop2:2,chop3:3,shake_l:4,shake_r:5,stump:6,sap1:7,sap2:8,dug:9},FC={idle:0,windup:1,swing:2,hit:3,celebrate:4};
+// forest layout in world px: tree base TRX,TRY; farmer stands at LPX; Oakley's stall at LSX,LSY; camera focus LFX,LFY
+const LW=480,LH=380,TRX=262,TRY=182,LPX=243,LSX=168,LSY=150,LFX=230,LFY=152;
+/* ---- carpenter + mill (numbers from the economy doc; all [guess]) ---- */
+const CARP_UNLOCK=6,MILL_UNLOCK=7,MILL_COST={gold:150},BREAD_WHEAT=3,BREAD_MS=300000,BREAD_FIRST_MS=15000,MILL_QUEUE=3,BREAD_ORDER_CHANCE=1/3,BREAD_ORDER_MUL=1.5;
+// villagers: who visits, from what level, what they like (3x weight), and their quirks [guess]
+const VILLS=[
+  {id:'granny',key:'vill',name:'Granny Rose',lv:1,likes:['wheat','carrot','egg','custard','stew','soap','sweater'],q:'"Could I get some {pl}? They look wonderful!"'},
+  {id:'kid',key:'v_kid',file:'villager_kid.png',name:'Pip',lv:2,likes:['carrot','strawberry','jam','milk','honey','blueberry','wool'],qty:.6,xp:1.3,q:'"Mom sent me for {pl}! Can I have some, please?"'},
+  {id:'grandpa',key:'v_grandpa',file:'villager_grandpa.png',name:'Old Walt',lv:3,likes:['turnip','wheat','pumpkin','preserve','stew','cheese','corn','rug'],qty:1.3,gold:1.15,q:'"Back in my day we grew {pl} by the cartload. Spare a few?"'},
+  {id:'florist',key:'v_florist',file:'villager_florist.png',name:'Fern the Florist',lv:4,likes:['carrot','strawberry','jam','peach','bpie','sunflower','lavender'],gold:1.1,q:'"I\'m making a harvest bouquet! I need {pl}."'},
+  {id:'baker',key:'v_baker',file:'villager_baker.png',name:'Bruno the Baker',lv:5,likes:['wheat','bread','pumpkin','egg','pie','butter','cornbread','muffin','truffle'],qty:1.2,q:'"Bonjour! The ovens are hungry for {pl}!"'}];
+const vill=id=>VILLS.find(v=>v.id===id)||VILLS[0];
+// ---- villager friendship (round 3): every filled order adds points, liked items add more; each heart gives a gift [numbers are guesses] ----
+const HEART_PTS=[30,80,150,250,400],FR_ORDER=10,FR_LIKED=15,FR_GOLD=.03,FR_UNLOCK=2;
+const FR_GIFTS={
+  granny:[{seeds:{carrot:8},t:'Take these carrot seeds, dear.'},{gold:150,t:'A little something for your piggy bank.'},{recipe:'stew',t:'My famous Veggie Stew! Cook it in the Jam Kitchen.'},{gold:300,seeds:{turnip:12},t:'You remind me of my grandson.'},{gold:600,xp:100,t:'You are family now, sweetie.'}],
+  kid:[{seeds:{carrot:6},t:'I found these seeds behind the barn!'},{gold:100,t:'My allowance! Mom said to share.'},{seeds:{wheat:10},t:'Can we grow a giant wheat field?'},{gold:300,t:'You\'re the coolest farmer ever.'},{gold:500,xp:120,t:'You\'re my best friend!'}],
+  grandpa:[{seeds:{turnip:10},t:'Turnips. The backbone of any farm.'},{gold:150,t:'Don\'t spend it all on candy.'},{seeds:{pumpkin:4},t:'Pumpkin seeds from my old patch. Plant them when you\'re ready.'},{gold:350,t:'You work harder than I did.'},{gold:700,xp:100,t:'This farm is in good hands.'}],
+  florist:[{gold:120,t:'For the lovely carrots!'},{seeds:{carrot:10},t:'Carrots make bouquets so cheerful.'},{gold:250,t:'My shop has never looked better.'},{seeds:{strawberry:4},t:'Strawberry seeds! Sweet things for a sweet friend.'},{gold:600,xp:120,t:'You make the whole valley bloom.'}],
+  baker:[{items:{bread:1},t:'A loaf fresh from my oven!'},{gold:200,t:'Business is good, thanks to you.'},{recipe:'pie',t:'My Pumpkin Pie recipe. Cook it in the Jam Kitchen!'},{gold:400,items:{bread:2},t:'Two loaves, still warm.'},{gold:800,xp:150,t:'Mon ami, you are the best farmer in the valley!'}]};
+const frPts=id=>(G.st.friend&&G.st.friend[id])||0;
+const hearts=id=>{const p=frPts(id);let h=0;while(h<5&&p>=HEART_PTS[h])h++;return h};
+const learned=r=>(!RECIPES[r].learn||hearts(RECIPES[r].learn)>=3)&&(!RECIPES[r].lv||G.st.level>=RECIPES[r].lv);
+function giveGift(g){const st=G.st;if(g.gold)st.gold+=g.gold;if(g.xp)st.xp+=g.xp;Object.entries(g.seeds||{}).forEach(([k,n])=>st.seeds[k]=(st.seeds[k]||0)+n);Object.entries(g.items||{}).forEach(([k,n])=>st.items[k]=(st.items[k]||0)+n)}
+const giftText=g=>[g.recipe&&'Recipe: '+RECIPES[g.recipe].name,g.gold&&g.gold+' gold',g.xp&&g.xp+' XP'].concat(Object.entries(g.seeds||{}).map(([k,n])=>`${n} ${CROPS[k].name} seeds`),Object.entries(g.items||{}).map(([k,n])=>`${n} ${ITEM(k).name}`)).filter(Boolean).join(', ');
+// returns the hearts newly reached (gifts are given right away)
+function frGain(id,crop){const st=G.st;if(!st.friend)st.friend={};const h0=hearts(id),add=Math.round((vill(id).likes.includes(crop)?FR_LIKED:FR_ORDER)*(1+pb('fr')+jb('catfish')));st.friend[id]=frPts(id)+add;const ups=[];for(let h=h0+1;h<=hearts(id);h++){giveGift(FR_GIFTS[id][h-1]);ups.push(h)}if(ups.length)achCheck();return{add,ups}}
+const GOODS={bread:{name:'Bread',pl:'fresh bread',sell:90,xp:12,seedCost:0}};
+const ITEM=k=>CROPS[k]||GOODS[k];
+/* ---- fish journal bonuses (Rob's idea, Dec 13): each species unlocks a small permanent bonus; tiers at 1/3/5/10/20 caught [amounts are guesses] ---- */
+const JT=[1,3,5,10,20];
+const JOURNAL={minnow:{per:.005,eff:p=>`Crops grow ${p}% faster`},perch:{per:.02,eff:p=>`Fishing stamina refills ${p}% faster`},carp:{per:.01,eff:p=>`Order gold +${p}%`},
+  trout:{per:.02,eff:p=>`Chopping energy refills ${p}% faster`},koi:{per:.005,eff:p=>`+${p}% double harvest`},moonfin:{per:.02,eff:p=>`Mill and Jam Kitchen ${p}% faster`},
+  crystal_pike:{per:.003,eff:p=>`+${p}% plank chance`},sun_koi:{per:.03,eff:p=>`Order XP +${p}%`},
+  bluegill:{per:.01,eff:p=>`Shipping bin pays +${p}%`},catfish:{per:.02,eff:p=>`Friendship points +${p}%`},salmon:{per:.04,eff:p=>`Pet materials found ${p}% more often`},
+  stormscale:{per:.01,eff:p=>`Rainy days: crops grow ${p}% faster`},glowfin:{per:.01,eff:p=>`At night: crops grow ${p}% faster`},river_king:{per:.03,eff:p=>`Pet rerolls cost ${p}% less`},
+  walleye:{per:.02,eff:p=>`Greenhouse grows ${p}% faster`},whitefish:{per:.02,eff:p=>`Honey comes ${p}% faster`},muskie:{per:.03,eff:p=>`+${p}% bonus greenhouse crop`},
+  mistfin:{per:.01,eff:p=>`Mornings: crops grow ${p}% faster`},moonkoi:{per:.005,eff:p=>`+${p}% treasure chest chance`},old_misty:{per:.05,eff:p=>`Commission rewards +${p}%`}};
+const jTier=k=>{const n=(G.st&&G.st.fish&&G.st.fish.log[k])||0;return JT.filter(t=>n>=t).length};
+function jcSt(){const f=G.st&&G.st.fish;if(!f)return{};if(!f.jc){f.jc={};Object.keys(f.log||{}).forEach(k=>{if(JOURNAL[k])f.jc[k]=jTier(k)})}return f.jc}
+const jCl=k=>Math.min(jTier(k),jcSt()[k]||0),jCan=k=>jTier(k)>(jcSt()[k]||0),jAny=L=>Object.keys(JOURNAL).some(k=>FISH[k]&&(!L||(FISH[k].loc||'pond')===L)&&jCan(k)),jb=k=>jCl(k)*JOURNAL[k].per,jPct=v=>+(v*100).toFixed(1);
+/* ================= PET (Rob, round 5): 1 passive slot, 5 more open as the pet levels; levels cost rare materials fished up (first one free);
+   reroll open slots for gold; locking a passive raises the reroll price; auto-reroll stops at a tier (F..SSS+) or a specific passive. Numbers are guesses. */
+const PET_UNLOCK=10,PET_MAX=6,PET_X=102,PET_Y=330,PET_NAMES={cat:['Biscuit','Marmalade','Pumpkin','Mochi','Ginger','Clover','Toffee','Nutmeg'],dog:['Buddy','Maple','Waffles','Scout','Honey','Pepper','Barley','Cocoa']};
+const PET_MATS={scale:{name:'Glimmer Scale',f:0},pearl:{name:'Moon Pearl',f:1},charm:{name:'Starfish Charm',f:2}},PET_MK=['scale','pearl','charm'];
+const PET_COST=[null,null,{scale:1},{scale:3},{scale:4,pearl:1},{scale:5,pearl:3},{pearl:4,charm:1}]; // materials to reach pet level i (slots = level)
+const PET_DROP=[[.05,.01,.002],[.1,.03,.006],[.18,.08,.02],[.25,.15,.06]]; // chance per caught fish, by rarity: scale, pearl, charm
+const PTIERS=['F','E','D','C','B','A','S','SS','SSS','SSS+'],PTIER_W=[26,21,16,12,9,6.5,4.5,3,1.5,.5],PTIER_M=[1,1.5,2,3,4,5.5,7,9,12,16],
+  PTIER_COL=[0x9a9a9a,0xa8814f,0x6cb04c,0x35a597,0x4f95d0,0xa06ad8,0xe2b232,0xec7f2e,0xd8463f,0xf25ccc];
+const PASSIVES={grow:{n:'Green Paws',b:.01,d:p=>`Crops grow ${p}% faster`},dbl:{n:'Lucky Nose',b:.004,d:p=>`+${p}% double harvest`},gold:{n:'Charmer',b:.01,d:p=>`Order gold +${p}%`},
+  xp:{n:'Bright Eyes',b:.012,d:p=>`Order XP +${p}%`},sta:{n:'Pond Pal',b:.02,d:p=>`Fishing stamina refills ${p}% faster`},en:{n:'Log Buddy',b:.02,d:p=>`Chopping energy refills ${p}% faster`},
+  prod:{n:'Busy Paws',b:.01,d:p=>`Mill, Kitchen and coop ${p}% faster`},plank:{n:'Woodsniffer',b:.002,d:p=>`+${p}% plank chance`},mat:{n:'Treasure Hunter',b:.03,d:p=>`Pet materials found ${p}% more often`},
+  bin:{n:'Haggler',b:.01,d:p=>`Shipping bin pays +${p}%`},seed:{n:'Seed Keeper',b:.008,d:p=>`${p}% chance to keep a seed`},fr:{n:'Good Company',b:.03,d:p=>`Friendship points +${p}%`}};
+const PK=Object.keys(PASSIVES),PET_RR_BASE=20,PET_RR_LV=10,PET_RR_LOCK=.5; // reroll gold = (20 + 10 x pet level) x (1 + 0.5 per locked passive)
+function petSt(){const st=G.st;if(!st.pet)st.pet={has:0,kind:'cat',name:'',lv:1,mats:{scale:0,pearl:0,charm:0},slots:[null],lock:[false],rolls:0,auto:{k:'any',t:6,max:1}};return st.pet}
+const petVal=s=>s?PASSIVES[s.k].b*PTIER_M[s.t]:0,pPct=v=>+(v*100).toFixed(1),petDesc=s=>PASSIVES[s.k].d(pPct(petVal(s)));
+function pb(k){const st=G&&G.st;if(!st)return 0;let v=jwB(k)+restPerk(k);if(!st.pet||!st.pet.has)return v;st.pet.slots.forEach(s=>{if(s&&s.k===k)v+=petVal(s)});return v} /* pet passives + worn jewelry */
+/* ---- Jeweler (Rob, Dec 17): Opal crafts a Ring, Necklace and Brooch from gems + gold ore; each rolls a pet-style bonus, gems reroll it [numbers are guesses] ---- */
+const JEWEL_UNLOCK=23,JW_T={ring:{name:'Ring',gems:1,ore:2,gold:500},neck:{name:'Necklace',gems:2,ore:3,gold:1200},brooch:{name:'Brooch',gems:3,ore:4,gold:2500}},JW_K=Object.keys(JW_T),JW_G=['gem_amethyst','gem_emerald','gem_ruby'],JW_GR=[1,2,3]; /* ruby rolls best of 3 tiers, emerald best of 2 */
+function jwSt(){const st=G.st;if(!st.jewel)st.jewel={eq:{}};return st.jewel}
+function jwRoll(g,ex){let t=0;for(let i=0;i<JW_GR[g];i++)t=Math.max(t,rollTier());const ks=PK.filter(k=>k!=='mat'&&k!==ex);return{g,k:ks[Math.floor(Math.random()*ks.length)],t}}
+function jwB(k){const st=G&&G.st;if(!st||!st.jewel)return 0;let v=0;Object.values(st.jewel.eq).forEach(p=>{if(p&&p.k===k)v+=PASSIVES[k].b*PTIER_M[p.t]});return v}
+function rollTier(){let x=Math.random()*100;for(let i=0;i<PTIERS.length;i++){if(x<PTIER_W[i])return i;x-=PTIER_W[i]}return 0}
+function rollPassive(excl){const ks=PK.filter(k=>!excl.includes(k));return{k:ks[Math.floor(Math.random()*ks.length)],t:rollTier()}}
+function petLocks(){const p=petSt();return p.lock.filter((l,i)=>l&&i<p.lv&&p.slots[i]).length}
+function petRerollCost(){const p=petSt();return Math.round((PET_RR_BASE+PET_RR_LV*p.lv)*(1+PET_RR_LOCK*petLocks())*(1-jb('river_king'))/5)*5}
+function petReroll(){const p=petSt(),keep=p.slots.filter((s,i)=>s&&i<p.lv&&p.lock[i]).map(s=>s.k),out=[];for(let i=0;i<p.lv;i++){if(p.lock[i]&&p.slots[i])continue;const s=rollPassive(keep);keep.push(s.k);p.slots[i]=s;out.push(i)}p.rolls++;return out}
+function petCanLevel(){const p=petSt();if(!p.has||p.lv>=PET_MAX)return false;const c=PET_COST[p.lv+1];return Object.keys(c).every(k=>(p.mats[k]||0)>=c[k])}
+function petLevelUp(){const p=petSt();if(!petCanLevel())return false;const c=PET_COST[p.lv+1];Object.keys(c).forEach(k=>p.mats[k]-=c[k]);p.lv++;p.slots[p.lv-1]=rollPassive(p.slots.filter(Boolean).map(s=>s.k));p.lock[p.lv-1]=false;return true}
+function petDrop(r){const p=G.st.pet;if(!p||!p.has)return null;const o=PET_DROP[r]||PET_DROP[0],m=1+pb('mat')+jb('salmon');for(let i=2;i>=0;i--){if(Math.random()<o[i]*m){const k=PET_MK[i];p.mats[k]=(p.mats[k]||0)+1;return k}}return null}
+const staMs=()=>STA_REGEN_MS/(1+jb('perch')+pb('sta')),enMs=()=>EN_REGEN_MS/(1+jb('trout')+pb('en'));
+const FF={idle:0,cast1:1,cast2:2,reel1:3,reel2:4,catch:5},FTIP=[[84,35],[33,10.6],[90.8,41.9],[88.9,37.7],[85.4,33.2],null]; /* v25 layered farmer: rod tips ~5px higher */
+const now=()=>Date.now()+((G&&G.st&&G.st.toff)||0);
+const ICON={dibber:['items',0],can:['items',1],scythe:['items',2],item_turnip:['items',3],item_carrot:['items',4],item_wheat:['items',5]};
+const T=16, WW=36*T, WH=40*T, PATH_Y=22*T+11, STOP_X=20.5*T;
+const INIT_PLOTS=[];for(let r=17;r<=18;r++)for(let c=16;c<=18;c++)INIT_PLOTS.push([c,r]);
+const EXPANSIONS=[
+  {c0:16,c1:18,r0:19,r1:20,cost:20,lvl:2},
+  {c0:19,c1:20,r0:17,r1:20,cost:60,lvl:3},
+  {c0:14,c1:15,r0:17,r1:20,cost:150,lvl:4},
+  {c0:21,c1:22,r0:17,r1:20,cost:300,lvl:6},
+  {c0:14,c1:18,r0:24,r1:25,cost:600,pl:4,lvl:8},
+  {c0:19,c1:21,r0:24,r1:25,cost:1000,pl:8,lvl:10}]; /* late expansions also take planks (plank sink, Dec 14) */
+// mill upgrades (nail sink) [guess]
+/* Rob (Dec 15): unlocking a building is a small gold fee; every upgrade tier costs progressively more planks + nails [numbers are guesses] */
+const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:4,nails:1,gold:200,lvl:8},{slots:5,mul:.75,planks:8,nails:3,gold:500,lvl:10},{slots:6,mul:.6,planks:14,nails:6,gold:1200,lvl:14}];
+const CAM0={x:17.5*T,y:19.4*T};
+let MILL_X=25.5*T,MILL_Y=19.6*T;const CARP_X=16*T;
+/* ---- shop + ads (Rob: opt-in small buttons only, never popups; ad-skip keeps every daily cap) [prices are guesses] ---- */
+const AD_ORDER_MAX=10,AD_ORDER_MUL=2;
+const PRODUCTS={
+  adSkip:{name:'Ad-skip',price:'$5',ico:'icAdSkip',desc:'Skip every ad for good: rewards are claimed instantly. Daily limits stay the same.'},
+  offline2x:{name:'2x Offline',price:'$5',ico:'icAdSkip',desc:'Goods that finish while you are away (bread, jars, eggs, milk, wool) come out doubled. Forever.'},
+  bundle:{name:'Ad-skip + 2x Offline',price:'$7',ico:'icAdSkip',desc:'Both upgrades, for good: no ads, and double goods made while you are away.'},
+  autoFish:{name:'Auto-fishing pack',price:'$2.99',ico:'icAuto',desc:'Your farmer casts and reels on their own, landing commons and rares. Epic and legendary bites still need you.'},
+  nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5}};
+/* ---- Blacksmith (L12): nails for gold + tool upgrades, a planks/nails sink [all guesses] ---- */
+let FORGE_X=30.5*T,FORGE_Y=19.8*T;const SMITH_UNLOCK=12,NAIL_GOLD=250,NAIL_DAY=3,SMITH_NAME='Greta the Blacksmith';
+const TOOL_TIERS=['Basic','Copper','Iron','Enchanted'],TIER_COL=['#f6e7c8','#f0a060','#cfd8e0','#d9b8ff'];
+const TOOLS_UP={can:{name:'Watering Can',icon:'can',v:[.05,.1,.15],eff:v=>`+${Math.round(v*100)}% grow speed`},
+  scythe:{name:'Scythe',icon:'scythe',v:[.05,.1,.15],eff:v=>`${Math.round(v*100)}% double harvest`},
+  dibber:{name:'Seed Dibber',icon:'dibber',v:[.1,.2,.3],eff:v=>`${Math.round(v*100)}% seed save`}};
+const TOOL_COST=[{gold:500,planks:2,nails:1},{gold:1500,planks:4,nails:3},{gold:4000,planks:8,nails:6}];
+/* ---- Jam Kitchen (L13): second production building, uses late crops [all guesses] ---- */
+const KITCH_UNLOCK=13,KITCH_COST={gold:800},KITCH_SLOTS=3,KITCH_UP=[{slots:3,mul:1},{slots:4,mul:1,planks:6,nails:2,gold:600,lvl:14},{slots:4,mul:.75,planks:10,nails:4,gold:1200,lvl:16},{slots:5,mul:.6,planks:16,nails:8,gold:2500,lvl:19}],kitchSlots=()=>KITCH_UP[(G.st.kitch&&G.st.kitch.lv)||0].slots,kitchMul=()=>KITCH_UP[(G.st.kitch&&G.st.kitch.lv)||0].mul,KITCH_FIRST_MS=30000;let KITCH_X=8.5*T,KITCH_Y=18.8*T;
+const RECIPES={honeycake:{name:'Honey Cake',need:{honey:2,wheat:3},ms:540000},jam:{name:'Strawberry Jam',need:{strawberry:3},ms:600000},preserve:{name:'Pumpkin Preserve',need:{pumpkin:3},ms:360000},custard:{name:'Egg Custard',need:{egg:3},ms:480000},cheese:{name:'Cheese',need:{milk:3},ms:720000},butter:{name:'Butter',need:{milk:2},ms:360000},stew:{name:'Veggie Stew',need:{turnip:4,carrot:4},ms:300000,learn:'granny'},pie:{name:'Pumpkin Pie',need:{pumpkin:2,wheat:3},ms:420000,learn:'baker'},cornbread:{name:'Cornbread',need:{corn:2,wheat:2},ms:480000,lv:14},bpie:{name:'Blueberry Pie',need:{blueberry:3,wheat:2},ms:720000,lv:16},muffin:{name:'Sunny Muffin',need:{sunflower:2,egg:2,wheat:2},ms:900000,lv:17},soap:{name:'Lavender Soap',need:{lavender:3,honey:1},ms:720000,lv:20}};
+/* ---- chicken coop (L9) [numbers are guesses]: feed each hen 1 wheat, she lays an egg a few minutes later ---- */
+const COOP_UNLOCK=9,COOP_COST={gold:300},COOP_UP=[{hens:3,mul:1},{hens:4,mul:1,planks:4,nails:1,gold:300,lvl:10},{hens:5,mul:.8,planks:8,nails:3,gold:800,lvl:13},{hens:6,mul:.65,planks:14,nails:6,gold:1800,lvl:17}],COOP_HENS=3,EGG_MS=240000,EGG_FIRST_MS=15000;let COOP_X=10*T,COOP_Y=26.6*T;
+/* ---- dairy barn (round 5, L11) [numbers are guesses]: feed each cow 2 wheat, she gives milk a few minutes later; cheese + butter cook in the Jam Kitchen ---- */
+const BARN_UNLOCK=11,BARN_COST={gold:600},BARN_UP=[{cows:2,mul:1},{cows:3,mul:1,planks:6,nails:2,gold:600,lvl:12},{cows:4,mul:.8,planks:10,nails:4,gold:1400,lvl:15},{cows:4,mul:.6,planks:16,nails:8,gold:2800,lvl:19}],BARN_COWS=2,BARN_FEED=2,MILK_MS=360000,MILK_FIRST_MS=30000;let BARN_X=4.5*T,BARN_Y=26.6*T;
+/* Rob (Dec 15): in Build mode, press and hold moves buildings too. st.bpos {key:[x,y]} overrides the default spots */
+const BDEF={mill:[25.5*T,19.6*T],forge:[30.5*T,19.8*T],kitch:[8.5*T,18.8*T],coop:[10*T,26.6*T],barn:[4.5*T,26.6*T]};
+function applyBpos(){const b=(G.st&&G.st.bpos)||{},g=k=>b[k]||BDEF[k];[MILL_X,MILL_Y]=g('mill');[FORGE_X,FORGE_Y]=g('forge');[KITCH_X,KITCH_Y]=g('kitch');[COOP_X,COOP_Y]=g('coop');[BARN_X,BARN_Y]=g('barn')}
+function bBox(k,x,y){return k==='coop'?[x-40,y-42,x+40,y+24]:k==='barn'?[x-44,y-42,x+44,y+28]:[x-26,y-58,x+26,y+10]}
+function bList(){const st=G.st,o=[];if(st.mill&&st.mill.built)o.push(['mill',MILL_X,MILL_Y]);if(st.level>=SMITH_UNLOCK)o.push(['forge',FORGE_X,FORGE_Y]);if(st.kitch&&st.kitch.built)o.push(['kitch',KITCH_X,KITCH_Y]);if(st.coop&&st.coop.built)o.push(['coop',COOP_X,COOP_Y]);if(st.barn&&st.barn.built)o.push(['barn',BARN_X,BARN_Y]);return o}
+/* Rob: the footprint box, the grid and the check must agree, so a building owns whole tiles [c0,r0,c1,r1] */
+function bTiles(k,x,y){const c=Math.floor(x/T),r=Math.floor(y/T);return k==='coop'||k==='barn'?[c-2,r-1,c+2,r+1]:[c-1,r-1,c+1,r]}
+function bFree(k,x,y){const t=bTiles(k,x,y);for(let r=t[1];r<=t[3];r++)for(let c=t[0];c<=t[2];c++){if(!decoFree(c,r,{k:'_b',nonat:1}))return false}return true}
+function bFoot(g,k,x,y,ok,a){const t=bTiles(k,x,y);g.fillStyle(ok?0x8ad0ff:0xff7a6a,a).fillRect(t[0]*T,t[1]*T,(t[2]-t[0]+1)*T,(t[3]-t[1]+1)*T);g.lineStyle(1,ok?0x2f7fd0:0xd0402a,.8).strokeRect(t[0]*T+.5,t[1]*T+.5,(t[2]-t[0]+1)*T-1,(t[3]-t[1]+1)*T-1)}
+/* buildings clear the trees, bushes and rocks under them (no cost) */
+function bClearNat(k,x,y){const st=G.st,b=bBox(k,x,y);st.cleared=st.cleared||[];DECOR.forEach(o=>{if(o.k==='house'||o.k==='fence'||!o.id)return;if(o.x>b[0]-6&&o.x<b[2]+6&&o.y>b[1]&&o.y<b[3]+14&&!st.cleared.includes(o.id))st.cleared.push(o.id)})}
+/* Rob (Dec 15): every building costs gold now, so all of them are bought and placed from Build mode (no placeholder sites on the farm) */
+const BLDS=[{k:'mill',name:'Mill',lv:MILL_UNLOCK,cost:MILL_COST.gold,ic:'b_mill',is:.6,t:'Bakes bread'},{k:'coop',name:'Chicken Coop',lv:COOP_UNLOCK,cost:COOP_COST.gold,ic:'b_coop',is:.6,t:'Hens lay eggs'},{k:'barn',name:'Dairy Barn',lv:BARN_UNLOCK,cost:BARN_COST.gold,ic:'b_barn',is:.6,t:'Cows give milk'},{k:'kitch',name:'Jam Kitchen',lv:KITCH_UNLOCK,cost:KITCH_COST.gold,ic:'b_kitch',is:.6,t:'Jams and pies'}];
+const bBuilt=k=>!!(G.st[k]&&G.st[k].built);
+function bItem(k){const b=BLDS.find(x=>x.k===k);if(b)return{...b,bld:true};const d=DECO.find(x=>x.k===k);return d?{k,name:d.name,lv:d.lv,cost:d.cost,pl:d.pl,ic:'d_'+k,is:d.w?.3:d.h?.32:d.g?.5:.4,d}:null}
+const bigPiece=d=>!!(d&&(d.gh||d.mus||d.loom));
+function bTab(k){if(BLDS.some(b=>b.k===k))return 'bld';const d=DECO.find(x=>x.k===k);return bigPiece(d)?'bld':isBuild(d)?'farm':'deco'}
+const needConf=it=>!!it&&(it.bld||isBuild(it.d)||it.cost>=300);
+function bOwned(it){const st=G.st;if(it.bld)return bBuilt(it.k);return !!(it.d.max&&(st.deco||[]).filter(o=>o.k===it.k).length>=it.d.max)}
+const BTXT={sprinkler:'Waters nearby crops',beehive:'Makes honey',tree_apple:'Grows apples',tree_peach:'Grows peaches',creamery:'Cheese and butter',loom:'Wool into cloth',museum:'Trophies, more gold',greenhouse:'Grows exotic crops'};
+const BGHOST={mill:['mill','idle',112/128],forge:['forge','v6',112/128],kitch:['jamk','v6',112/128],coop:['coop7',2,80/96],barn:['barn11',2,80/96]};
+Object.assign(GOODS,{apple:{name:'Apple',pl:'apples',sell:25,xp:5,seedCost:0},peach:{name:'Peach',pl:'peaches',sell:40,xp:7,seedCost:0}});Object.assign(GOODS,{honey:{name:'Honey',pl:'honey',sell:60,xp:10,seedCost:0},honeycake:{name:'Honey Cake',pl:'honey cakes',sell:280,xp:40,seedCost:0}});Object.assign(GOODS,{milk:{name:'Milk',pl:'milk',sell:45,xp:8,seedCost:0},ore_copper:{name:'Copper Ore',pl:'copper ore',sell:30,xp:0,seedCost:0},ore_iron:{name:'Iron Ore',pl:'iron ore',sell:60,xp:0,seedCost:0},ore_gold:{name:'Gold Ore',pl:'gold ore',sell:120,xp:0,seedCost:0},gem_amethyst:{name:'Amethyst',pl:'amethysts',sell:150,xp:0,seedCost:0},gem_emerald:{name:'Emerald',pl:'emeralds',sell:300,xp:0,seedCost:0},gem_ruby:{name:'Ruby',pl:'rubies',sell:600,xp:0,seedCost:0},wool:{name:'Wool',pl:'wool',sell:70,xp:10,seedCost:0},cloth:{name:'Cloth',pl:'cloth',sell:260,xp:30,seedCost:0},rug:{name:'Rug',pl:'rugs',sell:680,xp:70,seedCost:0},sweater:{name:'Sweater',pl:'sweaters',sell:520,xp:60,seedCost:0},cheese:{name:'Cheese',pl:'cheese',sell:220,xp:30,seedCost:0},butter:{name:'Butter',pl:'butter',sell:120,xp:16,seedCost:0},egg:{name:'Egg',pl:'eggs',sell:30,xp:6,seedCost:0},custard:{name:'Egg Custard',pl:'egg custard',sell:150,xp:22,seedCost:0},jam:{name:'Strawberry Jam',pl:'strawberry jam',sell:180,xp:25,seedCost:0},preserve:{name:'Pumpkin Preserve',pl:'pumpkin preserve',sell:130,xp:18,seedCost:0},stew:{name:'Veggie Stew',pl:'veggie stew',sell:110,xp:16,seedCost:0},pie:{name:'Pumpkin Pie',pl:'pumpkin pie',sell:170,xp:24,seedCost:0}});Object.assign(GOODS,{truffle:{name:'Truffle',pl:'truffles',sell:150,xp:20,seedCost:0}});Object.assign(GOODS,{cornbread:{name:'Cornbread',pl:'cornbread',sell:170,xp:26,seedCost:0},muffin:{name:'Sunny Muffin',pl:'sunny muffins',sell:300,xp:42,seedCost:0},soap:{name:'Lavender Soap',pl:'lavender soap',sell:380,xp:55,seedCost:0},bpie:{name:'Blueberry Pie',pl:'blueberry pie',sell:290,xp:42,seedCost:0}});
+const RECAP_MIN_MS=5*60000; // welcome-back summary after 5+ minutes away
+const FONT='"Tiny5", monospace' /* Rob: Pixelify was unreadable (C looked like 0); Tiny5 is a crisp pixel font */,NUMFONT='"VT323", monospace' /* Rob picked VT323 (hated Press Start 2P digits) */;
