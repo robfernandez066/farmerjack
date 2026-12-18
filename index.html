@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218173316';
+const FJ_BUILD='20261218173700';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1554,7 +1554,7 @@ class Farm extends Phaser.Scene{
     {const w0=this.toWorld(p.x,p.y),o0=G.deco&&G.deco.erase?null:this.decoAt(Math.floor(w0.x/T),Math.floor(w0.y/T));if(o0)this.holdArm(p,o0,null);else if(G.deco&&!G.deco.erase){const bh=bList().find(([k,x,y])=>{const b=bBox(k,x,y);return w0.x>b[0]&&w0.x<b[2]&&w0.y>b[1]&&w0.y<b[3]});if(bh){clearTimeout(this.holdT);const h={o:'B:'+bh[0],x:p.x,y:p.y,tap:null};this.hold=h;this.holdT=setTimeout(()=>{if(this.hold===h&&!this.moving&&p.isDown)this.moveStartB(bh,p)},450)}}}
     if(G.deco&&G.deco.pv&&this.pvG){const w=this.toWorld(p.x,p.y),b=this.pvG.getBounds();if(Phaser.Geom.Rectangle.Contains(b,w.x,w.y)||(this.pvF&&w.x>b.x&&w.x<b.right&&w.y>b.y&&w.y<b.bottom+12)){const pv=G.deco.pv,bx=pv.x!=null?pv.x:(pv.c+.5)*T,by=pv.y!=null?pv.y:(pv.r+.5)*T;this.pvDrag={dx:bx-w.x,dy:by-w.y};this.holdCancel();this.dragTool=false;this.panning=false;this.decoDown=null;this.pvG.setAlpha(.95);haptic(8);Snd.select();this.drawDecoGrid();return}}
     if(G.deco){this.dragTool=false;this.panning=G.st.cam;this.last={x:p.x,y:p.y};this.decoDown={x:p.x,y:p.y};return}
-    this.combo=0;this.touched=new Set();if(G.st.tut<99)G.ui.tutPlotTap(this.toWorld(p.x,p.y));const t=G.tool;
+    this.seedChip=(G.st.seeds[G.seed]||0)>0;/* Rob (Dec 18): planting drags show the seed count at the finger */this.combo=0;this.touched=new Set();if(G.st.tut<99)G.ui.tutPlotTap(this.toWorld(p.x,p.y));const t=G.tool;
     this.ctxTool=null;this.bagOut=null;this.panMoved=0;this.pend=null;this.downAt=null;clearTimeout(this.pendT);if(!t&&G.st.tut>=99){const w=this.toWorld(p.x,p.y),q=this.pmap.get(Math.floor(w.x/T)+','+Math.floor(w.y/T));const m=q&&plotMode(q);if(!m&&G.ui.bagOpen)this.bagOut={x:p.x,y:p.y};if(m){if(G.st.cam&&!(m==='dibber'&&G.ui.bagOpen)){/* Rob (Dec 18): plant, water and harvest now share one rule: hold a beat or drag onto another plot that needs the same thing = paint; drag off the plots = pan *//* Rob (Dec 17): water/harvest drags and planting with the bag open start instantly; only planting with the bag closed waits a beat so pans don't plant *//* Rob (Dec 17): with the seed bag open, a drag from an empty plot plants right away */const pe={m,w,x:p.x,y:p.y};this.pend=pe;this.last={x:p.x,y:p.y};this.pendT=setTimeout(()=>{if(this.pend===pe&&p.isDown)this.pendGo()},90);return}if(m==='dibber'&&G.ui.bagOpen){G.ui.bagHide=true;G.ui.refreshTools()}this.ctxTool=m;this.dragTool=true;this.lastW=w;this.applyAt(w.x,w.y);return}}
     if(t&&G.ui.toolUsable(t)){this.dragTool=true;const w=this.toWorld(p.x,p.y);this.lastW=w;this.applyAt(w.x,w.y)}
     else{this.panning=G.st.cam;this.last={x:p.x,y:p.y};this.downAt={x:p.x,y:p.y}}}
@@ -2778,8 +2778,12 @@ class UI extends BaseUI{
     // safety: never soft-lock with no seeds, no gold, nothing growing
     if(st.tut>=99&&st.gold<2&&!Object.values(st.seeds).some(v=>v>0)&&!st.plots.some(p=>p.crop)&&Object.values(st.items).reduce((a,b)=>a+b,0)<3){st.seeds.wheat=4;save();this.refreshHud();this.toast('A kind neighbor left you 4 wheat seeds.')}
   }
-  update(){this.cropTimers();this.prodLabels();const tg=this.pointerTarget&&this.pointerTarget();if(tg&&!this.modalBlocks()){this.pointer.setVisible(true);this.pointerBob+=.12;this.pointer.setPosition(tg.x,tg.y+this.u(10)+Math.sin(this.pointerBob)*this.u(6))}else this.pointer.setVisible(false);
+  update(){this.cropTimers();this.prodLabels();this.seedChipUpd();const tg=this.pointerTarget&&this.pointerTarget();if(tg&&!this.modalBlocks()){this.pointer.setVisible(true);this.pointerBob+=.12;this.pointer.setPosition(tg.x,tg.y+this.u(10)+Math.sin(this.pointerBob)*this.u(6))}else this.pointer.setVisible(false);
     if(this.ghost.visible!==!!this.ghostTw)this.ghost.setVisible(!!this.ghostTw)}
+  /* Rob (Dec 18): while drag-planting with seeds, the seed icon + count rides above the finger and counts down */
+  seedChipUpd(){const F=G.farm,st=G.st,on=!!(F&&F.sys.isActive()&&F.dragTool&&F.seedChip&&(F.ctxTool||G.tool)==='dibber'&&!this.modal&&F.input.activePointer.isDown);if(!on){if(this.sChip)this.sChip.setVisible(false);return}
+    const u=v=>this.u(v),k=G.seed;if(!this.sChip||!this.sChip.active||this.sChipK!==k){if(this.sChip)this.sChip.destroy();const c=this.add.container(0,0).setDepth(60);c.add(this.slice(0,0,u(76),u(36),'chip'));c.add(this.img(-u(18),0,'seed_'+k,.6));c.t=this.txt(u(14),-u(1),'0',18,'#ffffff',{stroke:'#3d2b2e',num:true});c.add(c.t);this.sChip=c;this.sChipK=k}
+    const p=F.input.activePointer,n=st.seeds[k]||0,c=this.sChip;c.setPosition(Phaser.Math.Clamp(p.x,u(42),this.W-u(42)),Math.max(u(80),p.y-u(72))).setVisible(true);const s='x'+n;if(c.t.text!==s){c.t.setText(s);c.t.setColor(n>0?'#ffffff':'#ff9a8a');c.setScale(1.12);this.tweens.add({targets:c,scale:1,duration:120})}}
   modalBlocks(){return this.modal&&G.st.tut!==10&&G.st.tut!==14&&G.st.mill.tut!==3}
 }
 
