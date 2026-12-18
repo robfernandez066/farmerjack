@@ -128,7 +128,7 @@ function questDaily(){const st=G.st;if(!st.quest)st.quest={day:'',list:[],chest:
   q.day=dk;q.chest=false;q.list=pick.map(id=>Object.assign({id,p:0,claimed:false},QUESTS[id].make(st)));return q}
 // ---- achievements book (round 4): lifetime stats, tiered goals, claim small gold rewards (never nails) [goals/rewards are guesses] ----
 /* ---- Museum (Build mode, L13): 6 trophies for long goals; each placed trophy adds MUS_GOLD order gold. Numbers are guesses. ---- */
-const MUS_GOLD=.03,TROPHIES=[{id:'golden',name:'Golden Turnip',d:'Golden crops',n:10,f:0},{id:'species',name:'Fish Plaque',d:'Fish kinds',n:12,f:1},{id:'harvest',name:'Prize Ribbon',d:'Harvests',n:1500,f:2},{id:'fell',name:'Axe Medal',d:'Trees felled',n:250,f:3},{id:'petlv',name:'Pet Collar',d:'Pet level',n:4,f:4},{id:'festival',name:'Festival Cup',d:'Festival prizes',n:3,f:5}];
+const MUS_GOLD=.03,TROPHIES=[{id:'golden',name:'Golden Turnip',d:'Golden crops',n:10,f:0},{id:'species',name:'Fish Plaque',d:'Fish kinds',n:12,f:1},{id:'harvest',name:'Prize Ribbon',d:'Harvests',n:1500,f:2},{id:'fell',name:'Axe Medal',d:'Trees felled',n:250,f:3},{id:'petlv',name:'Pet Collar',d:'Pet level',n:4,f:4},{id:'festival',name:'Festival Cup',d:'Festivals',n:3,f:5}];
 function musSt(){const st=G.st;if(!st.museum)st.museum={got:{}};return st.museum}
 function trophyVal(t){const st=G.st;if(t.id==='petlv')return (st.pet&&st.pet.has)?(st.pet.lv||1):0;return achVal(t.id)}
 /* ---- Loom (Build mode, L21): wool -> cloth -> rugs and sweaters, 2 slots. Numbers are guesses. ---- */
