@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218023911';
+const FJ_BUILD='20261218024453';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -3013,7 +3013,7 @@ class FishUI extends BaseUI{
   }
   onWake(){if(G.fuiDirty){G.fuiDirty=false;this.scene.restart();return}this.cameras.main.fadeIn(320,30,20,20);this.enter()}
   enter(){const f=G.st.fish;fishDaily();this.tokShown=f.tok;this.refresh();
-    if(f.tut===0)this.hint('Tap the water to cast your line!',()=>this.ptOf(this.castBtn));else if(f.tut===2&&f.jHint<=2)this.hint(null);else if(f.tut===2)this.hint('Sell your fish to Gus at the Shop for Fishy Tokens!',()=>this.ptOf(this.shopBtn));else this.hint(null);
+    if(f.tut===0)this.hint('Cast out your line!',()=>this.ptOf(this.castBtn));else if(f.tut===2&&f.jHint<=2)this.hint(null);else if(f.tut===2)this.hint('Sell your fish to Gus at the Shop for Fishy Tokens!',()=>this.ptOf(this.shopBtn));else this.hint(null);
     if(!this.jTipEv)this.jTipEv=this.time.addEvent({delay:600,loop:true,callback:()=>{const f=G.st.fish;if(f.tut===2&&(f.jHint===1||f.jHint===2)&&!this.modal&&!this.hintC&&Date.now()>(this.jHintT||0)){f.jHint=3;save();this.hint('Sell your fish to Gus at the Shop for Fishy Tokens!',()=>this.ptOf(this.shopBtn))}}})}
   refresh(){const st=G.st,f=st.fish,sta=fishSta(),mx=fishMax();if(this.locBtn&&!f.lakeSeen&&lakeOpen()){f.lakeSeen=1;save();this.toast('Misty Lake is open!')}if(this.locBtn){const ro=riverOpen();this.locBtn.setVisible(ro);{const nx=nextLoc(fishLoc());this.locBtn.label.setText(nx==='pond'?'< Lily Pond':FLOC[nx].name+' >')}}if(this.colBtn){const L=fishLoc();this.colBtn.setVisible(f.tut>1||riverOpen());this.colBtn.label.setText(`${locGot(L)}/${locKs(L).length}`);this.colDot.setVisible(this.colBtn.visible&&jAny())}{const u=v=>this.u(v),cv=this.colBtn&&this.colBtn.visible,lv=this.locBtn&&this.locBtn.visible;this.screenPods(cv||lv?[[this.W-u(148),u(104),this.W-u(4),lv?u(180):u(144)]] /* Rob: one journal button (count + claim dot), travel only when another spot is open */:[],u(this.baitC&&this.baitC.visible?128:80))}
     this.staFill.width=Math.max(0,this.staW*Math.min(1,sta/mx));this.staHi.width=this.staFill.width;this.staTxt.setText(`${Math.floor(sta)}/${mx}`);
