@@ -817,7 +817,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218013821';
+const FJ_BUILD='20261218020416';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2627,7 +2627,7 @@ class UI extends BaseUI{
   /* ---------- character creator (Rob, Dec 17): icons + swatches only, no labels ---------- */
   openLook(first,done){const st=G.st,L=lookSt(),u=v=>this.u(v),sc=this,v25=lookV25(this),regs=v25?['shirt','over','boots','hat','hair']:['shirt','over','hat'],RI={shirt:4,over:5,boots:6,hat:3,hair:2};
     const w=Math.min(this.W-u(16),u(344)),sw=Math.min(u(28),(w-u(76))/9),rowH=u(36),h=u(230)+(v25?u(84):0)+regs.length*rowH+u(8);const back={...L,c:{...L.c}};
-    this.openModal(w,h,c=>{let y=-h/2+u(78);const pv=this.add.image(0,y,'farmer',0).setScale(u(2.4));c.add(pv);let fi=0;const turn=this.time.addEvent({delay:1100,loop:true,callback:()=>{if(!pv.active){turn.remove();return}fi=(fi+1)%4;pv.setFrame([0,6,9,3][fi]*1)}});
+    this.openModal(w,h,c=>{let y=-h/2+u(78);const pv=this.add.image(0,y,'farmer',0).setScale(u(2.4));c.add(pv);let fi=0;/* Rob (Dec 18): no auto spin; arrows turn the farmer */const spin=d=>{fi=(fi+d+4)%4;pv.setFrame([0,6,9,3][fi]*1)};[-1,1].forEach(d=>{const ab=this.button(d*u(84),y,u(40),u(40),{label:d<0?'<':'>',size:18,onTap:()=>spin(d)});ab.tutKey='any';c.add(ab)});
       y+=u(76);const gb={};['m','f'].forEach((g,i)=>{const b=this.button((i?1:-1)*u(40),y,u(64),u(40),{icon:'lk_'+g,iconScale:.75,style:L.g===g?'btnSel':'btn',onTap:()=>{L.g=g;upd()}});b.tutKey='any';gb[g]=b;c.add(b);if(!v25){b.setAlpha(g==='m'?1:.45)}});
       y+=u(46);const stv={};if(v25){[['hair',2],['hat',3]].forEach(([k,ic])=>{c.add(this.img(-w/2+u(34),y,'lk_'+k,.6));const t=this.ntxt(0,y,'',16,'#4a2f22',{});c.add(t);stv[k]=t;
           const step=d=>{if(k==='hair')L.hair=(L.hair-1+d+LOOK_HAIRS)%LOOK_HAIRS+1;else{const i=LOOK_HATS.indexOf(L.hat);L.hat=LOOK_HATS[(i+d+LOOK_HATS.length)%LOOK_HATS.length]}upd()};
