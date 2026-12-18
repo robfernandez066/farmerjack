@@ -810,6 +810,7 @@ const Snd={ctx:null,
 ['coin','coinsUp','buy','collect','chime','pop','tick','level','heartUp','farmAct','plant','water','harvest'].forEach(k=>{const f=Snd[k];if(!f)return;
   Snd[k]=function(...a){if(this._in)return f.apply(this,a);const c=this.ctx;if(!c)return f.apply(this,a);const t=c.currentTime;if(t-(this.lastA??-9)<.15&&this.lastK!==k)return true;
     this.lastA=t;this.lastK=k;if(k==='level'||k==='heartUp')this.bigT=t;this._in=1;try{return f.apply(this,a)}finally{this._in=0}}});
+Snd.waitBig=function(len){const c=this.ctx;return c?Math.max(0,(this.bigT??-9)+len-c.currentTime):0};
 Snd.busy=function(w){const c=this.ctx;return !!c&&c.currentTime-(this.bigT??-9)<w};
 const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
@@ -817,7 +818,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218021332';
+const FJ_BUILD='20261218021956';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1975,7 +1976,7 @@ class UI extends BaseUI{
   refreshXp(){const st=G.st,a=xpFor(st.level),b=xpFor(st.level+1);this.xpTxt.setText(`${Math.min(st.xp,b)-a}/${b-a} XP`);this.tweens.add({targets:this.xpFill,width:Math.max(1,this.xpW*Phaser.Math.Clamp((st.xp-a)/(b-a),0,1)),duration:300})}
   flyCoins(n,sx,sy,done){this.lastFly=Date.now();const tx=this.coinIc.x,ty=this.coinIc.y,count=Math.min(12,n);let arrived=0;const per=n/count;
     for(let i=0;i<count;i++){const c=this.img(sx,sy,'coin',.55).setDepth(90);const ox=(Math.random()-.5)*this.u(90),oy=(Math.random()-.5)*this.u(60);
-      this.tweens.chain({targets:c,tweens:[{x:sx+ox,y:sy+oy,duration:220,ease:'Quad.Out'},{x:tx,y:ty,duration:450,delay:i*45,ease:'Quad.In',onComplete:()=>{c.destroy();arrived++;this.goldShown=Math.min(G.st.gold,Math.round(this.goldShown+per));if(arrived===count)this.goldShown=G.st.gold;this.goldTxt.setText(String(this.goldShown));if(arrived===1&&!Snd.busy(1.6))count>1?Snd.coinsUp():Snd.coin();{const ci=this.coinIc;this.tweens.killTweensOf(ci);ci.setScale(ci.base).setAngle(0);this.tweens.add({targets:ci,scale:ci.base*1.3,duration:60,yoyo:true,onComplete:()=>ci.setScale(ci.base)})} /* Rob: coin got huge: overlapping pulses used old hard-coded scales */if(arrived===count&&done)done()}}]})}}
+      this.tweens.chain({targets:c,tweens:[{x:sx+ox,y:sy+oy,duration:220,ease:'Quad.Out'},{x:tx,y:ty,duration:450,delay:i*45,ease:'Quad.In',onComplete:()=>{c.destroy();arrived++;this.goldShown=Math.min(G.st.gold,Math.round(this.goldShown+per));if(arrived===count)this.goldShown=G.st.gold;this.goldTxt.setText(String(this.goldShown));if(arrived===1){/* Rob (Dec 18): after a jingle (achievement, level up) the coins play once it ends */const cs=()=>count>1?Snd.coinsUp():Snd.coin(),wt=Snd.waitBig(1.05);wt>0?setTimeout(cs,wt*1000):cs()}{const ci=this.coinIc;this.tweens.killTweensOf(ci);ci.setScale(ci.base).setAngle(0);this.tweens.add({targets:ci,scale:ci.base*1.3,duration:60,yoyo:true,onComplete:()=>ci.setScale(ci.base)})} /* Rob: coin got huge: overlapping pulses used old hard-coded scales */if(arrived===count&&done)done()}}]})}}
   flyStars(sx,sy){for(let i=0;i<6;i++){const s=this.img(sx,sy,'star',.55).setDepth(70);this.tweens.chain({targets:s,tweens:[{x:sx+(Math.random()-.5)*this.u(80),y:sy+(Math.random()-.5)*this.u(50),duration:200},{x:this.xpFill.x+this.xpFill.width,y:this.xpFill.y,duration:500,delay:200+i*50,ease:'Quad.In',onComplete:()=>{s.destroy();if(i===5)this.refreshXp()}}]})}}
   // ---------- modals ----------
   openQuests(){const st=G.st,u=v=>this.u(v),q=questDaily(),w=Math.min(this.W-u(24),u(340)),h=u(372);save();
