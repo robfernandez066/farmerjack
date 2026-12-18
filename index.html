@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218181051';
+const FJ_BUILD='20261218181328';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1643,8 +1643,8 @@ function makeOrder(){const st=G.st;
   const pool=[];cands.forEach(k=>{const w=(v.likes.includes(k)?3:1)*(inSeason(k)?2:1);for(let n=0;n<w;n++)pool.push(k)});
   let crop=pool[Math.random()*pool.length|0];if(crop!=='bread'&&st.mill.built&&st.level>=MILL_UNLOCK&&v.id!=='baker'&&Math.random()<BREAD_ORDER_CHANCE*.5)crop='bread';
   const fG=(1+.05*fb('friendly')+jb('carp')+pb('gold')+FR_GOLD*hearts(v.id)+HOME_GOLD*homeTier()+(hasMuseum()?MUS_GOLD*musCount():0))*(v.gold||1)*(festOn()?FEST_ORDER:1),fX=1+jb('sun_koi')+pb('xp');
-  const vg=v.gold||1;if(GOODS[crop]){const qty=Math.max(1,Math.round((1+Math.floor(Math.random()*2))*(v.qty||1)));return{crop,qty,gold:Math.round(qty*GOODS[crop].sell*BREAD_ORDER_MUL*fG),g0:Math.round(qty*GOODS[crop].sell*BREAD_ORDER_MUL*vg),xp:Math.round((qty*GOODS[crop].xp*2.5+8)*(v.xp||1)*fX),x0:Math.round((qty*GOODS[crop].xp*2.5+8)*(v.xp||1)),who:v.id}}
-  const slow=Math.sqrt(120/Math.max(120,CROPS[crop].grow));const qty=Math.max(2,Math.round((3+Math.floor(Math.random()*(3+Math.min(st.level,8))))*(v.qty||1)*slow));const val=CROPS[crop].seedCost*2.6;
+  const vg=v.gold||1,tap=1-Math.exp(-Math.max(0,st.level-1)/12);/* Rob (Dec 18): orders grow with level but level off (crops ~x2.2, goods ~x1.6 at most) */if(GOODS[crop]){const qty=Math.max(1,Math.round((1+Math.floor(Math.random()*2))*(v.qty||1)*(1+.6*tap)));return{crop,qty,gold:Math.round(qty*GOODS[crop].sell*BREAD_ORDER_MUL*fG),g0:Math.round(qty*GOODS[crop].sell*BREAD_ORDER_MUL*vg),xp:Math.round((qty*GOODS[crop].xp*2.5+8)*(v.xp||1)*fX),x0:Math.round((qty*GOODS[crop].xp*2.5+8)*(v.xp||1)),who:v.id}}
+  const slow=Math.sqrt(120/Math.max(120,CROPS[crop].grow));const qty=Math.max(2,Math.round((3+Math.floor(Math.random()*(3+Math.min(st.level,8))))*(v.qty||1)*slow*(1+1.2*tap)));const val=CROPS[crop].seedCost*2.6;
   return{crop,qty,gold:Math.round(qty*val*fG),g0:Math.round(qty*val*vg),xp:Math.round((qty*CROPS[crop].xp*6+8)*(v.xp||1)*fX),x0:Math.round((qty*CROPS[crop].xp*6+8)*(v.xp||1)),who:v.id}}
 
 /* ================= UI SCENE ================= */
