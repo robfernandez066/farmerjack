@@ -30,8 +30,8 @@ const Snd={ctx:null,
   applySfx(){this.applyVol()},
   /* Rob's UI pack (Dec 18): recorded tap/open/close/select/nope. A dedicated UI sound replaces a button click from the same press (no stacked clicks). */
   uiDed(){const c=this.ctx;if(!c)return;const t=c.currentTime;if(this.tapSrc&&t-this.tapT<.14){try{this.tapSrc.stop()}catch(e){}}this.tapSrc=null;this.dedT=t},
-  tap(p=1){const c=this.ctx;if(c&&c.currentTime-(this.dedT??-9)<.14)return;if(this.bufs&&this.bufs.ui_button_tap){if(this.smp('ui_button_tap',1,0,.04)){this.tapSrc=this.lastSrc;this.tapT=c.currentTime}return}this.tone({f:640*p,f2:520*p,d:.09,v:.2});this.tone({f:1280*p,d:.04,v:.04})},
-  select(){this.uiDed();if(this.smp('ui_select_tool',1,0,.08))return;this.tone({f:640*1.15,f2:520*1.15,d:.09,v:.2});this.tone({f:this.n(84),type:'triangle',d:.15,v:.07,t:.04})},
+  tap(p=1){if(this.btnRec){this.btnRec.push(()=>this.tap(p));return}const c=this.ctx;if(c&&c.currentTime-(this.dedT??-9)<.14)return;if(this.bufs&&this.bufs.ui_button_tap){if(this.smp('ui_button_tap',1,0,.04)){this.tapSrc=this.lastSrc;this.tapT=c.currentTime}return}this.tone({f:640*p,f2:520*p,d:.09,v:.2});this.tone({f:1280*p,d:.04,v:.04})},
+  select(){if(this.btnRec){this.btnRec.push(()=>this.select());return}this.uiDed();if(this.smp('ui_select_tool',1,0,.08))return;this.tone({f:640*1.15,f2:520*1.15,d:.09,v:.2});this.tone({f:this.n(84),type:'triangle',d:.15,v:.07,t:.04})},
   nope(){this.uiDed();if(this.smp('ui_nope',1,0,.2))return;this.tone({f:240,f2:190,type:'triangle',d:.13,v:.12})},
   plant(i){this.noise({type:'lowpass',f:700,d:.07,v:.35});this.tone({f:190,f2:110,d:.1,v:.25});this.tone({f:this.n(72+this.pent[Math.min(Math.max(0,i|0),11)]),type:'triangle',d:.22,v:.08,t:.02})},
   water(i){this.noise({f:2600,f2:1100,q:1.5,d:.2,v:.16});this.tone({f:700+i*45,f2:1100+i*60,d:.07,v:.07,t:.03});this.tone({f:900+i*45,f2:1400+i*60,d:.06,v:.05,t:.09})},
@@ -43,7 +43,7 @@ const Snd={ctx:null,
   coin(i=0){if(this.smp('ui_coin',1.35,0,.06))return;const p=1+Math.min(i,8)*.03;this.tone({f:1568*p,type:'triangle',d:.18,v:.09});this.tone({f:2093*p,type:'triangle',d:.3,v:.08,t:.06})},
   pop(){if(this.smp('farm_pop',1,0,.05))return;this.tone({f:420,f2:900,d:.08,v:.12})},
   grow(){this.tone({f:this.n(91),d:.25,v:.03});this.tone({f:this.n(96),d:.3,v:.025,t:.05})},
-  whoosh(up=true){if(up&&this.ctx&&this.ctx.currentTime-(this.sigT??-9)<.4)return;/* a building's own open sound replaces the page turn */this.uiDed();if(this.smp(up?'ui_menu_open':'ui_menu_close',1,0,.15))return;this.noise({f:up?400:1400,f2:up?1600:350,q:.9,d:.18,v:.09})},
+  whoosh(up=true){if(this.btnRec){this.btnRec.push(()=>this.whoosh(up));return}if(up&&this.ctx&&this.ctx.currentTime-(this.sigT??-9)<.4)return;/* a building's own open sound replaces the page turn */this.uiDed();if(this.smp(up?'ui_menu_open':'ui_menu_close',1,0,.15))return;this.noise({f:up?400:1400,f2:up?1600:350,q:.9,d:.18,v:.09})},
   carp(){this.tone({f:330,f2:390,type:'triangle',d:.1,v:.1});this.tone({f:440,f2:500,type:'triangle',d:.12,v:.09,t:.13})},
   flour(){this.noise({type:'lowpass',f:900,f2:300,d:.25,v:.18});this.tone({f:this.n(79),type:'triangle',d:.2,v:.05,t:.03})},
   /* Rob's construction pack (Dec 18): one recorded hammer strike per hit, no pitch ladder */
@@ -139,11 +139,13 @@ const Snd={ctx:null,
      A slot with no file plays the old synth song as a stand-in. */
   musSlot(){return this.track==='mine'?'mine':'farm_'+SEASONS[G.st?seasonIdx():1]},
   musLoad(n){const c=this.ctx;if(!c)return;this.musBufs=this.musBufs||{};
-    const go=()=>{const f=this.musMan&&this.musMan[n];if(!f||n in this.musBufs)return;this.musBufs[n]=null;fetch('sprites/music/'+f).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(b=>{this.musBufs[n]=b;if(this.musicOn&&this.musSlot()===n&&!this.musF){const t=this.track;this.track='';this.setTrack(t)}}).catch(()=>{})};
+    const get=f=>fetch('sprites/music/'+f).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no)));
+    /* .ogg first (clean loops); .m4a copy as a fallback for browsers that can't decode Ogg (older Safari) */
+    const go=()=>{const f=this.musMan&&this.musMan[n];if(!f&&this.musicOn&&G.st&&G.st.music&&this.musSlot()===n&&!this.musF&&!this.musT)return this.startMusic();if(!f||n in this.musBufs)return;this.musBufs[n]=null;get(f).catch(()=>/\.ogg$/.test(f)?get(f.replace(/\.ogg$/,'.m4a')):Promise.reject()).then(b=>{this.musBufs[n]=b;if(this.musicOn&&G.st&&G.st.music&&this.musSlot()===n&&!this.musF){if(this.musT){const t=this.track;this.track='';this.setTrack(t)}else this.startMusic()}}).catch(()=>{this.musBufs[n]=false;if(this.musicOn&&G.st&&G.st.music&&this.musSlot()===n&&!this.musF&&!this.musT)this.startMusic()})};
     if(this.musMan)return go();if(this.musManP)return this.musManP.then(go);this.musManP=fetch('sprites/music/music.json').then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>{this.musMan=m||{}});this.musManP.then(go)},
   startMusic(){if(!this.ctx||this.musT||this.musF)return;this.musicOn=true;
     {const slot=this.musSlot(),b=this.musBufs&&this.musBufs[slot];if(b){const c=this.ctx,s=c.createBufferSource();s.buffer=b;s.loop=true;s.connect(this.mus);s.start(c.currentTime+.1);s.slot=slot;this.musF=s;this.winter=seasonIdx()===3;
-      this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,c.currentTime);this.mus.gain.linearRampToValueAtTime(.28,c.currentTime+2.5);return}this.musLoad(slot)}this.bar=0;this.next=this.ctx.currentTime+.2;const tk=this.track,fish=tk==='fish',lum=tk==='lum',win=this.winter=tk==='farm'&&!!G.st&&seasonIdx()===3;this.bl=fish?3*60/80:lum?4*60/88:win?4*60/66:4*60/74;this.mel=7;this.dl.delayTime.value=fish?.5625:lum?.511:.59;
+      this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,c.currentTime);this.mus.gain.linearRampToValueAtTime(.28,c.currentTime+2.5);return}this.musLoad(slot);if(!this.musMan||(this.musMan[slot]&&this.musBufs&&this.musBufs[slot]!==false))return}this.bar=0;this.next=this.ctx.currentTime+.2;const tk=this.track,fish=tk==='fish',lum=tk==='lum',win=this.winter=tk==='farm'&&!!G.st&&seasonIdx()===3;this.bl=fish?3*60/80:lum?4*60/88:win?4*60/66:4*60/74;this.mel=7;this.dl.delayTime.value=fish?.5625:lum?.511:.59;
     this.musT=setInterval(()=>{const c=this.ctx;if(c.state!=='running')return;while(this.next<c.currentTime+.8){const b=this.bar++;fish?this.playFishBar(b,this.next):lum?this.playLumBar(b,this.next):win?this.playWinterBar(b,this.next):this.playBar(b,this.next);this.next+=this.bl}},120);
     this.mus.gain.cancelScheduledValues(this.ctx.currentTime);this.mus.gain.linearRampToValueAtTime(.28,this.ctx.currentTime+3)},
   stopMusic(){if(!this.ctx)return;this.musicOn=false;clearInterval(this.musT);this.musT=null;if(this.musF){const f=this.musF;this.musF=null;try{f.stop(this.ctx.currentTime+.85)}catch(e){}}this.mus.gain.cancelScheduledValues(this.ctx.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,this.ctx.currentTime);this.mus.gain.linearRampToValueAtTime(0,this.ctx.currentTime+.8)},

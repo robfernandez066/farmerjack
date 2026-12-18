@@ -37,11 +37,11 @@ class BaseUI extends Phaser.Scene{
     if(o.label){const t=this.txt(o.icon?h/2*.6:0,-this.u(1),o.label,o.size||16,o.color||'#4a2f22',{bold:true});if(o.icon&&c.icon){/* Rob: icon + label never overlap (Farm back button): label sits centered in the space right of the icon, shrunk to fit */let l=c.icon.x+c.icon.displayWidth/2+this.u(3);const r=w/2-this.u(6);if(t.width>r-l){c.icon.x=-w/2+this.u(6)+c.icon.displayWidth/2;l=c.icon.x+c.icon.displayWidth/2+this.u(3)}t.x=(l+r)/2;if(t.width>r-l)t.setScale(t.scaleX*(r-l)/t.width)}c.add(t);c.label=t}
     c.setSize(w,h).setInteractive();c.enabled=true;c.onTap=o.onTap;c.pitch=o.pitch||1;
     c.on('pointerdown',p=>{p.__ui=p.downTime;if(this.modal&&!this.inModal(c))return;if(!c.enabled||!this.allowed(c)){Snd.nope();this.tweens.add({targets:c,x:c.x+this.u(4),duration:40,yoyo:true,repeat:2});return}
-      this.pressed=c;this.tweens.killTweensOf(c);this.tweens.add({targets:c,scale:.88,duration:55,ease:'Quad.Out'});c.bg.setTint(0xe0d0c0);Snd.tap(c.pitch);haptic(5)});
+      this.pressed=c;this.tweens.killTweensOf(c);this.tweens.add({targets:c,scale:.88,duration:55,ease:'Quad.Out'});c.bg.setTint(0xe0d0c0);if(c.pressSnd)c.pressSnd();else Snd.tap(c.pitch);haptic(5)});
     c.on('pointerout',()=>{if(this.pressed===c)this.release(c,false)});
     c.on('pointerup',()=>{if(this.pressed===c)this.release(c,true)});
     return c}
-  release(c,fire){this.pressed=null;c.bg.clearTint();this.tweens.killTweensOf(c);this.tweens.add({targets:c,scale:1,duration:260,ease:'Back.Out'});if(fire&&c.onTap)c.onTap()}
+  release(c,fire){this.pressed=null;c.bg.clearTint();this.tweens.killTweensOf(c);this.tweens.add({targets:c,scale:1,duration:260,ease:'Back.Out'});if(fire&&c.onTap){/* Rob (Dec 18): one sound per press, on press. UI sounds the tap handler plays (tap/select/menu whoosh) are held back and remembered, and the next press of this button plays that sound instead of the plain click */Snd.btnRec=[];try{c.onTap()}finally{const r=Snd.btnRec;Snd.btnRec=null;if(r&&r.length)c.pressSnd=r[0]}}}
   setEnabled(c,on){c.enabled=on;c.setAlpha(on?1:.45)}
   inModal(c){let p=c;while(p){if(p===this.modal)return true;p=p.parentContainer}return false}
   /* Rob: every build/upgrade panel tells where items come from the same short way (coop style), and the text always fits its box */
