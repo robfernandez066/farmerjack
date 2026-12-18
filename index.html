@@ -34,7 +34,7 @@ const CROPS={
 const TUT_GROW=10; /* Rob (Dec 17): forced tutorial steps use a short cycle */ // seconds: the very first tutorial batch grows fast
 const LEVELS=[0,0,40,120,250,420,650,950,1350,2000,2900,4100,5600,7400]; // total XP needed to reach level i (balance pass Dec 13: L8-13 slower, steeper tail; first-hour levels unchanged)
 const UNLOCK_UI={2:[['plus','Expansion'],['seed_carrot','Carrots'],['heartBig','Friends']],3:[['plus','Expansion'],['ui_quest','Quests'],['star','Home goals']],4:[['plus','Expansion'],['hudFish','Fishing'],['icCal','Daily gift']],5:[['seed_turnip','Turnips'],['season','Seasons']],
-  6:[['inails','Nails'],['plus','Expansion']],7:[['bld_mill','Mill'],['item_bread','Bread'],['hudAxe','Woods']],8:[['seed_pumpkin','Pumpkins'],['plus','Expansion'],['icFest','Festivals'],['icBuild','Mill Lv 2']],9:[['item_egg','Chicken coop'],['icComp','Compost'],['hudTown','Town']],
+  6:[['inails','Nails'],['plus','Expansion']],7:[['bld_mill','Mill'],['item_bread','Bread'],['hudAxe','Woods']],8:[['seed_pumpkin','Pumpkins'],['plus','Expansion'],['icBuild','Mill Lv 2']],9:[['item_egg','Chicken coop'],['icComp','Compost'],['hudTown','Town']],
   10:[['seed_strawberry','Strawberries'],['plus','Expansion'],['icPaw','Pet'],['icBuild','Upgrades'],['item_wheat','Peddler']],11:[['item_milk','Dairy barn'],['bld_creamery','Creamery']],12:[['item_truffle','Truffle pig'],['inails','Blacksmith'],['can','Tool upgrades'],['icBuild','Barn Lv 2']],13:[['item_jam','Jam Kitchen'],['bld_museum','Museum']],
   14:[['seed_corn','Corn'],['item_cornbread','Cornbread'],['item_comm','Commissions'],['icBuild','Upgrades']],15:[['hudFish','Misty Lake'],['icBuild','Barn Lv 3']],16:[['seed_blueberry','Blueberries'],['item_bpie','Blueberry pie'],['coin','Wishing Fountain']],17:[['seed_sunflower','Sunflowers'],['item_muffin','Sunny Muffin']],
   18:[['bld_greenhouse','Greenhouse']],19:[['icWagon','Market Wagon']],20:[['seed_lavender','Lavender'],['item_soap','Lavender Soap']],21:[['item_wool','Sheep'],['bld_loom','Loom']],22:[['hudPick','Mine']],23:[['gem_ruby','Jeweler']]};
@@ -819,7 +819,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218025837';
+const FJ_BUILD='20261218030202';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
