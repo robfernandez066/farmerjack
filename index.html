@@ -817,7 +817,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218020416';
+const FJ_BUILD='20261218020733';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2633,7 +2633,7 @@ class UI extends BaseUI{
           const step=d=>{if(k==='hair')L.hair=(L.hair-1+d+LOOK_HAIRS)%LOOK_HAIRS+1;else{const i=LOOK_HATS.indexOf(L.hat);L.hat=LOOK_HATS[(i+d+LOOK_HATS.length)%LOOK_HATS.length]}upd()};
           c.add(this.button(-u(60),y,u(40),u(34),{label:'<',size:16,onTap:()=>step(-1)}));c.add(this.button(u(60),y,u(40),u(34),{label:'>',size:16,onTap:()=>step(1)}));y+=u(42)})}
       const sws=[];regs.forEach(r=>{c.add(this.img(-w/2+u(30),y,'lk_'+r,.6));LOOK_PAL[r].forEach((col,j)=>{const x=-w/2+u(58)+sw/2+j*(sw+u(3)),n=parseInt(col.slice(1),16),s=this.add.rectangle(x,y,sw,sw,n).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e).setInteractive();s.on('pointerdown',p=>{p.__ui=p.downTime;L.c[r]=col;Snd.tap(1.1+j*.03);upd()});sws.push([s,r,col]);c.add(s)});y+=rowH});
-      const fin=()=>{L.set=1;save();turn.remove();this.closeModal(true);done&&done()};
+      const fin=()=>{L.set=1;save();this.closeModal(true);done&&done()};
       const db=this.button(-u(70),h/2-u(36),u(56),u(44),{icon:'lk_dice',iconScale:.7,onTap:()=>{if(v25){L.g=Math.random()<.5?'m':'f';L.hair=1+Math.floor(Math.random()*LOOK_HAIRS);L.hat=LOOK_HATS[Math.floor(Math.random()*LOOK_HATS.length)]}regs.forEach(r=>{const P2=LOOK_PAL[r];L.c[r]=P2[Math.floor(Math.random()*P2.length)]});Snd.select();upd()}});
       const ok=this.button(u(40),h/2-u(36),u(120),u(44),{label:'Done',style:'btnG',size:17,color:'#24401a',onTap:fin});[db,ok].forEach(b=>{b.tutKey='any';c.add(b)});
       const upd=()=>{lookApply(sc);['m','f'].forEach(g=>gb[g].bg&&gb[g].bg.setTexture(L.g===g?'btnSel':'btn'));if(stv.hair)stv.hair.setText(L.hair+'/'+LOOK_HAIRS);if(stv.hat)stv.hat.setText((LOOK_HATS.indexOf(L.hat)+1)+'/'+LOOK_HATS.length);
