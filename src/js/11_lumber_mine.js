@@ -296,7 +296,7 @@ class LumUI extends BaseUI{
     y+=u(88);
     if(nx){b.add(this.slice(0,y,w-u(24),u(104),'panel'));b.add(this.txt(-w/2+u(24),y-u(34),'Upgrade: '+nx.name,14,'#4a2f22',{ox:0,bold:true}));b.add(this.txt(-w/2+u(24),y-u(12),nx.perk,12,'#367a7c',{ox:0,bold:true,wrap:w-u(150),align:'left'}));
       b.add(this.img(-w/2+u(30),y+u(22),'coin',.45));b.add(this.txt(-w/2+u(42),y+u(22),String(nx.cost),12,st.gold>=nx.cost?'#4a2f22':'#c0392b',{ox:0,num:true}));
-      b.add(this.img(-w/2+u(110),y+u(22),'ilog',.65));b.add(this.txt(-w/2+u(128),y+u(22),String(nx.logs),12,l.logs>=nx.logs?'#4a2f22':'#c0392b',{ox:0,num:true}));
+      if(nx.logs>0){b.add(this.img(-w/2+u(110),y+u(22),'ilog',.65));b.add(this.txt(-w/2+u(128),y+u(22),String(nx.logs),12,l.logs>=nx.logs?'#4a2f22':'#c0392b',{ox:0,num:true}))}
       const ok=st.gold>=nx.cost&&l.logs>=nx.logs,buy=this.button(w/2-u(54),y+u(8),u(80),u(40),{label:'Buy',style:'btnG',size:15,color:'#24401a',onTap:()=>this.buyAxe()});this.setEnabled(buy,ok);b.add(buy)}
     else b.add(this.txt(0,y,'Max level',14,'#4a2f22',{bold:true}));
     b.add(this.txt(0,Math.min(y1-u(16),y+u(78)),'',11,'#8a6a5a'))}

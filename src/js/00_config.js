@@ -66,9 +66,9 @@ const TS=16,PW=720,PH=400,PC0=10,PC1=40,PR0=10,PR1=21,DR=13,DC0=10,DC1=14,FEET=D
 const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100,EN_COST=10,EN_REGEN_MS=288000 /* full in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,PLANK_SELL=40,FELL_XP=3,GLOW_XP=15;
 // art: row = axe sprite tier in farmer_chop.png (copper, iron, enchanted); ico = frame in lumber_items.png
 const AXES=[{name:'Copper Axe',cost:0,logs:0,lmin:2,lmax:4,plank:.04,rate:10,perk:'A trusty starter axe',row:0,ico:3},
-  {name:'Sharp Copper Axe',cost:200,logs:20,lmin:2,lmax:4,plank:.06,rate:10,perk:'Plank chance 6%',row:0,ico:3},
-  {name:'Iron Axe',cost:600,logs:50,lmin:3,lmax:5,plank:.06,rate:10,perk:'3 to 5 logs per tree',row:1,ico:4},
-  {name:'Enchanted Axe',cost:1500,logs:100,lmin:3,lmax:5,plank:.09,rate:8,perk:'Plank chance 9%, 8 logs per plank',row:2,ico:5}];
+  {name:'Sharp Copper Axe',cost:500,logs:0,lmin:2,lmax:4,plank:.07,rate:10,perk:'Plank chance 7%',row:0,ico:3},
+  {name:'Iron Axe',cost:5000,logs:0,lmin:3,lmax:5,plank:.06,rate:10,perk:'3 to 5 logs per tree',row:1,ico:4},
+  {name:'Enchanted Axe',cost:20000,logs:0, /* Rob (Dec 18): axes cost gold only (500/5000/20000), no logs */lmin:3,lmax:5,plank:.09,rate:8,perk:'Plank chance 9%, 8 logs per plank',row:2,ico:5}];
 const TF={idle:0,chop1:1,chop2:2,chop3:3,shake_l:4,shake_r:5,stump:6,sap1:7,sap2:8,dug:9},FC={idle:0,windup:1,swing:2,hit:3,celebrate:4};
 // forest layout in world px: tree base TRX,TRY; farmer stands at LPX; Oakley's stall at LSX,LSY; camera focus LFX,LFY
 const LW=480,LH=380,TRX=262,TRY=182,LPX=243,LSX=168,LSY=150,LFX=230,LFY=152;
