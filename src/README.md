@@ -12,7 +12,8 @@
 | 02_sound.js | `Snd`: recorded samples, synth SFX, music, ambience |
 | 03_state.js | Save state, character look, mill, Pete, shop, Blacksmith, kitchen, town, barn/coop, mine, lumber, fishing helpers |
 | 04_systems.js | Seasons, weather, day/night, festivals, decorations, farmhouse, daily gift, greenhouse, quests, achievements, compost, wagon, loom, `G`, `save()` |
-| 05_farm.js | Boot scene, Farm scene, villager orders |
+| 04b_rules.js | Gameplay rules shared with the headless simulator (`sim/`): the state-changing half of planting, watering, harvesting, level-ups, villager orders, shipping bin, land, building placement, Mill bread, Hazel, fishing and woods actions (`act*()` functions). No drawing or sound; gameplay rolls use `grand()` |
+| 05_farm.js | Boot scene, Farm scene, villager order visits |
 | 06_guides.js | Post-tutorial hint guides (GUIDES engine) |
 | 07_baseui.js | BaseUI: shared HUD, popups, buttons, guide drawing |
 | 08_ui.js | UI scene: farm HUD and every farm menu |
