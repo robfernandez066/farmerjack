@@ -1,0 +1,110 @@
+{
+ "case": "fish-catch-new",
+ "src": "73ece50fe4f8",
+ "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); }",
+ "run": "const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)",
+ "scene": "fish",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 650,
+     "after": 653
+    },
+    {
+     "path": "fish.bag.perch",
+     "after": 1
+    },
+    {
+     "path": "fish.log.perch",
+     "after": 1
+    },
+    {
+     "path": "fish.npity",
+     "after": 0
+    },
+    {
+     "path": "stats",
+     "after": {
+      "fish": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 650,
+     "after": 653
+    },
+    {
+     "path": "fish.bag.perch",
+     "after": 1
+    },
+    {
+     "path": "fish.log.perch",
+     "after": 1
+    },
+    {
+     "path": "fish.npity",
+     "after": 0
+    },
+    {
+     "path": "stats",
+     "after": {
+      "fish": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 650,
+     "after": 653
+    },
+    {
+     "path": "fish.bag.perch",
+     "after": 1
+    },
+    {
+     "path": "fish.log.perch",
+     "after": 1
+    },
+    {
+     "path": "fish.npity",
+     "after": 0
+    },
+    {
+     "path": "stats",
+     "after": {
+      "fish": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

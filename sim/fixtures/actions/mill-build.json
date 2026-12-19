@@ -1,0 +1,198 @@
+{
+ "case": "mill-build",
+ "src": "73ece50fe4f8",
+ "pre": "(s) => { Object.assign(s, { level: 7, xp: 0, gold: 400 }); }",
+ "setup": "st.seenB=st.seenB||{}",
+ "steps": [
+  {
+   "eval": "__G.deco={k:'mill'};__G.farm.pvAuto('mill')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "__G.ui.placeBld('mill',__G.deco.pv.x,__G.deco.pv.y)"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 400,
+     "after": 250
+    },
+    {
+     "path": "mill.built",
+     "before": false,
+     "after": true
+    },
+    {
+     "path": "mill.tut",
+     "before": 99,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "gd",
+     "before": {
+      "id": "b_mill",
+      "i": 0
+     },
+     "after": null
+    },
+    {
+     "path": "seenB.mill",
+     "after": 1
+    },
+    {
+     "path": "bpos",
+     "after": {
+      "mill": [
+       408,
+       313.6
+      ]
+     }
+    },
+    {
+     "path": "cleared",
+     "after": [
+      "bush@424,270"
+     ]
+    },
+    {
+     "path": "gdone",
+     "after": {
+      "b_mill": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 400,
+     "after": 250
+    },
+    {
+     "path": "mill.built",
+     "before": false,
+     "after": true
+    },
+    {
+     "path": "mill.tut",
+     "before": 99,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "gd",
+     "before": {
+      "id": "b_mill",
+      "i": 0
+     },
+     "after": null
+    },
+    {
+     "path": "seenB.mill",
+     "after": 1
+    },
+    {
+     "path": "bpos",
+     "after": {
+      "mill": [
+       408,
+       313.6
+      ]
+     }
+    },
+    {
+     "path": "cleared",
+     "after": [
+      "bush@424,270"
+     ]
+    },
+    {
+     "path": "gdone",
+     "after": {
+      "b_mill": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 400,
+     "after": 250
+    },
+    {
+     "path": "mill.built",
+     "before": false,
+     "after": true
+    },
+    {
+     "path": "mill.tut",
+     "before": 99,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "gd",
+     "before": {
+      "id": "b_mill",
+      "i": 0
+     },
+     "after": null
+    },
+    {
+     "path": "seenB.mill",
+     "after": 1
+    },
+    {
+     "path": "bpos",
+     "after": {
+      "mill": [
+       408,
+       313.6
+      ]
+     }
+    },
+    {
+     "path": "cleared",
+     "after": [
+      "bush@424,270"
+     ]
+    },
+    {
+     "path": "gdone",
+     "after": {
+      "b_mill": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

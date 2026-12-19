@@ -1,0 +1,80 @@
+{
+ "case": "order-fulfil-refused-short",
+ "src": "73ece50fe4f8",
+ "pre": "(s) => { s.items.wheat = 2; s.order = { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.onVillagerTap()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "__G.ui.fulfil()"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "shop.day",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "shop.spd",
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "shop.day",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "shop.spd",
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "shop.day",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "shop.spd",
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

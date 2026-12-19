@@ -1,0 +1,84 @@
+{
+ "case": "fish-sell",
+ "src": "73ece50fe4f8",
+ "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); s.fish.tut = 5; s.fish.bag = { perch: 3, koi: 2 }; s.fish.log = { perch: 3, koi: 2 }; }",
+ "steps": [
+  {
+   "eval": "__G.fui.openMonger('sell')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "__G.fui.sellFish(['perch','koi'],{getWorldTransformMatrix:()=>({tx:100,ty:100})})"
+  }
+ ],
+ "scene": "fish",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "fish.tok",
+     "before": 0,
+     "after": 11
+    },
+    {
+     "path": "fish.bag.perch",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "fish.bag.koi",
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "fish.tok",
+     "before": 0,
+     "after": 11
+    },
+    {
+     "path": "fish.bag.perch",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "fish.bag.koi",
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "fish.tok",
+     "before": 0,
+     "after": 11
+    },
+    {
+     "path": "fish.bag.perch",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "fish.bag.koi",
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

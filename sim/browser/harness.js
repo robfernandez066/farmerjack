@@ -62,7 +62,19 @@ function initScript({ start, rand }) {
       const caller = (new Error().stack || '').split('\\n')[2] || '';
       return caller.includes('phaser.min.js') ? base() : C;
     };
-    window.__fjRand = (R) => { C = R.const != null ? R.const : null; };
+    /* __fjRand({const:x}): game code's Math.random AND the gameplay generator (__G.rng, when the game has one) return x.
+       __fjRand({seq:[...]}): only the gameplay generator is scripted, value by value, for cases a constant cannot reach
+       (e.g. "rare fish, then species #2"); cosmetic Math.random stays seeded. Extra draws past the script repeat its last
+       value and are counted in __fjSeqOver. __fjRand({}) restores normal play. */
+    let G0 = null; window.__fjSeqOver = 0;
+    window.__fjRand = (R) => {
+      C = R.const != null ? R.const : null;
+      const G = window.__G; if (!G || !('rng' in G)) return;
+      if (!G0) G0 = G.rng;
+      if (R.const != null) G.rng = () => R.const;
+      else if (R.seq) { const q = R.seq.slice(); let last = q[q.length - 1]; G.rng = () => { if (q.length) return (last = q.shift()); window.__fjSeqOver++; return last; }; }
+      else G.rng = G0;
+    };
     window.__fjDraws = () => draws;
   })();`;
 }

@@ -1,0 +1,248 @@
+{
+ "case": "order-fulfil",
+ "src": "73ece50fe4f8",
+ "pre": "(s) => { Object.assign(s, { level: 4, xp: 0 }); s.items.wheat = 9; s.order = { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.onVillagerTap()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "__G.ui.fulfil()"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 40
+    },
+    {
+     "path": "xp",
+     "before": 250,
+     "after": 280
+    },
+    {
+     "path": "items.wheat",
+     "before": 9,
+     "after": 3
+    },
+    {
+     "path": "friend.granny",
+     "after": 15
+    },
+    {
+     "path": "shop.day",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "shop.spd",
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "order",
+     "before": {
+      "crop": "wheat",
+      "qty": 6,
+      "gold": 40,
+      "g0": 40,
+      "xp": 30,
+      "x0": 30,
+      "who": "granny"
+     },
+     "after": null
+    },
+    {
+     "path": "nextOrder",
+     "before": 1803906003000,
+     "after": 1803909620025
+    },
+    {
+     "path": "fish.jc",
+     "after": {}
+    },
+    {
+     "path": "quest.list.2.p",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "order": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 40
+    },
+    {
+     "path": "xp",
+     "before": 250,
+     "after": 280
+    },
+    {
+     "path": "items.wheat",
+     "before": 9,
+     "after": 3
+    },
+    {
+     "path": "friend.granny",
+     "after": 15
+    },
+    {
+     "path": "shop.day",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "shop.spd",
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "order",
+     "before": {
+      "crop": "wheat",
+      "qty": 6,
+      "gold": 40,
+      "g0": 40,
+      "xp": 30,
+      "x0": 30,
+      "who": "granny"
+     },
+     "after": null
+    },
+    {
+     "path": "nextOrder",
+     "before": 1803906003000,
+     "after": 1803909632500
+    },
+    {
+     "path": "fish.jc",
+     "after": {}
+    },
+    {
+     "path": "quest.list.2.p",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "order": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 40
+    },
+    {
+     "path": "xp",
+     "before": 250,
+     "after": 280
+    },
+    {
+     "path": "items.wheat",
+     "before": 9,
+     "after": 3
+    },
+    {
+     "path": "friend.granny",
+     "after": 15
+    },
+    {
+     "path": "shop.day",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "shop.spd",
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "order",
+     "before": {
+      "crop": "wheat",
+      "qty": 6,
+      "gold": 40,
+      "g0": 40,
+      "xp": 30,
+      "x0": 30,
+      "who": "granny"
+     },
+     "after": null
+    },
+    {
+     "path": "nextOrder",
+     "before": 1803906003000,
+     "after": 1803909644975
+    },
+    {
+     "path": "fish.jc",
+     "after": {}
+    },
+    {
+     "path": "quest.list.2.p",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "order": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

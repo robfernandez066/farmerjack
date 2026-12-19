@@ -25,6 +25,24 @@ const EPS = 1e-6;
    changing on a refused action is an unauthorised gameplay change. Keep this list short and justified. */
 const METADATA_PATHS = ['seen'];
 const isMetadata = (path) => METADATA_PATHS.some((m) => path === m || path.startsWith(m + '.'));
+
+/* Daily rollover: the first time a panel opens on a new ET day, shopDaily/fishDaily/lumDaily (03_state.js) stamp the
+   day and reset that day's ad/speed-up/purchase counters. That is the day starting, not the refused action spending
+   anything, so on a refused action these fields are allowed to change, but only together with their own day stamp. */
+const DAILY_ROLLOVER = {
+  'shop.day': ['shop.ads', 'shop.spd', 'smith.bought'],
+  'fish.day': ['fish.adUsed'],
+  'lum.day': ['lum.adUsed'],
+};
+/* Lazy initialisation: a missing map/list created empty the first time code reads it (e.g. jb() creating fish.jc).
+   It holds nothing yet, so it is not a gameplay change. */
+const isLazyInit = (d) => d.before === undefined && d.after !== null && typeof d.after === 'object' && Object.keys(d.after).length === 0;
+/* Drop metadata, lazy-init and daily-rollover changes from a diff, leaving the gameplay changes. */
+function gameplayChanges(diff) {
+  const days = diff.filter((d) => DAILY_ROLLOVER[d.path] && typeof d.after === 'string').map((d) => d.path);
+  const allowed = new Set(days.flatMap((k) => [k, ...DAILY_ROLLOVER[k]]));
+  return diff.filter((d) => !isMetadata(d.path) && !isLazyInit(d) && !allowed.has(d.path));
+}
 const isInt = (n) => Number.isInteger(n);
 
 /* Every value in an inventory map must be a real number. Strings ("5"), null (what NaN becomes in a save),
@@ -167,7 +185,7 @@ const TRANSITION = [
     id: 'failed-action-is-noop', desc: 'A refused action (insufficient gold/materials/level) changes nothing: no partial purchase',
     when: (step) => step.kind === 'action' && step.result === false,
     check: ({ st, prev, step }) => {
-      const real = leafDiff(prev, JSON.parse(JSON.stringify(st))).filter((d) => !isMetadata(d.path));
+      const real = gameplayChanges(leafDiff(prev, JSON.parse(JSON.stringify(st))));
       return real.length ? [`"${step.label}" was refused but still changed ${real.map((d) => `${d.path} (${JSON.stringify(d.before)} -> ${JSON.stringify(d.after)})`).slice(0, 4).join(', ')}`] : [];
     },
   },
@@ -208,4 +226,4 @@ function runTransition(ctx, list = TRANSITION) {
   return v;
 }
 
-module.exports = { STATE, TRANSITION, runState, runTransition, firstDiff, METADATA_PATHS, isMetadata };
+module.exports = { STATE, TRANSITION, runState, runTransition, firstDiff, METADATA_PATHS, isMetadata, DAILY_ROLLOVER, gameplayChanges, isLazyInit };
