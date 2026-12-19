@@ -1,0 +1,15 @@
+{
+ "px": 1,
+ "firstPlotCol": [
+  16,
+  15
+ ],
+ "xp": 650,
+ "nails": 0,
+ "millLv": 0,
+ "hasBarn": true,
+ "hasKitch": true,
+ "hasSmith": true,
+ "violations": [],
+ "reloadStable": true
+}

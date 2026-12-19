@@ -1,0 +1,145 @@
+'use strict';
+/* One simulation run: an isolated copy of the game's rules + its own clock, seeded RNG streams and log.
+   Many Simulation objects can live in one process without affecting each other. */
+const { VirtualClock } = require('./clock');
+const { createStreams } = require('./rng');
+const { loadGame } = require('./loader');
+const inv = require('./invariants');
+
+const DEFAULT_START = '2027-03-01T13:00:00Z'; // 8am Eastern, a Monday
+const DAY = 86400000, HOUR = 3600000, MIN = 60000;
+
+let tzSet = null;
+function fixTimezone(tz) {
+  /* The game shows day/night from the device's local hour, so results depend on the timezone.
+     Pin it for reproducible runs (one timezone per process). */
+  if (tzSet && tzSet !== tz) throw new Error(`Simulation: timezone already pinned to ${tzSet} in this process (asked for ${tz})`);
+  if (!tzSet) { process.env.TZ = tz; tzSet = tz; }
+}
+
+class Simulation {
+  /**
+   * @param {object}  [o]
+   * @param {number|string} [o.seed=1]    seed for every random roll in this run
+   * @param {number|string} [o.start]     virtual start time (ms or ISO string)
+   * @param {object|string} [o.save]      start from this save (the JSON the game keeps in localStorage) instead of a new farm
+   * @param {boolean} [o.strict=false]    throw on the first invariant violation
+   * @param {string}  [o.tz]              timezone for local-hour rules (default America/New_York)
+   * @param {string[]} [o.files]          override which src/js files load
+   */
+  constructor(o = {}) {
+    fixTimezone(o.tz || 'America/New_York');
+    this.seed = o.seed ?? 1;
+    this.strict = !!o.strict;
+    const start = o.start ?? DEFAULT_START;
+    this.clock = new VirtualClock(typeof start === 'string' ? Date.parse(start) : start);
+    this.t0 = this.clock.now();
+    this.rng = createStreams(this.seed);
+    this.log = [];       // UI/sound/timer calls made by the rules (from the stand-ins)
+    this.events = [];    // simulator events: actions, time steps, violations
+    this.violations = [];
+    this._loadOpts = { files: o.files };
+    this.game = loadGame({ clock: this.clock, rng: this.rng, log: this.log, files: o.files });
+    this.api = this.game.api;
+    if (o.save) this.game.storage.setItem(this.api.KEY, typeof o.save === 'string' ? o.save : JSON.stringify(o.save));
+    this.G = this.api.G;
+    this.G.st = this.api.loadState();
+    this.api.planDecor(); // the farm's natural trees/rocks; the game builds this at boot from a fixed seed
+    this._checkState('start');
+  }
+
+  get st() { return this.G.st; }
+  get now() { return this.clock.now(); }
+  get elapsed() { return this.clock.now() - this.t0; }
+
+  snapshot() { return JSON.parse(JSON.stringify(this.st)); }
+
+  /* The exact string the game would write to localStorage. */
+  exportSave() { return JSON.stringify(this.st); }
+
+  /* Let virtual time pass with no player input, then run the game's own time-based catch-up rules
+     (the same helpers the farm calls on its tick and the welcome-back recap uses). */
+  advance(ms) {
+    const prev = this.snapshot();
+    this.clock.advance(ms);
+    this.sync();
+    this._step({ kind: 'time', ms }, prev);
+    return this;
+  }
+
+  advanceTo(t) { return this.advance((typeof t === 'string' ? Date.parse(t) : t) - this.now); }
+
+  sync() {
+    const a = this.api, st = this.st;
+    a.fishSta(); a.lumEn();
+    if (st.mine) a.mineEn();
+    if (st.mill && st.mill.built) a.millSync();
+    if (st.kitch && st.kitch.built) a.kitchSync();
+    if (st.coop && st.coop.built) a.coopSync();
+    if (st.barn && st.barn.built) a.barnSync();
+  }
+
+  /**
+   * Run one player action through the game's rules and check it.
+   * fn(api, st) calls game functions; return false when the game refused the action.
+   * Phase 1 adds the extracted act* functions; Phase 0 can use the pure helpers that already exist (pay, millAdd, ...).
+   */
+  act(label, fn) {
+    const prev = this.snapshot();
+    const result = fn(this.api, this.st);
+    this._step({ kind: 'action', label, result }, prev);
+    return result;
+  }
+
+  /* Run every check now, outside a step. */
+  check() { return this._checkState('check'); }
+
+  /* Save compatibility: the saved string must load back unchanged in a fresh copy of the game.
+     Saves taken during the tutorial (st.tut < 99) are skipped: loadState deliberately restarts or rewinds an
+     unfinished tutorial (03_state.js loadState), so they are not expected to round-trip. Returns true, false or 'skipped'. */
+  checkReload() {
+    if (!(this.st.tut >= 99)) return 'skipped';
+    const saved = this.exportSave();
+    const fresh = new VirtualClock(this.now);
+    const g = loadGame({ clock: fresh, rng: createStreams(`${this.seed}:reload`), log: [], files: this._loadOpts.files });
+    g.storage.setItem(g.api.KEY, saved);
+    const back = JSON.stringify(g.api.loadState());
+    const ok = back === saved;
+    if (!ok) this._violate([{ id: 'save-reload-stable', msg: `save changes when reloaded: ${inv.firstDiff(JSON.parse(saved), JSON.parse(back))}` }], 'reload');
+    return ok;
+  }
+
+  _step(step, prev) {
+    const ctx = { api: this.api, st: this.st, prev, step };
+    const v = [...inv.runState(ctx), ...inv.runTransition(ctx)];
+    this.events.push({ t: this.elapsed, ...step, gold: this.st.gold, xp: this.st.xp, level: this.st.level });
+    if (v.length) this._violate(v, step.label || step.kind);
+  }
+
+  _checkState(where) {
+    const v = inv.runState({ api: this.api, st: this.st });
+    if (v.length) this._violate(v, where);
+    return v;
+  }
+
+  _violate(list, where) {
+    for (const x of list) {
+      const rec = { t: this.elapsed, where, ...x };
+      this.violations.push(rec);
+      this.events.push({ t: this.elapsed, kind: 'violation', ...x });
+      if (this.strict) throw new Error(`invariant ${x.id} broken at ${where}: ${x.msg}`);
+    }
+  }
+
+  /* Short summary used by examples and the batch runner. */
+  summary() {
+    const st = this.st;
+    return {
+      seed: this.seed, days: +(this.elapsed / DAY).toFixed(3), level: st.level, xp: st.xp, gold: st.gold,
+      rngDraws: { gameplay: this.rng.gameplay.draws, cosmetic: this.rng.cosmetic.draws },
+      violations: this.violations.length,
+    };
+  }
+}
+
+module.exports = { Simulation, DEFAULT_START, DAY, HOUR, MIN };

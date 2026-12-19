@@ -1,0 +1,191 @@
+'use strict';
+/* Invariant checks. Every limit is read from the game's own tables through `api` (unlock levels, stamina caps,
+   XP table), never re-typed here, so the checks follow balance changes automatically.
+
+   Two kinds:
+   - state checks:      look at one state            check(ctx)            ctx = {api, st}
+   - transition checks: compare the state before and after a step   check(ctx) ctx = {api, st, prev, step}
+     step = {kind:'time'} for passive time, or {kind:'action', label, result} for a player action.
+   Each check returns a list of messages (empty = fine). Add new checks to STATE or TRANSITION. */
+
+const EPS = 1e-6;
+const isInt = (n) => Number.isInteger(n);
+
+function nonNegCounts(obj, where, out, { integer = true } = {}) {
+  if (!obj || typeof obj !== 'object') return;
+  for (const [k, v] of Object.entries(obj)) {
+    if (typeof v !== 'number') continue;
+    if (!Number.isFinite(v)) out.push(`${where}.${k} is ${v}`);
+    else if (v < 0) out.push(`${where}.${k} is negative (${v})`);
+    else if (integer && !isInt(v)) out.push(`${where}.${k} is not a whole number (${v})`);
+  }
+}
+
+function scanNumbers(v, p, out) {
+  if (typeof v === 'number') { if (!Number.isFinite(v)) out.push(`${p} is ${v} (would save as null)`); return; }
+  if (v === null || typeof v !== 'object') {
+    if (typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint') out.push(`${p} holds a ${typeof v}, which cannot be saved`);
+    return;
+  }
+  if (Array.isArray(v)) { v.forEach((x, i) => scanNumbers(x, `${p}[${i}]`, out)); return; }
+  const proto = Object.getPrototypeOf(v);
+  if (proto !== null && proto !== Object.prototype && Object.getPrototypeOf(proto) !== null) out.push(`${p} is a ${v.constructor && v.constructor.name} object, not plain data`);
+  for (const [k, x] of Object.entries(v)) scanNumbers(x, `${p}.${k}`, out);
+}
+
+const STATE = [
+  {
+    id: 'gold-nonneg', desc: 'Gold is a whole number and never negative',
+    check: ({ st }) => (!Number.isFinite(st.gold) || st.gold < 0 || !isInt(st.gold) ? [`gold is ${st.gold}`] : []),
+  },
+  {
+    id: 'inventory-nonneg', desc: 'No inventory count is negative, fractional or NaN',
+    check: ({ st }) => {
+      const out = [];
+      nonNegCounts(st.items, 'items', out);
+      nonNegCounts(st.seeds, 'seeds', out);
+      nonNegCounts({ nails: st.nails }, 'st', out);
+      if (st.fish) { nonNegCounts(st.fish.bag, 'fish.bag', out); nonNegCounts({ tok: st.fish.tok, bait: st.fish.bait }, 'fish', out); }
+      if (st.lum) nonNegCounts({ logs: st.lum.logs, planks: st.lum.planks }, 'lum', out);
+      if (st.mill) nonNegCounts({ out: st.mill.out }, 'mill', out);
+      if (st.kitch) nonNegCounts(st.kitch.out, 'kitch.out', out);
+      if (st.coop) nonNegCounts({ out: st.coop.out }, 'coop', out);
+      if (st.barn) nonNegCounts({ out: st.barn.out, wool: st.barn.wool }, 'barn', out);
+      if (st.pet && st.pet.mats) nonNegCounts(st.pet.mats, 'pet.mats', out);
+      return out;
+    },
+  },
+  {
+    id: 'stamina-cap', desc: 'Fishing stamina, woods energy and mine energy stay between 0 and their maximum',
+    check: ({ api, st }) => {
+      const out = [];
+      const c = (v, max, name) => { if (typeof v !== 'number' || !Number.isFinite(v)) out.push(`${name} is ${v}`); else if (v < -EPS) out.push(`${name} below 0 (${v})`); else if (v > max + EPS) out.push(`${name} ${v} exceeds max ${max}`); };
+      if (st.fish) c(st.fish.sta, api.RODS[st.fish.rod].max, 'fishing stamina');
+      if (st.lum) c(st.lum.en, api.EN_MAX, 'woods energy');
+      if (st.mine) c(st.mine.en, api.MEN_MAX, 'mine energy');
+      return out;
+    },
+  },
+  {
+    id: 'level-matches-xp', desc: 'Level is never ahead of XP (no premature level-ups)',
+    check: ({ api, st }) => {
+      if (!isInt(st.level) || st.level < 1) return [`level is ${st.level}`];
+      if (!Number.isFinite(st.xp) || st.xp < 0) return [`xp is ${st.xp}`];
+      return st.xp + EPS < api.xpFor(st.level) ? [`level ${st.level} needs ${api.xpFor(st.level)} XP but xp is ${st.xp}`] : [];
+    },
+  },
+  {
+    id: 'unlock-gates', desc: 'Nothing is built or used before its unlock level',
+    check: ({ api, st }) => {
+      const out = [];
+      const L = st.level;
+      const gate = (cond, lv, what) => { if (cond && L < lv) out.push(`${what} at level ${L}, unlocks at ${lv}`); };
+      gate(st.mill && st.mill.built, api.MILL_UNLOCK, 'Mill built');
+      gate(st.coop && st.coop.built, api.COOP_UNLOCK, 'Coop built');
+      gate(st.barn && st.barn.built, api.BARN_UNLOCK, 'Barn built');
+      gate(st.kitch && st.kitch.built, api.KITCH_UNLOCK, 'Jam Kitchen built');
+      for (let i = 0; i < (st.exp || 0); i++) { const e = api.EXPANSIONS[i]; if (e) gate(true, e.lvl, `Expansion ${i + 1} bought`); }
+      gate(st.fish && Object.values(st.fish.log || {}).some((n) => n > 0), api.FISH_UNLOCK, 'Fish caught');
+      gate(st.lum && st.lum.felled > 0, api.LUM_UNLOCK, 'Tree felled');
+      gate(st.mine && st.mine.tot > 0, api.MINE_UNLOCK, 'Mine used');
+      gate(st.smith && Object.values(st.smith.tools || {}).some((n) => n > 0), api.SMITH_UNLOCK, 'Blacksmith tool upgrade');
+      return out;
+    },
+  },
+  {
+    id: 'claims-within-earned', desc: 'Achievement and fish journal rewards are never claimed more times than earned',
+    check: ({ api, st }) => {
+      const out = [];
+      for (const a of api.ACH) { const c = (st.achC || {})[a.id] || 0; const t = api.achTier(a); if (c > t) out.push(`achievement ${a.id}: claimed ${c} tiers, earned ${t}`); }
+      if (st.fish && st.fish.jc) for (const [k, c] of Object.entries(st.fish.jc)) { const t = api.jTier(k); if (c > t) out.push(`fish journal ${k}: claimed tier ${c}, earned ${t}`); }
+      return out;
+    },
+  },
+  {
+    id: 'valid-save', desc: 'State is plain JSON with no NaN/Infinity, and has the current save version',
+    check: ({ st }) => { const out = []; if (st.v !== 2) out.push(`save version is ${st.v}, expected 2`); scanNumbers(st, 'st', out); return out; },
+  },
+];
+
+const TRANSITION = [
+  {
+    id: 'xp-level-monotonic', desc: 'XP and level never go down',
+    check: ({ st, prev }) => {
+      const out = [];
+      if (st.xp < prev.xp) out.push(`xp dropped ${prev.xp} -> ${st.xp}`);
+      if (st.level < prev.level) out.push(`level dropped ${prev.level} -> ${st.level}`);
+      return out;
+    },
+  },
+  {
+    id: 'no-duplicate-rewards', desc: 'A claimed reward is never un-claimed (which would allow claiming it again)',
+    check: ({ st, prev }) => {
+      const out = [];
+      const pq = prev.quest, q = st.quest;
+      if (pq && q && pq.day === q.day) {
+        if (pq.chest && !q.chest) out.push(`quest chest for ${q.day} was claimed and is claimable again`);
+        (pq.list || []).forEach((x, i) => { if (x.claimed && q.list[i] && q.list[i].id === x.id && !q.list[i].claimed) out.push(`quest ${x.id} for ${q.day} was claimed and is claimable again`); });
+      }
+      for (const [k, c] of Object.entries(prev.achC || {})) if (((st.achC || {})[k] || 0) < c) out.push(`achievement ${k} claimed tiers went ${c} -> ${(st.achC || {})[k] || 0}`);
+      if (prev.fish && prev.fish.jc && st.fish) for (const [k, c] of Object.entries(prev.fish.jc)) if (((st.fish.jc || {})[k] || 0) < c) out.push(`fish journal ${k} claimed tier went ${c} -> ${(st.fish.jc || {})[k] || 0}`);
+      if (prev.login && st.login && prev.login.last === st.login.last && st.login.n > prev.login.n) out.push('daily gift counted twice on the same day');
+      return out;
+    },
+  },
+  {
+    id: 'passive-time-takes-nothing', desc: 'Time passing alone never removes gold, XP or inventory and never changes level',
+    when: (step) => step.kind === 'time',
+    check: ({ st, prev }) => {
+      const out = [];
+      if (st.gold < prev.gold) out.push(`gold fell ${prev.gold} -> ${st.gold} with no player action`);
+      if (st.level !== prev.level) out.push(`level changed ${prev.level} -> ${st.level} with no player action`);
+      for (const m of ['items', 'seeds']) for (const [k, v] of Object.entries(prev[m] || {})) if (((st[m] || {})[k] || 0) < v) out.push(`${m}.${k} fell ${v} -> ${(st[m] || {})[k] || 0} with no player action`);
+      return out;
+    },
+  },
+  {
+    id: 'failed-action-is-noop', desc: 'A refused action (insufficient gold/materials/level) changes nothing: no partial purchase',
+    when: (step) => step.kind === 'action' && step.result === false,
+    check: ({ st, prev, step }) => {
+      const a = JSON.stringify(prev), b = JSON.stringify(st);
+      return a === b ? [] : [`"${step.label}" was refused but still changed the state: ${firstDiff(prev, st)}`];
+    },
+  },
+  {
+    id: 'spend-within-means', desc: 'A purchase never spends more gold, planks or nails than the player had',
+    when: (step) => step.kind === 'action',
+    check: ({ st, prev, step }) => {
+      const out = [];
+      const spent = (a, b) => (a || 0) - (b || 0);
+      const pairs = [['gold', prev.gold, st.gold], ['planks', prev.lum && prev.lum.planks, st.lum && st.lum.planks], ['nails', prev.nails, st.nails]];
+      for (const [n, a, b] of pairs) if (spent(a, b) > (a || 0) + EPS) out.push(`"${step.label}" spent ${spent(a, b)} ${n} with only ${a}`);
+      return out;
+    },
+  },
+];
+
+function firstDiff(a, b, p = 'st') {
+  if (a === b) return null;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return `${p}: ${JSON.stringify(a)} -> ${JSON.stringify(b)}`;
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) return firstDiff(a[k], b[k], `${p}.${k}`);
+  }
+  return null;
+}
+
+function runState(ctx, list = STATE) {
+  const v = [];
+  for (const c of list) for (const msg of c.check(ctx)) v.push({ id: c.id, msg });
+  return v;
+}
+
+function runTransition(ctx, list = TRANSITION) {
+  const v = [];
+  for (const c of list) {
+    if (c.when && !c.when(ctx.step)) continue;
+    for (const msg of c.check(ctx)) v.push({ id: c.id, msg });
+  }
+  return v;
+}
+
+module.exports = { STATE, TRANSITION, runState, runTransition, firstDiff };

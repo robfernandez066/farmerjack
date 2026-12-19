@@ -1,0 +1,58 @@
+{
+ "pick0": {
+  "rocks": {
+   "copper": 77,
+   "stone": 133,
+   "iron": 49,
+   "gold": 27,
+   "gem": 14
+  },
+  "drops": {
+   "ore_copper": 109,
+   "gold": 1064,
+   "ore_iron": 74,
+   "ore_gold": 38,
+   "gem_amethyst": 4,
+   "gem_emerald": 7,
+   "gem_ruby": 3
+  },
+  "draws": 467
+ },
+ "pick1": {
+  "rocks": {
+   "stone": 124,
+   "iron": 53,
+   "copper": 82,
+   "gold": 30,
+   "gem": 11
+  },
+  "drops": {
+   "gold": 992,
+   "ore_iron": 80,
+   "ore_copper": 115,
+   "ore_gold": 43,
+   "gem_amethyst": 4,
+   "gem_emerald": 5,
+   "gem_ruby": 2
+  },
+  "draws": 476
+ },
+ "pick2": {
+  "rocks": {
+   "stone": 111,
+   "copper": 77,
+   "gold": 39,
+   "iron": 64,
+   "gem": 9
+  },
+  "drops": {
+   "gold": 888,
+   "ore_copper": 182,
+   "ore_gold": 92,
+   "ore_iron": 154,
+   "gem_amethyst": 6,
+   "gem_emerald": 3
+  },
+  "draws": 489
+ }
+}

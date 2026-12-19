@@ -1,0 +1,18 @@
+{
+  "_about": "Balance TARGETS: what we want the game to feel like. Not game rules: the simulator never reads these to play, it only compares results against them (report comparison arrives in Phase 2). Edit freely; each target says where it came from.",
+  "version": 1,
+  "milestones": [
+    { "id": "level-2", "metric": "activeMinutes", "max": 6, "source": "Tutorial is short: 2 quick crop cycles then level 2 (Dec 15 tutorial rule)" },
+    { "id": "fishing-unlocked", "metric": "activeMinutes", "max": 20, "source": "Draft pacing: fishing ~15 min in (economy design doc)" },
+    { "id": "mill-built", "metric": "activeMinutes", "max": 60, "source": "Rob: Mill must be unlocked AND built in the first session, within the first hour" },
+    { "id": "blacksmith-unlocked", "metric": "days", "max": 3, "source": "Draft pacing (round 3 balance pass: L12 on day 2)" },
+    { "id": "level-19", "metric": "days", "min": 5, "max": 9, "source": "Round 3 balance pass: about L19 by day 7" }
+  ],
+  "economy": [
+    { "id": "hazel-request-stamina-free", "rule": "Hazel's daily request never asks for fish, logs or planks", "source": "Rob, Dec 13" },
+    { "id": "bonus-ads-per-day", "metric": "count", "max": 10, "source": "Rob: bonus order ads capped at 10/day" }
+  ],
+  "sessions": [
+    { "id": "fishing-sessions-per-day", "metric": "count", "min": 1, "max": 3, "source": "Original brief: fishing is a 1-3 times a day activity" }
+  ]
+}

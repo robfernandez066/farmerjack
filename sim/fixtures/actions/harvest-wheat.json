@@ -1,0 +1,159 @@
+{
+ "case": "harvest-wheat",
+ "setup": "Object.assign(st.plots[0],{crop:'wheat',w:true,t:Date.now()-864e5,f:false,g:0})",
+ "run": "__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'scythe')",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 40,
+     "after": 41
+    },
+    {
+     "path": "items.wheat",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.crop",
+     "before": "wheat",
+     "after": null
+    },
+    {
+     "path": "plots.0.w",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "plots.0.t",
+     "before": 1803823200000,
+     "after": 0
+    },
+    {
+     "path": "plots.0.last",
+     "after": "wheat"
+    },
+    {
+     "path": "stats",
+     "after": {
+      "harvest": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 40,
+     "after": 41
+    },
+    {
+     "path": "items.wheat",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.crop",
+     "before": "wheat",
+     "after": null
+    },
+    {
+     "path": "plots.0.w",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "plots.0.t",
+     "before": 1803823200000,
+     "after": 0
+    },
+    {
+     "path": "plots.0.last",
+     "after": "wheat"
+    },
+    {
+     "path": "stats",
+     "after": {
+      "harvest": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 40,
+     "after": 41
+    },
+    {
+     "path": "items.wheat",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.crop",
+     "before": "wheat",
+     "after": null
+    },
+    {
+     "path": "plots.0.w",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "plots.0.t",
+     "before": 1803823200000,
+     "after": 0
+    },
+    {
+     "path": "plots.0.last",
+     "after": "wheat"
+    },
+    {
+     "path": "stats",
+     "after": {
+      "harvest": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
