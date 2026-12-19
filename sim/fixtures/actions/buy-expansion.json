@@ -1,5 +1,6 @@
 {
  "case": "buy-expansion",
+ "src": "73ece50fe4f8",
  "setup": "st.gold=100",
  "run": "__G.ui.buyExpansion(0)",
  "start": "2027-03-01T14:00:00.000Z",

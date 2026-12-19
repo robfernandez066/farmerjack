@@ -6,16 +6,36 @@
    - state checks:      look at one state            check(ctx)            ctx = {api, st}
    - transition checks: compare the state before and after a step   check(ctx) ctx = {api, st, prev, step}
      step = {kind:'time'} for passive time, or {kind:'action', label, result} for a player action.
-   Each check returns a list of messages (empty = fine). Add new checks to STATE or TRANSITION. */
+   Each check returns a list of messages (empty = fine). Add new checks to STATE or TRANSITION.
 
+   KNOWN LIMITS (Phase 0; to be expanded in Phase 1 with explicit action results and transaction records):
+   - spend-within-means only sees the net change of gold, planks and nails across one step. It cannot tell an
+     overcharge from a correct charge, catch a purchase that cost the wrong item, or see spends that a same-step
+     reward hides. Phase 1 actions return {ok, spent, gained}, and checks compare those with the costs in the tables.
+   - no-duplicate-rewards only sees claim flags going back to unclaimed (quests, quest chest, achievement tiers,
+     journal tiers, daily gift count). It cannot see the same reward paid twice while the flag stays set, or rewards
+     with no flag at all (orders, Hazel's request, festival prizes). Phase 1 records each payout with its source and
+     checks that each claimable source pays once. */
+
+const { leafDiff } = require('./diff');
 const EPS = 1e-6;
+
+/* Save fields that are bookkeeping, not gameplay. The game rewrites them on its own (12_boot.js stores `seen`, the
+   last-seen time for the welcome-back recap, every 5 seconds), so a refused action may touch them. Anything else
+   changing on a refused action is an unauthorised gameplay change. Keep this list short and justified. */
+const METADATA_PATHS = ['seen'];
+const isMetadata = (path) => METADATA_PATHS.some((m) => path === m || path.startsWith(m + '.'));
 const isInt = (n) => Number.isInteger(n);
 
+/* Every value in an inventory map must be a real number. Strings ("5"), null (what NaN becomes in a save),
+   booleans and objects are all rejected: the game's `(n||0)+1` arithmetic would turn them into wrong counts. */
 function nonNegCounts(obj, where, out, { integer = true } = {}) {
-  if (!obj || typeof obj !== 'object') return;
+  if (obj == null) return;
+  if (typeof obj !== 'object' || Array.isArray(obj)) { out.push(`${where} is not a map of counts (${JSON.stringify(obj)})`); return; }
   for (const [k, v] of Object.entries(obj)) {
-    if (typeof v !== 'number') continue;
-    if (!Number.isFinite(v)) out.push(`${where}.${k} is ${v}`);
+    if (v === undefined) continue; // absent entry: the game reads it as 0 and it is not saved
+    if (typeof v !== 'number') out.push(`${where}.${k} is not a number (${typeof v} ${JSON.stringify(v)})`);
+    else if (!Number.isFinite(v)) out.push(`${where}.${k} is ${v}`);
     else if (v < 0) out.push(`${where}.${k} is negative (${v})`);
     else if (integer && !isInt(v)) out.push(`${where}.${k} is not a whole number (${v})`);
   }
@@ -44,7 +64,7 @@ const STATE = [
       const out = [];
       nonNegCounts(st.items, 'items', out);
       nonNegCounts(st.seeds, 'seeds', out);
-      nonNegCounts({ nails: st.nails }, 'st', out);
+      nonNegCounts({ gold: st.gold, nails: st.nails }, 'st', out);
       if (st.fish) { nonNegCounts(st.fish.bag, 'fish.bag', out); nonNegCounts({ tok: st.fish.tok, bait: st.fish.bait }, 'fish', out); }
       if (st.lum) nonNegCounts({ logs: st.lum.logs, planks: st.lum.planks }, 'lum', out);
       if (st.mill) nonNegCounts({ out: st.mill.out }, 'mill', out);
@@ -147,8 +167,8 @@ const TRANSITION = [
     id: 'failed-action-is-noop', desc: 'A refused action (insufficient gold/materials/level) changes nothing: no partial purchase',
     when: (step) => step.kind === 'action' && step.result === false,
     check: ({ st, prev, step }) => {
-      const a = JSON.stringify(prev), b = JSON.stringify(st);
-      return a === b ? [] : [`"${step.label}" was refused but still changed the state: ${firstDiff(prev, st)}`];
+      const real = leafDiff(prev, JSON.parse(JSON.stringify(st))).filter((d) => !isMetadata(d.path));
+      return real.length ? [`"${step.label}" was refused but still changed ${real.map((d) => `${d.path} (${JSON.stringify(d.before)} -> ${JSON.stringify(d.after)})`).slice(0, 4).join(', ')}`] : [];
     },
   },
   {
@@ -188,4 +208,4 @@ function runTransition(ctx, list = TRANSITION) {
   return v;
 }
 
-module.exports = { STATE, TRANSITION, runState, runTransition, firstDiff };
+module.exports = { STATE, TRANSITION, runState, runTransition, firstDiff, METADATA_PATHS, isMetadata };

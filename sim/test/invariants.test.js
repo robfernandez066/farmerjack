@@ -20,14 +20,22 @@ test('a new farm and the post-tutorial save pass every check', () => {
 const BAD = {
   'gold-nonneg': (st) => { st.gold = -5; },
   'inventory-nonneg': (st) => { st.items.wheat = NaN; },
+  'inventory-nonneg (string count)': (st) => { st.items.wheat = '5'; },
+  'inventory-nonneg (string seeds)': (st) => { st.seeds.carrot = '2'; },
+  'inventory-nonneg (null fish)': (st) => { st.fish.bag.minnow = null; },
+  'inventory-nonneg (string planks)': (st) => { st.lum.planks = '3'; },
+  'inventory-nonneg (boolean nails)': (st) => { st.nails = true; },
+  'inventory-nonneg (object count)': (st) => { st.items.egg = { n: 1 }; },
+  'gold-nonneg (string gold)': (st) => { st.gold = '100'; },
   'stamina-cap': (st) => { st.fish.sta = 140; },
   'level-matches-xp': (st) => { st.level = 9; },
   'unlock-gates': (st) => { st.mill.built = true; },
   'claims-within-earned': (st, a) => { st.achC = { [a.ACH[0].id]: 3 }; },
   'valid-save': (st) => { st.gold2 = Infinity; },
 };
-for (const [id, breakIt] of Object.entries(BAD)) {
-  test(`detects ${id}`, () => {
+for (const [name, breakIt] of Object.entries(BAD)) {
+  const id = name.split(' ')[0];
+  test(`detects ${name}`, () => {
     const s = postTut();
     breakIt(s.st, s.api);
     assert.ok(stateIds(s).includes(id), `expected ${id}, got ${stateIds(s)}`);
@@ -38,6 +46,21 @@ test('detects a refused action that still changed something (partial purchase)',
   const s = postTut();
   s.act('buggy buy', (a, st) => { st.gold += 0; st.seeds.wheat -= 1; return false; });
   assert.ok(ids(s.violations).includes('failed-action-is-noop'));
+});
+
+test('a refused action may update metadata (last-seen time) but nothing else', () => {
+  const s = postTut();
+  s.act('refused, heartbeat ran', (a, st) => { st.seen = s.now; return false; });
+  assert.deepStrictEqual(s.violations, []);
+  s.act('refused, gold moved', (a, st) => { st.seen = s.now + 1; st.gold += 5; return false; });
+  assert.deepStrictEqual(ids(s.violations), ['failed-action-is-noop']);
+  assert.match(s.violations[0].msg, /gold/);
+  assert.doesNotMatch(s.violations[0].msg, /seen/);
+});
+
+test('the refused-expansion browser capture changes only metadata', () => {
+  const cap = require('../fixtures/actions/buy-expansion-refused.json');
+  for (const r of cap.runs) assert.deepStrictEqual(r.diff.filter((d) => !inv.isMetadata(d.path)), [], `rand ${r.rand}`);
 });
 
 test('game pay() refuses cleanly when short', () => {

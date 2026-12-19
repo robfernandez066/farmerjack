@@ -14,7 +14,8 @@
           node browser/capture-actions.js --check   compare the live game against them (Phase 1 refactor gate) */
 const fs = require('fs');
 const path = require('path');
-const { openGame } = require('./harness');
+const { openGame, sourceInfo } = require('./harness');
+const { isMetadata } = require('../lib/invariants');
 const { leafDiff } = require('../lib/diff');
 
 const OUT = path.join(__dirname, '..', 'fixtures', 'actions');
@@ -73,13 +74,15 @@ async function capture(name, c, r) {
 (async () => {
   const check = process.argv.includes('--check');
   const only = process.argv.filter((a) => !a.startsWith('--')).slice(2);
+  const SRC = sourceInfo();
+  console.log(`game code: ${SRC.mode}, src ${SRC.srcHash}; index.html on disk is ${SRC.diskFresh ? 'up to date' : 'STALE (not used)'}`);
   fs.mkdirSync(OUT, { recursive: true });
   let bad = 0;
   for (const [name, c] of Object.entries(CASES)) {
     if (only.length && !only.includes(name)) continue;
     const runs = [];
     for (const r of RAND) runs.push(await capture(name, c, r));
-    const doc = { case: name, setup: c.setup, run: c.run, start: new Date(START).toISOString(), save: 'fixtures/saves/post-tutorial.json', runs: runs.map(({ rand, diff, errors }) => ({ rand, diff, errors })) };
+    const doc = { case: name, src: SRC.srcHash, setup: c.setup, run: c.run, start: new Date(START).toISOString(), save: 'fixtures/saves/post-tutorial.json', runs: runs.map(({ rand, diff, errors }) => ({ rand, diff, errors })) };
     const file = path.join(OUT, `${name}.json`);
     const summary = runs.map((x) => `rand ${x.rand}: ${x.diff.length} fields changed, ${x.mathRandomCalls} Math.random calls${x.errors.length ? ', ERRORS ' + x.errors.join(' | ') : ''}`).join('; ');
     if (check) {
@@ -92,6 +95,10 @@ async function capture(name, c, r) {
       console.log(`wrote ${name}  ${summary}`);
     }
     if (runs.some((x) => x.errors.length)) bad++;
+    if (/-refused$/.test(name)) for (const x of runs) {
+      const real = x.diff.filter((d) => !isMetadata(d.path));
+      if (real.length) { bad++; console.log(`  REFUSED ACTION CHANGED GAMEPLAY at rand ${x.rand}: ${real.map((d) => d.path).join(', ')}`); }
+    }
   }
   if (bad) process.exitCode = 1;
 })();

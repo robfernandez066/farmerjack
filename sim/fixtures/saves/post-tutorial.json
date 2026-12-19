@@ -1,4 +1,5 @@
 {
+ "src": "73ece50fe4f8",
  "note": "Made by the live game: fresh farm, then UI.skipTutorial(), clock frozen at start. Regenerate with node browser/export-saves.js",
  "start": "2027-03-01T13:00:00.000Z",
  "save": {

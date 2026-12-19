@@ -15,7 +15,7 @@ const OUT = path.join(__dirname, '..', 'fixtures', 'saves');
   try {
     const save = await g.page.evaluate(() => { __G.ui.skipTutorial(); __G.ui.closeModal && __G.ui.closeModal(true, true); return JSON.stringify(__G.st); });
     const st = JSON.parse(save);
-    const doc = { note: 'Made by the live game: fresh farm, then UI.skipTutorial(), clock frozen at start. Regenerate with node browser/export-saves.js', start: new Date(START).toISOString(), save: st };
+    const doc = { src: g.src.srcHash, note: 'Made by the live game: fresh farm, then UI.skipTutorial(), clock frozen at start. Regenerate with node browser/export-saves.js', start: new Date(START).toISOString(), save: st };
     fs.writeFileSync(path.join(OUT, 'post-tutorial.json'), JSON.stringify(doc, null, 1) + '\n');
     console.log(`post-tutorial.json: level ${st.level}, tut ${st.tut}, gold ${st.gold}, errors ${JSON.stringify(g.errors)}`);
     if (g.errors.length) process.exitCode = 1;

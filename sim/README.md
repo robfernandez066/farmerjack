@@ -25,6 +25,8 @@ npm run browser:capture              # re-capture fixtures/actions/*.json (only 
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
 ```
 
+**Always the current code:** the browser tools never trust the `index.html` on disk. They ask `build.py` (`bundle()`, the function the build itself uses) for the page built from the current `src/` and serve that, so a stale `index.html` cannot make a run pass. Each run prints the source hash it tested and whether the disk `index.html` is up to date; captures store that hash. `FJ_USE_DISK_INDEX=1` tests the disk file instead and refuses to run if it differs from `src/` (ignoring the deploy's `FJ_BUILD` stamp, which is why plain `python3 build.py --check` reports a deployed `index.html` as different). If no server answers, the tools stop with the command to start one.
+
 Playwright is preinstalled in the Claude cloud container. Elsewhere: `npm i -D playwright && npx playwright install chromium` inside `sim/`. `FJ_URL` overrides the game URL.
 
 ## Layout
@@ -89,7 +91,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | Id | Rule |
 | --- | --- |
 | `gold-nonneg` | Gold is a whole number, never negative |
-| `inventory-nonneg` | Items, seeds, fish, logs, planks, nails, tokens, building outputs, pet materials: never negative, fractional or NaN |
+| `inventory-nonneg` | Gold, items, seeds, fish, logs, planks, nails, tokens, building outputs, pet materials: real numbers only (strings like `"5"`, `null`, booleans and objects are rejected), never negative, fractional or NaN |
 | `stamina-cap` | Fishing stamina, woods energy, mine energy within 0..max |
 | `level-matches-xp` | Level never ahead of XP |
 | `unlock-gates` | Mill, Coop, Barn, Kitchen, expansions, fishing, woods, mine, Blacksmith never used before their unlock level |
@@ -98,9 +100,16 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `xp-level-monotonic` | XP and level never go down |
 | `no-duplicate-rewards` | Claimed quests, quest chest, achievement tiers, journal tiers, daily gift never become claimable again |
 | `passive-time-takes-nothing` | Time alone never removes gold, XP or items, never changes level |
-| `failed-action-is-noop` | A refused action changes nothing (no partial purchase) |
+| `failed-action-is-noop` | A refused action changes no gameplay field (no partial purchase). Metadata the game rewrites on its own is allowed: today only `seen`, the last-seen heartbeat `12_boot.js` saves every 5 s (`METADATA_PATHS` in `lib/invariants.js`). Browser captures of `*-refused` cases are held to the same rule |
 | `spend-within-means` | An action never spends more gold, planks or nails than the player had |
 | `save-reload-stable` | `checkReload()`: an exported save loads back unchanged (skipped mid-tutorial, where `loadState` restarts the tutorial by design) |
+
+**Known limits of two checks (expanded in Phase 1):**
+
+- `spend-within-means` only sees the net change in gold, planks and nails over one step. It cannot catch an overcharge that stays within the player's means, a purchase paid with the wrong resource, or a spend hidden by a reward in the same step.
+- `no-duplicate-rewards` only sees claim flags flipping back to unclaimed. It cannot see the same reward paid twice while its flag stays set, or rewards that have no flag (orders, Hazel's request, festival prizes).
+
+Phase 1 actions return explicit results (`{ok, spent, gained, source}`), the simulator records each one as a transaction, and action-specific checks compare them with the costs and rewards in the game's tables and make sure each claimable source pays once.
 
 Add one: append to `STATE` or `TRANSITION` in `lib/invariants.js`, add a test in `test/invariants.test.js` that breaks it on purpose.
 

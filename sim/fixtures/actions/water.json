@@ -1,5 +1,6 @@
 {
  "case": "water",
+ "src": "73ece50fe4f8",
  "setup": "Object.assign(st.plots[0],{crop:'wheat',w:false,t:0,f:false,g:0})",
  "run": "__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'can')",
  "start": "2027-03-01T14:00:00.000Z",
