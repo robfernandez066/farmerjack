@@ -10,6 +10,23 @@
    run        JS run in the page under the constant, or `steps`: [{eval}|{click:label,nth}|{wait:ms}]
    scene      'fish' | 'woods' to travel there (under seeded randomness) after setup
    Keep each case to one player action. */
+/* Fixed daily quest board. The game builds today's board at boot with a gameplay roll; since Phase 1 that roll comes
+   from the gameplay generator instead of Math.random, so the board a boot produces differs between the old and new
+   game. Cases whose action advances a quest start from this fixed board (in the save, for the capture's day), so the
+   comparison never depends on the boot roll. Fields as QUESTS[id].make() returns them (04_systems.js). */
+const BOARD = [
+  { id: 'harvest', p: 0, claimed: false, crop: 'wheat', n: 12 },
+  { id: 'order', p: 0, claimed: false, n: 3 },
+  { id: 'fish', p: 0, claimed: false, n: 4 },
+  { id: 'fell', p: 0, claimed: false, n: 3 },
+];
+function withQuests(pre) {
+  return function questsPre(s) {
+    if (pre) pre(s);
+    s.quest = { day: '2027-03-01', chest: false, list: JSON.parse(JSON.stringify(BOARD)) };
+  };
+}
+
 const CASES = {
   'plant-wheat': {
     setup: `st.seeds.wheat=5;Object.assign(st.plots[0],{crop:null,w:false,t:0})`,
@@ -62,11 +79,11 @@ const CASES = {
     run: `st.nextOrder=0;__G.farm.tick()`,
   },
   'order-fulfil': {
-    pre: (s) => { Object.assign(s, { level: 4, xp: 0 }); s.items.wheat = 9; s.order = { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }; },
+    pre: withQuests((s) => { Object.assign(s, { level: 4, xp: 0 }); s.items.wheat = 9; s.order = { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }; }),
     steps: [{ eval: `__G.ui.onVillagerTap()` }, { wait: 600 }, { eval: `__G.ui.fulfil()` }],
   },
   'order-fulfil-levelup-friendship': {
-    pre: (s) => { Object.assign(s, { level: 3, xp: 0 }); s.items.carrot = 9; s.friend = { granny: 25 }; s.order = { crop: 'carrot', qty: 4, gold: 50, g0: 50, xp: 30, x0: 30, who: 'granny' }; },
+    pre: withQuests((s) => { Object.assign(s, { level: 3, xp: 0 }); s.items.carrot = 9; s.friend = { granny: 25 }; s.order = { crop: 'carrot', qty: 4, gold: 50, g0: 50, xp: 30, x0: 30, who: 'granny' }; }),
     steps: [{ eval: `__G.ui.onVillagerTap()` }, { wait: 600 }, { eval: `__G.ui.fulfil()` }],
   },
   'order-fulfil-refused-short': {
@@ -117,12 +134,12 @@ const CASES = {
     run: `__G.fw.tryCast()`,
   },
   'fish-catch-new': {
-    pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); },
+    pre: withQuests((s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); }),
     scene: 'fish',
     run: `const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)`,
   },
   'fish-catch-repeat-rare': {
-    pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.fish.log = { koi: 3, perch: 2 }; s.fish.bag = { koi: 1 }; },
+    pre: withQuests((s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.fish.log = { koi: 3, perch: 2 }; s.fish.bag = { koi: 1 }; }),
     scene: 'fish',
     run: `const u=__G.fui;u.cur={sp:'koi',r:1};u.rs={auto:false};u.reelEnd(true)`,
   },
@@ -152,12 +169,12 @@ const CASES = {
     run: `__G.fui.buyRod()`,
   },
   'woods-chop-to-fell': {
-    pre: (s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, first: false, felled: 3, en: 100, woodsHint: true }); },
+    pre: withQuests((s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, first: false, felled: 3, en: 100, woodsHint: true }); }),
     scene: 'woods',
     steps: [{ eval: `__G.lw.chop()` }, { wait: 400 }, { eval: `__G.lw.chop()` }, { wait: 400 }, { eval: `__G.lw.chop()` }],
   },
   'woods-first-fell': {
-    pre: (s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, en: 100, woodsHint: true, hits: 2 }); },
+    pre: withQuests((s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, en: 100, woodsHint: true, hits: 2 }); }),
     scene: 'woods',
     run: `__G.lw.chop()`,
   },
@@ -205,7 +222,7 @@ Object.assign(CASES, {
     scene: 'fish', seq: [0.1, 0.9, 0.3], run: `__G.fw.tryCast()`, probe: '__G.fw.cur',
   },
   'fish-catch-seq-pet-mat': { // no chest, pet material: the two rarest pet drops miss, the commonest hits
-    pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.pet = Object.assign(s.pet || {}, { has: true, mats: {} }); },
+    pre: withQuests((s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.pet = Object.assign(s.pet || {}, { has: true, mats: {} }); }),
     scene: 'fish', seq: [0.99, 0.99, 0.99, 0.0], run: `const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)`,
   },
   'woods-fell-seq-max-logs-plank': { // most logs and a plank on the same tree, then no glow on the next

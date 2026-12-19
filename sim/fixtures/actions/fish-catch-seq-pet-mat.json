@@ -1,7 +1,7 @@
 {
  "case": "fish-catch-seq-pet-mat",
  "src": "852cc4f65f44",
- "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.pet = Object.assign(s.pet || {}, { has: true, mats: {} }); }",
+ "pre": "function questsPre(s) {\n    if (pre) pre(s);\n    s.quest = { day: '2027-03-01', chest: false, list: JSON.parse(JSON.stringify(BOARD)) };\n  }",
  "run": "const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)",
  "scene": "fish",
  "start": "2027-03-01T14:00:00.000Z",

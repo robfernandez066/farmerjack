@@ -1,7 +1,7 @@
 {
  "case": "fish-catch-repeat-rare",
  "src": "73ece50fe4f8",
- "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.fish.log = { koi: 3, perch: 2 }; s.fish.bag = { koi: 1 }; }",
+ "pre": "function questsPre(s) {\n    if (pre) pre(s);\n    s.quest = { day: '2027-03-01', chest: false, list: JSON.parse(JSON.stringify(BOARD)) };\n  }",
  "run": "const u=__G.fui;u.cur={sp:'koi',r:1};u.rs={auto:false};u.reelEnd(true)",
  "scene": "fish",
  "start": "2027-03-01T14:00:00.000Z",
@@ -24,6 +24,11 @@
      "path": "fish.log.koi",
      "before": 3,
      "after": 4
+    },
+    {
+     "path": "quest.list.2.p",
+     "before": 0,
+     "after": 1
     },
     {
      "path": "stats",
@@ -57,6 +62,11 @@
      "after": 4
     },
     {
+     "path": "quest.list.2.p",
+     "before": 0,
+     "after": 1
+    },
+    {
      "path": "stats",
      "after": {
       "fish": 1
@@ -86,6 +96,11 @@
      "path": "fish.log.koi",
      "before": 3,
      "after": 4
+    },
+    {
+     "path": "quest.list.2.p",
+     "before": 0,
+     "after": 1
     },
     {
      "path": "stats",

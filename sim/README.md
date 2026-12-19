@@ -24,6 +24,7 @@ cd sim
 npm run browser:saves                # re-make fixtures/saves/post-tutorial.json with the game's own code
 npm run browser:capture              # re-capture fixtures/actions/*.json (only before a refactor!)
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
+npm run browser:saves-roundtrip      # headless saves after 3 days of play load in the real game unchanged, and back
 ```
 
 **Always the current code:** the browser tools never trust the `index.html` on disk. They ask `build.py` (`bundle()`, the function the build itself uses) for the page built from the current `src/` and serve that, so a stale `index.html` cannot make a run pass. Each run prints the source hash it tested and whether the disk `index.html` is up to date; captures store that hash. `FJ_USE_DISK_INDEX=1` tests the disk file instead and refuses to run if it differs from `src/` (ignoring the deploy's `FJ_BUILD` stamp, which is why plain `python3 build.py --check` reports a deployed `index.html` as different). If no server answers, the tools stop with the command to start one.
@@ -87,7 +88,7 @@ Each run has named streams derived from its seed: `gameplay` and `cosmetic`. Dra
 
 - **In the game (Phase 1):** every gameplay roll in `00_config`, `03_state`, `04_systems` and `04b_rules` calls `grand()`, which draws from `G.rng`, the game's own sfc32 generator (seeded once per launch from `crypto`). Visual randomness (particles, wobble, idle animals, coin paths) stays on `Math.random`. So an animation can never move a gameplay outcome, in the game or here.
 - **In the simulator:** `G.rng` is the run's `gameplay` stream and the sandbox `Math.random` is its `cosmetic` stream. The loader refuses to start if the game has no `grand()`.
-- **Browser captures** use two modes. `{const: x}` (0.001, 0.5, 0.999) returns x to both gameplay and game-code `Math.random` during the action, which also works on the pre-Phase-1 game; Phaser internals keep a seeded stream because they need unique texture keys. `{seq: [...]}` scripts only `G.rng`, value by value, for outcomes one constant cannot reach (a rare but not legendary fish, bait upgrades, a pet material without a chest, most logs plus a plank); a sequence that runs short fails the case.
+- **Browser captures** use two modes. `{const: x}` (0.001, 0.5, 0.999) returns x to both gameplay and game-code `Math.random` during the action, which also works on the pre-Phase-1 game; Phaser internals keep a seeded stream because they need unique texture keys. `{seq: [...]}` scripts only `G.rng`, value by value, for outcomes one constant cannot reach (a rare but not legendary fish, bait upgrades, a pet material without a chest, most logs plus a plank); a sequence that runs short fails the case. When booting with a seed, the harness also seeds `crypto.getRandomValues`, so the game's own `G.rng` starts the same every run. Cases whose action advances a daily quest start from a pinned quest board (`BOARD` in `browser/cases.js`), because the board the game rolls at boot now comes from `G.rng` and so differs between the old and new game.
 - Gameplay rolls still inside scenes are listed under "Limitations".
 
 ## Invariants

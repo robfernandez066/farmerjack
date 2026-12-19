@@ -40,7 +40,8 @@ function sourceInfo() {
   return { mode: useDisk ? 'disk index.html (checked fresh)' : 'built from src/ by build.bundle()', diskFresh: b.diskFresh, srcHash: b.srcHash };
 }
 
-/* Runs in the page before any game code. rand: {seed: n} uses a seeded generator; {const: x} makes every
+/* Runs in the page before any game code. rand: {seed: n} uses a seeded generator (for Math.random and, through
+   crypto.getRandomValues, for the game's own gameplay generator); {const: x} makes every
    Math.random() return x. Boot with a seed: a constant value during boot stalls Phaser's scene start, so switch
    to a constant with window.__fjRand({const: x}) only around the action being captured.
    The clock is frozen at `start` and only moves through window.__fjClock. */
@@ -54,6 +55,12 @@ function initScript({ start, rand }) {
     const R0 = ${JSON.stringify(rand)};
     const base = seeded(R0.seed != null ? R0.seed : 1);
     let C = R0.const != null ? R0.const : null, draws = 0;
+    /* The game seeds its gameplay generator (gameRng, 04_systems.js) from crypto.getRandomValues at boot. Seed that
+       too, from its own stream, so boot-time gameplay rolls (e.g. the daily quest board) repeat run to run. */
+    if (window.crypto && crypto.getRandomValues) {
+      const cg = seeded((R0.seed != null ? R0.seed : 1) ^ 0x5eed);
+      crypto.getRandomValues = (arr) => { for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(cg() * 4294967296) >>> 0; return arr; };
+    }
     /* In constant mode only the game's own code gets the constant. Phaser's internals (texture keys, UUIDs)
        need distinct values, so calls coming from phaser.min.js keep drawing from the seeded stream. */
     Math.random = () => {

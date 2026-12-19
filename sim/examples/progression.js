@@ -137,30 +137,35 @@ function play(seed, keepLog) {
     if (keepLog) log.push(`day ${Math.floor((sl.t - dayStart) / DAY) + 1} ${new Date(sl.t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })} ET  ${sl.min} min: level ${l0}->${st.level}, gold ${g0}->${st.gold}, plots ${st.plots.length}, fish ${Object.values(st.fish.log).reduce((x, y) => x + y, 0)}, planks ${st.lum.planks}, nails ${st.nails}`);
   }
   const reload = s.checkReload();
-  return { seed, level: st.level, gold: st.gold, plots: st.plots.length, mill: !!st.mill.built, playedMin: Math.round(played / MIN), mile, violations: s.violations, reload, log, draws: s.rng.gameplay.draws };
+  return { seed, level: st.level, gold: st.gold, plots: st.plots.length, mill: !!st.mill.built, playedMin: Math.round(played / MIN), mile, violations: s.violations, reload, log, draws: s.rng.gameplay.draws, save: s.exportSave(), now: s.now };
 }
 
-const t = Date.now();
-const runs = [];
-for (let seed = 1; seed <= SEEDS; seed++) runs.push(play(seed, seed === 1));
-const ms = Date.now() - t;
-const again = play(1, false);
+function main() {
+  const t = Date.now();
+  const runs = [];
+  for (let seed = 1; seed <= SEEDS; seed++) runs.push(play(seed, seed === 1));
+  const ms = Date.now() - t;
+  const again = play(1, false);
 
-console.log(`FarmerJack headless progression: ${SEEDS} seeded players x ${DAYS} days, profile ${P.id}, from the post-tutorial save`);
-console.log(`(every action through the game's own rules; ${ms} ms total, ${Math.round(ms / SEEDS)} ms per player)\n`);
-console.log('Seed 1, session by session:');
-runs[0].log.forEach((l) => console.log('  ' + l));
-const med = (v) => { v = v.filter((x) => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
-console.log('\nMilestones (median over seeds, played minutes / calendar day; n = seeds that reached it):');
-const keys = [...new Set(runs.flatMap((r) => Object.keys(r.mile)))].sort((x, y) => med(runs.map((r) => r.mile[x] && r.mile[x].playedMin)) - med(runs.map((r) => r.mile[y] && r.mile[y].playedMin)));
-for (const k of keys) {
-  const got = runs.filter((r) => r.mile[k]);
-  console.log(`  ${k.padEnd(12)} ${String(med(got.map((r) => r.mile[k].playedMin))).padStart(4)} min  day ${med(got.map((r) => r.mile[k].day))}  n=${got.length}/${SEEDS}`);
+  console.log(`FarmerJack headless progression: ${SEEDS} seeded players x ${DAYS} days, profile ${P.id}, from the post-tutorial save`);
+  console.log(`(every action through the game's own rules; ${ms} ms total, ${Math.round(ms / SEEDS)} ms per player)\n`);
+  console.log('Seed 1, session by session:');
+  runs[0].log.forEach((l) => console.log('  ' + l));
+  const med = (v) => { v = v.filter((x) => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
+  console.log('\nMilestones (median over seeds, played minutes / calendar day; n = seeds that reached it):');
+  const keys = [...new Set(runs.flatMap((r) => Object.keys(r.mile)))].sort((x, y) => med(runs.map((r) => r.mile[x] && r.mile[x].playedMin)) - med(runs.map((r) => r.mile[y] && r.mile[y].playedMin)));
+  for (const k of keys) {
+    const got = runs.filter((r) => r.mile[k]);
+    console.log(`  ${k.padEnd(12)} ${String(med(got.map((r) => r.mile[k].playedMin))).padStart(4)} min  day ${med(got.map((r) => r.mile[k].day))}  n=${got.length}/${SEEDS}`);
+  }
+  console.log('\nEnd state per seed:');
+  for (const r of runs) console.log(`  seed ${String(r.seed).padStart(2)}: level ${r.level}, gold ${r.gold}, plots ${r.plots}, mill ${r.mill ? 'yes' : 'no'}, played ${r.playedMin} min, invariant violations ${r.violations.length}, save reload ${r.reload}`);
+  const bad = runs.flatMap((r) => r.violations.map((v) => `seed ${r.seed}: ${v.id} at ${v.where}: ${v.msg}`));
+  console.log(`\nInvariant violations: ${bad.length}${bad.length ? '\n  ' + bad.slice(0, 10).join('\n  ') : ''}`);
+  const same = JSON.stringify({ ...again, log: [] }) === JSON.stringify({ ...play(1, false), log: [] });
+  console.log(`Determinism: seed 1 replayed twice ${same ? 'gives the identical run' : 'DIFFERS'}.`);
+  if (bad.length || !same) process.exitCode = 1;
 }
-console.log('\nEnd state per seed:');
-for (const r of runs) console.log(`  seed ${String(r.seed).padStart(2)}: level ${r.level}, gold ${r.gold}, plots ${r.plots}, mill ${r.mill ? 'yes' : 'no'}, played ${r.playedMin} min, invariant violations ${r.violations.length}, save reload ${r.reload}`);
-const bad = runs.flatMap((r) => r.violations.map((v) => `seed ${r.seed}: ${v.id} at ${v.where}: ${v.msg}`));
-console.log(`\nInvariant violations: ${bad.length}${bad.length ? '\n  ' + bad.slice(0, 10).join('\n  ') : ''}`);
-const same = JSON.stringify({ ...again, log: [] }) === JSON.stringify({ ...play(1, false), log: [] });
-console.log(`Determinism: seed 1 replayed twice ${same ? 'gives the identical run' : 'DIFFERS'}.`);
-if (bad.length || !same) process.exitCode = 1;
+
+if (require.main === module) main();
+module.exports = { play };

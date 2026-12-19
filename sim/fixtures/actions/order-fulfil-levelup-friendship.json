@@ -1,7 +1,7 @@
 {
  "case": "order-fulfil-levelup-friendship",
  "src": "73ece50fe4f8",
- "pre": "(s) => { Object.assign(s, { level: 3, xp: 0 }); s.items.carrot = 9; s.friend = { granny: 25 }; s.order = { crop: 'carrot', qty: 4, gold: 50, g0: 50, xp: 30, x0: 30, who: 'granny' }; }",
+ "pre": "function questsPre(s) {\n    if (pre) pre(s);\n    s.quest = { day: '2027-03-01', chest: false, list: JSON.parse(JSON.stringify(BOARD)) };\n  }",
  "steps": [
   {
    "eval": "__G.ui.onVillagerTap()"

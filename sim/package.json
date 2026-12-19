@@ -12,6 +12,7 @@
     "fixtures:update": "node tools/fixtures.js update",
     "browser:saves": "node browser/export-saves.js",
     "browser:capture": "node browser/capture-actions.js",
+    "browser:saves-roundtrip": "node browser/save-roundtrip.js",
     "browser:check": "node browser/capture-actions.js --check"
   }
 }

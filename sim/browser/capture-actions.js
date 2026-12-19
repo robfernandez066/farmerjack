@@ -101,6 +101,12 @@ async function capture(name, c, r) {
       const same = want && JSON.stringify(want.runs) === JSON.stringify(doc.runs);
       if (!same) bad++;
       console.log(`${same ? 'SAME   ' : 'CHANGED'} ${name}  ${summary}`);
+      if (!same && want) doc.runs.forEach((run, i) => {
+        const w = new Map((want.runs[i] || { diff: [] }).diff.map((d) => [d.path, JSON.stringify(d.after)]));
+        const n = new Map(run.diff.map((d) => [d.path, JSON.stringify(d.after)]));
+        const ch = [...new Set([...w.keys(), ...n.keys()])].filter((p) => w.get(p) !== n.get(p));
+        console.log(`   rand ${JSON.stringify(run.rand)}: ${ch.map((p) => `${p} was ${w.has(p) ? w.get(p) : 'unchanged'}, now ${n.has(p) ? n.get(p) : 'unchanged'}`).join('; ')}`);
+      });
     } else {
       fs.writeFileSync(file, JSON.stringify(doc, null, 1) + '\n');
       console.log(`wrote ${name}  ${summary}`);
