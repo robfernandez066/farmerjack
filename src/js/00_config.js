@@ -50,6 +50,10 @@ const RAR=[{name:'Common',col:'#8fdc5f',hex:0x7ac25a,fill:.22,drain:.14,speed:.2
   {name:'Rare',col:'#7fc4ee',hex:0x5fa8d8,fill:.19,drain:.17,speed:.45,ivl:[.8,1.6],dart:.12},
   {name:'Epic',col:'#c9a2f2',hex:0xb07ae8,fill:.16,drain:.2,speed:.7,ivl:[.5,1.1],dart:.25},
   {name:'Legendary',col:'#f5c542',hex:0xf5c542,fill:.155,drain:.2,speed:.72,ivl:[.5,1.05],dart:.26} /* Rob (Dec 18): was far too hard; now just a bit harder than Epic */];
+/* pattern tuning for big fish (Dec 19): tele = wiggle warning before a move, glide = move speed (bar/s), rest = pause at each spot */
+Object.assign(RAR[2],{tele:.55,glide:.55,rest:.8});Object.assign(RAR[3],{tele:.45,glide:.62,rest:.65});
+function bigPat(sp){let h=7;for(const c of String(sp))h=(h*31+c.charCodeAt(0))>>>0;const rnd=()=>{h=(h*1103515245+12345)>>>0;return (h>>>8)/16777216};
+  const n=3+(h%2),p=[];let hi=rnd()<.5;for(let i=0;i<n;i++){p.push(i===n-1&&n>3?.4+rnd()*.2:(hi?.66+rnd()*.24:.1+rnd()*.24));hi=!hi}return p}
 const RODS=[{name:'Twig Rod',cost:0,odds:[80,16,3.5,.5],zone:1,max:100,perk:'None'},
   {name:'Willow Rod',cost:40,odds:[76,19,4.3,.7],zone:1.15,max:100,perk:'Green reel bar 15% bigger'},
   {name:'Oak Rod',cost:100,odds:[72,21,6,1],zone:1.15,max:110,perk:'Max stamina 110'},

@@ -142,6 +142,7 @@ class FishUI extends BaseUI{
     ri.add(this.add.rectangle(-u(10),0,u(34),bh,0x2f5f8f).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e));
     for(let i=1;i<6;i++)ri.add(this.add.rectangle(-u(10),-bh/2+bh*i/6,u(32),Math.max(1,u(1)),0x3f7fb8));
     this.zone=this.add.rectangle(-u(10),bh/2,u(30),bh*.3,0x8fdc5f,.9).setOrigin(.5,1).setStrokeStyle(Math.max(1,u(2)),0xd9f7b0);ri.add(this.zone);
+    this.fishGhost=this.add.image(-u(10),0,'fish_perch').setScale(G.P*.3).setTintFill(0xffffff).setAlpha(0).setVisible(false);ri.add(this.fishGhost);/* Rob (Dec 19): big fish show where they'll swim next */
     this.fishI=this.add.image(-u(10),0,'fish_perch').setScale(G.P*.3).setTintFill(0x1d2a3a);ri.add(this.fishI);
     ri.add(this.add.rectangle(u(21),0,u(10),bh,0x3d2b2e));this.meter=this.add.rectangle(u(21),bh/2,u(6),1,0x8fdc5f).setOrigin(.5,1);ri.add(this.meter);
     this.reelHint=this.txt(0,bh/2+u(30),'Hold to reel',12,'#ffffff',{stroke:'#3d2b2e',bold:true});ri.add(this.reelHint);
@@ -193,7 +194,7 @@ class FishUI extends BaseUI{
     if(cur.r>=2&&!cur.big){cur.big=1;this.bigBite(cur,()=>this.startReel(cur));return}
     if(f.autoOn&&ownAuto()&&cur.r>=2&&!cur.go){/* Rob (Dec 16): auto-fishing stops on a rare bite and waits for the player to tap Reel In */this.reelBtnShow(cur);return}
     if(f.tut>=2&&f.log[cur.sp]>0){/* Rob: a fish you've caught before lands without the reel mini-game */this.rs={auto:false,R:RAR[cur.r],known:1};this.reeling=false;Snd.tap&&Snd.tap(1.3);this.time.delayedCall(350,()=>this.reelEnd(true));return}
-    /* Rob (Dec 18): the fish starts inside the green bar and stays calm for a moment */this.rs={z:0,v:0,zs:BASE_ZONE*rod.zone,fp:BASE_ZONE*rod.zone/2,ft:BASE_ZONE*rod.zone/2,calm:1.6,nextT:.6,dash:1,p:.3,clk:0,auto:f.autoWin||(f.autoOn&&ownAuto()&&cur.r<=1),R:RAR[cur.r]};
+    /* Rob (Dec 18): the fish starts inside the green bar and stays calm for a moment */this.rs={z:0,v:0,zs:BASE_ZONE*rod.zone,fp:BASE_ZONE*rod.zone/2,ft:BASE_ZONE*rod.zone/2,calm:1.6,nextT:.6,dash:1,p:.3,clk:0,auto:f.autoWin||(f.autoOn&&ownAuto()&&cur.r<=1),R:RAR[cur.r],pat:cur.r>=2?bigPat(cur.sp):null,pi:0,ph:'hold',pt:1.6};if(this.fishGhost)this.fishGhost.setVisible(false).setAlpha(0);
     this.zone.setSize(this.u(30),this.rs.zs*this.bh);this.reeling=true;this.reel.setVisible(true).setScale(.6).setAlpha(0);this.tweens.add({targets:this.reel,scale:1,alpha:1,duration:200,ease:'Back.Out'});
     this.reelHint.setText(this.rs.auto?'Auto-reeling...':((navigator.maxTouchPoints>0?'Hold to reel':'Hold mouse or Space')));
     if(f.tut<=1&&!this.rs.auto){this.hint('Hold to raise the bar.\nKeep the fish inside!');/* Rob (Dec 18): the reel panel hid the guide; keep it above the panel */if(this.hintC){const s0=this.reel.scale,h0=this.hintC.scale;this.reel.setScale(1);this.hintC.setScale(1);const rb=this.reel.getBounds(),hb=this.hintC.getBounds();this.reel.setScale(s0);this.hintC.setScale(h0);if(hb.bottom>rb.top-this.u(6))this.hintC.y-=hb.bottom-(rb.top-this.u(6))}if(!f.reelIntro){this.rs.wait=1;this.rs.waitT=now()+1200;this.reelHint.setText('Tap and hold to start')}} /* Rob: first reel waits so the player can read the rules */
@@ -202,18 +203,23 @@ class FishUI extends BaseUI{
     const b=this.button(this.W/2,this.H-u(150),u(180),u(54),{label:'Reel In',style:'btnSel',size:20,pitch:1.1,onTap:()=>{if(this.reelBtn!==b)return;this.reelBtn=null;b.destroy();cur.go=1;this.startReel(cur)}});b.setDepth(60);this.reelBtn=b;
     b.setScale(0);this.tweens.add({targets:b,scale:1,duration:260,ease:'Back.Out',onComplete:()=>{if(b.active)this.tweens.add({targets:b,scale:1.08,duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'})}});this.refresh()}
   stepReel(s,t){const r=this.rs,R=r.R,bh=this.bh;if(r.wait){const h=G.fw.holding();if(r.wait===1&&!h&&now()>=r.waitT)r.wait=2;else if(r.wait===2&&h){r.wait=0;G.st.fish.reelIntro=1;save();this.reelHint.setText((navigator.maxTouchPoints>0?'Hold to reel':'Hold mouse or Space'))}if(r.wait)return}
-    r.nextT-=s;if(r.calm>0)r.calm-=s;if(r.nextT<=0){r.nextT=R.ivl[0]+Math.random()*(R.ivl[1]-R.ivl[0]);if(r.calm>0){r.ft=Phaser.Math.Clamp(r.fp+(Math.random()-.5)*.16,.05,.95);r.dash=.5}else if(Math.random()<R.dart){r.ft=r.fp<.5?.72+Math.random()*.22:.06+Math.random()*.22;r.dash=1.9}else{r.ft=Phaser.Math.Clamp(r.fp+(Math.random()-.5)*.6,.05,.95);r.dash=1}}
-    const d=r.ft-r.fp;r.fp+=Math.sign(d)*Math.min(Math.abs(d),R.speed*r.dash*s);r.fp=Phaser.Math.Clamp(r.fp+Math.sin(t*.006)*.0015*(1+R.speed),.03,.97);
+    if(r.pat)this.stepPat(r,R,s);else{r.nextT-=s;if(r.calm>0)r.calm-=s;if(r.nextT<=0){r.nextT=R.ivl[0]+Math.random()*(R.ivl[1]-R.ivl[0]);if(r.calm>0){r.ft=Phaser.Math.Clamp(r.fp+(Math.random()-.5)*.16,.05,.95);r.dash=.5}else if(Math.random()<R.dart){r.ft=r.fp<.5?.72+Math.random()*.22:.06+Math.random()*.22;r.dash=1.9}else{r.ft=Phaser.Math.Clamp(r.fp+(Math.random()-.5)*.6,.05,.95);r.dash=1}}
+    const d=r.ft-r.fp;r.fp+=Math.sign(d)*Math.min(Math.abs(d),R.speed*r.dash*s);r.fp=Phaser.Math.Clamp(r.fp+Math.sin(t*.006)*.0015*(1+R.speed),.03,.97)}
     if(r.auto){const tz=Phaser.Math.Clamp(r.fp-r.zs/2,0,1-r.zs);r.z+=(tz-r.z)*Math.min(1,s*8)}
     else{const hold=G.fw.holding();r.v+=(hold?2.4:-2.0)*s;r.v=Phaser.Math.Clamp(r.v,-1.1,1.1);r.z+=r.v*s;if(r.z<0){r.z=0;r.v=r.v<-.3?-r.v*.25:0}if(r.z>1-r.zs){r.z=1-r.zs;r.v=Math.min(r.v,0)}}
     const inZ=r.fp>=r.z&&r.fp<=r.z+r.zs;r.p+=(inZ?R.fill*(r.auto?1.4:1):-R.drain)*s;
     this.zone.y=bh/2-r.z*bh;this.zone.fillColor=inZ?0x9be86a:0x5f9a4a;
-    this.fishI.y=bh/2-r.fp*bh;this.fishI.angle=Math.sin(t*.02*(1+R.speed))*12;
+    this.fishI.y=bh/2-r.fp*bh;this.fishI.angle=Math.sin(t*.02*(1+R.speed))*12;this.fishI.x=-this.u(10)+(r.pat&&r.ph==='tele'?Math.sin(t*.09)*this.u(2.5):0);
     this.meter.setSize(this.u(6),Math.max(1,Math.min(1,r.p)*bh));this.meter.fillColor=r.p<.3?0xe07a6a:r.p<.7?0xf5c542:0x8fdc5f;
     this.reelInner.x=inZ?0:(Math.random()-.5)*this.u(2);
     if(inZ){r.clk-=s;if(r.clk<=0){r.clk=.085;Snd.click(Math.max(0,r.p))}}
     if(r.p>=1)this.reelEnd(true);else if(r.p<=0)this.reelEnd(false)}
-  reelEnd(win){this.reeling=false;const cur=this.cur,st=G.st,f=st.fish,auto=this.rs.auto;this.tweens.add({targets:this.reel,scale:.6,alpha:0,duration:180,onComplete:()=>this.reel.setVisible(false)});
+  /* Rob (Dec 19): epic/legendary fish swim a set dance per species that repeats: rest at a spot, wiggle + show a ghost where they'll go next, then glide there */
+  stepPat(r,R,s){const g=this.fishGhost,bh=this.bh;r.pt-=s;
+    if(r.ph==='hold'){if(r.pt<=0){r.ft=r.pat[r.pi%r.pat.length];r.pi++;r.ph='tele';r.pt=R.tele;g.setVisible(true).setY(bh/2-r.ft*bh).setAlpha(0);this.tweens.add({targets:g,alpha:.6,duration:160})}}
+    else if(r.ph==='tele'){if(r.pt<=0)r.ph='move'}
+    else{const d=r.ft-r.fp;r.fp+=Math.sign(d)*Math.min(Math.abs(d),R.glide*s);if(Math.abs(r.ft-r.fp)<.002){r.fp=r.ft;r.ph='hold';r.pt=R.rest;this.tweens.add({targets:g,alpha:0,duration:160,onComplete:()=>{if(r.ph!=='tele')g.setVisible(false)}})}}}
+  reelEnd(win){this.reeling=false;if(this.fishGhost)this.fishGhost.setVisible(false);const cur=this.cur,st=G.st,f=st.fish,auto=this.rs.auto;this.tweens.add({targets:this.reel,scale:.6,alpha:0,duration:180,onComplete:()=>this.reel.setVisible(false)});
     if(f.tut<=1)this.hint(null);
     if(win){const fd=FISH[cur.sp],isNew=!(f.log[cur.sp]>0),jt0=jTier(cur.sp);qProg('fish');if(f.tut>1&&Math.random()<CHEST_P[fd.r]+jb('moonkoi'))this.chestNext=1;{const pm=petDrop(fd.r);if(pm)this.time.delayedCall(2400,()=>{this.toast(`Found a ${PET_MATS[pm].name}!`);Snd.chime()})}f.bag[cur.sp]=(f.bag[cur.sp]||0)+1;const wasOpen=riverOpen();f.log[cur.sp]=(f.log[cur.sp]||0)+1;if(isNew)f.npity=0;this.gainPop(this.bag.x+this.u(34),this.bag.y+this.u(25),1);if(!wasOpen&&riverOpen())this.time.delayedCall(2600,()=>{this.toast('Willow River is open!');Snd.level();this.refresh()});st.xp+=fd.xp;save();Snd.splash(true);haptic(12);
       G.fw.landFish(cur.sp,()=>{if((auto&&f.autoOn&&cur.r<=1)||(!isNew&&cur.r<=1&&f.tut>=2)){ /* repeat common/uncommon catches: quick toast, no popup (review Dec 14) */Snd.sting(cur.r);this.toast(`Caught a ${fd.name}! +${fd.xp} XP`);this.time.delayedCall(800,()=>{G.fw.afterCatch();this.refresh();if(this.chestNext)this.time.delayedCall(300,()=>this.showChest())})}else this.showCatch(cur,isNew)})}
