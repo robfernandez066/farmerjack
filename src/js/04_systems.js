@@ -25,7 +25,7 @@ const festReward=i=>{const L=G.st.level;return i===0?{gold:100+20*L}:i===1?{gold
 // repaint the procedural ground with a season's grass + flower colours (cached per season)
 /* Rob (Dec 18): fishing + woods share the farm's season (the mine keeps its own). Green pixels of their art take the farm's
    season colours: each pixel becomes the season's version of its nearest summer grass shade, keeping its own brightness. */
-const SEA_TEX={fish:['pondGround','lbank','rbank','lpine','willow','flily','fprops','tree0','tree1','bush','stump'],lum:['forestGround','ltree','lprops','lbg']};
+const SEA_TEX={fish:['pondGround','lbank','rbank','lpine','willow','flily','fprops','tree0','tree1','bush','stump','fm_river_terrain','fm_lake_terrain','fm_forest_bg','fm_forest_props','fm_willow','fm_lake_pine','fm_reeds','fm_cattails','fm_shore_props','fm_river_rock','fm_lake_rock'],lum:['forestGround','ltree','lprops','lbg']};
 function seaTexKey(sc,key,si){if(si===1||!sc.textures.exists(key))return key;const nk=key+'_sea'+si;if(sc.textures.exists(nk))return nk;
   const T0=sc.textures.get(key),src=T0.getSourceImage(),cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;const x=cv.getContext('2d');x.drawImage(src,0,0);
   const id=x.getImageData(0,0,cv.width,cv.height),D=id.data,G5=['g1','g2','g3','g4','g5'],A=G5.map(k=>hexrgb(SEASON_PAL.summer[k])),B=G5.map(k=>hexrgb(SEASON_PAL[SEASONS[si]][k]));

@@ -1,30 +1,31 @@
 class FishWorld extends Phaser.Scene{
   constructor(){super('fish')}
   create(){G.fw=this;this.time.addEvent({delay:1000,loop:true,callback:()=>seaApply(this,SEA_TEX.fish)});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.fish));this.state='idle';this.hold=false;this.space=false;this.timers=[];this.sag=5;this.bobOut=false;
-    this.add.image(0,0,'pondGround').setOrigin(0).setDepth(-1000);
+    this.pondBase=[];this.locObjs=[];this.mapArt=null;this.flowEv=null;this.riverFlow=false;this.lakeW=false;
+    this.pondGround=this.add.image(0,0,'pondGround').setOrigin(0).setDepth(-1000);this.pondBase.push(this.pondGround);
     // water: 4-frame Blender loop (~3.5 fps) with a very slow drift
     const wx=PC0*TS,wy=PR0*TS,ww=(PC1-PC0+1)*TS,wh=(PR1-PR0+1)*TS;
-    this.water=this.add.tileSprite(wx,wy,ww,wh,'water_0').setOrigin(0).setDepth(-990).setTileScale(.5);this.wf=0;
-    this.time.addEvent({delay:285,loop:true,callback:()=>{this.wf=(this.wf+1)%4;this.water.setTexture((this.riverFlow?'rwater_':this.lakeW?'lwater_':'water_')+this.wf)}});
-    const shore=(k,c,r)=>this.add.image(c*TS,r*TS,'shore_'+k).setOrigin(0).setScale(.5).setDepth(-980);
+    this.pondWater=this.add.tileSprite(wx,wy,ww,wh,'water_0').setOrigin(0).setDepth(-990).setTileScale(.5);this.water=this.pondWater;this.pondBase.push(this.pondWater);this.wf=0;
+    this.time.addEvent({delay:285,loop:true,callback:()=>{this.wf=(this.wf+1)%4;if(this.mapArt)this.mapArt.setPhase(this.wf);else this.pondWater.setTexture('water_'+this.wf)}});
+    const shore=(k,c,r)=>this.pondBase.push(this.add.image(c*TS,r*TS,'shore_'+k).setOrigin(0).setScale(.5).setDepth(-980));
     for(let c=PC0+1;c<PC1;c++){shore('n',c,PR0);shore('s',c,PR1)}for(let r=PR0+1;r<PR1;r++){shore('w',PC0,r);shore('e',PC1,r)}
     shore('nw',PC0,PR0);shore('ne',PC1,PR0);shore('sw',PC0,PR1);shore('se',PC1,PR1);
-    this.applyLoc(true);
+    // Location is applied by enter() after the shared dock and vendor are constructed.
     if(0)FLILY.forEach(([k,c,r])=>{const s=this.add.image(c*TS+8,r*TS+8,'flily',k==='lily_pad'?0:1).setScale(.5).setDepth(-975);this.tweens.add({targets:s,angle:{from:-5,to:5},duration:2200+Math.random()*1400,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*1500})});
     const PI={reeds:0,reeds_small:1,pond_rock:2,lily_pad_flower:3};
     if(0)FPROPS.forEach(([k,c,r])=>{const s=this.add.image(c*TS+8,(r+1)*TS,'fprops',PI[k]).setScale(.5).setOrigin(.5,1).setDepth(k==='lily_pad_flower'?-974:(r+1)*TS);
       if(k.startsWith('reeds'))this.tweens.add({targets:s,angle:{from:-3,to:3},duration:1700+Math.random()*900,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*1500})});
-    FDECOR.forEach(d=>{const s=this.add.image(d.x,d.y,d.k).setOrigin(.5,1).setDepth(d.y);if(d.k.startsWith('tree'))this.tweens.add({targets:s,scaleX:{from:1,to:1.03},duration:2200+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})});
+    FDECOR.forEach(d=>{const s=this.add.image(d.x,d.y,d.k).setOrigin(.5,1).setDepth(d.y);this.pondBase.push(s);if(d.k.startsWith('tree'))this.tweens.add({targets:s,scaleX:{from:1,to:1.03},duration:2200+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})});
     for(let i=0;i<10;i++){const m=this.add.image(Math.random()*PW,40+Math.random()*(PH-40),'px').setDepth(9000).setTint(0xfff3a6).setAlpha(0);this.tweens.add({targets:m,alpha:{from:0,to:.8},y:'-=10',x:'+='+(Math.random()*10-5),duration:2600,yoyo:true,repeat:-1,delay:Math.random()*4000})}
     // dock (walkable middle of each 32x64 frame sits on row DR)
-    for(let c=DC0;c<=DC1;c++)this.add.image(c*TS,DR*TS-8,'fdock',c===DC0?0:c===DC1?2:1).setOrigin(0).setScale(.5).setDepth(DR*TS-20);
+    this.dockPieces=[];for(let c=DC0;c<=DC1;c++)this.dockPieces.push(this.add.image(c*TS,DR*TS-8,'fdock',c===DC0?0:c===DC1?2:1).setOrigin(0).setScale(.5).setDepth(DR*TS-20));
     // farmer (96x80 frame, body cell x32..64, feet at native y64)
     this.add.ellipse(PLX,FEET,11,3,0x000000,.22).setDepth(DR*TS-10);
     this.pl=this.add.image(PLX-24,FEET-32,'ffarmer',FF.idle).setOrigin(0).setScale(.5).setDepth(FEET);this.pose='idle';
     // Fish Monger: stall back, Gus, stall front
-    this.add.image(SX,SY,'stall',0).setOrigin(.5,1).setScale(.5).setDepth(SY-2);
+    this.stallBack=this.add.image(SX,SY,'stall',0).setOrigin(.5,1).setScale(.5).setDepth(SY-2);
     this.mg=this.add.image(SX,SY-8,'monger',0).setOrigin(.5,1).setScale(.5).setDepth(SY-1);this.tweens.add({targets:this.mg,scaleY:.51,duration:1100,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    this.add.image(SX,SY,'stall',1).setOrigin(.5,1).setScale(.5).setDepth(SY);
+    this.stallFront=this.add.image(SX,SY,'stall',1).setOrigin(.5,1).setScale(.5).setDepth(SY);
     this.mBub=this.add.container(SX+15,SY-42).setDepth(SY+1);this.mBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.mBub.add(this.add.image(0,-7.5,'token').setScale(.27));
     this.tweens.add({targets:this.mBub,y:SY-44,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'});
     const z=this.add.zone(SX,SY-26,48,64).setInteractive();z.on('pointerdown',p=>{p.__ui=p.downTime;
@@ -44,25 +45,29 @@ class FishWorld extends Phaser.Scene{
     const kb=this.input.keyboard;if(kb){kb.addCapture('SPACE');kb.on('keydown-SPACE',e=>{if(e.repeat)return;this.space=true;const fu=G.fui;if(this.state==='idle'&&fu&&!fu.modal&&!fu.blocking)this.tryCast()});kb.on('keyup-SPACE',()=>{this.space=false})}
     this.time.addEvent({delay:6500,loop:true,callback:()=>{if(Math.random()<.55)Snd.chirp()}});
     this.time.addEvent({delay:190,loop:true,callback:()=>{if(this.state==='reel')this.setPose(this.pose==='reel1'?'reel2':'reel1')}});
-    this.events.on('wake',this.enter,this);this.events.once('shutdown',()=>this.events.off('wake',this.enter,this));this.enter();
+    this.events.on('wake',this.enter,this);this.events.once('shutdown',()=>{this.events.off('wake',this.enter,this);if(this.mapArt){this.mapArt.destroy();this.mapArt=null;}});this.enter();
   }
-  lakeDress(O){/* Misty Lake: pebbly banks, pines, cattails, a moored rowboat, drifting mist (thicker in the morning) */const nt=isNight(),mo=isMorn();
-    for(let c=PC0;c<=PC1;c++){O(this.add.image(c*TS,PR0*TS,'lbank',0).setOrigin(0).setScale(.5).setDepth(-979));O(this.add.image(c*TS,PR1*TS,'lbank',1).setOrigin(0).setScale(.5).setDepth(-979))}
-    [[9,9],[14,8],[22,9],[31,8],[37,9],[12,23],[30,23],[39,23]].forEach(([c,r])=>{const s=O(this.add.image(c*TS,(r+1)*TS,'lpine').setOrigin(.5,1).setScale(.5).setDepth((r+1)*TS));this.tweens.add({targets:s,angle:{from:-1,to:1},duration:2800+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})});
-    [['cat',11,11],['cat',26,11],['cat',38,20],['cat',19,20],['rock',34,12],['rock',16,19]].forEach(([k,c,r])=>{const s=O(this.add.image(c*TS+8,(r+1)*TS,k==='rock'?'lrock':'lcat').setScale(.5).setOrigin(.5,1).setDepth(k==='rock'?-970:(r+1)*TS));if(k==='cat')this.tweens.add({targets:s,angle:{from:-3,to:3},duration:1600+Math.random()*900,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*1500})});
-    {const bt=O(this.add.image(36*TS,17*TS,'lboat').setScale(.5).setDepth(-965));this.tweens.add({targets:bt,y:bt.y+1.5,angle:{from:-1.5,to:1.5},duration:2200,yoyo:true,repeat:-1,ease:'Sine.InOut'})}
-    if(nt&&this.textures.exists('glow')){const m=O(this.add.image(30*TS,15*TS,'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(1.4,.5).setTint(0xdfe8ff).setAlpha(.25).setDepth(-955));this.tweens.add({targets:m,alpha:.12,duration:2600,yoyo:true,repeat:-1})}
-    const ma=mo?.26:.12;for(let i=0;i<9;i++){const y=(PR0+1+Math.random()*(PR1-PR0-1))*TS,x=(PC0+Math.random()*(PC1-PC0))*TS,e=O(this.add.ellipse(x,y,90+Math.random()*80,14+Math.random()*10,0xf2f6ff,ma*(.6+Math.random()*.4)).setDepth(-950));this.tweens.add({targets:e,x:x+80+Math.random()*60,alpha:{from:e.alpha,to:e.alpha*.3},duration:9000+Math.random()*6000,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*3000})}}
-  applyLoc(first){(this.locObjs||[]).forEach(o=>o.destroy());this.locObjs=[];const O=o=>{this.locObjs.push(o);return o},river=fishLoc()==='river',lake=fishLoc()==='lake',nl=nightLevel();this.lakeW=lake;if(nl.d>0)O(this.add.rectangle(0,0,PW,PH,0x1a2550,nl.d).setOrigin(0).setDepth(8500));const _x=0,PI={reeds:0,reeds_small:1,pond_rock:2,lily_pad_flower:3};
-    this.water.setTint(river?0xa8d8ee:0xffffff);this.riverFlow=river;this.water.setTint(0xffffff);this.water.setTexture((river?'rwater_':lake?'lwater_':'water_')+(this.wf||0));if(!this.flowEv)this.flowEv=this.time.addEvent({delay:50,loop:true,callback:()=>{if(this.riverFlow)this.water.tilePositionX-=.5}});if(this.ground0===undefined)this.ground0=this.children.list.find(o=>o.texture&&o.texture.key==='pondGround');if(this.ground0)this.ground0.setTint(river?0xd8ecc8:lake?0xc4d4c8:0xffffff);
-    if(lake){this.lakeDress(O);return}
-    if(!river){FLILY.forEach(([k,c,r])=>{const s=O(this.add.image(c*TS+8,r*TS+8,'flily',k==='lily_pad'?0:1).setScale(.5).setDepth(-975));this.tweens.add({targets:s,angle:{from:-5,to:5},duration:2200+Math.random()*1400,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*1500})});
-      FPROPS.forEach(([k,c,r])=>{const s=O(this.add.image(c*TS+8,(r+1)*TS,'fprops',PI[k]).setScale(.5).setOrigin(.5,1).setDepth(k==='lily_pad_flower'?-974:(r+1)*TS));if(k.startsWith('reeds'))this.tweens.add({targets:s,angle:{from:-3,to:3},duration:1700+Math.random()*900,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*1500})});return}
-    for(let c=PC0;c<=PC1;c++){O(this.add.image(c*TS,PR0*TS,'rbank',0).setOrigin(0).setScale(.5).setDepth(-979));O(this.add.image(c*TS,PR1*TS,'rbank',1).setOrigin(0).setScale(.5).setDepth(-979))}
-    RWILLOW.forEach(([c,r])=>{const s=O(this.add.image(c*TS,(r+1)*TS,'willow').setOrigin(.5,1).setScale(.5).setDepth((r+1)*TS));this.tweens.add({targets:s,scaleX:{from:.5,to:.515},duration:2600+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})});
-    const nt=isNight();RPROPS.forEach(([k,c,r])=>{const s=O(this.add.image(c*TS+8,(r+1)*TS,k==='rock'?'rrock':'nreeds').setScale(.5).setOrigin(.5,1).setDepth(k==='rock'?-970:(r+1)*TS));if(k!=='rock'){this.tweens.add({targets:s,angle:{from:-3,to:3},duration:1500+Math.random()*900,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*1500});
-      if(nt&&this.textures.exists('glow')){const g=O(this.add.image(s.x,s.y-20,'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(.35).setTint(0x9fffe0).setAlpha(.6).setDepth(9000));this.tweens.add({targets:g,alpha:.25,duration:1400,yoyo:true,repeat:-1})}}});
-    for(let i=0;i<7;i++){const y=(PR0+1.5+Math.random()*(PR1-PR0-2))*TS,x=(PC0+2+Math.random()*(PC1-PC0-4))*TS,l=O(this.add.rectangle(x,y,10+Math.random()*14,1,0xe8f6ff,.55).setDepth(-960));this.tweens.add({targets:l,x:x+60,alpha:{from:.55,to:0},duration:2400+Math.random()*1600,repeat:-1,delay:Math.random()*2000})}}
+  applyLoc(first){
+    if(this.mapArt){this.mapArt.destroy();this.mapArt=null}
+    (this.locObjs||[]).forEach(o=>o.destroy());this.locObjs=[];
+    const O=o=>{this.locObjs.push(o);return o},loc=fishLoc(),river=loc==='river',lake=loc==='lake',unique=river||lake,nl=nightLevel();
+    this.riverFlow=river;this.lakeW=lake;
+    this.pondBase.forEach(o=>o.setVisible(!unique));
+    this.water=this.pondWater;
+    if(nl.d>0)O(this.add.rectangle(0,0,PW,PH,0x1a2550,nl.d).setOrigin(0).setDepth(8500));
+    this.dockPieces.forEach((o,i)=>o.setTexture(FarmerJackFishingMaps.dockKey(loc),i===0?0:i===this.dockPieces.length-1?2:1));
+    this.stallBack.setTexture(FarmerJackFishingMaps.stallKey(loc),0);this.stallFront.setTexture(FarmerJackFishingMaps.stallKey(loc),1);
+    if(unique){
+      this.mapArt=FarmerJackFishingMaps.mount(this,loc,{phase:this.wf,morning:isMorn(),night:isNight()});this.water=this.mapArt.water;
+    }else{
+      this.pondGround.setTint(0xffffff);this.pondWater.setTint(0xffffff).setTexture('water_'+(this.wf||0));
+      const PI={reeds:0,reeds_small:1,pond_rock:2,lily_pad_flower:3};
+      FLILY.forEach(([k,c,r])=>{const s=O(this.add.image(c*TS+8,r*TS+8,'flily',k==='lily_pad'?0:1).setScale(.5).setDepth(-975));this.tweens.add({targets:s,angle:{from:-5,to:5},duration:2200+Math.random()*1400,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*1500})});
+      FPROPS.forEach(([k,c,r])=>{const s=O(this.add.image(c*TS+8,(r+1)*TS,'fprops',PI[k]).setScale(.5).setOrigin(.5,1).setDepth(k==='lily_pad_flower'?-974:(r+1)*TS));if(k.startsWith('reeds'))this.tweens.add({targets:s,angle:{from:-3,to:3},duration:1700+Math.random()*900,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*1500})});
+    }
+    if(!this.flowEv)this.flowEv=this.time.addEvent({delay:50,loop:true,callback:()=>{if(this.riverFlow&&this.water)this.water.tilePositionX-=.5}});
+    seaApply(this,SEA_TEX.fish);
+  }
   enter(){if(G.fishDirty){G.fishDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb();if(this.water)this.applyLoc();this.hold=false;this.space=false;if(this.state==='idle')this.setPose('idle')}
   fit(){const S=G.S,W=this.scale.width,H=this.scale.height,top=100*S,bot=112*S,ah=Math.max(120,H-top-bot);const z=Math.max(1.2,Math.min(W/160,ah/150));const c=this.cameras.main;c.setZoom(z);c.centerOn(FOCUS_X,FOCUS_Y-(top-bot)/2/z)}
   setPose(k){this.pose=k;this.pl.setFrame(FF[k])}
