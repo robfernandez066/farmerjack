@@ -108,3 +108,14 @@ test('saves from the old Mill panel (null planks) load repaired; valid saves unc
   const ok = postTut();
   assert.strictEqual(ok.st.lum.planks, require('../fixtures/saves/post-tutorial.json').save.lum.planks);
 });
+
+test('fishing: no second cast while a line is in the water; reeling in refunds once', () => {
+  const s = at(6);
+  const c = s.do('actCast');
+  assert.ok(c.ok);
+  assert.strictEqual(s.do('actCast').why, 'busy', 'a second cast before the first is resolved');
+  assert.ok(s.do('actCancelCast').ok, 'reel the line in (leaving the pond while waiting)');
+  assert.strictEqual(s.do('actCancelCast').why, 'nobite', 'refund only once');
+  assert.strictEqual(s.do('actLandFish', c.cur).why, 'nobite', 'a reeled-in fish cannot be landed');
+  assert.ok(s.do('actCast').ok, 'a new cast after the line is in');
+});

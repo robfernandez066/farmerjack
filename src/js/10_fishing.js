@@ -1,6 +1,6 @@
 class FishWorld extends Phaser.Scene{
   constructor(){super('fish')}
-  create(){G.fw=this;this.time.addEvent({delay:1000,loop:true,callback:()=>seaApply(this,SEA_TEX.fish)});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.fish));this.state='idle';this.hold=false;this.space=false;this.timers=[];this.sag=5;this.bobOut=false;
+  create(){G.fw=this;if(G.pend)G.pend.bite=null;/* a fresh pond has no line in the water */this.time.addEvent({delay:1000,loop:true,callback:()=>seaApply(this,SEA_TEX.fish)});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.fish));this.state='idle';this.hold=false;this.space=false;this.timers=[];this.sag=5;this.bobOut=false;
     this.pondBase=[];this.locObjs=[];this.mapArt=null;this.flowEv=null;this.riverFlow=false;this.lakeW=false;
     this.pondGround=this.add.image(0,0,'pondGround').setOrigin(0).setDepth(-1000);this.pondBase.push(this.pondGround);
     // water: 4-frame Blender loop (~3.5 fps) with a very slow drift
@@ -104,7 +104,7 @@ class FishWorld extends Phaser.Scene{
   afterCatch(){this.tweens.killTweensOf(this.held);this.tweens.add({targets:this.held,alpha:0,duration:250,onComplete:()=>this.held.setVisible(false).setAlpha(1)});this.setPose('idle');this.state='idle'}
   escape(){const b=this.bob;this.emSplash.explode(10,b.x,b.y);this.ring(b.x,b.y+2,1.2);this.tweens.add({targets:this.sh,x:this.sh.x+(Math.random()<.5?-40:40),y:this.sh.y-10,alpha:0,duration:600,onComplete:()=>this.sh.setVisible(false)});this.state='land';this.setPose('idle');this.reelIn(()=>{this.state='idle'})}
   reelIn(done){const b=this.bob;this.stopBob();b.setFrame(0);const tp=this.tip();b.setDepth(700);Snd.reelOut();this.tweens.add({targets:b,x:tp.x,y:tp.y+3,duration:420,ease:'Quad.In',onComplete:()=>{b.setVisible(false);this.bobOut=false;done&&done()}})}
-  cancel(){if(this.state!=='wait')return;this.clearTimers();const f=G.st.fish;f.sta=Math.min(fishMax(),fishSta()+STA_COST);if(this.cur&&this.cur.bait)f.bait++;save();this.tweens.add({targets:this.sh,alpha:0,duration:200});this.state='idle';this.reelIn()}
+  cancel(){if(this.state!=='wait')return;this.clearTimers();actCancelCast();save();this.tweens.add({targets:this.sh,alpha:0,duration:200});this.state='idle';this.reelIn()}
   update(t,dt){const s=Math.min(.05,dt/1000);this.water.tilePositionX+=dt*.0025;this.water.tilePositionY+=dt*.0008;
     if(this.state==='reel'){this.bob.x=this.bx0+Math.sin(t*.011)*2.2+Math.sin(t*.027);this.bob.y=this.by0+1+Math.sin(t*.017)*.8;
       this.sag+=(0-this.sag)*Math.min(1,s*6);if(Math.random()<s*1.6)this.emSplash.explode(2,this.bob.x,this.bob.y);this.sh.setPosition(this.bob.x+Math.sin(t*.02)*2,this.bob.y+3)}

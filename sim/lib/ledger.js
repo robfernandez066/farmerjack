@@ -48,6 +48,7 @@ const LEDGER = {
   },
   actCast: ({ a }) => ({ delta: [['fish.sta', -a.STA_COST]] }),
   actLandFish: ({ a, res }) => ({ delta: [[`fish.bag.${res.sp}`, 1], [`fish.log.${res.sp}`, 1], ['xp', a.FISH[res.sp].xp]] }),
+  actCancelCast: ({ a, prev, res }) => ({ delta: [['fish.sta', Math.min(a.fishMax(), prev.fish.sta + a.STA_COST) - prev.fish.sta], ['fish.bait', res.bait ? 1 : 0]] }),
   actFishMiss: ({ st }) => ({ delta: [], out: st.fish.again ? [] : ['missed fish not kept for the next cast'] }),
   actChest: ({ res }) => ({ delta: [['gold', res.gold], ['fish.tok', res.tok], ['fish.bait', res.bait], ['stats.chest', 1]] }),
   actSellFish: ({ a, prev, args: [ks] }) => ({ delta: [['fish.tok', ks.reduce((s, k) => s + num(prev, `fish.bag.${k}`) * a.FISH[k].tok, 0)]] }),
