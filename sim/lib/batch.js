@@ -118,7 +118,8 @@ function provenance() {
     gameSource: hashDir(path.join(ROOT, 'src', 'js'), (f) => f.endsWith('.js')),
     simulator: hashDir(path.join(SIM, 'lib'), (f) => f.endsWith('.js')),
     gitCommit: git(['rev-parse', 'HEAD']),
-    gitDirty: (() => { const s = git(['status', '--porcelain', '--', 'src', 'sim']); return s == null ? null : s.length > 0; })(),
+    gitDirty: (() => { // tracked files only: build stamps and sim/out are not inputs (untracked src/js files are in the source hash anyway)
+       const s = git(['status', '--porcelain', '--untracked-files=no', '--', 'src', 'sim']); return s == null ? null : s.length > 0; })(),
     node: process.version.split('.')[0],
     timezone: 'America/New_York',
   };
