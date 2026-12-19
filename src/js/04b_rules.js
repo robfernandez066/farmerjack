@@ -89,3 +89,13 @@ function actChest(){const st=G.st,f=st.fish,L=st.level;
 /* Sell the listed species to Gus for Fishy Tokens. (As before, their bag counts are set to 0 even when nothing sells.) */
 function actSellFish(ks){const f=G.st.fish;let n=0;ks.forEach(k=>{n+=(f.bag[k]||0)*FISH[k].tok;f.bag[k]=0});if(!n)return{ok:false,why:'none'};f.tok+=n;return{ok:true,tok:n}}
 function actBuyRod(){const f=G.st.fish,nx=RODS[f.rod+1];if(!nx||f.tok<nx.cost)return{ok:false,why:nx?'tokens':'max'};fishSta();f.tok-=nx.cost;f.rod++;return{ok:true,rod:nx}}
+
+/* ---- woods (were LumWorld.chop / fell, LumUI.trade / sell / buyAxe) ---- */
+/* One axe swing. The first swing on a tree costs energy; the HITS-th swing fells it (then call actFell). */
+function actChop(){const st=G.st,l=st.lum;if(l.hits===0){if(lumEn()<EN_COST)return{ok:false,why:'energy'};lumDaily();l.en-=EN_COST}const n=++l.hits;return{ok:true,n,fell:n>=HITS}}
+function actFell(){const st=G.st,l=st.lum,res=rollFell();
+  l.hits=0;l.first=false;l.felled++;qProg('fell');l.logs+=res.logs;l.planks+=res.plank;l.tot.logs+=res.logs;l.tot.planks+=res.plank;st.xp+=res.glow?GLOW_XP:FELL_XP;
+  l.glow=l.nextGlow||(l.felled>1&&grand()<GLOW_ODDS);l.nextGlow=false;return res}
+function actTrade(n){const l=G.st.lum,rate=AXES[l.axe].rate;n=Math.min(n,Math.floor(l.logs/rate));if(n<1)return{ok:false,why:'logs'};l.logs-=n*rate;l.planks+=n;return{ok:true,n,logs:n*rate}}
+function actSellWood(k,n){const st=G.st,l=st.lum;n=Math.min(n,l[k]);if(n<1)return{ok:false,why:'none'};l[k]-=n;const g=n*(k==='logs'?LOG_SELL:PLANK_SELL);st.gold+=g;return{ok:true,n,gold:g}}
+function actBuyAxe(){const st=G.st,l=st.lum,nx=AXES[l.axe+1];if(!nx||st.gold<nx.cost||l.logs<nx.logs)return{ok:false,why:nx?'cost':'max'};st.gold-=nx.cost;l.logs-=nx.logs;l.axe++;return{ok:true,axe:nx}}

@@ -58,8 +58,8 @@ class LumWorld extends Phaser.Scene{
     this.tweens.add({targets:lf,y:y+90+Math.random()*60,duration:5200,ease:'Linear',onComplete:()=>lf.destroy()});this.tweens.add({targets:lf,x:x+14,angle:180,duration:1300,yoyo:true,repeat:2,ease:'Sine.InOut'});this.tweens.add({targets:lf,alpha:0,delay:4200,duration:1000})}
   setPips(n){this.pips.forEach((p,i)=>{p.setVisible(n>0).setTexture(i<n?'pip1':'pip0');if(i===n-1){p.setScale(1.8);this.tweens.add({targets:p,scale:1,duration:220,ease:'Back.Out'})}})}
   chop(){const st=G.st,l=st.lum,lu=G.lui;if(!lu||lu.modal||lu.blocking||lu.leaving)return false;if(this.felling||this.growing||this.time.now<this.nextSwing)return false;
-    if(l.hits===0){if(lumEn()<EN_COST){Snd.nope();lu.noEnergy();return false}lumDaily();l.en-=EN_COST}
-    const n=++l.hits;save();this.nextSwing=this.time.now+190;if(n>=HITS)this.felling=true;
+    const res=actChop();if(!res.ok){Snd.nope();lu.noEnergy();return false}
+    const n=res.n;save();this.nextSwing=this.time.now+190;if(n>=HITS)this.felling=true;
     if(l.tut===0)lu.hint(null);
     Snd.swing();(this.swingEv||[]).forEach(e=>e.remove(false));this.setPose('windup');
     this.swingEv=[this.time.delayedCall(70,()=>this.setPose('swing')),this.time.delayedCall(125,()=>{this.setPose('hit');this.hit(n)}),this.time.delayedCall(330,()=>{if(this.pose==='hit')this.setPose('idle')})];
@@ -70,9 +70,7 @@ class LumWorld extends Phaser.Scene{
     this.tweens.add({targets:t,angle:{from:2+n,to:0},duration:420,ease:'Elastic.Out'});this.tweens.add({targets:t,x:{from:TRX+1.5,to:TRX},scaleX:{from:.52,to:.5},scaleY:{from:.485,to:.5},duration:200,ease:'Quad.Out'});
     const ring=this.add.image(hx+2,hy,'ring').setDepth(960).setScale(.3).setAlpha(.9).setTint(0xfff3a6);this.tweens.add({targets:ring,scale:1.1,alpha:0,duration:260,onComplete:()=>ring.destroy()});
     this.setPips(n);G.lui.refresh();if(n>=HITS)this.time.delayedCall(150,()=>this.fell())}
-  fell(){const st=G.st,l=st.lum,res=rollFell(),lu=G.lui;
-    l.hits=0;l.first=false;l.felled++;qProg('fell');l.logs+=res.logs;l.planks+=res.plank;l.tot.logs+=res.logs;l.tot.planks+=res.plank;st.xp+=res.glow?GLOW_XP:FELL_XP;
-    l.glow=l.nextGlow||(l.felled>1&&Math.random()<GLOW_ODDS);l.nextGlow=false;save();
+  fell(){const st=G.st,l=st.lum,res=actFell(),lu=G.lui;save();
     this.glowFx.emitting=false;Snd.creak();this.setPips(0);
     const t=this.tree;let k=0;this.time.addEvent({delay:105,repeat:6,callback:()=>{k++;if(k<7){t.setFrame(k%2?TF.shake_l:TF.shake_r);if(k%2)this.emLeaf.explode(2,TRX+(Math.random()*24-12),TRY-30)}else{
       this.tweens.killTweensOf(t);t.setAngle(0).setScale(.5).setX(TRX).setFrame(TF.stump).clearTint();Snd.timber();haptic(25);
@@ -276,7 +274,7 @@ class LumUI extends BaseUI{
     const all=this.nbtn(u(66),y,u(118),u(40),'All','x'+can,/* FJ-008: shows x0 when nothing left */{onTap:()=>this.trade(can)});this.setEnabled(all,can>=2);b.add(all);
     y+=u(44);b.add(this.txt(0,y,can>=1?'Oakley mills your logs into planks.':`Chop ${rate-l.logs%rate} more logs for the next plank.`,12,'#6a4a3a',{wrap:w-u(40)}));
     b.add(this.txt(0,Math.min(y1-u(14),y+u(30)),'',11,'#8a6a5a',{wrap:w-u(40)}))}
-  trade(n){const l=G.st.lum,rate=AXES[l.axe].rate;n=Math.min(n,Math.floor(l.logs/rate));if(n<1)return;l.logs-=n*rate;l.planks+=n;this.logShown=l.logs;this.plShown=l.planks;save();
+  trade(n){const l=G.st.lum,res=actTrade(n);if(!res.ok)return;n=res.n;this.logShown=l.logs;this.plShown=l.planks;save();
     Snd.buy();Snd.plankSting();haptic(12);this.bump(this.plIc);this.toast(n>1?`Traded for ${n} planks!`:'Traded for a plank!');this.shopTab('trade');this.refresh()}
   secSell(b,y0,y1){const st=G.st,l=st.lum,u=v=>this.u(v),w=this.sW;this.invRow(b,y0+u(20));let y=y0+u(80);
     b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(36),y-u(4),'ilog',1));b.add(this.txt(-w/2+u(68),y-u(14),'Logs',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
@@ -287,7 +285,7 @@ class LumUI extends BaseUI{
     b.add(this.img(-w/2+u(74),y+u(8),'coin',.4));b.add(this.txt(-w/2+u(84),y+u(8),String(PLANK_SELL),11,'#fff3a6',{ox:0,stroke:'#3d2b2e',num:true}));b.add(this.txt(-w/2+u(114),y+u(8),'each',11,'#e2cb9c',{ox:0}));
     const sp=this.nbtn(w/2-u(56),y+u(16),u(76),u(30),'Sell',1,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('planks',1)});this.setEnabled(sp,l.planks>0);b.add(sp);
     b.add(this.txt(0,y+u(52),'',11,'#a84a3a',{wrap:w-u(40)}))}
-  sell(k,n){const st=G.st,l=st.lum;n=Math.min(n,l[k]);if(n<1)return;l[k]-=n;const g=n*(k==='logs'?LOG_SELL:PLANK_SELL);st.gold+=g;this.logShown=l.logs;this.plShown=l.planks;save();
+  sell(k,n){const st=G.st,l=st.lum,res=actSellWood(k,n);if(!res.ok)return;const g=res.gold;this.logShown=l.logs;this.plShown=l.planks;save();
     Snd.buy();this.time.delayedCall(80,()=>g>10?Snd.coinsUp():Snd.coin());haptic(10);this.toast(`+${g} gold`);this.shopTab('sell');this.refresh()}
   secAxe(b,y0,y1){const st=G.st,l=st.lum,u=v=>this.u(v),w=this.sW,cur=AXES[l.axe],nx=AXES[l.axe+1];let y=y0+u(34);
     b.add(this.slice(0,y,w-u(24),u(62),'chip'));b.add(this.img(w/2-u(38),y,'iaxe',1.3).setFrame(cur.ico));b.add(this.txt(-w/2+u(24),y-u(14),'Your axe: '+cur.name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
@@ -300,7 +298,7 @@ class LumUI extends BaseUI{
       const ok=st.gold>=nx.cost&&l.logs>=nx.logs,buy=this.button(w/2-u(54),y+u(8),u(80),u(40),{label:'Buy',style:'btnG',size:15,color:'#24401a',onTap:()=>this.buyAxe()});this.setEnabled(buy,ok);b.add(buy)}
     else b.add(this.txt(0,y,'Max level',14,'#4a2f22',{bold:true}));
     b.add(this.txt(0,Math.min(y1-u(16),y+u(78)),'',11,'#8a6a5a'))}
-  buyAxe(){const st=G.st,l=st.lum,nx=AXES[l.axe+1];if(!nx||st.gold<nx.cost||l.logs<nx.logs)return;st.gold-=nx.cost;l.logs-=nx.logs;l.axe++;this.logShown=l.logs;save();
+  buyAxe(){const st=G.st,l=st.lum,res=actBuyAxe();if(!res.ok)return;const nx=res.axe;this.logShown=l.logs;save();
     Snd.buy();Snd.level();haptic(15);G.lw.setPose('celebrate');G.lw.time.delayedCall(800,()=>G.lw.setPose('idle'));this.toast(`New axe: ${nx.name}! ${nx.perk}.`);this.shopTab('axe');this.refresh()}
   // ---------- dev ----------
   devPanel(){const st=G.st,l=st.lum,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
