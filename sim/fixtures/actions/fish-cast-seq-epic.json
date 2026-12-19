@@ -1,0 +1,36 @@
+{
+ "case": "fish-cast-seq-epic",
+ "src": "58b14501b421",
+ "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 100 }); }",
+ "run": "__G.fw.tryCast()",
+ "scene": "fish",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": {
+    "seq": [
+     0.97,
+     0.99
+    ]
+   },
+   "diff": [
+    {
+     "path": "fish.sta",
+     "before": 100,
+     "after": 90
+    },
+    {
+     "path": "fish.npity",
+     "after": 1
+    }
+   ],
+   "result": {
+    "sp": "crystal_pike",
+    "r": 2,
+    "bait": false
+   },
+   "errors": []
+  }
+ ]
+}

@@ -15,59 +15,72 @@
 const fs = require('fs');
 const path = require('path');
 const { openGame, sourceInfo } = require('./harness');
-const { isMetadata } = require('../lib/invariants');
+const { gameplayChanges } = require('../lib/invariants');
 const { leafDiff } = require('../lib/diff');
 
 const OUT = path.join(__dirname, '..', 'fixtures', 'actions');
 const SAVE = require('../fixtures/saves/post-tutorial.json');
 const START = Date.parse(SAVE.start) + 3600000;
-const RAND = [0.001, 0.5, 0.999];
+const RAND = [0.001, 0.5, 0.999]; // constant rolls; a case with `seq` runs once with that scripted gameplay sequence instead
 
-/* setup(st) and run() are evaluated in the page. Keep each case small: one action. */
-const CASES = {
-  'plant-wheat': {
-    setup: `st.seeds.wheat=5;Object.assign(st.plots[0],{crop:null,w:false,t:0})`,
-    run: `__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'dibber','wheat')`,
-  },
-  'plant-autobuy-seed': {
-    setup: `st.seeds.wheat=0;st.gold=50;Object.assign(st.plots[0],{crop:null,w:false,t:0})`,
-    run: `__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'dibber','wheat')`,
-  },
-  'water': {
-    setup: `Object.assign(st.plots[0],{crop:'wheat',w:false,t:0,f:false,g:0})`,
-    run: `__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'can')`,
-  },
-  'harvest-wheat': {
-    setup: `Object.assign(st.plots[0],{crop:'wheat',w:true,t:Date.now()-864e5,f:false,g:0})`,
-    run: `__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'scythe')`,
-  },
-  'harvest-golden-levelup': {
-    setup: `st.xp=119;Object.assign(st.plots[0],{crop:'carrot',w:true,t:Date.now()-864e5,f:false,g:1})`,
-    run: `__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'scythe')`,
-  },
-  'buy-expansion': {
-    setup: `st.gold=100`,
-    run: `__G.ui.buyExpansion(0)`,
-  },
-  'buy-expansion-refused': {
-    setup: `st.gold=5`,
-    run: `__G.ui.buyExpansion(0)`,
-  },
-};
+const { CASES, pinStart } = require('./cases');
+
+/* Press a button by its label inside the open popup: runs the button's own onTap handler (what a tap triggers),
+   skipping only the pointer plumbing, so captures do not depend on screen coordinates or tap timing. */
+async function clickLabel(page, label, nth = 0) {
+  const ok = await page.evaluate(([label, nth]) => {
+    const hits = [];
+    const walk = (o) => { if (!o || !o.list) return; o.list.forEach((ch) => { if (ch.label && ch.label.text === label && ch.visible !== false) hits.push(ch); walk(ch); }); };
+    walk(__G.ui.modal);
+    const b = hits[nth]; if (!b || typeof b.onTap !== 'function') return false;
+    b.onTap(); return true;
+  }, [label, nth]);
+  if (!ok) throw new Error(`no "${label}" button #${nth} in the open popup`);
+}
+
+async function travel(page, scene) {
+  const go = scene === 'fish' ? '__G.ui.goFishing()' : '__G.ui.goLumber()';
+  const ready = scene === 'fish' ? `__G.game.scene.isActive('fish')&&__G.fw&&__G.fui` : `__G.game.scene.isActive('lum')&&__G.lw&&__G.lui`;
+  await page.evaluate(`(()=>{if(__G.ui.modal)__G.ui.closeModal(true,true);${go}})()`);
+  await page.waitForFunction(ready, null, { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  await page.evaluate(`(()=>{for(const u of [__G.fui,__G.lui])if(u&&u.modal)u.closeModal(true,true)})()`);
+}
 
 async function capture(name, c, r) {
-  const g = await openGame({ start: START, rand: { seed: 1 }, save: SAVE.save });
+  let save = SAVE.save;
+  save = JSON.parse(JSON.stringify(save));
+  if (c.pre) c.pre(save);
+  pinStart(save);
+  const g = await openGame({ start: START, rand: { seed: 1 }, save });
   try {
-    await g.page.evaluate(`(()=>{const st=__G.st;if(__G.ui.modal)__G.ui.closeModal(true,true);${c.setup};})()`);
+    await g.page.evaluate(`(()=>{const st=__G.st;if(__G.ui.modal)__G.ui.closeModal(true,true);${c.setup || ''};})()`);
+    if (c.scene) await travel(g.page, c.scene);
     await g.page.waitForTimeout(300);
     const before = await g.page.evaluate('JSON.stringify(__G.st)');
     const d0 = await g.page.evaluate('__fjDraws()');
-    await g.page.evaluate(`(()=>{const st=__G.st;__fjRand({const:${r}});${c.run};})()`);
+    // a number = constant roll for every random caller; {seq:[...]} = only the gameplay generator, scripted value by value
+    await g.page.evaluate(`__fjRand(${typeof r === 'number' ? `{const:${r}}` : JSON.stringify({ seq: r.seq })})`);
+    const steps = c.steps || [{ eval: c.run }];
+    const stepErrors = [];
+    for (const s of steps) {
+      // a step that throws is recorded as an error of this run (and fails the run), the capture still finishes
+      if (s.eval) await g.page.evaluate(`(()=>{const st=__G.st;${s.eval};})()`).catch((e) => stepErrors.push(`step threw: ${String(e.message).split('\n')[0]}`));
+      else if (s.click) await clickLabel(g.page, s.click, s.nth);
+      else if (s.wait) await g.page.waitForTimeout(s.wait);
+    }
     await g.page.waitForTimeout(2500); // level-up checks and coin flights run on timers (still under the constant)
     const after = await g.page.evaluate('JSON.stringify(__G.st)');
+    // optional: outcomes the scene holds outside the save (e.g. the fish on the line), recorded as `result`
+    const result = c.probe ? JSON.parse(await g.page.evaluate(`JSON.stringify((()=>{const st=__G.st;return ${c.probe}})())`)) : undefined;
     const draws = (await g.page.evaluate('__fjDraws()')) - d0;
     const diff = leafDiff(JSON.parse(before), JSON.parse(after));
-    return { rand: r, diff, mathRandomCalls: draws, errors: g.errors };
+    const errors = [...g.errors, ...stepErrors];
+    if (typeof r !== 'number') {
+      const over = await g.page.evaluate('__fjSeqOver');
+      if (over) errors.push(`scripted sequence too short: ${over} extra gameplay rolls`);
+    }
+    return { rand: r, diff, result, mathRandomCalls: draws, errors };
   } finally { await g.close(); }
 }
 
@@ -81,22 +94,28 @@ async function capture(name, c, r) {
   for (const [name, c] of Object.entries(CASES)) {
     if (only.length && !only.includes(name)) continue;
     const runs = [];
-    for (const r of RAND) runs.push(await capture(name, c, r));
-    const doc = { case: name, src: SRC.srcHash, setup: c.setup, run: c.run, start: new Date(START).toISOString(), save: 'fixtures/saves/post-tutorial.json', runs: runs.map(({ rand, diff, errors }) => ({ rand, diff, errors })) };
+    for (const r of (c.seq ? [{ seq: c.seq }] : RAND)) runs.push(await capture(name, c, r));
+    const doc = { case: name, src: SRC.srcHash, pre: c.pre ? String(c.pre) : undefined, setup: c.setup, run: c.run, steps: c.steps, scene: c.scene, start: new Date(START).toISOString(), save: 'fixtures/saves/post-tutorial.json', runs: runs.map(({ rand, diff, result, errors }) => ({ rand, diff, result, errors })) };
     const file = path.join(OUT, `${name}.json`);
-    const summary = runs.map((x) => `rand ${x.rand}: ${x.diff.length} fields changed, ${x.mathRandomCalls} Math.random calls${x.errors.length ? ', ERRORS ' + x.errors.join(' | ') : ''}`).join('; ');
+    const summary = runs.map((x) => `rand ${JSON.stringify(x.rand)}: ${x.diff.length} fields changed, ${x.mathRandomCalls} Math.random calls${x.errors.length ? ', ERRORS ' + x.errors.join(' | ') : ''}`).join('; ');
     if (check) {
       const want = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
       const same = want && JSON.stringify(want.runs) === JSON.stringify(doc.runs);
       if (!same) bad++;
       console.log(`${same ? 'SAME   ' : 'CHANGED'} ${name}  ${summary}`);
+      if (!same && want) doc.runs.forEach((run, i) => {
+        const w = new Map((want.runs[i] || { diff: [] }).diff.map((d) => [d.path, JSON.stringify(d.after)]));
+        const n = new Map(run.diff.map((d) => [d.path, JSON.stringify(d.after)]));
+        const ch = [...new Set([...w.keys(), ...n.keys()])].filter((p) => w.get(p) !== n.get(p));
+        console.log(`   rand ${JSON.stringify(run.rand)}: ${ch.map((p) => `${p} was ${w.has(p) ? w.get(p) : 'unchanged'}, now ${n.has(p) ? n.get(p) : 'unchanged'}`).join('; ')}`);
+      });
     } else {
       fs.writeFileSync(file, JSON.stringify(doc, null, 1) + '\n');
       console.log(`wrote ${name}  ${summary}`);
     }
     if (runs.some((x) => x.errors.length)) bad++;
-    if (/-refused$/.test(name)) for (const x of runs) {
-      const real = x.diff.filter((d) => !isMetadata(d.path));
+    if (/refused/.test(name)) for (const x of runs) {
+      const real = gameplayChanges(x.diff);
       if (real.length) { bad++; console.log(`  REFUSED ACTION CHANGED GAMEPLAY at rand ${x.rand}: ${real.map((d) => d.path).join(', ')}`); }
     }
   }

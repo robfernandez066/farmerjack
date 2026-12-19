@@ -255,12 +255,12 @@ class Farm extends Phaser.Scene{
     {const wx=weather(),key=seasonIdx()+wx+festOn();if(key!==this.wxKey){const first=this.wxKey==null;this.wxKey=key;if(!first)this.applySeason();this.applyFest();if(G.ui&&G.ui.buildWeather){G.ui.buildWeather();G.ui.refreshHud()}}
      this.sprinkle(tn);(this.decoObjs||[]).forEach(im=>{if(im.ft){const d=decoOf(im.ft.k),f=d.f+ftStage(im.ft);if(im.frame.name!==f)im.setFrame(f)}});{const gr=(G.st.deco||[]).reduce((a,o)=>a+(o.s?ghReady(o):0),0);if(gr!==this.ghN){this.ghN=gr;this.refreshHives()}}{/* Rob (Dec 18): Loom/Creamery (and museum) ready bubbles refresh as soon as goods finish, not only on other changes */const sig=(this.decoObjs||[]).map(im=>im.loom?loomSync(im.loom):0).join()+'|'+(typeof musReady==='function'?musReady():0);if(sig!==this.wsSig){this.wsSig=sig;this.refreshHives()}this.wsBars()}if(hiveSync()||this.hiveN!==(G.st.deco||[]).length){this.hiveN=(G.st.deco||[]).length;this.refreshHives()}
      if(wx==='rain'){let n=0;st.plots.forEach(p=>{if(p.crop&&!p.w&&!p.f){p.w=true;p.t=tn;this.refresh(p);n++}});if(n){save();if(G.ui&&G.ui.refreshQuick)G.ui.refreshQuick()}}} /* rainy days water every planted plot */
-    if(st.tut>=99&&!st.order&&tn>st.nextOrder){st.order=makeOrder();save();this.spawnVillager(st.order)}
+    {const o=orderTick(tn);if(o){save();this.spawnVillager(o)}}
     if(st.mill.built){if(millSync()){this.millFx();Snd.chime();this.emSpark.explode(6,MILL_X,MILL_Y-44)}}
     if(st.kitch.built){if(kitchSync()){Snd.chime();this.emSpark.explode(6,KITCH_X,KITCH_Y-30)}this.kitchFx();}
     this.binHint(any);this.buildQB();this.qbFx();if(st.coop.built){if(coopSync()){Snd.pop();this.emSpark.explode(5,COOP_X,COOP_Y-20)}}this.coopFx();if(st.barn.built){if(barnSync()){Snd.pop();this.emSpark.explode(5,BARN_X,BARN_Y-24)}}this.barnFx();
     if(this.smithSpr&&Math.random()<.02)this.clink();
-    if(carpDue()&&!this.carp){if(!st.carp.req){st.carp.req=makeCarpReq();save()}this.spawnCarp(false)}
+    if(carpDue()&&!this.carp){if(carpTick())save();this.spawnCarp(false)}
     {const ph=pedTick();if(ph&&!this.ped)this.spawnPed(false);else if(!ph&&this.ped&&this.ped.ready)this.pedLeave()}
     if(this.carp&&!(this.carp.scene&&this.carp.spr.scene))this.carp=null;if(this.vil&&!(this.vil.scene&&this.vil.spr.scene))this.vil=null;
     if(this.carp&&!carpDue()&&this.carp.ready)this.carpLeave();
@@ -286,9 +286,9 @@ class Farm extends Phaser.Scene{
       b.setInteractive(new Phaser.Geom.Rectangle(-4,-4,40,40),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tapMill()});this.millBub=b;this.millObjs.push(b)}
     if(m.out<=0&&this.millBub){this.millBub.destroy();this.millBub=null}}
   tapMill(){const m=G.st.mill;millSync();if(m.out>0)this.collectBread();else{if(m.built)Snd.bldOpen('mill');G.ui.openMill()}}
-  collectBread(){const st=G.st,m=st.mill,n=m.out;if(n<=0)return;m.out=0;st.items.bread+=n;st.xp+=GOODS.bread.xp*n;save();this.millFx();
+  collectBread(){const res=actCollectBread();if(!res.ok)return;const n=res.n;save();this.millFx();
     for(let i=0;i<6;i++)this.time.delayedCall(i*60,()=>{const p=this.add.image(MILL_X+(Math.random()-.5)*16,MILL_Y-4,'millfx',0).setScale(.5).setDepth(8002);this.tweens.add({targets:p,x:p.x+(Math.random()-.5)*20,y:p.y-10-Math.random()*8,alpha:0,duration:700,onUpdate:tw=>p.setFrame(Math.min(2,Math.floor(tw.progress*3))),onComplete:()=>p.destroy()})});
-    Snd.flour();haptic(8);const s=this.toScreen(MILL_X,MILL_Y-20);for(let i=0;i<Math.min(n,5);i++)this.time.delayedCall(i*120,()=>G.ui.flyItem('bread',s.x,s.y));G.ev.emit('breadCollected',n);qProg('bread',{n})}
+    Snd.flour();haptic(8);const s=this.toScreen(MILL_X,MILL_Y-20);for(let i=0;i<Math.min(n,5);i++)this.time.delayedCall(i*120,()=>G.ui.flyItem('bread',s.x,s.y));G.ev.emit('breadCollected',n)}
   constructMill(){const st=G.st;st.mill.built=true;save();this.buildMill();const s=this.millSpr;this.millBuilding=true;s.setFrame(MF.build);this.millBar.setVisible(true);this.millBar.fill.setCrop(0,0,6,16);
     for(let i=0;i<8;i++)this.time.delayedCall(i*180,()=>{Snd.build(i);this.emDirt.explode(5,MILL_X-18+Math.random()*36,MILL_Y-2);this.millBar.fill.setCrop(0,0,6+36*(i+1)/8,16);this.tweens.add({targets:s,scaleY:.47,duration:60,yoyo:true})});
     this.time.delayedCall(1550,()=>{this.millBuilding=false;s.setFrame(MF.idle);this.millBar.setVisible(false);s.setScale(.5,.4);this.tweens.add({targets:s,scaleY:.5,duration:400,ease:'Back.Out'});this.emSpark.explode(12,MILL_X,MILL_Y-40);Snd.level()});
@@ -376,14 +376,14 @@ class Farm extends Phaser.Scene{
   // bulk actions play at most ~8 notes as a clean rising arpeggio instead of one overlapping sound per plot (Rob: it sounded jumbled)
   sfx(fn){if(!this.bulk){const t=performance.now(),L=this.sfxT||(this.sfxT={});if(t-(L[fn]||0)<150)return;L[fn]=t;this.combo=(this.combo||0)+1;Snd.farmAct(fn,(this.combo-1)%8);return} /* Rob: fast drags sounded jumbled; max ~6 notes/sec, melody loops instead of climbing */if(this.bulkI++%this.bulkK===0)Snd.farmAct(fn,this.combo++)}
   doPlot(p,t,sd0){const c=p.c,r=p.r,st=G.st,x=c*T+8,y=r*T+8,v=this.vis.get(p),stg=plotStage(p);
-    if(t==='dibber'){if(p.crop||p.sk)return;const sd=sd0||G.seed;if((st.seeds[sd]||0)<=0&&st.tut>=99&&st.gold>=CROPS[sd].seedCost){st.gold-=CROPS[sd].seedCost;st.seeds[sd]=1;G.ui.goldShown=st.gold;const sp=this.toScreen(x,y-16);G.ui.spendPop(sp.x,sp.y,CROPS[sd].seedCost,CROPS[sd].name)}if((st.seeds[sd]||0)<=0){if(!this.warned){this.warned=true;G.ui.toast('Out of gold!');Snd.nope();this.time.delayedCall(1500,()=>this.warned=false)}return}
-      const keep=st.tut>=99&&Math.random()<toolV('dibber')+pb('seed');if(!keep)st.seeds[sd]--;else this.emSpark.explode(3,x,y);p.crop=sd;p.last=null;p.w=false;p.t=0;p.f=st.tut<99;p.g=st.tut>=99&&Math.random()<GOLDEN_P?1:0;this.touched.add(p);this.refresh(p);v.soil.setScale(.54,.43);this.tweens.add({targets:v.soil,scaleX:.5,scaleY:.5,duration:260,ease:'Back.Out'});
+    if(t==='dibber'){if(p.crop||p.sk)return;const sd=sd0||G.seed,res=actPlant(p,sd);if(res.bought){G.ui.goldShown=st.gold;const sp=this.toScreen(x,y-16);G.ui.spendPop(sp.x,sp.y,CROPS[sd].seedCost,CROPS[sd].name)}if(!res.ok){if(!this.warned){this.warned=true;G.ui.toast('Out of gold!');Snd.nope();this.time.delayedCall(1500,()=>this.warned=false)}return}
+      if(res.keep)this.emSpark.explode(3,x,y);this.touched.add(p);this.refresh(p);v.soil.setScale(.54,.43);this.tweens.add({targets:v.soil,scaleX:.5,scaleY:.5,duration:260,ease:'Back.Out'});
       this.emDirt.explode(6,x,y+4);this.sfx('plant');haptic();G.ev.emit('planted')}
-    else if(t==='can'){if(!p.crop||p.w)return;p.w=true;p.t=now();this.touched.add(p);this.refresh(p);
-      const qh=fb('quick');if(qh){const dd=q=>Math.abs(q.c-p.c)+Math.abs(q.r-p.r);st.plots.filter(q=>q.crop&&!q.w&&!this.touched.has(q)&&dd(q)<=2).sort((a,b)=>dd(a)-dd(b)).slice(0,qh).forEach(q=>{q.w=true;q.t=now();this.touched.add(q);this.refresh(q);this.emDrop.explode(4,q.c*T+8,q.r*T+6)})}v.soil.setScale(.53,.45);this.tweens.add({targets:v.soil,scaleX:.5,scaleY:.5,duration:260,ease:'Back.Out'});this.emDrop.explode(7,x,y-2);this.sfx('water');haptic(4);G.ev.emit('watered')}
-    else if(t==='scythe'){if(stg!==3)return;const crop=p.crop,gold=p.g;p.g=0;p.crop=null;p.last=crop;p.w=false;p.t=0;this.touched.add(p);const dbl=Math.random()<.04*fb('lucky')+toolV('scythe')+jb('koi')+pb('dbl');st.items[crop]=(st.items[crop]||0)+1+(dbl?1:0);st.xp+=CROPS[crop].xp;
+    else if(t==='can'){const res=actWater(p,this.touched);if(!res.ok)return;this.refresh(p);
+      res.extra.forEach(q=>{this.refresh(q);this.emDrop.explode(4,q.c*T+8,q.r*T+6)});v.soil.setScale(.53,.45);this.tweens.add({targets:v.soil,scaleX:.5,scaleY:.5,duration:260,ease:'Back.Out'});this.emDrop.explode(7,x,y-2);this.sfx('water');haptic(4);G.ev.emit('watered')}
+    else if(t==='scythe'){if(stg!==3)return;const res=actHarvest(p),crop=res.crop,dbl=res.dbl;this.touched.add(p);
       const ghost=this.add.image(v.crop.x,v.crop.y,CROPS[crop].sheet||'crops',CROPS[crop].row*4+3).setScale(.5).setOrigin(.5,1).setDepth(v.crop.depth);this.tweens.add({targets:ghost,y:'-=10',alpha:0,scaleY:.3,duration:300,onComplete:()=>ghost.destroy()});
-      this.refresh(p);(crop==='wheat'?this.emLeaf:this.emGreen).explode(8,x,y);this.sfx('harvest');haptic(8);const s=this.toScreen(x,y);G.ui.flyItem(crop,s.x,s.y);if(dbl){this.emSpark.explode(5,x,y-4);this.time.delayedCall(140,()=>G.ui.flyItem(crop,s.x,s.y))}G.ev.emit('harvested');qProg('harvest',{crop,n:1+(dbl?1:0)});if(gold){const bonus=Math.max(30,CROPS[crop].sell*12);st.gold+=bonus;st.stats=st.stats||{};st.stats.golden=(st.stats.golden||0)+1;this.emSpark.explode(14,x,y-6);G.ui.flyCoins(bonus,s.x,s.y);G.ui.toast(`Golden ${CROPS[crop].name.toLowerCase()}! +${bonus} gold`)}if(st.tut>=99){if(this.lvT)this.lvT.remove();this.lvT=this.time.delayedCall(800,()=>{this.lvT=null;if(!G.ui.modal)G.ui.checkLevel()})} /* level up from harvest XP too, not only orders */}}
+      this.refresh(p);(crop==='wheat'?this.emLeaf:this.emGreen).explode(8,x,y);this.sfx('harvest');haptic(8);const s=this.toScreen(x,y);G.ui.flyItem(crop,s.x,s.y);if(dbl){this.emSpark.explode(5,x,y-4);this.time.delayedCall(140,()=>G.ui.flyItem(crop,s.x,s.y))}G.ev.emit('harvested');if(res.bonus){const bonus=res.bonus;this.emSpark.explode(14,x,y-6);G.ui.flyCoins(bonus,s.x,s.y);G.ui.toast(`Golden ${CROPS[crop].name.toLowerCase()}! +${bonus} gold`)}if(st.tut>=99){if(this.lvT)this.lvT.remove();this.lvT=this.time.delayedCall(800,()=>{this.lvT=null;if(!G.ui.modal)G.ui.checkLevel()})} /* level up from harvest XP too, not only orders */}}
   // ---------- villagers ----------
   spawnVillager(o,instant){if(this.vil)this.vil.destroy();if(this.farmer){this.fmBusy=0;if(instant){this.fmStop();this.farmer.x=this.fmSh.x=STOP_X-20;this.farmer.setFrame(6)}else this.fmHome()}const key=vill(o.who).key,cam=this.cameras.main;const startX=Math.max(cam.worldView.right+12,STOP_X+60);
     const v=this.add.container(instant?STOP_X:startX,PATH_Y).setDepth(PATH_Y);const sh=this.add.ellipse(0,0,10,3,0x000000,.22);const spr=this.add.image(0,1,key,0).setScale(.5).setOrigin(.5,1);v.add([sh,spr]);v.spr=spr;v.key=key;this.vil=v;
@@ -424,22 +424,13 @@ class Farm extends Phaser.Scene{
     s.setInteractive(new Phaser.Geom.Rectangle(-6,-6,28,30),Phaser.Geom.Rectangle.Contains);
     s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tweens.add({targets:s,scaleY:.85,scaleX:1.12,duration:70,yoyo:true});Snd.tap(.85);haptic();G.ev.emit('signTap',s.ex)})}
   refreshSign(){this.buildExpansionArea()}
-  expand(){const i=G.st.exp,e=EXPANSIONS[i];G.st.exp++;
-    // new land comes with starter seeds for every new plot (cheapest crop) so it can be filled right away [guess]
-    {const n=(e.c1-e.c0+1)*(e.r1-e.r0+1),cb=i===0?4:0;G.st.seeds.wheat=(G.st.seeds.wheat||0)+n;G.st.seeds.carrot=(G.st.seeds.carrot||0)+cb;this.time.delayedCall(900,()=>{G.ui.refreshHud();G.ui.toast(`You've received ${n} wheat seeds${cb?` and ${cb} carrot seeds`:''}!`)})}let d=0;
+  /* land: the result of actBuyExpansion / expandLand (04b_rules.js); new land comes with starter seeds for every new plot */
+  expand(land=expandLand()){const i=land.i,n=land.seeds,cb=land.carrots;
+    this.time.delayedCall(900,()=>{G.ui.refreshHud();G.ui.toast(`You've received ${n} wheat seeds${cb?` and ${cb} carrot seeds`:''}!`)});let d=0;
     this.weeds.filter(w=>w.ex===i).forEach(w=>{this.emGreen.explode(5,w.x,w.y);w.destroy()});
-    for(let r=e.r0;r<=e.r1;r++)for(let c=e.c0;c<=e.c1;c++){const p={c,r,crop:null,w:false,t:0};G.st.plots.push(p);this.addPlot(p,d+=60);this.time.delayedCall(d,()=>Snd.pop())}
+    land.plots.forEach(p=>{this.addPlot(p,d+=60);this.time.delayedCall(d,()=>Snd.pop())});
     save();this.buildExpansionArea()}
   panTo(x,y,z,dur=900){const c=this.cameras.main;const proxy={x:c.scrollX+c.width/2,y:c.scrollY+c.height/2,z:c.zoom};
     this.tweens.add({targets:proxy,x,y,z:z||c.zoom,duration:dur,ease:'Sine.InOut',onUpdate:()=>{c.setZoom(proxy.z);c.centerOn(proxy.x,proxy.y)},onComplete:()=>this.camMoved()})}
 }
-function makeOrder(){const st=G.st;
-  const vs=VILLS.filter(v=>v.lv<=st.level&&v.id!==st.lastWho);const v=vs.length?vs[Math.random()*vs.length|0]:VILLS[0];st.lastWho=v.id;
-  // full variety of unlocked items; liked items 3x as likely; the shipping bin is the safety net
-  const cands=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level);if(st.mill.built&&st.level>=MILL_UNLOCK)cands.push('bread');if(st.kitch.built){cands.push('jam','preserve');['cornbread','bpie','muffin','soap'].forEach(r=>{if(learned(r))cands.push(r)})}if(st.coop&&st.coop.built){cands.push('egg');if(st.kitch.built)cands.push('custard')}if(st.barn&&st.barn.built){cands.push('milk');if(hasCream())cands.push('cheese','butter');if(st.barn.sheep)cands.push('wool')}if((st.deco||[]).some(o=>o.k==='loom'))cands.push('cloth','sweater');if((st.deco||[]).some(o=>o.k==='tree_apple'))cands.push('apple');if((st.deco||[]).some(o=>o.k==='tree_peach'))cands.push('peach');if((st.deco||[]).some(o=>o.k==='beehive')){cands.push('honey');if(st.kitch.built)cands.push('honeycake')}if(hasGH())cands.push(...EXO_K,...exoGoods());if(st.kitch.built)['stew','pie'].forEach(r=>{if(learned(r))cands.push(r)})
-  const pool=[];cands.forEach(k=>{const w=(v.likes.includes(k)?3:1)*(inSeason(k)?2:1);for(let n=0;n<w;n++)pool.push(k)});
-  let crop=pool[Math.random()*pool.length|0];if(crop!=='bread'&&st.mill.built&&st.level>=MILL_UNLOCK&&v.id!=='baker'&&Math.random()<BREAD_ORDER_CHANCE*.5)crop='bread';
-  const fG=(1+.05*fb('friendly')+jb('carp')+pb('gold')+FR_GOLD*hearts(v.id)+HOME_GOLD*homeTier()+(hasMuseum()?MUS_GOLD*musCount():0))*(v.gold||1)*(festOn()?FEST_ORDER:1),fX=1+jb('sun_koi')+pb('xp');
-  const vg=v.gold||1,tap=1-Math.exp(-Math.max(0,st.level-1)/12);/* Rob (Dec 18): goods orders grow a little with level and level off (x1.6 at most) */if(GOODS[crop]){const qty=Math.max(1,Math.round((1+Math.floor(Math.random()*2))*(v.qty||1)*(1+.6*tap)));return{crop,qty,gold:Math.round(qty*GOODS[crop].sell*BREAD_ORDER_MUL*fG),g0:Math.round(qty*GOODS[crop].sell*BREAD_ORDER_MUL*vg),xp:Math.round((qty*GOODS[crop].xp*2.5+8)*(v.xp||1)*fX),x0:Math.round((qty*GOODS[crop].xp*2.5+8)*(v.xp||1)),who:v.id}}
-  const slow=Math.sqrt(120/Math.max(120,CROPS[crop].grow));const qty=Math.max(2,Math.round((3+Math.floor(Math.random()*(3+Math.min(st.level,8))))*(v.qty||1)*slow*(1+1.2*(1-Math.exp(-Math.max(0,(st.plots||[]).length-6)/16)))));/* Rob (Dec 18): crop amounts follow how many plots you've unlocked, leveling off */const val=CROPS[crop].seedCost*2.6;
-  return{crop,qty,gold:Math.round(qty*val*fG),g0:Math.round(qty*val*vg),xp:Math.round((qty*CROPS[crop].xp*6+8)*(v.xp||1)*fX),x0:Math.round((qty*CROPS[crop].xp*6+8)*(v.xp||1)),who:v.id}}
+/* makeOrder moved to 04b_rules.js (shared with the simulator) */

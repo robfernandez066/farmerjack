@@ -1,0 +1,251 @@
+{
+ "case": "hazel-fulfil-first",
+ "src": "73ece50fe4f8",
+ "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.items, { wheat: 12, carrot: 6, turnip: 6 }); s.carp.req = { lines: [{ k: 'item', id: 'wheat', n: 10 }, { k: 'item', id: 'carrot', n: 4 }, { k: 'item', id: 'turnip', n: 4 }], gold: 100, xp: 120, nails: 2 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openCarp()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "__G.ui.fulfilCarp()"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 100
+    },
+    {
+     "path": "xp",
+     "before": 650,
+     "after": 770
+    },
+    {
+     "path": "items.turnip",
+     "before": 6,
+     "after": 2
+    },
+    {
+     "path": "items.carrot",
+     "before": 6,
+     "after": 2
+    },
+    {
+     "path": "items.wheat",
+     "before": 12,
+     "after": 2
+    },
+    {
+     "path": "nails",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "carp.req",
+     "before": {
+      "lines": [
+       {
+        "k": "item",
+        "id": "wheat",
+        "n": 10
+       },
+       {
+        "k": "item",
+        "id": "carrot",
+        "n": 4
+       },
+       {
+        "k": "item",
+        "id": "turnip",
+        "n": 4
+       }
+      ],
+      "gold": 100,
+      "xp": 120,
+      "nails": 2
+     },
+     "after": null
+    },
+    {
+     "path": "carp.doneDay",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "carp.first",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 100
+    },
+    {
+     "path": "xp",
+     "before": 650,
+     "after": 770
+    },
+    {
+     "path": "items.turnip",
+     "before": 6,
+     "after": 2
+    },
+    {
+     "path": "items.carrot",
+     "before": 6,
+     "after": 2
+    },
+    {
+     "path": "items.wheat",
+     "before": 12,
+     "after": 2
+    },
+    {
+     "path": "nails",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "carp.req",
+     "before": {
+      "lines": [
+       {
+        "k": "item",
+        "id": "wheat",
+        "n": 10
+       },
+       {
+        "k": "item",
+        "id": "carrot",
+        "n": 4
+       },
+       {
+        "k": "item",
+        "id": "turnip",
+        "n": 4
+       }
+      ],
+      "gold": 100,
+      "xp": 120,
+      "nails": 2
+     },
+     "after": null
+    },
+    {
+     "path": "carp.doneDay",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "carp.first",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 100
+    },
+    {
+     "path": "xp",
+     "before": 650,
+     "after": 770
+    },
+    {
+     "path": "items.turnip",
+     "before": 6,
+     "after": 2
+    },
+    {
+     "path": "items.carrot",
+     "before": 6,
+     "after": 2
+    },
+    {
+     "path": "items.wheat",
+     "before": 12,
+     "after": 2
+    },
+    {
+     "path": "nails",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "carp.req",
+     "before": {
+      "lines": [
+       {
+        "k": "item",
+        "id": "wheat",
+        "n": 10
+       },
+       {
+        "k": "item",
+        "id": "carrot",
+        "n": 4
+       },
+       {
+        "k": "item",
+        "id": "turnip",
+        "n": 4
+       }
+      ],
+      "gold": 100,
+      "xp": 120,
+      "nails": 2
+     },
+     "after": null
+    },
+    {
+     "path": "carp.doneDay",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "carp.first",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -130,6 +130,47 @@ const TRACES = {
     const st = s.st;
     return { px: st.px, firstPlotCol: [old.plots[0].c, st.plots[0].c], xp: st.xp, nails: st.nails, millLv: st.mill.lv, hasBarn: !!st.barn, hasKitch: !!st.kitch, hasSmith: !!st.smith, violations: s.violations, reloadStable: s.checkReload() };
   },
+
+  /* Phase 1 rules (04b_rules.js), seeded: a farm day of plant/water/harvest/orders/bin through the shared act* rules. */
+  'rules-farm-day': () => {
+    const s = postTut(21);
+    const st = s.st, out = [];
+    for (let round = 0; round < 8; round++) {
+      st.plots.forEach((p) => { if (s.api.plotStage(p) === 3) out.push(['harvest', s.do('actHarvest', p)]); });
+      out.push(['levels', s.do('levelUps')]);
+      st.plots.forEach((p) => { if (!p.crop) out.push(['plant', s.do('actPlant', p, 'wheat')]); if (p.crop && !p.w) s.do('actWater', p, new Set()); });
+      const o = s.do('orderTick');
+      if (o) out.push(['order', o]);
+      if (st.order) out.push(['fulfil', s.do('actFulfilOrder')]);
+      if ((st.items.wheat || 0) > 8) out.push(['bin', s.do('actSellBin', 'wheat', st.items.wheat - 8)]);
+      const e = s.api.EXPANSIONS[st.exp];
+      if (e && st.level >= e.lvl) out.push(['expand', (({ ok, why, cost, seeds }) => ({ ok, why, cost, seeds }))(s.do('actBuyExpansion', st.exp))]);
+      s.advance(20 * MIN);
+    }
+    return { steps: out.map(([k, r]) => [k, JSON.parse(JSON.stringify(r))]), level: st.level, gold: st.gold, plots: st.plots.length, violations: s.violations };
+  },
+
+  /* Phase 1 rules, seeded: 30 casts with landings, misses (every 4th), chests, selling, then the woods. */
+  'rules-fish-woods': () => {
+    const s = postTut(22, (st, a) => { st.level = 8; st.xp = a.xpFor(8); st.fish.tut = 5; st.lum.tut = 5; });
+    const st = s.st, fish = [], wood = [];
+    for (let i = 0; i < 30; i++) {
+      if (st.fish.sta < 10) s.advance(HOUR);
+      const c = s.do('actCast');
+      if (!c.ok) { fish.push({ cast: c.why }); continue; }
+      if (i % 4 === 3) { s.do('actFishMiss', c.cur); fish.push({ miss: c.cur.sp }); continue; }
+      const l = s.do('actLandFish', c.cur);
+      fish.push({ sp: l.sp, r: l.r, isNew: l.isNew, chest: l.chest, pet: l.pet, chestGot: l.chest ? s.do('actChest') : undefined });
+    }
+    const sold = s.do('actSellFish', Object.keys(st.fish.bag));
+    for (let i = 0; i < 24; i++) {
+      const c = s.do('actChop');
+      if (!c.ok) { wood.push({ chop: c.why }); s.advance(HOUR); continue; }
+      if (c.fell) wood.push(s.do('actFell'));
+    }
+    const trade = s.do('actTrade', 3);
+    return { fish, sold, wood, trade, tok: st.fish.tok, logs: st.lum.logs, planks: st.lum.planks, level: st.level, violations: s.violations };
+  },
 };
 
 /* XP at the start of a level, read from the game's table. */

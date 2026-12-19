@@ -3,9 +3,8 @@
    Each run gets independent named streams derived from one seed, so cosmetic effects can never shift gameplay rolls:
    - gameplay: every roll that decides an outcome (drops, odds, orders, rerolls)
    - cosmetic: particles, idle animations, anything that only changes how things look
-   Phase 0: the game has no separate gameplay RNG yet, so the loader routes Math.random to the gameplay stream
-   (the rule files loaded headless are gameplay code). Phase 1 adds a gameplay RNG hook in the game; then
-   Math.random becomes the cosmetic stream. See README "Randomness". */
+   The game routes every gameplay roll through grand() (00_config.js), which calls G.rng; the loader binds G.rng to the
+   gameplay stream and the sandbox Math.random to the cosmetic stream. See README "Randomness". */
 
 // xmur3: string -> 32-bit seed generator
 function xmur3(str) {

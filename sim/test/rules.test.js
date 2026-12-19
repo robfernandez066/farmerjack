@@ -1,0 +1,95 @@
+'use strict';
+/* The extracted rules (src/js/04b_rules.js) run headless through Simulation#do, with the action ledger checking
+   every resource they move against the game's own tables. */
+const test = require('node:test');
+const assert = require('node:assert');
+const { postTut } = require('./helpers');
+const { checkLedger } = require('../lib/ledger');
+const { HOUR, DAY } = require('../lib/sim');
+
+const clean = (sim) => assert.deepStrictEqual(sim.violations, []);
+
+test('farming: plant, water, harvest, level up, sell, all balanced', () => {
+  const sim = postTut({ strict: true });
+  const p = sim.st.plots.find((x) => !x.crop) || sim.st.plots[0];
+  if (p.crop) Object.assign(p, { crop: null, w: false, t: 0, g: 0 });
+  sim.st.seeds.wheat = 3;
+  assert.ok(sim.do('actPlant', p, 'wheat').ok);
+  assert.ok(sim.do('actWater', p, new Set()).ok);
+  assert.strictEqual(sim.do('actHarvest', p).why, 'unripe');
+  sim.advance(DAY);
+  const h = sim.do('actHarvest', p);
+  assert.ok(h.ok && h.crop === 'wheat');
+  sim.do('levelUps');
+  assert.ok(sim.do('actSellBin', 'wheat', 1).ok);
+  clean(sim);
+});
+
+test('orders and Hazel pay once: the second hand-over is refused', () => {
+  const sim = postTut({ strict: true });
+  sim.st.nextOrder = 0;
+  const o = sim.do('orderTick');
+  assert.ok(o && o.qty > 0);
+  sim.st.items[o.crop] = o.qty;
+  assert.ok(sim.do('actFulfilOrder').ok);
+  assert.strictEqual(sim.do('actFulfilOrder').why, 'short');
+  clean(sim);
+});
+
+test('fishing: cast, land, chest, sell, rod, with stamina and tokens balanced', () => {
+  const sim = postTut({ strict: true });
+  Object.assign(sim.st, { level: 6, xp: sim.api.xpFor(6) });
+  sim.st.fish.tut = 5;
+  const c = sim.do('actCast');
+  assert.ok(c.ok && c.cur.sp);
+  const l = sim.do('actLandFish', c.cur);
+  assert.ok(l.ok);
+  assert.strictEqual(sim.do('actChest').ok, !!l.chest); // a chest opens only when this catch rolled one
+  sim.do('actSellFish', [l.sp]);
+  sim.st.fish.tok = 10000;
+  assert.ok(sim.do('actBuyRod').ok);
+  sim.st.fish.sta = 0; sim.st.fish.t = sim.now;
+  assert.strictEqual(sim.do('actCast').why, 'stamina');
+  clean(sim);
+});
+
+test('woods: chop to fell, trade, sell, axe, refused without energy', () => {
+  const sim = postTut({ strict: true });
+  Object.assign(sim.st, { level: 7, xp: sim.api.xpFor(7) });
+  for (let i = 0; i < 3; i++) assert.ok(sim.do('actChop').ok);
+  const f = sim.do('actFell');
+  assert.ok(f.logs > 0);
+  sim.st.lum.logs = 50; sim.st.gold = 600;
+  assert.ok(sim.do('actTrade', 2).ok);
+  assert.ok(sim.do('actSellWood', 'logs', 5).ok);
+  assert.ok(sim.do('actBuyAxe').ok);
+  sim.st.lum.en = 0; sim.st.lum.t = sim.now;
+  assert.strictEqual(sim.do('actChop').why, 'energy');
+  clean(sim);
+});
+
+test('expansion and Mill build pay table prices; refusals change nothing', () => {
+  const sim = postTut({ strict: true });
+  sim.st.gold = 0;
+  assert.strictEqual(sim.do('actBuyExpansion', 0).why, 'cost');
+  sim.st.gold = 5000; Object.assign(sim.st, { level: 7, xp: sim.api.xpFor(7) });
+  assert.ok(sim.do('actBuyExpansion', 0).ok);
+  sim.advance(HOUR);
+  clean(sim);
+});
+
+test('the ledger catches a rule that pays the wrong amount or leaves a reward claimable', () => {
+  const sim = postTut();
+  const a = sim.api;
+  const k = 'wheat';
+  const prev = { items: { wheat: 5 }, gold: 0 };
+  const okSt = { items: { wheat: 4 }, gold: a.binPrice(k) };
+  const step = (st, res) => ({ rule: 'actSellBin', label: 'sell', args: [k, 1], res, result: true });
+  assert.deepStrictEqual(checkLedger({ api: a, prev, st: okSt, step: step(okSt, { ok: true, n: 1 }) }), []);
+  const greedy = { items: { wheat: 4 }, gold: a.binPrice(k) * 2 };
+  assert.match(checkLedger({ api: a, prev, st: greedy, step: step(greedy, { ok: true, n: 1 }) })[0], /gold moved/);
+  const order = { crop: 'wheat', qty: 2, gold: 50, xp: 10 };
+  const p2 = { items: { wheat: 2 }, gold: 0, xp: 0, order };
+  const dup = { items: { wheat: 0 }, gold: 50, xp: 10, order };
+  assert.match(checkLedger({ api: a, prev: p2, st: dup, step: { rule: 'actFulfilOrder', label: 'o', args: [], res: { ok: true }, result: true } })[0], /paid twice/);
+});

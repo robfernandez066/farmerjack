@@ -1,0 +1,69 @@
+{
+ "case": "fish-buy-rod",
+ "src": "73ece50fe4f8",
+ "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); s.fish.tut = 5; s.fish.tok = 500; }",
+ "steps": [
+  {
+   "eval": "__G.fui.openMonger('rod')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "__G.fui.buyRod()"
+  }
+ ],
+ "scene": "fish",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "fish.rod",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "fish.tok",
+     "before": 500,
+     "after": 460
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "fish.rod",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "fish.tok",
+     "before": 500,
+     "after": 460
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "fish.rod",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "fish.tok",
+     "before": 500,
+     "after": 460
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

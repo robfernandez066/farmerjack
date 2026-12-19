@@ -92,3 +92,10 @@ test('strict mode stops at the first violation', () => {
   const s = postTut({ strict: true });
   assert.throws(() => s.act('break', (a, st) => { st.gold = -1; return true; }), /gold-nonneg/);
 });
+
+test('daily rollover on a refused action is not gameplay, but only alongside its own day stamp', () => {
+  const { gameplayChanges } = require('../lib/invariants');
+  assert.strictEqual(gameplayChanges([{ path: 'shop.day', before: '', after: '2027-03-01' }, { path: 'shop.spd', after: 0 }, { path: 'seen', after: 1 }]).length, 0);
+  assert.deepStrictEqual(gameplayChanges([{ path: 'shop.spd', before: 2, after: 0 }]).map((d) => d.path), ['shop.spd']);
+  assert.deepStrictEqual(gameplayChanges([{ path: 'gold', before: 2, after: 0 }, { path: 'lum.day', before: 'a', after: 'b' }]).map((d) => d.path), ['gold']);
+});

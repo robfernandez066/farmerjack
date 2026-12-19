@@ -1,0 +1,121 @@
+{
+ "case": "order-arrives",
+ "src": "73ece50fe4f8",
+ "pre": "(s) => { Object.assign(s, { level: 9, xp: 0, order: null, nextOrder: 9e15 }); s.mill.built = true; s.coop.built = true; }",
+ "run": "st.nextOrder=0;__G.farm.tick()",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "order",
+     "before": null,
+     "after": {
+      "crop": "bread",
+      "qty": 1,
+      "gold": 135,
+      "g0": 135,
+      "xp": 38,
+      "x0": 38,
+      "who": "granny"
+     }
+    },
+    {
+     "path": "nextOrder",
+     "before": 9000000000000000,
+     "after": 0
+    },
+    {
+     "path": "fish.jc",
+     "after": {}
+    },
+    {
+     "path": "lastWho",
+     "after": "granny"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "order",
+     "before": null,
+     "after": {
+      "crop": "turnip",
+      "qty": 7,
+      "gold": 126,
+      "g0": 126,
+      "xp": 134,
+      "x0": 134,
+      "who": "grandpa"
+     }
+    },
+    {
+     "path": "nextOrder",
+     "before": 9000000000000000,
+     "after": 0
+    },
+    {
+     "path": "fish.jc",
+     "after": {}
+    },
+    {
+     "path": "lastWho",
+     "after": "grandpa"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "order",
+     "before": null,
+     "after": {
+      "crop": "egg",
+      "qty": 3,
+      "gold": 135,
+      "g0": 135,
+      "xp": 53,
+      "x0": 53,
+      "who": "baker"
+     }
+    },
+    {
+     "path": "nextOrder",
+     "before": 9000000000000000,
+     "after": 0
+    },
+    {
+     "path": "fish.jc",
+     "after": {}
+    },
+    {
+     "path": "lastWho",
+     "after": "baker"
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

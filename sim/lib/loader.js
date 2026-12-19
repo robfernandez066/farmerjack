@@ -21,7 +21,7 @@ const JS_DIR = path.join(REPO, 'src', 'js');
 
 /* The files that hold tunables, save state and pure rules. Scene/UI files (05+) need Phaser and are not loaded;
    Phase 1 moves their rule halves into a rules file that gets added here. */
-const HEADLESS_FILES = ['00_config.js', '01_art.js', '03_state.js', '04_systems.js'];
+const HEADLESS_FILES = ['00_config.js', '01_art.js', '03_state.js', '04_systems.js', '04b_rules.js'];
 
 const RESERVED = new Set(('break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package private protected public await async of get set undefined NaN Infinity arguments eval').split(' '));
 
@@ -93,7 +93,7 @@ function loadGame(o) {
   const timer = (kind) => (fn, ms) => { log.push({ timer: kind, ms }); return 0; };
   const ctx = {
     console,
-    Math: sandboxMath(rng.gameplay), // Phase 0: all Math.random in the rule files is gameplay randomness
+    Math: sandboxMath(rng.cosmetic), // looks-only randomness; gameplay rolls go through the game's grand() -> G.rng (set below)
     Date: sandboxDate(clock),
     localStorage: storage,
     setTimeout: timer('setTimeout'), setInterval: timer('setInterval'), clearTimeout() {}, clearInterval() {},
@@ -125,6 +125,8 @@ function loadGame(o) {
   }
   delete ctx.__FJ_CANDIDATES;
   if (!api.G || !api.loadState || !api.now) throw new Error('loader: core names (G, loadState, now) not found. Did the game files change shape?');
+  if (typeof api.grand !== 'function') throw new Error("loader: the game has no grand() gameplay RNG hook (00_config.js); this simulator needs it");
+  api.G.rng = rng.gameplay.random; // every gameplay roll in the game now draws from the run's seeded gameplay stream
   if (ui === 'sink') { api.G.ui = makeSink('G.ui', log); api.G.farm = makeSink('G.farm', log); }
   return { api, ctx, storage, files: list, lineMap: map, locate: (n) => locate(map, n) };
 }

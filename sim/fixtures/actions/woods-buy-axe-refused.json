@@ -1,0 +1,26 @@
+{
+ "case": "woods-buy-axe-refused",
+ "src": "73ece50fe4f8",
+ "pre": "(s) => { Object.assign(s, { level: 7, xp: 0, gold: 100 }); Object.assign(s.lum, { tut: 5, woodsHint: true }); }",
+ "run": "__G.lui.buyAxe()",
+ "scene": "woods",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [],
+   "errors": []
+  }
+ ]
+}

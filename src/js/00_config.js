@@ -134,19 +134,24 @@ function pb(k){const st=G&&G.st;if(!st)return 0;let v=jwB(k)+restPerk(k);if(!st.
 /* ---- Jeweler (Rob, Dec 17): Opal crafts a Ring, Necklace and Brooch from gems + gold ore; each rolls a pet-style bonus, gems reroll it [numbers are guesses] ---- */
 const JEWEL_UNLOCK=23,JW_T={ring:{name:'Ring',gems:1,ore:2,gold:500},neck:{name:'Necklace',gems:2,ore:3,gold:1200},brooch:{name:'Brooch',gems:3,ore:4,gold:2500}},JW_K=Object.keys(JW_T),JW_G=['gem_amethyst','gem_emerald','gem_ruby'],JW_GR=[1,2,3]; /* ruby rolls best of 3 tiers, emerald best of 2 */
 function jwSt(){const st=G.st;if(!st.jewel)st.jewel={eq:{}};return st.jewel}
-function jwRoll(g,ex){let t=0;for(let i=0;i<JW_GR[g];i++)t=Math.max(t,rollTier());const ks=PK.filter(k=>k!=='mat'&&k!==ex);return{g,k:ks[Math.floor(Math.random()*ks.length)],t}}
+function jwRoll(g,ex){let t=0;for(let i=0;i<JW_GR[g];i++)t=Math.max(t,rollTier());const ks=PK.filter(k=>k!=='mat'&&k!==ex);return{g,k:ks[Math.floor(grand()*ks.length)],t}}
 function jwB(k){const st=G&&G.st;if(!st||!st.jewel)return 0;let v=0;Object.values(st.jewel.eq).forEach(p=>{if(p&&p.k===k)v+=PASSIVES[k].b*PTIER_M[p.t]});return v}
-function rollTier(){let x=Math.random()*100;for(let i=0;i<PTIERS.length;i++){if(x<PTIER_W[i])return i;x-=PTIER_W[i]}return 0}
-function rollPassive(excl){const ks=PK.filter(k=>!excl.includes(k));return{k:ks[Math.floor(Math.random()*ks.length)],t:rollTier()}}
+function rollTier(){let x=grand()*100;for(let i=0;i<PTIERS.length;i++){if(x<PTIER_W[i])return i;x-=PTIER_W[i]}return 0}
+function rollPassive(excl){const ks=PK.filter(k=>!excl.includes(k));return{k:ks[Math.floor(grand()*ks.length)],t:rollTier()}}
 function petLocks(){const p=petSt();return p.lock.filter((l,i)=>l&&i<p.lv&&p.slots[i]).length}
 function petRerollCost(){const p=petSt();return Math.round((PET_RR_BASE+PET_RR_LV*p.lv)*(1+PET_RR_LOCK*petLocks())*(1-jb('river_king'))/5)*5}
 function petReroll(){const p=petSt(),keep=p.slots.filter((s,i)=>s&&i<p.lv&&p.lock[i]).map(s=>s.k),out=[];for(let i=0;i<p.lv;i++){if(p.lock[i]&&p.slots[i])continue;const s=rollPassive(keep);keep.push(s.k);p.slots[i]=s;out.push(i)}p.rolls++;return out}
 function petCanLevel(){const p=petSt();if(!p.has||p.lv>=PET_MAX)return false;const c=PET_COST[p.lv+1];return Object.keys(c).every(k=>(p.mats[k]||0)>=c[k])}
 function petLevelUp(){const p=petSt();if(!petCanLevel())return false;const c=PET_COST[p.lv+1];Object.keys(c).forEach(k=>p.mats[k]-=c[k]);p.lv++;p.slots[p.lv-1]=rollPassive(p.slots.filter(Boolean).map(s=>s.k));p.lock[p.lv-1]=false;return true}
-function petDrop(r){const p=G.st.pet;if(!p||!p.has)return null;const o=PET_DROP[r]||PET_DROP[0],m=1+pb('mat')+jb('salmon');for(let i=2;i>=0;i--){if(Math.random()<o[i]*m){const k=PET_MK[i];p.mats[k]=(p.mats[k]||0)+1;return k}}return null}
+function petDrop(r){const p=G.st.pet;if(!p||!p.has)return null;const o=PET_DROP[r]||PET_DROP[0],m=1+pb('mat')+jb('salmon');for(let i=2;i>=0;i--){if(grand()<o[i]*m){const k=PET_MK[i];p.mats[k]=(p.mats[k]||0)+1;return k}}return null}
 const staMs=()=>STA_REGEN_MS/(1+jb('perch')+pb('sta')),enMs=()=>EN_REGEN_MS/(1+jb('trout')+pb('en'));
 const FF={idle:0,cast1:1,cast2:2,reel1:3,reel2:4,catch:5},FTIP=[[84,35],[33,10.6],[90.8,41.9],[88.9,37.7],[85.4,33.2],null]; /* v25 layered farmer: rod tips ~5px higher */
 const now=()=>Date.now()+((G&&G.st&&G.st.toff)||0);
+/* Gameplay randomness (simulator Phase 1, Rob Dec 19): every roll that decides an outcome (drops, odds, orders, rewards)
+   calls grand(); looks-only effects (particles, wobble, idle animations) keep Math.random. The two never share a stream,
+   so a new sparkle can never shift a catch or a drop. The live game seeds G.rng once at boot (gameRng in 04_systems);
+   the simulator and the browser tests plug in their own seeded or scripted generator. */
+const grand=()=>(G.rng?G.rng():Math.random());
 const ICON={dibber:['items',0],can:['items',1],scythe:['items',2],item_turnip:['items',3],item_carrot:['items',4],item_wheat:['items',5]};
 const T=16, WW=36*T, WH=40*T, PATH_Y=22*T+11, STOP_X=20.5*T;
 const INIT_PLOTS=[];for(let r=17;r<=18;r++)for(let c=16;c<=18;c++)INIT_PLOTS.push([c,r]);

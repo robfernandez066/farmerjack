@@ -1,0 +1,114 @@
+{
+ "case": "bin-sell-all",
+ "src": "73ece50fe4f8",
+ "pre": "(s) => { s.items.wheat = 7; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openBin()"
+  },
+  {
+   "wait": 700
+  },
+  {
+   "click": "Sell all",
+   "nth": 0
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 21
+    },
+    {
+     "path": "items.wheat",
+     "before": 7,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "stats",
+     "after": {
+      "ship": 7
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 21
+    },
+    {
+     "path": "items.wheat",
+     "before": 7,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "stats",
+     "after": {
+      "ship": 7
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 21
+    },
+    {
+     "path": "items.wheat",
+     "before": 7,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "stats",
+     "after": {
+      "ship": 7
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

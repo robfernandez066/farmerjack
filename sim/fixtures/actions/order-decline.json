@@ -1,0 +1,107 @@
+{
+ "case": "order-decline",
+ "src": "73ece50fe4f8",
+ "pre": "(s) => { s.order = { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.onVillagerTap()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "__G.ui.declineOrder()"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "order",
+     "before": {
+      "crop": "wheat",
+      "qty": 6,
+      "gold": 40,
+      "g0": 40,
+      "xp": 30,
+      "x0": 30,
+      "who": "granny"
+     },
+     "after": null
+    },
+    {
+     "path": "nextOrder",
+     "before": 1803906003000,
+     "after": 1803909615020
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "order",
+     "before": {
+      "crop": "wheat",
+      "qty": 6,
+      "gold": 40,
+      "g0": 40,
+      "xp": 30,
+      "x0": 30,
+      "who": "granny"
+     },
+     "after": null
+    },
+    {
+     "path": "nextOrder",
+     "before": 1803906003000,
+     "after": 1803909625000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "order",
+     "before": {
+      "crop": "wheat",
+      "qty": 6,
+      "gold": 40,
+      "g0": 40,
+      "xp": 30,
+      "x0": 30,
+      "who": "granny"
+     },
+     "after": null
+    },
+    {
+     "path": "nextOrder",
+     "before": 1803906003000,
+     "after": 1803909634980
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

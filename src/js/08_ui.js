@@ -254,11 +254,11 @@ class UI extends BaseUI{
         const cnt=this.txt(-w/2+u(54),y-u(8),'x'+st.items[k],14,'#ffffff',{ox:0,stroke:'#3d2b2e'});c.add(cnt);c.add(this.img(-w/2+u(60),y+u(11),'coin',.35));const bb=pb('bin')+jb('bluegill'),bu=Math.round(ITEM(k).sell*bb);c.add(this.bonusTxt(-w/2+u(70),y+u(11),ITEM(k).sell,ITEM(k).sell+bu,11,'#fff3a6',{stroke:'#3d2b2e'},'#9be08a','each'));
         const b1=this.button(w/2-u(122),y,u(66),u(36),{label:'Sell 1',style:'btnG',size:14,color:'#24401a',onTap:()=>sell(1)}),b2=this.button(w/2-u(50),y,u(70),u(36),{label:'Sell all',style:'btnSel',size:14,onTap:()=>sell(st.items[k])});
         const upd=()=>{cnt.setText('x'+st.items[k]);this.setEnabled(b1,st.items[k]>0);this.setEnabled(b2,st.items[k]>0)};
-        const sell=n=>{n=Math.min(n,st.items[k]);if(n<=0)return;if(CROPS[k])qProg('ship',{n});st.items[k]-=n;this.chipOf(k).shown=st.items[k];const g=n*(ITEM(k).sell+Math.round(ITEM(k).sell*(pb('bin')+jb('bluegill'))));/* what the row shows is what each one pays */st.gold+=g;save();upd();this.refreshHud();const m=b2.getWorldTransformMatrix();this.flyCoins(g,m.tx,m.ty);if(st.tut===16&&!(st.items.wheat>0))this.time.delayedCall(700,()=>this.tutCycle2())};
+        const sell=n=>{const res=actSellBin(k,n);if(!res.ok)return;this.chipOf(k).shown=st.items[k];const g=res.gold;/* what the row shows (binPrice) is what each one pays */save();upd();this.refreshHud();const m=b2.getWorldTransformMatrix();this.flyCoins(g,m.tx,m.ty);if(st.tut===16&&!(st.items.wheat>0))this.time.delayedCall(700,()=>this.tutCycle2())};
         c.add([b1,b2]);if(k==='wheat'&&st.tut===16)this.binTut=b2;upd()});
     })}
-  declineOrder(){const st=G.st;if(st.tut<99)return;this.closeModal();st.order=null;st.nextOrder=now()+(15+Math.random()*20)*1000;G.farm.villagerLeave(true);save();this.toast('No problem!')}
-  fulfil(mul=1){const st=G.st,o=st.order;if(!o||(st.items[o.crop]||0)<o.qty)return;qProg('order');const fr=st.tut>=99&&st.level>=FR_UNLOCK?frGain(o.who,o.crop):null;if(fr){const v=G.farm.vil;if(v){const p=G.farm.toScreen(v.x,v.y-44);this.time.delayedCall(250,()=>this.heartPop(p.x,p.y,fr.add))}}st.items[o.crop]-=o.qty;this.chipOf(o.crop).shown=st.items[o.crop];const g=o.gold*mul;if(mul>1){shopDaily();st.shop.ads++}st.gold+=g;const prevLv=st.level;st.xp+=o.xp;st.order=null;st.nextOrder=now()+(20+Math.random()*25)*1000;
+  declineOrder(){const st=G.st;if(st.tut<99)return;this.closeModal();actDeclineOrder();G.farm.villagerLeave(true);save();this.toast('No problem!')}
+  fulfil(mul=1){const st=G.st,o=st.order,prevLv=st.level,res=actFulfilOrder(mul);if(!res.ok)return;const fr=res.fr;if(fr){const v=G.farm.vil;if(v){const p=G.farm.toScreen(v.x,v.y-44);this.time.delayedCall(250,()=>this.heartPop(p.x,p.y,fr.add))}}this.chipOf(o.crop).shown=st.items[o.crop];const g=res.gold;
     const gp=this.giveBtn.getWorldTransformMatrix();this.closeModal(true);Snd.buy();this.refreshHud();
     this.flyCoins(g,gp.tx,gp.ty,()=>{this.flyStars(this.W/2,this.H/2);this.time.delayedCall(900,()=>{if(fr&&fr.ups.length)this.friendUp(o.who,fr.ups.slice(),()=>this.checkLevel(prevLv));else this.checkLevel(prevLv)})});G.farm.villagerLeave();save();this.tutEvent('give');if(mul>1)this.toast(`Double gold! +${g}`)}
   // ---------- seasons + weather ----------
@@ -360,7 +360,7 @@ class UI extends BaseUI{
     if(st.gold<it.cost){Snd.nope();this.toast('Not enough gold.');return}if(it.pl&&st.lum.planks<it.pl){Snd.nope();this.toast(`Needs ${it.pl} planks.`);return}
     if(it.bld){this.placeBld(it.k,pv.x,pv.y);return}F.pvClear();D.pv=null;this.placeDecoAt(pv.c,pv.r)}
   /* a farm building bought in Build mode: pay, save its spot, rebuild the farm, then play its build animation and short guide */
-  placeBld(k,x,y){const st=G.st,it=bItem(k);if(st.level<it.lv||st.gold<it.cost||!bFree(k,x,y)){Snd.nope();return}st.gold-=it.cost;this.goldShown=st.gold;this.camSave=null;st.bpos=st.bpos||{};st.bpos[k]=[x,y];bClearNat(k,x,y);st.seenB[k]=1;st[k].built=true;save();Snd.buy();haptic(15);
+  placeBld(k,x,y){const st=G.st;if(!actPlaceBuilding(k,x,y).ok){Snd.nope();return}this.goldShown=st.gold;this.camSave=null;save();Snd.buy();haptic(15);
     if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}this.exitDeco();applyBpos();{const id='b_'+k;if(!st.gd&&!(st.gdone||{})[id]&&k!=='mill')st.gd={id,i:0};gEv('built_'+k,this);if(!gIs(id))gMark(id)}if(st.cam)G.farm.camMoved&&G.farm.camMoved();G.farm.scene.restart();this.refreshHud();
     this.time.delayedCall(160,()=>{const F=G.farm;if(k==='mill'){F.constructMill();st.mill.tut=2;save();this.time.delayedCall(1700,()=>this.millGuide(2))}
       else if(k==='coop')F.constructCoop();
@@ -594,12 +594,11 @@ class UI extends BaseUI{
       const ry=h/2-u(104);c.add(this.img(-u(96),ry,'inails',.6));c.add(this.txt(-u(80),ry-u(1),'x'+rq.nails,16,'#4a2f22',{ox:0,bold:true}));c.add(this.img(-u(28),ry,'coin',.6));c.add(this.txt(-u(14),ry-u(1),String(rq.gold),16,'#4a2f22',{ox:0,bold:true}));c.add(this.img(u(44),ry,'star',.6));c.add(this.txt(u(58),ry-u(1),rq.xp+' XP',16,'#4a2f22',{ox:0,bold:true}));
       c.add(this.txt(0,h/2-u(74),'',11,'#6a4a3a',{wrap:w-u(40)}));
       const give=this.button(0,h/2-u(34),u(140),u(44),{label:'Give',style:'btnG',size:18,pitch:1.2,onTap:()=>this.fulfilCarp()});this.setEnabled(give,ok);this.carpGive=give;c.add(give)})}
-  fulfilCarp(){const st=G.st,rq=st.carp.req;if(!rq||!rq.lines.every(l=>lineHave(l)>=l.n))return;rq.lines.forEach(lineTake);st.nails+=rq.nails;st.gold+=rq.gold;const prevLv=st.level;st.xp+=rq.xp;
-    const wasFirst=st.carp.first;st.carp.first=false;st.carp.req=null;st.carp.doneDay=dayKey();save();const gp=this.carpGive.getWorldTransformMatrix();this.closeModal(true);Snd.buy();Object.values(this.basket).forEach(c=>c.shown=null);this.mats.bread.shown=null;this.refreshHud();
+  fulfilCarp(){const st=G.st,prevLv=st.level,res=actHazel();if(!res.ok)return;const rq=res.req,wasFirst=res.wasFirst;save();const gp=this.carpGive.getWorldTransformMatrix();this.closeModal(true);Snd.buy();Object.values(this.basket).forEach(c=>c.shown=null);this.mats.bread.shown=null;this.refreshHud();
     this.flyCoins(rq.gold,gp.tx,gp.ty,()=>{this.flyStars(this.W/2,this.H/2);this.time.delayedCall(900,()=>this.checkLevel(prevLv))});G.farm.carpLeave();
     const nc=this.mats.nail;this.bump(nc,1.3,120,2);this.toast(wasFirst&&!st.mill.built?`+${rq.nails} nails! Save them for the Mill (level ${MILL_UNLOCK}).`:`+${rq.nails} nails! She'll be back tomorrow.`)}
   // ---------- mill ----------
-  openMill(){const st=G.st,m=st.mill;if(!m.built){if(st.level<MILL_UNLOCK){this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}this.openMillBuild();return}
+  openMill(){const st=G.st,m=st.mill;if(!m.built){if(st.level<MILL_UNLOCK){this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}/* the Mill is bought in Build mode like every building (Rob, Dec 15); the old build panel charged planks/nails MILL_COST no longer has */this.goBuild('mill');return}
     millSync();const u=v=>this.u(v),NS=millSlots(),w=Math.min(this.W-u(24),u(320)),h=u(330)+(NS-3)*u(44);
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(26),'Mill'+(m.lv?' Lv '+(m.lv+1):''),22,'#4a2f22',{bold:true}));
       if(MILL_UP[m.lv+1]){const up=this.button(-w/2+u(48),-h/2+u(26),u(76),u(30),{label:'Upgrade',size:12,style:'btnO',onTap:()=>{this.closeModal(true);this.openMillUp()}});c.add(up)}
@@ -625,12 +624,6 @@ class UI extends BaseUI{
         const tx=-w/2+u(52),mw=(w/2-u(14)-3*(bw+u(4)))-tx;c.add(this.fitW(this.txt(tx,y-u(10),CROPS[k].name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}),mw));c.add(this.fitW(this.ntxt(tx,y+u(11),`${pedPrice(k)}g · ${left} left`,11,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}),mw));
         PED_B.forEach(([n,d],j)=>{const cost=pedCost(k,n,d),bx=w/2-u(14)-bw/2-(2-j)*(bw+u(4));const b=this.button(bx,y,bw,u(44),{label:'x'+n+'\n'+cost,size:12,style:d?'btnSel':'btnG',color:'#24401a',pitch:1.1+j*.05,onTap:()=>{if(!pedBuy(i,n,d)){Snd.nope();return}Snd.buy();haptic(10);this.refreshHud();const m=b.getWorldTransformMatrix();this.flyItem&&this.flyItem(k,m.tx,m.ty);/* Rob (Dec 18): bought out = Pete rides off, no text */if(p.items.every(x=>PED_CAP-x.n<PED_B[0][0])){p.t1=now();save();this.closeModal(true);this.time.delayedCall(500,()=>{if(G.farm&&G.farm.ped)G.farm.pedLeave()});return}this.time.delayedCall(0,()=>{if(this.modal===c)this.openPed()})}});if(left<n){/* Rob (Dec 18): sold out = grey */b.bg.setTexture(this.greyKey(b.bg.texture.key));if(b.label)b.label.setColor('#3a3a3a');this.setEnabled(b,false)}else this.setEnabled(b,st.gold>=cost);c.add(b)})});
       const upd=()=>{if(this.modal!==c){ev.remove();return}if(!pedHere()){this.closeModal(true);return}const s=Math.max(0,Math.ceil((p.t1-now())/60000));lv.setText(`Leaves in ${s>=60?Math.floor(s/60)+'h '+(s%60)+'m':s+'m'}`)};const ev=this.time.addEvent({delay:1000,loop:true,callback:upd});upd()})}
-  openMillBuild(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(320);this.guideEvent('openSite');
-    const rows=this.costList(MILL_COST);
-    this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(26),'Build the Mill',22,'#4a2f22',{bold:true}));
-      let ok=this.costRows(c,w,-h/2+this.u(100),rows);
-      const b=this.button(0,h/2-u(34),u(140),u(44),{label:'Build',style:'btnG',size:18,pitch:1.2,onTap:()=>this.buildMillNow()});this.setEnabled(b,ok);c.add(b)},
-      {})}
   // Mill needs planks -> now introduce the woods (Rob: show lumberjacking right when the player needs a plank)
   woodsHint(){gStart('woods')}
   upBtn(w,h,f){const u=v=>this.u(v);return this.button(-w/2+u(30),-h/2+u(28),u(36),u(32),{icon:'icBuild',iconScale:.48,style:'btnO',onTap:()=>{this.closeModal(true);f()}})}
@@ -649,8 +642,6 @@ class UI extends BaseUI{
   openMillUp(){const st=G.st,m=st.mill,lv=m.lv||0,nx=MILL_UP[lv+1];if(!nx)return;this.openUp('Mill',lv,MILL_UP[lv],nx,{slots:'baking slots'},()=>{m.lv=lv+1;G.farm.emSpark.explode(14,MILL_X,MILL_Y-40)},()=>this.openMill());
     /* the woods are introduced when the player first needs planks (Rob) */
     if(st.lum.planks<nx.planks&&!st.lum.woodsHint&&!st.lum.tut&&lumOpen()){const c=this.modal;const ev=this.time.addEvent({delay:200,loop:true,callback:()=>{if(this.modal===c)return;ev.remove();if(!this.modal&&!st.lum.woodsHint){this.time.delayedCall(300,()=>this.woodsHint())}}})}}
-  buildMillNow(){const st=G.st,cst=MILL_COST;if(st.lum.planks<cst.planks||st.nails<cst.nails||st.gold<cst.gold)return;st.lum.planks-=cst.planks;st.nails-=cst.nails;st.gold-=cst.gold;this.goldShown=st.gold;
-    this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructMill();st.mill.tut=2;save();this.hideTut();this.time.delayedCall(1700,()=>this.millGuide(2))}
   // ---------- mill guide (soft, never blocks other taps) ----------
   millGuide(n){const st=G.st,m=st.mill;if(n>=2&&n<=6){/* Rob: fast bakers got stale hints; skip any step whose action is already done */millSync();const busy=m.q.length>0,out=m.out>0,made=((st.stats||{}).bread||0)>0;if(n>=2&&n<=3&&(busy||out||made))n=out?5:busy?4:6;if(n===4&&out)n=5;if(n===4&&!busy&&!out)n=made?6:2;if(n===5&&!out)n=made?6:busy?4:2}m.tut=n;save();this.guideShown=n;this.pointerTarget=null;const F=G.farm;
     const site=()=>{const s=F.millSite;return s&&!this.modal?F.toScreen(MILL_X-4,MILL_Y-24):null},mill=()=>F.millBody&&!this.modal?F.toScreen(MILL_X,MILL_Y-30):null;
@@ -841,7 +832,7 @@ class UI extends BaseUI{
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(24),'Dev: shop + late game',20,'#4a2f22',{bold:true}));const bw=(w-u(36))/2;
       const L=this.scrollList(c,w-u(8),-h/2+u(42),h/2-u(50),Math.ceil(items.length/2)*u(42)+u(4));items.forEach(([lb,fn],i)=>{const b=this.button((i%2?1:-1)*(bw/2+u(4)),u(22)+Math.floor(i/2)*u(42),bw,u(36),{label:typeof lb==='function'?lb():lb,size:13,style:lb==='Back'?'btnG':'btn',onTap:()=>fn(b)});b.tutKey='any';L.add(b)});L.refresh();
       c.add(this.txt(0,h/2-u(26),'',10,'#6a4a3a',{wrap:w-u(30)}))})}
-  checkLevel(){const st=G.st;let up=false;while(st.xp>=xpFor(st.level+1)){st.level++;up=true}if(!up){this.refreshHud();return}save();achCheck();this.refreshHud();G.farm.refreshSign();G.farm.buildMill();G.farm.buildLate();G.farm.buildCoop();G.farm.buildBarn();G.farm.buildPet();G.farm.buildTownSign();this.levelUp(st.level)}
+  checkLevel(){const st=G.st;if(!levelUps().length){this.refreshHud();return}this.refreshHud();G.farm.refreshSign();G.farm.buildMill();G.farm.buildLate();G.farm.buildCoop();G.farm.buildBarn();G.farm.buildPet();G.farm.buildTownSign();this.levelUp(st.level)}
   levelUp(lv){const u=v=>this.u(v),list=(UNLOCK_UI[lv]||[['coin','Bigger orders']]).filter(([k])=>ICON[k]||this.textures.exists(k)),n=list.length,cw=u(88),ch=u(84),cols=Math.min(3,n),rows=Math.ceil(n/cols),w=Math.min(this.W-u(24),Math.max(u(250),cols*(cw+u(8))+u(32))),h=u(166)+rows*(ch+u(8));Snd.level();haptic(20);
     /* Rob (Dec 15): sleeker level-up: big number, icon tiles with 1-2 words, no text wall */
     this.openModal(w,h,(c)=>{const bn=this.slice(0,-h/2+u(10),u(170),u(34),'btnSel');c.add(bn);c.add(this.txt(0,-h/2+u(9),'LEVEL UP',16,'#4a2f22',{bold:true}));
@@ -857,7 +848,7 @@ class UI extends BaseUI{
       this.costRows(c,w,-h/2+u(104),crs);
       const buy=this.button(0,h/2-u(34),u(140),u(44),{label:'Buy',style:'btnG',size:18,onTap:()=>this.buyExpansion(i)});buy.tutKey='buyExp';this.setEnabled(buy,st.gold>=e.cost&&st.lum.planks>=(e.pl||0));c.add(buy)},{lock:st.tut<99});
     this.tutEvent('signTap')}
-  buyExpansion(i){const st=G.st,e=EXPANSIONS[i];if(st.gold<e.cost||st.lum.planks<(e.pl||0))return;st.gold-=e.cost;st.lum.planks-=(e.pl||0);this.goldShown=st.gold;this.closeModal(true);Snd.buy();haptic(12);G.farm.expand();this.refreshHud();this.tutEvent('expanded')}
+  buyExpansion(i){const st=G.st,res=actBuyExpansion(i);if(!res.ok)return;this.goldShown=st.gold;this.closeModal(true);Snd.buy();haptic(12);G.farm.expand(res);this.refreshHud();this.tutEvent('expanded')}
   confirmReset(){const u=v=>this.u(v),w=Math.min(this.W-u(24),u(290)),h=u(180);this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(30),'Start over?',20,'#4a2f22',{bold:true}));c.add(this.txt(0,-u(14),'This erases your farm and replays the tutorial.',14,'#6a4a3a',{wrap:w-u(40)}));
     const y=this.button(u(56),h/2-u(34),u(100),u(44),{label:'Reset',style:'btnR',size:16,onTap:()=>{const m=G.st.music,f0=fresh();f0.music=m;/* Rob (Dec 17): fresh() lacks fields loadState() adds (barn etc.), so reload through loadState */try{localStorage.setItem(KEY,JSON.stringify(f0))}catch(e){}G.st=loadState();save();G.tool=null;G.seed='wheat';this.scene.get('farm').scene.restart();this.scene.restart()}});
     const n=this.button(-u(56),h/2-u(34),u(100),u(44),{label:'Keep',style:'btn',size:16,onTap:()=>this.closeModal()});y.tutKey=n.tutKey='any';c.add([y,n])},{lock:true})}
