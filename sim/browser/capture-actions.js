@@ -69,6 +69,8 @@ async function capture(name, c, r) {
     }
     await g.page.waitForTimeout(2500); // level-up checks and coin flights run on timers (still under the constant)
     const after = await g.page.evaluate('JSON.stringify(__G.st)');
+    // optional: outcomes the scene holds outside the save (e.g. the fish on the line), recorded as `result`
+    const result = c.probe ? JSON.parse(await g.page.evaluate(`JSON.stringify((()=>{const st=__G.st;return ${c.probe}})())`)) : undefined;
     const draws = (await g.page.evaluate('__fjDraws()')) - d0;
     const diff = leafDiff(JSON.parse(before), JSON.parse(after));
     const errors = [...g.errors, ...stepErrors];
@@ -76,7 +78,7 @@ async function capture(name, c, r) {
       const over = await g.page.evaluate('__fjSeqOver');
       if (over) errors.push(`scripted sequence too short: ${over} extra gameplay rolls`);
     }
-    return { rand: r, diff, mathRandomCalls: draws, errors };
+    return { rand: r, diff, result, mathRandomCalls: draws, errors };
   } finally { await g.close(); }
 }
 
@@ -91,7 +93,7 @@ async function capture(name, c, r) {
     if (only.length && !only.includes(name)) continue;
     const runs = [];
     for (const r of (c.seq ? [{ seq: c.seq }] : RAND)) runs.push(await capture(name, c, r));
-    const doc = { case: name, src: SRC.srcHash, pre: c.pre ? String(c.pre) : undefined, setup: c.setup, run: c.run, steps: c.steps, scene: c.scene, start: new Date(START).toISOString(), save: 'fixtures/saves/post-tutorial.json', runs: runs.map(({ rand, diff, errors }) => ({ rand, diff, errors })) };
+    const doc = { case: name, src: SRC.srcHash, pre: c.pre ? String(c.pre) : undefined, setup: c.setup, run: c.run, steps: c.steps, scene: c.scene, start: new Date(START).toISOString(), save: 'fixtures/saves/post-tutorial.json', runs: runs.map(({ rand, diff, result, errors }) => ({ rand, diff, result, errors })) };
     const file = path.join(OUT, `${name}.json`);
     const summary = runs.map((x) => `rand ${JSON.stringify(x.rand)}: ${x.diff.length} fields changed, ${x.mathRandomCalls} Math.random calls${x.errors.length ? ', ERRORS ' + x.errors.join(' | ') : ''}`).join('; ');
     if (check) {

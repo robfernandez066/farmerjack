@@ -91,6 +91,21 @@ class Simulation {
     return result;
   }
 
+  /**
+   * Run one extracted gameplay rule (src/js/04b_rules.js) by name, exactly as the game's scenes call it, and check it,
+   * including the per-rule ledger (lib/ledger.js). Returns the rule's own result ({ok:false, why} when refused).
+   *   sim.do('actPlant', sim.st.plots[0], 'wheat')
+   */
+  do(rule, ...args) {
+    const f = this.api[rule];
+    if (typeof f !== 'function') throw new Error(`sim.do: the game has no rule ${rule}`);
+    const prev = this.snapshot();
+    const res = f(...args);
+    const result = !(res && res.ok === false);
+    this._step({ kind: 'action', label: rule, rule, args: JSON.parse(JSON.stringify(args.map((x) => (Object.prototype.toString.call(x) === '[object Set]' ? [] : x)))), res, result }, prev);
+    return res;
+  }
+
   /* Run every check now, outside a step. */
   check() { return this._checkState('check'); }
 

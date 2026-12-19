@@ -1,0 +1,42 @@
+{
+ "case": "fish-cast-seq-bait-upgrade",
+ "src": "852cc4f65f44",
+ "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 100, bait: 2 }); }",
+ "run": "__G.fw.tryCast()",
+ "scene": "fish",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": {
+    "seq": [
+     0.1,
+     0.9,
+     0.3
+    ]
+   },
+   "diff": [
+    {
+     "path": "fish.sta",
+     "before": 100,
+     "after": 90
+    },
+    {
+     "path": "fish.bait",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "fish.npity",
+     "after": 1
+    }
+   ],
+   "result": {
+    "sp": "moonfin",
+    "r": 2,
+    "bait": true
+   },
+   "errors": []
+  }
+ ]
+}

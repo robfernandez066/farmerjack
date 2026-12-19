@@ -1,0 +1,256 @@
+{
+ "fish": [
+  {
+   "sp": "minnow",
+   "r": 0,
+   "isNew": true,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "perch",
+   "r": 0,
+   "isNew": true,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "minnow",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "miss": "perch"
+  },
+  {
+   "sp": "perch",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "perch",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "perch",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "miss": "carp"
+  },
+  {
+   "sp": "carp",
+   "r": 0,
+   "isNew": true,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "minnow",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "minnow",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "miss": "minnow"
+  },
+  {
+   "sp": "minnow",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "perch",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "minnow",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "miss": "trout"
+  },
+  {
+   "sp": "trout",
+   "r": 1,
+   "isNew": true,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "carp",
+   "r": 0,
+   "isNew": false,
+   "chest": true,
+   "pet": null,
+   "chestGot": {
+    "gold": 300,
+    "tok": 5,
+    "bait": 0,
+    "mat": null
+   }
+  },
+  {
+   "sp": "perch",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "miss": "perch"
+  },
+  {
+   "sp": "perch",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "carp",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "minnow",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "miss": "carp"
+  },
+  {
+   "sp": "carp",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "carp",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "carp",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "miss": "minnow"
+  },
+  {
+   "sp": "minnow",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  },
+  {
+   "sp": "perch",
+   "r": 0,
+   "isNew": false,
+   "chest": false,
+   "pet": null
+  }
+ ],
+ "sold": {
+  "ok": true,
+  "tok": 26
+ },
+ "wood": [
+  {
+   "logs": 3,
+   "plank": 1,
+   "first": true,
+   "glow": false
+  },
+  {
+   "logs": 3,
+   "plank": 0,
+   "first": false,
+   "glow": false
+  },
+  {
+   "logs": 2,
+   "plank": 0,
+   "first": false,
+   "glow": false
+  },
+  {
+   "logs": 3,
+   "plank": 0,
+   "first": false,
+   "glow": false
+  },
+  {
+   "logs": 4,
+   "plank": 0,
+   "first": false,
+   "glow": false
+  },
+  {
+   "logs": 4,
+   "plank": 0,
+   "first": false,
+   "glow": false
+  },
+  {
+   "logs": 4,
+   "plank": 0,
+   "first": false,
+   "glow": false
+  },
+  {
+   "logs": 4,
+   "plank": 0,
+   "first": false,
+   "glow": false
+  }
+ ],
+ "trade": {
+  "ok": true,
+  "n": 2,
+  "logs": 20
+ },
+ "tok": 31,
+ "logs": 7,
+ "planks": 3,
+ "level": 8,
+ "violations": []
+}

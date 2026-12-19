@@ -1,0 +1,36 @@
+{
+ "case": "fish-cast-seq-rare",
+ "src": "852cc4f65f44",
+ "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 100 }); }",
+ "run": "__G.fw.tryCast()",
+ "scene": "fish",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": {
+    "seq": [
+     0.85,
+     0
+    ]
+   },
+   "diff": [
+    {
+     "path": "fish.sta",
+     "before": 100,
+     "after": 90
+    },
+    {
+     "path": "fish.npity",
+     "after": 1
+    }
+   ],
+   "result": {
+    "sp": "trout",
+    "r": 1,
+    "bait": false
+   },
+   "errors": []
+  }
+ ]
+}

@@ -4,6 +4,9 @@
 /* A case:
    pre(save)  optional, runs in Node on the save BEFORE the game loads (for things the farm must be built with)
    setup      JS run in the page with `st` = __G.st, under seeded randomness, before the capture starts
+   seq        scripted gameplay rolls (G.rng) instead of the three constants
+   probe      JS expression read after the action for outcomes kept outside the save; the Node twin's
+              `.probe` field (or its return value) must equal it
    run        JS run in the page under the constant, or `steps`: [{eval}|{click:label,nth}|{wait:ms}]
    scene      'fish' | 'woods' to travel there (under seeded randomness) after setup
    Keep each case to one player action. */
@@ -191,15 +194,15 @@ const CASES = {
 Object.assign(CASES, {
   'fish-cast-seq-rare': { // rarity roll 85 of 100 lands in "rare" for the starter rod, then the species pick
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 100 }); },
-    scene: 'fish', seq: [0.85, 0.0], run: `__G.fw.tryCast()`,
+    scene: 'fish', seq: [0.85, 0.0], run: `__G.fw.tryCast()`, probe: '__G.fw.cur',
   },
   'fish-cast-seq-epic': {
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 100 }); },
-    scene: 'fish', seq: [0.97, 0.99], run: `__G.fw.tryCast()`,
+    scene: 'fish', seq: [0.97, 0.99], run: `__G.fw.tryCast()`, probe: '__G.fw.cur',
   },
   'fish-cast-seq-bait-upgrade': { // a common roll with bait in the bag is upgraded by a second roll
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 100, bait: 2 }); },
-    scene: 'fish', seq: [0.1, 0.9, 0.3], run: `__G.fw.tryCast()`,
+    scene: 'fish', seq: [0.1, 0.9, 0.3], run: `__G.fw.tryCast()`, probe: '__G.fw.cur',
   },
   'fish-catch-seq-pet-mat': { // no chest, pet material: the two rarest pet drops miss, the commonest hits
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.pet = Object.assign(s.pet || {}, { has: true, mats: {} }); },
@@ -258,9 +261,9 @@ const NODE = {
   'woods-sell-logs': (a) => a.actSellWood('logs', 5),
   'woods-buy-axe': (a) => a.actBuyAxe(),
   'woods-buy-axe-refused': (a) => a.actBuyAxe(),
-  'fish-cast-seq-rare': (a) => a.actCast(),
-  'fish-cast-seq-epic': (a) => a.actCast(),
-  'fish-cast-seq-bait-upgrade': (a) => a.actCast(),
+  'fish-cast-seq-rare': (a) => { const r = a.actCast(); return { ...r, probe: r.cur }; },
+  'fish-cast-seq-epic': (a) => { const r = a.actCast(); return { ...r, probe: r.cur }; },
+  'fish-cast-seq-bait-upgrade': (a) => { const r = a.actCast(); return { ...r, probe: r.cur }; },
   'fish-catch-seq-pet-mat': (a) => [a.actLandFish({ sp: 'perch', r: 0 }), a.levelUps()],
   'woods-fell-seq-max-logs-plank': (a) => { const r = a.actChop(); return r.fell ? [r, a.actFell(), a.levelUps()] : r; },
   'plant-seq-golden-no-keep': (a, st) => a.actPlant(P0(st), 'wheat'),

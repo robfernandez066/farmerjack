@@ -18,6 +18,7 @@
      checks that each claimable source pays once. */
 
 const { leafDiff } = require('./diff');
+const { checkLedger } = require('./ledger');
 const EPS = 1e-6;
 
 /* Save fields that are bookkeeping, not gameplay. The game rewrites them on its own (12_boot.js stores `seen`, the
@@ -199,6 +200,11 @@ const TRANSITION = [
       for (const [n, a, b] of pairs) if (spent(a, b) > (a || 0) + EPS) out.push(`"${step.label}" spent ${spent(a, b)} ${n} with only ${a}`);
       return out;
     },
+  },
+  {
+    id: 'action-ledger', desc: 'Each rule moves exactly the gold, items, XP and materials its table entry says, and uses up single-use rewards (lib/ledger.js)',
+    when: (step) => step.kind === 'action' && !!step.rule,
+    check: checkLedger,
   },
 ];
 
