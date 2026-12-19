@@ -71,3 +71,21 @@ function actCollectBread(){const st=G.st,m=st.mill,n=m.out;if(n<=0)return{ok:fal
 function carpTick(){const st=G.st;if(carpDue()&&!st.carp.req){st.carp.req=makeCarpReq();return st.carp.req}return null}
 function actHazel(){const st=G.st,rq=st.carp.req;if(!rq||!rq.lines.every(l=>lineHave(l)>=l.n))return{ok:false,why:'short'};rq.lines.forEach(lineTake);st.nails+=rq.nails;st.gold+=rq.gold;st.xp+=rq.xp;
   const wasFirst=st.carp.first;st.carp.first=false;st.carp.req=null;st.carp.doneDay=dayKey();return{ok:true,req:rq,wasFirst}}
+
+/* ---- fishing (were FishWorld.tryCast, FishUI.reelEnd / showChest / sellFish / buyRod) ---- */
+/* Spend stamina and pick what bites: the fish that got away last time, else a fresh roll. */
+function actCast(){const st=G.st,f=st.fish;if(fishSta()<STA_COST)return{ok:false,why:'stamina'};fishDaily();f.sta-=STA_COST;let cur;
+  if(f.again){cur={...f.again};delete cur.go;f.again=null}else cur=rollFish();let tut1=false;if(f.tut===0){f.tut=1;tut1=true}return{ok:true,cur,tut1}}
+/* A won reel: the fish goes in the bag and journal, XP, quest progress, chest and pet-material rolls. */
+function actLandFish(cur){const st=G.st,f=st.fish,fd=FISH[cur.sp],isNew=!(f.log[cur.sp]>0);qProg('fish');const chest=f.tut>1&&grand()<CHEST_P[fd.r]+jb('moonkoi');const pet=petDrop(fd.r);
+  f.bag[cur.sp]=(f.bag[cur.sp]||0)+1;const wasOpen=riverOpen();f.log[cur.sp]=(f.log[cur.sp]||0)+1;if(isNew)f.npity=0;st.xp+=fd.xp;
+  return{ok:true,sp:cur.sp,r:cur.r,isNew,chest,pet,riverOpened:!wasOpen&&riverOpen(),xp:fd.xp}}
+/* A lost reel costs nothing and the same fish bites next cast (Rob, Dec 16). */
+function actFishMiss(cur){const f=G.st.fish;fishSta();f.sta=Math.min(fishMax(),f.sta+STA_COST);f.again={...cur};return{ok:true}}
+/* Treasure chest fished up with a catch. */
+function actChest(){const st=G.st,f=st.fish,L=st.level;
+  const r={gold:Math.round((40+L*15)*(1+grand())/5)*5,tok:5+Math.floor(grand()*16),bait:grand()<.35?1:0,mat:st.pet&&st.pet.has&&grand()<.25?'scale':null};
+  st.stats=st.stats||{};st.stats.chest=(st.stats.chest||0)+1;st.gold+=r.gold;f.tok+=r.tok;f.bait=(f.bait||0)+r.bait;if(r.mat){const p=petSt();p.mats[r.mat]=(p.mats[r.mat]||0)+1}save();achCheck();return r}
+/* Sell the listed species to Gus for Fishy Tokens. (As before, their bag counts are set to 0 even when nothing sells.) */
+function actSellFish(ks){const f=G.st.fish;let n=0;ks.forEach(k=>{n+=(f.bag[k]||0)*FISH[k].tok;f.bag[k]=0});if(!n)return{ok:false,why:'none'};f.tok+=n;return{ok:true,tok:n}}
+function actBuyRod(){const f=G.st.fish,nx=RODS[f.rod+1];if(!nx||f.tok<nx.cost)return{ok:false,why:nx?'tokens':'max'};fishSta();f.tok-=nx.cost;f.rod++;return{ok:true,rod:nx}}

@@ -76,8 +76,8 @@ class FishWorld extends Phaser.Scene{
   later(ms,fn){const e=this.time.delayedCall(ms,fn);this.timers.push(e);return e}
   clearTimers(){this.timers.forEach(e=>e.remove(false));this.timers=[]}
   tapMonger(){const fu=G.fui;if(!fu||fu.modal||fu.blocking)return;this.tweens.add({targets:this.mg,scaleY:.43,scaleX:.55,duration:70,yoyo:true});Snd.tap(.9);haptic();if(this.state!=='idle'){fu.toast('Finish this cast first!');return}fu.openMonger()}
-  tryCast(){if(this.state!=='idle')return false;const st=G.st,f=st.fish,fu=G.fui;if(fishSta()<STA_COST){Snd.nope();fu.noStamina();return false}
-    fishDaily();f.sta-=STA_COST;/* Rob (Dec 16): a fish that got away bites again on the next cast */if(f.again){this.cur={...f.again};delete this.cur.go;f.again=null}/* Rob (Dec 18): the 'Whoa!' moment only the first time; a retry keeps cur.big */else this.cur=rollFish();save();fu.refresh();if(f.tut===0){f.tut=1;save();fu.hint(null)}
+  tryCast(){if(this.state!=='idle')return false;const fu=G.fui,res=actCast();if(!res.ok){Snd.nope();fu.noStamina();return false}
+    /* Rob (Dec 16): a fish that got away bites again on the next cast; Rob (Dec 18): the 'Whoa!' moment only the first time (actCast) */this.cur=res.cur;save();fu.refresh();if(res.tut1){save();fu.hint(null)}
     this.state='cast';Snd.cast();haptic(6);this.setPose('cast1');const tx=PLX+36+Math.random()*62,ty=FEET-38+Math.random()*58;
     this.later(170,()=>{this.setPose('cast2');const tp=this.tip(),sx=tp.x,sy=tp.y,o={t:0};this.bob.setFrame(0).setPosition(sx,sy).setVisible(true).setDepth(700);this.bobOut=true;Snd.reelOut();
       this.later(260,()=>{if(this.state==='cast'||this.state==='wait')this.setPose('idle')});
@@ -226,9 +226,9 @@ class FishUI extends BaseUI{
     else{const d=r.ft-r.fp;r.fp+=Math.sign(d)*Math.min(Math.abs(d),R.glide*s);if(Math.abs(r.ft-r.fp)<.002){r.fp=r.ft;r.ph='hold';r.pt=R.rest;this.tweens.add({targets:g,alpha:0,duration:160,onComplete:()=>{if(r.ph!=='tele')g.setVisible(false)}})}}}
   reelEnd(win){this.reeling=false;if(this.fishGhost)this.fishGhost.setVisible(false);const cur=this.cur,st=G.st,f=st.fish,auto=this.rs.auto;this.tweens.add({targets:this.reel,scale:.6,alpha:0,duration:180,onComplete:()=>this.reel.setVisible(false)});
     if(f.tut<=1)this.hint(null);
-    if(win){const fd=FISH[cur.sp],isNew=!(f.log[cur.sp]>0),jt0=jTier(cur.sp);qProg('fish');if(f.tut>1&&Math.random()<CHEST_P[fd.r]+jb('moonkoi'))this.chestNext=1;{const pm=petDrop(fd.r);if(pm)this.time.delayedCall(2400,()=>{this.toast(`Found a ${PET_MATS[pm].name}!`);Snd.chime()})}f.bag[cur.sp]=(f.bag[cur.sp]||0)+1;const wasOpen=riverOpen();f.log[cur.sp]=(f.log[cur.sp]||0)+1;if(isNew)f.npity=0;this.gainPop(this.bag.x+this.u(34),this.bag.y+this.u(25),1);if(!wasOpen&&riverOpen())this.time.delayedCall(2600,()=>{this.toast('Willow River is open!');Snd.level();this.refresh()});st.xp+=fd.xp;save();Snd.splash(true);haptic(12);
+    if(win){const fd=FISH[cur.sp],res=actLandFish(cur),isNew=res.isNew;if(res.chest)this.chestNext=1;{const pm=res.pet;if(pm)this.time.delayedCall(2400,()=>{this.toast(`Found a ${PET_MATS[pm].name}!`);Snd.chime()})}this.gainPop(this.bag.x+this.u(34),this.bag.y+this.u(25),1);if(res.riverOpened)this.time.delayedCall(2600,()=>{this.toast('Willow River is open!');Snd.level();this.refresh()});save();Snd.splash(true);haptic(12);
       G.fw.landFish(cur.sp,()=>{if((auto&&f.autoOn&&cur.r<=1)||(!isNew&&cur.r<=1&&f.tut>=2)){ /* repeat common/uncommon catches: quick toast, no popup (review Dec 14) */Snd.sting(cur.r);this.toast(`Caught a ${fd.name}! +${fd.xp} XP`);this.time.delayedCall(800,()=>{G.fw.afterCatch();this.refresh();if(this.chestNext)this.time.delayedCall(300,()=>this.showChest())})}else this.showCatch(cur,isNew)})}
-    else{/* Rob (Dec 16): a miss costs no stamina, and the same fish bites on the next cast */fishSta();f.sta=Math.min(fishMax(),f.sta+STA_COST);f.again={...cur};save();Snd.escape();G.fw.escape();this.toast(cur.r>=2?'Something big got away! Cast again, it\'s still there.':'It got away! Cast again, no stamina used.')}
+    else{/* Rob (Dec 16): a miss costs no stamina, and the same fish bites on the next cast */actFishMiss(cur);save();Snd.escape();G.fw.escape();this.toast(cur.r>=2?'Something big got away! Cast again, it\'s still there.':'It got away! Cast again, no stamina used.')}
     this.refresh()}
   showCatch(cur,isNew){this.lastNew=!!isNew;const u=v=>this.u(v),fd=FISH[cur.sp],R=RAR[fd.r],w=Math.min(this.W-u(24),u(300)),h=u(330);Snd.sting(fd.r);haptic(fd.r>=2?25:10);const t0=Date.now();
     this.openModal(w,h,c=>{c.add(this.add.rectangle(0,-h/2+u(30),w-u(36),u(30),R.hex).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e));c.add(this.txt(0,-h/2+u(29),R.name,17,'#ffffff',{bold:true,stroke:'#3d2b2e'}));
@@ -242,8 +242,7 @@ class FishUI extends BaseUI{
       this.dim.on('pointerdown',p=>{if(this.modal===c&&Date.now()-t0>600&&(Math.abs(p.x-this.W/2)>w/2||Math.abs(p.y-this.H/2)>h/2))0})},{lock:true,keep:true})}
   closeCatch(){this.closeModal();G.fw.afterCatch();const f=G.st.fish;/* Rob (Dec 18): every new species gets the news, not only the first */if(this.lastNew){this.lastNew=false;this.time.delayedCall(300,()=>this.toast('New Species Caught!'))}if(this.chestNext){this.time.delayedCall(250,()=>this.showChest());this.refresh();return}if(f.tut===1){f.tut=2;f.jHint=2;save()}this.refresh()}
   showChest(){/* treasure chest fished up alongside a catch: tap to open, opt-in reward moment */this.chestNext=0;const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),h=u(330),L=st.level;
-    const r={gold:Math.round((40+L*15)*(1+Math.random())/5)*5,tok:5+Math.floor(Math.random()*16),bait:Math.random()<.35?1:0,mat:st.pet&&st.pet.has&&Math.random()<.25?'scale':null};
-    st.stats=st.stats||{};st.stats.chest=(st.stats.chest||0)+1;st.gold+=r.gold;f.tok+=r.tok;f.bait=(f.bait||0)+r.bait;if(r.mat){const p=petSt();p.mats[r.mat]=(p.mats[r.mat]||0)+1}save();achCheck();
+    const r=actChest();
     Snd.splash(true);Snd.treasureFound();this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Treasure chest!',21,'#4a2f22',{bold:true}));
       const ch=this.img(0,-u(20),'chestC',2.4);c.add(ch);ch.setScale(0);this.tweens.add({targets:ch,scale:G.P*1.2,duration:380,ease:'Back.Out'});const wob=this.tweens.add({targets:ch,angle:{from:-4,to:4},duration:180,yoyo:true,repeat:-1});
       const lines=[`${r.gold} gold`,`${r.tok} Fishy Tokens`].concat(r.bait?['1 Shiny Bait']:[],r.mat?['1 Glimmer Scale']:[]);const out=this.txt(0,u(62),'',13,'#4a2f22',{bold:true});out.setVisible(false);c.add(out);
@@ -285,7 +284,7 @@ class FishUI extends BaseUI{
       b.add(this.txt(-w/2+u(54),y-u(1),fd.name,13,RAR[fd.r].col,{ox:0,stroke:'#3d2b2e',bold:true}));
       b.add(this.txt(u(26),y,'x'+f.bag[k],13,'#ffffff',{ox:0,stroke:'#3d2b2e'}));b.add(this.img(u(66),y,'token',.35));b.add(this.txt(u(74),y,String(fd.tok),12,'#bff3ee',{ox:0,stroke:'#3d2b2e'}));
       const sb=this.button(w/2-u(42),y,u(56),Math.min(u(26),step-u(8)),{label:'Sell',style:'btnSel',size:13,onTap:()=>this.sellFish([k],sb)});b.add(sb)})}
-  sellFish(ks,btn){const f=G.st.fish;let n=0;ks.forEach(k=>{n+=(f.bag[k]||0)*FISH[k].tok;f.bag[k]=0});if(!n)return;const m=btn.getWorldTransformMatrix();f.tok+=n;save();Snd.buy();haptic(10);this.flyTokens(n,m.tx,m.ty);this.monTab('sell');this.refresh()}
+  sellFish(ks,btn){const res=actSellFish(ks);if(!res.ok)return;const n=res.tok,m=btn.getWorldTransformMatrix();save();Snd.buy();haptic(10);this.flyTokens(n,m.tx,m.ty);this.monTab('sell');this.refresh()}
   oddsRow(b,y,odds,dark){const w=this.mW,u=v=>this.u(v),sp=(w-u(48))/4;odds.forEach((o,i)=>{const x=-w/2+u(24)+sp*i;b.add(this.add.rectangle(x+u(6),y,u(9),u(9),RAR[i].hex).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e));b.add(this.txt(x+u(14),y,o+'%',10,dark?'#4a2f22':'#ffffff',{ox:0,num:true,stroke:dark?undefined:'#3d2b2e'}))})}
   secRod(b,y0,y1){const f=G.st.fish,u=v=>this.u(v),w=this.mW,cur=RODS[f.rod],nx=RODS[f.rod+1];let y=y0+u(34);
     b.add(this.slice(0,y,w-u(24),u(62),'chip'));b.add(this.img(w/2-u(34),y-u(14),'fitems',0).setFrame([0,0,1,1,2][f.rod]).setScale(G.P*.45));b.add(this.txt(-w/2+u(24),y-u(15),'Your rod: '+cur.name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));this.oddsRow(b,y+u(12),cur.odds);
@@ -296,7 +295,7 @@ class FishUI extends BaseUI{
     y+=u(98);b.add(this.slice(0,y,w-u(24),u(62),'chip'));b.add(this.img(-w/2+u(34),y,'bait',.8));b.add(this.txt(-w/2+u(54),y-u(11),'Shiny Bait',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
     b.add(this.ntxt(-w/2+u(54),y+u(11),'Rare or better · own '+f.bait,11,'#e2cb9c',{ox:0}));
     const bb=this.button(w/2-u(50),y,u(72),u(32),{label:String(BAIT_COST),icon:'token',iconScale:.4,style:'btnG',size:13,color:'#24401a',onTap:()=>this.buyBait()});this.setEnabled(bb,f.tok>=BAIT_COST);b.add(bb)}
-  buyRod(){const f=G.st.fish,nx=RODS[f.rod+1];if(!nx||f.tok<nx.cost)return;fishSta();f.tok-=nx.cost;f.rod++;this.tokShown=f.tok;save();Snd.buy();Snd.level();haptic(15);this.toast(`New rod: ${nx.name}! ${nx.perk}.`);this.monTab('rod');this.refresh()}
+  buyRod(){const f=G.st.fish,res=actBuyRod();if(!res.ok)return;const nx=res.rod;this.tokShown=f.tok;save();Snd.buy();Snd.level();haptic(15);this.toast(`New rod: ${nx.name}! ${nx.perk}.`);this.monTab('rod');this.refresh()}
   buyBait(){const f=G.st.fish;if(f.tok<BAIT_COST)return;f.tok-=BAIT_COST;f.bait++;this.tokShown=f.tok;save();Snd.buy();this.monTab('rod');this.refresh()}
   secBoost(b,y0,y1){const f=G.st.fish,u=v=>this.u(v),w=this.mW,now_={green:r=>`-${r*4}% grow time`,lucky:r=>`${r*4}% double harvest`,friendly:r=>`+${r*5}% order gold`,quick:r=>`+${r} extra plots`};
     const step=Math.min(u(66),(y1-y0)/4);
