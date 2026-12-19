@@ -1,0 +1,73 @@
+{
+ "case": "water",
+ "src": "73ece50fe4f8",
+ "setup": "Object.assign(st.plots[0],{crop:'wheat',w:false,t:0,f:false,g:0})",
+ "run": "__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'can')",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.w",
+     "before": false,
+     "after": true
+    },
+    {
+     "path": "plots.0.t",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.w",
+     "before": false,
+     "after": true
+    },
+    {
+     "path": "plots.0.t",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.w",
+     "before": false,
+     "after": true
+    },
+    {
+     "path": "plots.0.t",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "points": [
+  {
+   "hours": 0.5,
+   "fishing": 6.25,
+   "woods": 6.25,
+   "mine": 6.25
+  },
+  {
+   "hours": 1,
+   "fishing": 12.5,
+   "woods": 12.5,
+   "mine": 12.5
+  },
+  {
+   "hours": 2,
+   "fishing": 25,
+   "woods": 25,
+   "mine": 25
+  },
+  {
+   "hours": 4,
+   "fishing": 50,
+   "woods": 50,
+   "mine": 50
+  },
+  {
+   "hours": 6,
+   "fishing": 75,
+   "woods": 75,
+   "mine": 75
+  },
+  {
+   "hours": 8,
+   "fishing": 100,
+   "woods": 100,
+   "mine": 100
+  },
+  {
+   "hours": 10,
+   "fishing": 100,
+   "woods": 100,
+   "mine": 100
+  }
+ ],
+ "violations": []
+}

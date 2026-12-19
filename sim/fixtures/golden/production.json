@@ -1,0 +1,95 @@
+{
+ "steps": [
+  {
+   "t_min": 0,
+   "label": "mill add x4 -> true,true,true,false",
+   "wheat": 31,
+   "millQ": 3,
+   "millOut": 0,
+   "coopOut": 0,
+   "kitchQ": 0,
+   "jam": 0
+  },
+  {
+   "t_min": 0,
+   "label": "coop feed -> 3",
+   "wheat": 28,
+   "millQ": 3,
+   "millOut": 0,
+   "coopOut": 0,
+   "kitchQ": 0,
+   "jam": 0
+  },
+  {
+   "t_min": 0,
+   "label": "kitchen jam x2 -> true,true",
+   "wheat": 28,
+   "millQ": 3,
+   "millOut": 0,
+   "coopOut": 0,
+   "kitchQ": 2,
+   "jam": 0
+  },
+  {
+   "t_min": 1,
+   "label": "+1 min",
+   "wheat": 28,
+   "millQ": 2,
+   "millOut": 1,
+   "coopOut": 1,
+   "kitchQ": 2,
+   "jam": 0
+  },
+  {
+   "t_min": 6,
+   "label": "+5 min",
+   "wheat": 28,
+   "millQ": 1,
+   "millOut": 2,
+   "coopOut": 3,
+   "kitchQ": 2,
+   "jam": 0
+  },
+  {
+   "t_min": 16,
+   "label": "+10 min",
+   "wheat": 28,
+   "millQ": 0,
+   "millOut": 3,
+   "coopOut": 3,
+   "kitchQ": 1,
+   "jam": 1
+  },
+  {
+   "t_min": 46,
+   "label": "+30 min",
+   "wheat": 28,
+   "millQ": 0,
+   "millOut": 3,
+   "coopOut": 3,
+   "kitchQ": 0,
+   "jam": 2
+  },
+  {
+   "t_min": 106,
+   "label": "+60 min",
+   "wheat": 28,
+   "millQ": 0,
+   "millOut": 3,
+   "coopOut": 3,
+   "kitchQ": 0,
+   "jam": 2
+  },
+  {
+   "t_min": 346,
+   "label": "+240 min",
+   "wheat": 28,
+   "millQ": 0,
+   "millOut": 3,
+   "coopOut": 3,
+   "kitchQ": 0,
+   "jam": 2
+  }
+ ],
+ "violations": []
+}

@@ -1,0 +1,16 @@
+{
+  "name": "farmerjack-sim",
+  "private": true,
+  "description": "Headless gameplay simulation and balance testing for FarmerJack. Runs the game's own rules from ../src/js; not part of the shipped game.",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "example": "node examples/checkin-week.js",
+    "fixtures:check": "node tools/fixtures.js check",
+    "fixtures:update": "node tools/fixtures.js update",
+    "browser:saves": "node browser/export-saves.js",
+    "browser:capture": "node browser/capture-actions.js",
+    "browser:check": "node browser/capture-actions.js --check"
+  }
+}

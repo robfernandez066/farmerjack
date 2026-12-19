@@ -1,0 +1,108 @@
+{
+ "xpFor": {
+  "1": 0,
+  "2": 40,
+  "3": 120,
+  "4": 250,
+  "5": 420,
+  "6": 650,
+  "7": 950,
+  "8": 1350,
+  "9": 2000,
+  "10": 2900,
+  "11": 4100,
+  "12": 5600,
+  "13": 7400,
+  "14": 9600,
+  "15": 12200,
+  "16": 15200,
+  "17": 18600,
+  "18": 22400,
+  "19": 26600,
+  "20": 31200,
+  "21": 36200,
+  "22": 41600,
+  "23": 47400,
+  "24": 53600,
+  "25": 60200,
+  "26": 67200,
+  "27": 74600,
+  "28": 82400,
+  "29": 90600,
+  "30": 99200,
+  "31": 108200,
+  "32": 117600,
+  "33": 127400,
+  "34": 137600,
+  "35": 148200,
+  "36": 159200,
+  "37": 170600,
+  "38": 182400,
+  "39": 194600,
+  "40": 207200
+ },
+ "unlocks": {
+  "BARN_UNLOCK": 11,
+  "BUILD_UNLOCK": 7,
+  "CARP_UNLOCK": 6,
+  "COMM_UNLOCK": 14,
+  "COOP_UNLOCK": 9,
+  "DECO_UNLOCK": 6,
+  "DIG_UNLOCK": 10,
+  "FEST_UNLOCK": 8,
+  "FISH_UNLOCK": 4,
+  "FOUNT_UNLOCK": 16,
+  "FR_UNLOCK": 2,
+  "HOME_UNLOCK": 3,
+  "JEWEL_UNLOCK": 23,
+  "KITCH_UNLOCK": 13,
+  "LAKE_UNLOCK": 15,
+  "LOGIN_UNLOCK": 4,
+  "LUM_UNLOCK": 7,
+  "MILL_UNLOCK": 7,
+  "MINE_UNLOCK": 22,
+  "PED_UNLOCK": 10,
+  "PET_UNLOCK": 10,
+  "PIG_UNLOCK": 12,
+  "QUEST_UNLOCK": 3,
+  "RIVER_UNLOCK": 8,
+  "SEASON_UNLOCK": 5,
+  "SHEEP_UNLOCK": 21,
+  "SMITH_UNLOCK": 12,
+  "STAR_UNLOCK": 5,
+  "TOWN_UNLOCK": 9,
+  "WAG_UNLOCK": 19
+ },
+ "expansions": [
+  {
+   "cost": 20,
+   "planks": 0,
+   "lvl": 2
+  },
+  {
+   "cost": 60,
+   "planks": 0,
+   "lvl": 3
+  },
+  {
+   "cost": 150,
+   "planks": 0,
+   "lvl": 4
+  },
+  {
+   "cost": 300,
+   "planks": 0,
+   "lvl": 6
+  },
+  {
+   "cost": 600,
+   "planks": 4,
+   "lvl": 8
+  },
+  {
+   "cost": 1000,
+   "planks": 8,
+   "lvl": 10
+  }
+ ]
+}

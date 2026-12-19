@@ -1,0 +1,109 @@
+{
+ "case": "plant-autobuy-seed",
+ "src": "73ece50fe4f8",
+ "setup": "st.seeds.wheat=0;st.gold=50;Object.assign(st.plots[0],{crop:null,w:false,t:0})",
+ "run": "__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'dibber','wheat')",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 50,
+     "after": 48
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.crop",
+     "before": null,
+     "after": "wheat"
+    },
+    {
+     "path": "plots.0.last",
+     "after": null
+    },
+    {
+     "path": "plots.0.g",
+     "after": 1
+    },
+    {
+     "path": "seedBuyTip",
+     "after": true
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 50,
+     "after": 48
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.crop",
+     "before": null,
+     "after": "wheat"
+    },
+    {
+     "path": "plots.0.last",
+     "after": null
+    },
+    {
+     "path": "plots.0.g",
+     "after": 0
+    },
+    {
+     "path": "seedBuyTip",
+     "after": true
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 50,
+     "after": 48
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.crop",
+     "before": null,
+     "after": "wheat"
+    },
+    {
+     "path": "plots.0.last",
+     "after": null
+    },
+    {
+     "path": "plots.0.g",
+     "after": 0
+    },
+    {
+     "path": "seedBuyTip",
+     "after": true
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

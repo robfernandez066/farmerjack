@@ -1,0 +1,56 @@
+{
+ "results": [
+  {
+   "cost": {
+    "gold": 400,
+    "planks": 2,
+    "nails": 1
+   },
+   "ok": true,
+   "gold": 100,
+   "planks": 1,
+   "nails": 1
+  },
+  {
+   "cost": {
+    "gold": 200
+   },
+   "ok": false,
+   "gold": 100,
+   "planks": 1,
+   "nails": 1
+  },
+  {
+   "cost": {
+    "gold": 50,
+    "planks": 5
+   },
+   "ok": false,
+   "gold": 100,
+   "planks": 1,
+   "nails": 1
+  },
+  {
+   "cost": {
+    "gold": 100,
+    "lvl": 11
+   },
+   "ok": false,
+   "gold": 100,
+   "planks": 1,
+   "nails": 1
+  },
+  {
+   "cost": {
+    "gold": 100,
+    "nails": 1,
+    "planks": 1
+   },
+   "ok": true,
+   "gold": 0,
+   "planks": 0,
+   "nails": 0
+  }
+ ],
+ "violations": []
+}

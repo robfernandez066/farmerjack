@@ -1,0 +1,19 @@
+{
+ "recap": {
+  "away": 32400000,
+  "rows": [
+   {
+    "ico": "item_wheat",
+    "n": 4,
+    "t": "4 crops are ripe"
+   },
+   {
+    "ico": "item_bread",
+    "n": 2,
+    "t": "2 breads ready at the Mill"
+   }
+  ],
+  "ripe": 4
+ },
+ "violations": []
+}

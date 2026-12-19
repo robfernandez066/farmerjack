@@ -1,0 +1,43 @@
+{
+  "_about": "Example player profile (schema draft, used from Phase 2). Profiles describe a PLAYER, never game rules: every cost, reward and timer still comes from the game code.",
+  "id": "engaged-casual",
+  "sessions": {
+    "firstDayMinutes": 60,
+    "perDay": 4,
+    "minutesEach": 10,
+    "jitterMinutes": 3,
+    "skipDayChance": 0.05,
+    "timezone": "America/New_York",
+    "activeHours": [8, 23]
+  },
+  "actionCost": {
+    "_about": "Real seconds a person spends, so simulated pace matches people, not scripts. Calibrate against Playwright runs and Rob's playtests.",
+    "tapSeconds": 0.8,
+    "dragPerPlotSeconds": 0.35,
+    "menuOpenSeconds": 2.5,
+    "menuReadSeconds": 4,
+    "screenChangeSeconds": 3,
+    "fishingCastSeconds": 9,
+    "treeFellSeconds": 4
+  },
+  "decisions": {
+    "_about": "Imperfect play: chance of a worse-than-best choice at each decision, and how far ahead the player plans.",
+    "mistakeRate": 0.15,
+    "plantChoice": "best-gold-per-minute-for-session-length",
+    "keepForOrders": true,
+    "buildPriority": ["expansion", "mill", "coop", "farmhouse", "kitchen", "barn"],
+    "upgradeWhenAffordableChance": 0.7,
+    "doesFishing": true,
+    "doesLumber": true,
+    "doesMine": true
+  },
+  "skill": {
+    "_about": "Minigame success chance by fish rarity (0 common .. 3 legendary).",
+    "reelSuccessByRarity": [0.97, 0.9, 0.75, 0.6]
+  },
+  "monetization": {
+    "watchesBonusAds": false,
+    "ownsAdSkip": false,
+    "ownsDoubleOffline": false
+  }
+}

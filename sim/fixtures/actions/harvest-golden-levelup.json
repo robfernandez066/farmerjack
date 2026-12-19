@@ -1,0 +1,298 @@
+{
+ "case": "harvest-golden-levelup",
+ "src": "73ece50fe4f8",
+ "setup": "st.xp=119;Object.assign(st.plots[0],{crop:'carrot',w:true,t:Date.now()-864e5,f:false,g:1})",
+ "run": "__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'scythe')",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 72
+    },
+    {
+     "path": "xp",
+     "before": 119,
+     "after": 121
+    },
+    {
+     "path": "level",
+     "before": 2,
+     "after": 3
+    },
+    {
+     "path": "items.carrot",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.crop",
+     "before": "carrot",
+     "after": null
+    },
+    {
+     "path": "plots.0.w",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "plots.0.t",
+     "before": 1803823200000,
+     "after": 0
+    },
+    {
+     "path": "plots.0.g",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "plots.0.last",
+     "after": "carrot"
+    },
+    {
+     "path": "stats",
+     "after": {
+      "harvest": 1,
+      "golden": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "golden": 1
+     }
+    },
+    {
+     "path": "quest",
+     "after": {
+      "day": "2027-03-01",
+      "list": [
+       {
+        "id": "harvest",
+        "p": 0,
+        "claimed": false,
+        "crop": "wheat",
+        "n": 12
+       },
+       {
+        "id": "ship",
+        "p": 0,
+        "claimed": false,
+        "n": 10
+       },
+       {
+        "id": "order",
+        "p": 0,
+        "claimed": false,
+        "n": 2
+       }
+      ],
+      "chest": false
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 72
+    },
+    {
+     "path": "xp",
+     "before": 119,
+     "after": 121
+    },
+    {
+     "path": "level",
+     "before": 2,
+     "after": 3
+    },
+    {
+     "path": "items.carrot",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.crop",
+     "before": "carrot",
+     "after": null
+    },
+    {
+     "path": "plots.0.w",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "plots.0.t",
+     "before": 1803823200000,
+     "after": 0
+    },
+    {
+     "path": "plots.0.g",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "plots.0.last",
+     "after": "carrot"
+    },
+    {
+     "path": "stats",
+     "after": {
+      "harvest": 1,
+      "golden": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "golden": 1
+     }
+    },
+    {
+     "path": "quest",
+     "after": {
+      "day": "2027-03-01",
+      "list": [
+       {
+        "id": "harvest",
+        "p": 0,
+        "claimed": false,
+        "crop": "carrot",
+        "n": 10
+       },
+       {
+        "id": "order",
+        "p": 0,
+        "claimed": false,
+        "n": 3
+       },
+       {
+        "id": "ship",
+        "p": 0,
+        "claimed": false,
+        "n": 15
+       }
+      ],
+      "chest": false
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 72
+    },
+    {
+     "path": "xp",
+     "before": 119,
+     "after": 121
+    },
+    {
+     "path": "level",
+     "before": 2,
+     "after": 3
+    },
+    {
+     "path": "items.carrot",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.crop",
+     "before": "carrot",
+     "after": null
+    },
+    {
+     "path": "plots.0.w",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "plots.0.t",
+     "before": 1803823200000,
+     "after": 0
+    },
+    {
+     "path": "plots.0.g",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "plots.0.last",
+     "after": "carrot"
+    },
+    {
+     "path": "stats",
+     "after": {
+      "harvest": 1,
+      "golden": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "golden": 1
+     }
+    },
+    {
+     "path": "quest",
+     "after": {
+      "day": "2027-03-01",
+      "list": [
+       {
+        "id": "harvest",
+        "p": 0,
+        "claimed": false,
+        "crop": "carrot",
+        "n": 10
+       },
+       {
+        "id": "order",
+        "p": 0,
+        "claimed": false,
+        "n": 3
+       },
+       {
+        "id": "ship",
+        "p": 0,
+        "claimed": false,
+        "n": 20
+       }
+      ],
+      "chest": false
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
