@@ -44,7 +44,7 @@ test('fishing: cast, land, chest, sell, rod, with stamina and tokens balanced', 
   assert.ok(c.ok && c.cur.sp);
   const l = sim.do('actLandFish', c.cur);
   assert.ok(l.ok);
-  sim.do('actChest');
+  assert.strictEqual(sim.do('actChest').ok, !!l.chest); // a chest opens only when this catch rolled one
   sim.do('actSellFish', [l.sp]);
   sim.st.fish.tok = 10000;
   assert.ok(sim.do('actBuyRod').ok);

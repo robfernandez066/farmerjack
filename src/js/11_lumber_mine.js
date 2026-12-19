@@ -70,7 +70,7 @@ class LumWorld extends Phaser.Scene{
     this.tweens.add({targets:t,angle:{from:2+n,to:0},duration:420,ease:'Elastic.Out'});this.tweens.add({targets:t,x:{from:TRX+1.5,to:TRX},scaleX:{from:.52,to:.5},scaleY:{from:.485,to:.5},duration:200,ease:'Quad.Out'});
     const ring=this.add.image(hx+2,hy,'ring').setDepth(960).setScale(.3).setAlpha(.9).setTint(0xfff3a6);this.tweens.add({targets:ring,scale:1.1,alpha:0,duration:260,onComplete:()=>ring.destroy()});
     this.setPips(n);G.lui.refresh();if(n>=HITS)this.time.delayedCall(150,()=>this.fell())}
-  fell(){const st=G.st,l=st.lum,res=actFell(),lu=G.lui;save();
+  fell(){const st=G.st,l=st.lum,res=actFell(),lu=G.lui;if(!res.ok)return;save();
     this.glowFx.emitting=false;Snd.creak();this.setPips(0);
     const t=this.tree;let k=0;this.time.addEvent({delay:105,repeat:6,callback:()=>{k++;if(k<7){t.setFrame(k%2?TF.shake_l:TF.shake_r);if(k%2)this.emLeaf.explode(2,TRX+(Math.random()*24-12),TRY-30)}else{
       this.tweens.killTweensOf(t);t.setAngle(0).setScale(.5).setX(TRX).setFrame(TF.stump).clearTint();Snd.timber();haptic(25);

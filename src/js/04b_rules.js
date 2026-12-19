@@ -6,11 +6,19 @@
    - gameplay rolls use grand(), never Math.random()
    - return {ok:false, why} when refused, and change nothing a player would notice
    - no save(): the caller saves, exactly where the scene always did
+   - each rule checks its own prerequisites, so an out-of-order call is refused instead of paying out
+     (Phase 1 review, Rob Dec 19): a catch or a miss needs the bite from actCast, a chest needs a catch that rolled
+     one, a fell needs the chops, land must be bought in order, a building only once, locked crops can't be planted,
+     and the 2x-gold ad needs an ad left today
    Moved here from the scenes in simulator Phase 1 (Dec 19) with behaviour unchanged. */
+
+/* Short-lived action state that is NOT saved, exactly like the scene fields it mirrors (FishWorld.cur, FishUI.chestNext):
+   the bite on the line and chests waiting to be opened. Closing the game mid-bite loses them, as it always did. */
+const pend=()=>G.pend||(G.pend={bite:null,chest:0});
 
 /* ---- farming (was Farm.doPlot) ---- */
 /* Plant seed sd in plot p. Buys one seed with gold when out (after the tutorial). */
-function actPlant(p,sd){const st=G.st;if(p.crop||p.sk)return{ok:false,why:'busy'};let bought=0;
+function actPlant(p,sd){const st=G.st;if(p.crop||p.sk)return{ok:false,why:'busy'};if(!CROPS[sd]||CROPS[sd].unlock>st.level)return{ok:false,why:'locked'};let bought=0;
   if((st.seeds[sd]||0)<=0&&st.tut>=99&&st.gold>=CROPS[sd].seedCost){bought=CROPS[sd].seedCost;st.gold-=bought;st.seeds[sd]=1}
   if((st.seeds[sd]||0)<=0)return{ok:false,why:'noSeed',bought};
   const keep=st.tut>=99&&grand()<toolV('dibber')+pb('seed');if(!keep)st.seeds[sd]--;p.crop=sd;p.last=null;p.w=false;p.t=0;p.f=st.tut<99;p.g=st.tut>=99&&grand()<GOLDEN_P?1:0;
@@ -43,7 +51,7 @@ function makeOrder(){const st=G.st;
 /* A new villager order once the wait is over (after the tutorial). Returns the order, or null. */
 function orderTick(tn=now()){const st=G.st;if(st.tut>=99&&!st.order&&tn>st.nextOrder){st.order=makeOrder();return st.order}return null}
 /* Hand over the order's items. mul 2 = the bonus-gold ad. */
-function actFulfilOrder(mul=1){const st=G.st,o=st.order;if(!o||(st.items[o.crop]||0)<o.qty)return{ok:false,why:'short'};qProg('order');const fr=st.tut>=99&&st.level>=FR_UNLOCK?frGain(o.who,o.crop):null;
+function actFulfilOrder(mul=1){const st=G.st,o=st.order;if(!o||(st.items[o.crop]||0)<o.qty)return{ok:false,why:'short'};if(mul!==1&&(mul!==AD_ORDER_MUL||adsLeft()<=0))return{ok:false,why:'ads'};qProg('order');const fr=st.tut>=99&&st.level>=FR_UNLOCK?frGain(o.who,o.crop):null;
   st.items[o.crop]-=o.qty;const g=o.gold*mul;if(mul>1){shopDaily();st.shop.ads++}st.gold+=g;st.xp+=o.xp;st.order=null;st.nextOrder=now()+(20+grand()*25)*1000;
   return{ok:true,order:o,gold:g,xp:o.xp,fr}}
 function actDeclineOrder(){const st=G.st;if(st.tut<99)return{ok:false,why:'tutorial'};st.order=null;st.nextOrder=now()+(15+grand()*20)*1000;return{ok:true}}
@@ -53,15 +61,15 @@ const binPrice=k=>ITEM(k).sell+Math.round(ITEM(k).sell*(pb('bin')+jb('bluegill')
 function actSellBin(k,n){const st=G.st;n=Math.min(n,st.items[k]);if(n<=0)return{ok:false,why:'none'};if(CROPS[k])qProg('ship',{n});st.items[k]-=n;const g=n*binPrice(k);st.gold+=g;return{ok:true,n,gold:g}}
 
 /* ---- land and buildings (were UI.buyExpansion + Farm.expand, UI.placeBld) ---- */
-/* Note: like the menu it came from, this does not check the expansion's level; the menu only offers unlocked land. */
-function actBuyExpansion(i){const st=G.st,e=EXPANSIONS[i];if(!e||st.gold<e.cost||st.lum.planks<(e.pl||0))return{ok:false,why:'cost'};st.gold-=e.cost;st.lum.planks-=(e.pl||0);return{ok:true,cost:e.cost,planks:e.pl||0,...expandLand()}}
+/* Only the next piece of land (the farm shows one sign, for st.exp), once its level is reached. */
+function actBuyExpansion(i){const st=G.st,e=EXPANSIONS[i];if(!e||i!==st.exp)return{ok:false,why:'order'};if(st.level<e.lvl)return{ok:false,why:'level'};if(st.gold<e.cost||st.lum.planks<(e.pl||0))return{ok:false,why:'cost'};st.gold-=e.cost;st.lum.planks-=(e.pl||0);return{ok:true,cost:e.cost,planks:e.pl||0,...expandLand()}}
 /* The next expansion's plots, plus starter seeds for each new plot. */
 function expandLand(){const st=G.st,i=st.exp,e=EXPANSIONS[i];st.exp++;
   const n=(e.c1-e.c0+1)*(e.r1-e.r0+1),cb=i===0?4:0;st.seeds.wheat=(st.seeds.wheat||0)+n;st.seeds.carrot=(st.seeds.carrot||0)+cb;
   const plots=[];for(let r=e.r0;r<=e.r1;r++)for(let c=e.c0;c<=e.c1;c++){const p={c,r,crop:null,w:false,t:0};st.plots.push(p);plots.push(p)}
   return{i,seeds:n,carrots:cb,plots}}
 /* Buy and place farm building k (mill, coop, barn, kitch) at world x,y. */
-function actPlaceBuilding(k,x,y){const st=G.st,it=bItem(k);if(st.level<it.lv||st.gold<it.cost||!bFree(k,x,y))return{ok:false,why:st.level<it.lv?'level':st.gold<it.cost?'gold':'blocked'};
+function actPlaceBuilding(k,x,y){const st=G.st,it=bItem(k);if(!it||!it.bld||!st[k])return{ok:false,why:'unknown'};if(st[k].built)return{ok:false,why:'built'};if(st.level<it.lv||st.gold<it.cost||!bFree(k,x,y))return{ok:false,why:st.level<it.lv?'level':st.gold<it.cost?'gold':'blocked'};
   st.gold-=it.cost;st.bpos=st.bpos||{};st.bpos[k]=[x,y];bClearNat(k,x,y);(st.seenB=st.seenB||{})[k]=1;st[k].built=true;return{ok:true,cost:it.cost}}
 
 /* ---- Mill (was Farm.collectBread) ---- */
@@ -75,17 +83,19 @@ function actHazel(){const st=G.st,rq=st.carp.req;if(!rq||!rq.lines.every(l=>line
 /* ---- fishing (were FishWorld.tryCast, FishUI.reelEnd / showChest / sellFish / buyRod) ---- */
 /* Spend stamina and pick what bites: the fish that got away last time, else a fresh roll. */
 function actCast(){const st=G.st,f=st.fish;if(fishSta()<STA_COST)return{ok:false,why:'stamina'};fishDaily();f.sta-=STA_COST;let cur;
-  if(f.again){cur={...f.again};delete cur.go;f.again=null}else cur=rollFish();let tut1=false;if(f.tut===0){f.tut=1;tut1=true}return{ok:true,cur,tut1}}
+  if(f.again){cur={...f.again};delete cur.go;f.again=null}else cur=rollFish();let tut1=false;if(f.tut===0){f.tut=1;tut1=true}pend().bite={sp:cur.sp,r:cur.r};return{ok:true,cur,tut1}}
+/* The fish on the line must be the one actCast hooked; landing or losing it uses the bite up. */
+const takeBite=cur=>{const p=pend(),b=p.bite;if(!b||!cur||b.sp!==cur.sp||b.r!==cur.r)return false;p.bite=null;return true};
 /* A won reel: the fish goes in the bag and journal, XP, quest progress, chest and pet-material rolls. */
-function actLandFish(cur){const st=G.st,f=st.fish,fd=FISH[cur.sp],isNew=!(f.log[cur.sp]>0);qProg('fish');const chest=f.tut>1&&grand()<CHEST_P[fd.r]+jb('moonkoi');const pet=petDrop(fd.r);
+function actLandFish(cur){if(!takeBite(cur))return{ok:false,why:'nobite'};const st=G.st,f=st.fish,fd=FISH[cur.sp],isNew=!(f.log[cur.sp]>0);qProg('fish');const chest=f.tut>1&&grand()<CHEST_P[fd.r]+jb('moonkoi');if(chest)pend().chest++;const pet=petDrop(fd.r);
   f.bag[cur.sp]=(f.bag[cur.sp]||0)+1;const wasOpen=riverOpen();f.log[cur.sp]=(f.log[cur.sp]||0)+1;if(isNew)f.npity=0;st.xp+=fd.xp;
   return{ok:true,sp:cur.sp,r:cur.r,isNew,chest,pet,riverOpened:!wasOpen&&riverOpen(),xp:fd.xp}}
 /* A lost reel costs nothing and the same fish bites next cast (Rob, Dec 16). */
-function actFishMiss(cur){const f=G.st.fish;fishSta();f.sta=Math.min(fishMax(),f.sta+STA_COST);f.again={...cur};return{ok:true}}
-/* Treasure chest fished up with a catch. */
-function actChest(){const st=G.st,f=st.fish,L=st.level;
+function actFishMiss(cur){if(!takeBite(cur))return{ok:false,why:'nobite'};const f=G.st.fish;fishSta();f.sta=Math.min(fishMax(),f.sta+STA_COST);f.again={...cur};return{ok:true}}
+/* Treasure chest fished up with a catch (only when actLandFish rolled one; each opens once). */
+function actChest(){const p=pend();if(!(p.chest>0))return{ok:false,why:'nochest'};p.chest--;const st=G.st,f=st.fish,L=st.level;
   const r={gold:Math.round((40+L*15)*(1+grand())/5)*5,tok:5+Math.floor(grand()*16),bait:grand()<.35?1:0,mat:st.pet&&st.pet.has&&grand()<.25?'scale':null};
-  st.stats=st.stats||{};st.stats.chest=(st.stats.chest||0)+1;st.gold+=r.gold;f.tok+=r.tok;f.bait=(f.bait||0)+r.bait;if(r.mat){const p=petSt();p.mats[r.mat]=(p.mats[r.mat]||0)+1}save();achCheck();return r}
+  st.stats=st.stats||{};st.stats.chest=(st.stats.chest||0)+1;st.gold+=r.gold;f.tok+=r.tok;f.bait=(f.bait||0)+r.bait;if(r.mat){const ps=petSt();ps.mats[r.mat]=(ps.mats[r.mat]||0)+1}save();achCheck();r.ok=true;return r}
 /* Sell the listed species to Gus for Fishy Tokens. (As before, their bag counts are set to 0 even when nothing sells.) */
 function actSellFish(ks){const f=G.st.fish;let n=0;ks.forEach(k=>{n+=(f.bag[k]||0)*FISH[k].tok;f.bag[k]=0});if(!n)return{ok:false,why:'none'};f.tok+=n;return{ok:true,tok:n}}
 function actBuyRod(){const f=G.st.fish,nx=RODS[f.rod+1];if(!nx||f.tok<nx.cost)return{ok:false,why:nx?'tokens':'max'};fishSta();f.tok-=nx.cost;f.rod++;return{ok:true,rod:nx}}
@@ -93,9 +103,10 @@ function actBuyRod(){const f=G.st.fish,nx=RODS[f.rod+1];if(!nx||f.tok<nx.cost)re
 /* ---- woods (were LumWorld.chop / fell, LumUI.trade / sell / buyAxe) ---- */
 /* One axe swing. The first swing on a tree costs energy; the HITS-th swing fells it (then call actFell). */
 function actChop(){const st=G.st,l=st.lum;if(l.hits===0){if(lumEn()<EN_COST)return{ok:false,why:'energy'};lumDaily();l.en-=EN_COST}const n=++l.hits;return{ok:true,n,fell:n>=HITS}}
-function actFell(){const st=G.st,l=st.lum,res=rollFell();
+/* Fell the tree once the chops are in (actChop said fell:true). */
+function actFell(){const st=G.st,l=st.lum;if(!(l.hits>=HITS))return{ok:false,why:'hits'};const res=rollFell();
   l.hits=0;l.first=false;l.felled++;qProg('fell');l.logs+=res.logs;l.planks+=res.plank;l.tot.logs+=res.logs;l.tot.planks+=res.plank;st.xp+=res.glow?GLOW_XP:FELL_XP;
-  l.glow=l.nextGlow||(l.felled>1&&grand()<GLOW_ODDS);l.nextGlow=false;return res}
+  l.glow=l.nextGlow||(l.felled>1&&grand()<GLOW_ODDS);l.nextGlow=false;res.ok=true;return res}
 function actTrade(n){const l=G.st.lum,rate=AXES[l.axe].rate;n=Math.min(n,Math.floor(l.logs/rate));if(n<1)return{ok:false,why:'logs'};l.logs-=n*rate;l.planks+=n;return{ok:true,n,logs:n*rate}}
 function actSellWood(k,n){const st=G.st,l=st.lum;n=Math.min(n,l[k]);if(n<1)return{ok:false,why:'none'};l[k]-=n;const g=n*(k==='logs'?LOG_SELL:PLANK_SELL);st.gold+=g;return{ok:true,n,gold:g}}
 function actBuyAxe(){const st=G.st,l=st.lum,nx=AXES[l.axe+1];if(!nx||st.gold<nx.cost||l.logs<nx.logs)return{ok:false,why:nx?'cost':'max'};st.gold-=nx.cost;l.logs-=nx.logs;l.axe++;return{ok:true,axe:nx}}

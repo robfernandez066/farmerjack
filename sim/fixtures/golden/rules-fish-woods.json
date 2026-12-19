@@ -113,7 +113,8 @@
     "gold": 300,
     "tok": 5,
     "bait": 0,
-    "mat": null
+    "mat": null,
+    "ok": true
    }
   },
   {
@@ -198,49 +199,57 @@
    "logs": 3,
    "plank": 1,
    "first": true,
-   "glow": false
+   "glow": false,
+   "ok": true
   },
   {
    "logs": 3,
    "plank": 0,
    "first": false,
-   "glow": false
+   "glow": false,
+   "ok": true
   },
   {
    "logs": 2,
    "plank": 0,
    "first": false,
-   "glow": false
+   "glow": false,
+   "ok": true
   },
   {
    "logs": 3,
    "plank": 0,
    "first": false,
-   "glow": false
+   "glow": false,
+   "ok": true
   },
   {
    "logs": 4,
    "plank": 0,
    "first": false,
-   "glow": false
+   "glow": false,
+   "ok": true
   },
   {
    "logs": 4,
    "plank": 0,
    "first": false,
-   "glow": false
+   "glow": false,
+   "ok": true
   },
   {
    "logs": 4,
    "plank": 0,
    "first": false,
-   "glow": false
+   "glow": false,
+   "ok": true
   },
   {
    "logs": 4,
    "plank": 0,
    "first": false,
-   "glow": false
+   "glow": false,
+   "ok": true
   }
  ],
  "trade": {
