@@ -116,11 +116,11 @@ function play(seed, keepLog) {
   for (let d = 0; d < DAYS; d++) {
     const n = d === 0 ? 1 : P.sessions.perDay;
     for (let i = 0; i < n; i++) {
-      if (d > 0 && me() < P.sessions.skipDayChance / n) continue;
+      if (d > 0 && me() < P.sessions.skipChance / n) continue;
       const [h0, h1] = P.sessions.activeHours;
       const h = d === 0 ? 8 : h0 + ((h1 - h0) * (i + 0.5)) / n;
       const jitter = (me() * 2 - 1) * P.sessions.jitterMinutes * MIN;
-      slots.push({ t: dayStart + d * DAY + h * HOUR + (d ? jitter : 0), min: d === 0 ? P.sessions.firstDayMinutes : P.sessions.minutesEach });
+      slots.push({ t: dayStart + d * DAY + h * HOUR + (d ? jitter : 0), min: d === 0 ? P.sessions.firstSessionMinutes : P.sessions.minutesEach });
     }
   }
   for (const sl of slots) {

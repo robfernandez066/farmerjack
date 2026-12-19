@@ -43,3 +43,10 @@ test('a farm with nothing left to work with is reported as a deadlock', () => {
   assert.strictEqual(r.metrics.deadlocks, 1);
   assert.match(r.deadlock.join(' '), /hard: no crops, seeds, goods or gold/);
 });
+
+test('the Phase 1 progression demo (used by browser:saves-roundtrip) still reads the profile fields', () => {
+  const { play } = require('../examples/progression');
+  const r = play(2, false);
+  assert.ok(r.level > 2 && r.playedMin > 0 && r.playedMin < 1000, `level ${r.level}, played ${r.playedMin}`);
+  assert.deepStrictEqual(r.violations, []);
+});
