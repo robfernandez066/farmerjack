@@ -68,7 +68,7 @@ function checkLedger({ api, prev, st, step }) {
   const f = LEDGER[step.rule];
   if (!f || step.result === false) return [];
   const { delta = [], out = [] } = f({ a: api, prev, st, args: step.args || [], res: step.res || {} });
-  const now = JSON.parse(JSON.stringify(st));
+  const now = st; // read in place: a JSON copy only cost time (NaN/non-numbers are caught by the state invariants)
   const problems = [...out];
   const seen = new Map();
   for (const [p, d] of delta) seen.set(p, (seen.get(p) || 0) + (d || 0));

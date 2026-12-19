@@ -2,7 +2,7 @@
 
 Headless gameplay simulation and balance testing for FarmerJack. It runs the **game's own rules** straight from `../src/js` in Node, with no Phaser and no browser, on a virtual clock and seeded randomness. Nothing in here ships with the game: `build.py` only bundles `src/`, and nothing in `src/` refers to `sim/`.
 
-**Status: Phase 1 (core actions extracted).** Phase 0 built the loader, virtual clock, seeded randomness, invariants and fixtures. Phase 1 moved the rule half of the core player actions out of the scenes into `src/js/04b_rules.js` (planting, watering, harvesting, level-ups, villager orders, shipping bin, land, building placement, Mill bread, Hazel, fishing, woods), which the game and the simulator now both call, and split gameplay randomness from cosmetic randomness in the game. Still scene-only: see "Limitations".
+**Status: Phase 2A (batch simulation, player profiles, calibration logger, CI).** Phase 2A adds a player model that plans for orders and Hazel, three player profiles, a deterministic batch runner with target reports, an opt-in playtest logger for calibration and GitHub Actions checks (see "Phase 2A"). **Phase 1 (core actions extracted):** Phase 0 built the loader, virtual clock, seeded randomness, invariants and fixtures. Phase 1 moved the rule half of the core player actions out of the scenes into `src/js/04b_rules.js` (planting, watering, harvesting, level-ups, villager orders, shipping bin, land, building placement, Mill bread, Hazel, fishing, woods), which the game and the simulator now both call, and split gameplay randomness from cosmetic randomness in the game. Still scene-only: see "Limitations".
 
 ## Quick start
 
@@ -10,10 +10,14 @@ Needs Node 18+ (tested on 22). No `npm install` for the Node part.
 
 ```sh
 cd sim
-npm test                 # loader, determinism, invariants, ledger, rules, browser parity, golden traces (~3 s)
+npm test                 # loader, determinism, invariants, ledger, rules, browser parity, golden traces, player, batch determinism (~10 s)
 npm run fixtures:check   # compare current rules with the committed golden traces
 npm run progression      # 10 seeded players x 3 days from the post-tutorial save, every action via the game's rules
 npm run example          # Phase 0 example: 20 seeded runs of a 7-day check-in week, report in sim/out/
+npm run batch:smoke      # Phase 2A: 4 seeds x 3 profiles x 7 days, report in sim/out/smoke.{md,json} (~20 s on 4 cores)
+npm run batch:standard   # 100 seeds x 3 profiles x 14 days (~15-20 min on 4 cores)
+npm run batch -- --config smoke --workers 2 --seeds 10 --days 5 --profiles engaged-casual   # any mix
+npm run calibrate -- path/to/farmerjack-playlog.json                                   # read a playtest log
 ```
 
 Browser tools (drive the real game in headless Chromium) need Playwright and a static server on the repo root:
@@ -26,6 +30,7 @@ npm run browser:capture              # re-capture fixtures/actions/*.json (only 
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
 npm run browser:saves-roundtrip      # headless saves after 3 days of play load in the real game unchanged, and back
 npm run browser:play-existing        # plays an existing save through the real scenes (farm, order, Mill, real fishing, woods)
+npm run browser:playlog              # the opt-in playtest log: off by default, records, exports (uses the disk index.html: run build.py)
 ```
 
 **Always the current code:** the browser tools never trust the `index.html` on disk. They ask `build.py` (`bundle()`, the function the build itself uses) for the page built from the current `src/` and serve that, so a stale `index.html` cannot make a run pass. Each run prints the source hash it tested and whether the disk `index.html` is up to date; captures store that hash. `FJ_USE_DISK_INDEX=1` tests the disk file instead and refuses to run if it differs from `src/` (ignoring the deploy's `FJ_BUILD` stamp, which is why plain `python3 build.py --check` reports a deployed `index.html` as different). If no server answers, the tools stop with the command to start one.
@@ -50,6 +55,10 @@ Playwright is preinstalled in the Claude cloud container. Elsewhere: `npm i -D p
 | `fixtures/saves/` | Saves produced by the real game |
 | `fixtures/golden/` | Golden traces (Node) |
 | `fixtures/actions/` | Action captures (browser), the Phase 1 refactor baseline |
+| `lib/player.js` | Phase 2A player model: one seeded person playing from the post-tutorial save with a profile |
+| `lib/batch.js`, `tools/batch.js` | Batch runner (worker threads), statistics, target checks, provenance, reports |
+| `config/batches/` | Batch configs (`smoke`, `standard`) |
+| `tools/calibrate.js` | Summarizes a playtest log exported from the game |
 | `examples/` | Example runs |
 | `test/` | `node:test` suites |
 
@@ -136,9 +145,46 @@ Workflow per system: (a) add cases to `browser/cases.js` and capture **before** 
 
 ## Targets and profiles
 
-- `config/targets.json`: what we want (for example "Mill built within the first hour", "~L19 by day 7"), each with its source. Never read when playing; Phase 2 reports compare results against it.
-- `config/profiles/*.json`: how a player behaves: session schedule, real seconds per action and menu, mistake rate, build priorities, minigame skill by rarity, monetization. Draft schema for Phase 2.
-- `lib/config.js` rejects keys that look like game rules (`cost`, `price`, `reward`, `grow`...) in either file.
+- `config/targets.json` (version 2): what we want, each with its source. `allProfiles` targets apply to every profile (zero deadlocks, zero invalid states); `profiles.engaged-casual` holds Rob's provisional pacing targets (Dec 19). Idle checker and optimizer have no pacing targets: their results are reported separately. Never read when playing.
+- `config/profiles/*.json`: how a player behaves: session calendar, the assumed tutorial length, real seconds per action and menu, mistake rate, how far ahead they plant, whether they save for the Mill, bake, fish, chop, fishing skill by rarity (success chance and seconds per attempt), bonus ads. All three are **uncalibrated** (`"calibrated": false`) until a playtest replaces the guesses.
+- `lib/config.js` rejects keys that look like game rules (`cost`, `price`, `reward`, `grow`...) in either file and checks every profile field.
+
+## Phase 2A
+
+**Player model (`lib/player.js`).** `runPlayer({seed, profile, days})` plays a calendar of sessions (first session at 8:00 ET including the assumed tutorial, then check-ins across the active hours, some skipped) from the post-tutorial save. Every change goes through the game's rules via `Simulation#do`, so the ledger and invariants check every step. Each pass of a session: harvest, hand in the order / Hazel's request when everything is there (the optimizer watches the 2x bonus ad), decline orders for goods it cannot make, plant, water, sell, build, bake, fish, chop. When nothing is left to do it waits for the next crop if that is within the profile's `maxWaitSeconds`, else ends the session early.
+
+**Order-aware resources.** Before planting or selling the player works out what the open order and Hazel's request still need (bread becomes wheat for the Mill), keeps those items out of the bin, plants the shortfall first (minus what is already growing) and sells only the surplus. Filler crops: best gold per minute that ripens within `plantHorizonMinutes`; `mistakeRate` picks a random crop instead.
+
+**Hazel.** `carpTick` is checked every pass; the run records when her first request appears and when it is handed in (`hazelWaitHours`, wall hours between the two), and later daily requests are planned the same way.
+
+**Fishing.** No reel minigame: a cast costs `fishingCastSeconds` (waiting for a bite), then a species already caught lands automatically (the game's rule) in `knownFishSeconds`; a new species lands with `reelSuccessByRarity[r]` after `reelSecondsByRarity[r]`, else it is missed (`actFishMiss`). Since Phase 2A the rules also refuse a second cast while a line is in the water (`actCast` -> `busy`) and reeling in early goes through `actCancelCast`.
+
+**Milestones and deadlocks.** Per run: tutorial (assumed), fishing unlocked (L4), Hazel's first request, Mill built, Hazel wait, Blacksmith (L12) day, L19 day, every level, active minutes. Active minutes include the profile's tutorial minutes. Deadlock = nothing in the ground, no seeds, nothing to sell and too little gold for a seed (hard), or two played days in a row with no XP and no gold (soft). Invalid states = invariant violations, including a save that does not reload unchanged.
+
+**Batch runner.** `tools/batch.js` deals the (profile, seed) jobs to worker threads; every run is a pure function of (seed, profile, days) with its own seeded streams (the player's own choices use a third stream, `${seed}:player:${profile}`), and results are sorted by profile and seed before any statistic. So the report and its `resultsHash` are identical for any worker count or finishing order (`test/batch.test.js` checks 1 vs 3 workers and reversed order). Runs that never reach a milestone are never dropped: they count as later than every value in medians and shares, and their seeds are listed per milestone and per target. Each report records the game source hash (per file and combined, `src/js`), the simulator hash, the git commit and whether `src/`/`sim/` had uncommitted changes, the full batch config, every profile's parameters, the targets file and the seed list. Wall time and worker count sit apart in `runtime`, outside the hash. Exit code 1 on invalid states, deadlocks or save reload failures; missed pacing targets only fail with `--strict` (they are provisional).
+
+**Not modelled yet** (Phase 2B and later): building upgrades, coop/barn/kitchen/loom goods (orders for them are declined), quests and achievement claims, mine, town, festivals, pet, axe and tool upgrades. Gold has no late sinks, so late-game gold and levels are not comparable to real play.
+
+**Do not change the economy from these numbers** until the profiles are calibrated (Rob, Dec 19).
+
+## Calibration: recording a playtest
+
+The game has an opt-in action log (`src/js/11b_playlog.js`) for calibrating profiles. It is off unless turned on, keeps everything in this browser's localStorage under its own keys (`farmerjack.playlog.*`, never inside the save), sends nothing anywhere, and is separate from any production telemetry. When on it records rule calls with their results, level-ups, new orders and Hazel requests, taps (screen position, scene, whether a popup was open), scene changes, tutorial steps and app hide/show. It never changes gameplay (wrappers pass arguments and results straight through and draw no random numbers); `npm run browser:playlog` checks that.
+
+To record a natural first hour from a fresh save, on a computer:
+
+1. Open the game with `?playlog=new` at the end of the address, for example `https://robfernandez066.github.io/farmerjack/?playlog=new`. This clears any old recording and turns the log on (it stays on after reloads).
+2. Settings > **Start over...** to begin a fresh farm. The recording starts counting from the first tutorial step.
+3. Play naturally for about an hour, the way a new player would. Do not open the Dev panel (its taps are recorded too). Breaks are fine: time while the tab is hidden does not count as active play, and pauses longer than a minute count as one minute.
+4. Export: Dev > **Dev: shop + late game** > **Playtest log: export** saves `farmerjack-playlog-<date>.json` (where downloads are blocked it copies the log to the clipboard instead). Or run `__playlog.download()` in the browser console.
+5. Turn it off with `?playlog=0` (or the **Playtest log** row, then reload).
+6. `npm run calibrate -- farmerjack-playlog-<date>.json` prints the tutorial length, active minutes to each level, fishing, the Mill and Hazel, session lengths, and measured action times (drag per plot, taps, cast-to-result seconds and landed share by rarity) next to the engaged-casual profile's guesses. A person decides what changes in a profile; one playtest is one data point.
+
+## Continuous integration
+
+- `.github/workflows/sim-quick.yml` (every pull request and push to main, about a minute): `npm test` and `npm run fixtures:check`. No browser and no batches.
+- `.github/workflows/sim-batch.yml` (started by hand: Actions > "sim batch" > Run workflow, choose `smoke` or `standard`, optional seeds/days): runs the batch, puts the Markdown report in the run summary and uploads `sim/out/` as the `sim-batch-report` artifact. Fails only on invalid states, deadlocks or save reload failures.
+- The browser checks (`browser:*`) need a server and Chromium; they stay a manual gate before refactors.
 
 ## Limitations (after Phase 1)
 
@@ -149,4 +195,4 @@ Workflow per system: (a) add cases to `browser/cases.js` and capture **before** 
 - Iron Axe plank chance (.06) is below Sharp Copper (.07). Tracked as a separate gameplay fix, unchanged on purpose.
 - Level-ups: the scene still checks them after its coin/level animation timers; headless runs call `levelUps()` right after the action (same rule, same result, no delay).
 - Browser captures take ~45 s per case (3 runs) and need a local server; they are a refactor gate, not a per-commit test. `test/parity.test.js` (fast) runs on every `npm test`.
-- Action times in profiles are uncalibrated guesses; pace needs calibration against Playwright runs and Rob's playtests (Phase 2).
+- Action times in profiles are uncalibrated guesses until a recorded playtest calibrates them (see "Calibration").

@@ -1,0 +1,7 @@
+{
+  "_about": "Standard balance batch: 100 seeds per profile over two weeks (the horizon covers the day 5-9 Level 19 target). Run by the manual/scheduled GitHub Actions batch job, never by the quick checks.",
+  "name": "standard",
+  "profiles": "all",
+  "seeds": { "from": 1, "count": 100 },
+  "days": 14
+}

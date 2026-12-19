@@ -16,29 +16,53 @@ function scanForRules(obj, where, out) {
   }
 }
 
+const STATS = ['median', 'share', 'total'];
 function loadTargets(file = path.join(DIR, 'targets.json')) {
   const t = JSON.parse(fs.readFileSync(file, 'utf8'));
   const errs = [];
-  if (t.version !== 1) errs.push('targets.version must be 1');
-  for (const m of t.milestones || []) {
-    if (!m.id || !m.metric || !m.source) errs.push(`milestone ${JSON.stringify(m)} needs id, metric and source`);
-    if (m.min == null && m.max == null) errs.push(`milestone ${m.id} needs min or max`);
+  if (t.version !== 2) errs.push('targets.version must be 2');
+  const groups = [['allProfiles', t.allProfiles], ...Object.entries(t.profiles || {})];
+  for (const [g, grp] of groups) {
+    if (!grp || !Array.isArray(grp.targets)) { errs.push(`targets ${g} needs a targets list`); continue; }
+    for (const m of grp.targets) {
+      if (!m.id || !m.metric || !m.source) errs.push(`target ${JSON.stringify(m)} (${g}) needs id, metric and source`);
+      if (!STATS.includes(m.stat)) errs.push(`target ${m.id} (${g}): stat must be one of ${STATS.join(', ')}`);
+      if (m.min == null && m.max == null) errs.push(`target ${m.id} (${g}) needs min or max`);
+      if (m.stat === 'share' && !(m.minShare > 0 && m.minShare <= 1)) errs.push(`target ${m.id} (${g}): share needs minShare 0..1`);
+    }
   }
   scanForRules(t, 'targets', errs);
   if (errs.length) throw new Error(errs.join('\n'));
   return t;
 }
 
+/* Targets that apply to one profile: the shared ones plus the profile's own. */
+function targetsFor(t, profileId) {
+  const own = (t.profiles || {})[profileId];
+  return { status: own ? own.status : 'none', note: own ? own.note : null, targets: [...t.allProfiles.targets, ...(own ? own.targets : [])] };
+}
+
 function loadProfile(id) {
   const p = JSON.parse(fs.readFileSync(path.join(DIR, 'profiles', `${id}.json`), 'utf8'));
   const errs = [];
   for (const k of ['id', 'sessions', 'actionCost', 'decisions', 'skill']) if (!(k in p)) errs.push(`profile ${id} is missing ${k}`);
-  const r = p.skill && p.skill.reelSuccessByRarity;
-  if (!Array.isArray(r) || r.some((x) => !(x >= 0 && x <= 1))) errs.push(`profile ${id}: skill.reelSuccessByRarity must be chances 0..1`);
+  const chances = (v) => Array.isArray(v) && v.length === 4 && v.every((x) => x >= 0 && x <= 1);
+  const secs = (v) => Array.isArray(v) && v.length === 4 && v.every((x) => x > 0);
+  if (p.skill) {
+    if (!chances(p.skill.reelSuccessByRarity)) errs.push(`profile ${id}: skill.reelSuccessByRarity must be 4 chances 0..1 (common..legendary)`);
+    if (!secs(p.skill.reelSecondsByRarity)) errs.push(`profile ${id}: skill.reelSecondsByRarity must be 4 positive seconds`);
+    if (!(p.skill.knownFishSeconds > 0)) errs.push(`profile ${id}: skill.knownFishSeconds must be positive`);
+  }
   if (!(p.decisions && p.decisions.mistakeRate >= 0 && p.decisions.mistakeRate <= 1)) errs.push(`profile ${id}: decisions.mistakeRate must be 0..1`);
+  const ss = p.sessions || {};
+  for (const k of ['tutorialMinutes', 'firstSessionMinutes', 'perDay', 'minutesEach', 'maxWaitSeconds']) if (!(ss[k] >= 0)) errs.push(`profile ${id}: sessions.${k} must be a number >= 0`);
+  if (ss.firstSessionMinutes < ss.tutorialMinutes) errs.push(`profile ${id}: the first session must be at least as long as the tutorial`);
+  for (const k of ['tapSeconds', 'dragPerPlotSeconds', 'menuOpenSeconds', 'menuReadSeconds', 'screenChangeSeconds', 'fishingCastSeconds', 'treeFellSeconds', 'adWatchSeconds']) if (!(p.actionCost && p.actionCost[k] >= 0)) errs.push(`profile ${id}: actionCost.${k} must be seconds >= 0`);
   scanForRules(p, `profile ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));
   return p;
 }
 
-module.exports = { loadTargets, loadProfile };
+function listProfiles() { return fs.readdirSync(path.join(DIR, 'profiles')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort(); }
+
+module.exports = { loadTargets, targetsFor, loadProfile, listProfiles };

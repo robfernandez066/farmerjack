@@ -1,0 +1,100 @@
+'use strict';
+/* Configurable batch runner.
+
+   node tools/batch.js [--config smoke|standard|<file.json>] [--workers N] [--seeds N] [--days N]
+                       [--profiles a,b] [--out DIR] [--strict]
+
+   Runs every (profile, seed) pair of the batch config through lib/player.js on N worker threads and writes
+   <out>/<name>.json (everything: provenance, config, profiles, seeds, per-run results) and <name>.md (summary).
+   Results are sorted by (profile, seed) before any statistic, so the report is the same for any worker count.
+
+   Exit code 1 when any run has an invalid state, a deadlock or a save that does not reload. Pacing targets are
+   provisional, so missing them is reported but only fails the run with --strict. */
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+process.env.TZ = 'America/New_York'; // before any Date use; worker threads share the process timezone
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+
+const SIM = path.join(__dirname, '..');
+
+if (!isMainThread) {
+  const { runPlayer } = require('../lib/player');
+  const { loadProfile } = require('../lib/config');
+  if (Intl.DateTimeFormat().resolvedOptions().timeZone !== 'America/New_York') throw new Error('worker timezone is not America/New_York');
+  const cache = {};
+  for (const j of workerData.jobs) {
+    const profile = (cache[j.profile] = cache[j.profile] || loadProfile(j.profile));
+    parentPort.postMessage(runPlayer({ seed: j.seed, profile, days: j.days }));
+  }
+  return;
+}
+
+const { jobs, buildReport, markdown } = require('../lib/batch');
+const { listProfiles } = require('../lib/config');
+
+function parseArgs(argv) {
+  const o = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith('--')) throw new Error(`unknown argument ${a}`);
+    const k = a.slice(2);
+    if (k === 'strict') o.strict = true;
+    else o[k] = argv[++i];
+  }
+  return o;
+}
+
+function loadBatch(name) {
+  const file = name.endsWith('.json') ? path.resolve(name) : path.join(SIM, 'config', 'batches', `${name}.json`);
+  const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
+  delete cfg._about;
+  return cfg;
+}
+
+/* Run jobs on `workers` threads (jobs dealt round-robin); returns results in any order. */
+function runJobs(list, workers) {
+  workers = Math.max(1, Math.min(workers, list.length));
+  const parts = Array.from({ length: workers }, () => []);
+  list.forEach((j, i) => parts[i % workers].push(j));
+  const results = [];
+  return Promise.all(parts.map((part) => new Promise((resolve, reject) => {
+    const w = new Worker(__filename, { workerData: { jobs: part } });
+    w.on('message', (r) => { results.push(r); if (process.stderr.isTTY) process.stderr.write(`\r${results.length}/${list.length} runs`); });
+    w.on('error', reject);
+    w.on('exit', (c) => (c ? reject(new Error(`worker exited ${c}`)) : resolve()));
+  }))).then(() => results);
+}
+
+async function runBatch(cfg, { workers = os.availableParallelism ? os.availableParallelism() : os.cpus().length } = {}) {
+  const t = Date.now();
+  const list = jobs(cfg);
+  const runs = await runJobs(list, workers);
+  if (runs.length !== list.length) throw new Error(`expected ${list.length} runs, got ${runs.length}`);
+  return buildReport({ cfg, runs, runtime: { wallMs: Date.now() - t, workers: Math.max(1, Math.min(workers, list.length)), runs: list.length } });
+}
+
+async function main() {
+  const o = parseArgs(process.argv.slice(2));
+  const cfg = loadBatch(o.config || 'smoke');
+  if (o.seeds) cfg.seeds = { from: 1, count: +o.seeds };
+  if (o.days) cfg.days = +o.days;
+  if (o.profiles) cfg.profiles = o.profiles.split(',');
+  if (!cfg.profiles || cfg.profiles === 'all') cfg.profiles = listProfiles();
+  const rep = await runBatch(cfg, { workers: o.workers ? +o.workers : undefined });
+  if (process.stderr.isTTY) process.stderr.write('\n');
+  const out = path.resolve(o.out || path.join(SIM, 'out'));
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, `${cfg.name}.json`), JSON.stringify(rep, null, 1));
+  const md = markdown(rep);
+  fs.writeFileSync(path.join(out, `${cfg.name}.md`), md);
+  console.log(md);
+  console.log(`Wrote ${path.join(out, cfg.name)}.json and .md`);
+  const hard = Object.values(rep.summary).some((s) => s.deadlocks.length || s.invalid.length || s.reloadFailed.length);
+  const missed = Object.values(rep.summary).some((s) => s.targets.some((t) => t.result === 'fail'));
+  if (hard) { console.error('FAIL: invalid states, deadlocks or save reload failures (see report).'); process.exitCode = 1; }
+  else if (missed && o.strict) { console.error('FAIL (--strict): some targets missed.'); process.exitCode = 1; }
+}
+
+if (require.main === module) main().catch((e) => { console.error(e); process.exitCode = 1; });
+module.exports = { runBatch, loadBatch, runJobs };

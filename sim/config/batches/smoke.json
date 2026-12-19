@@ -1,0 +1,7 @@
+{
+  "_about": "Small batch: a few seeds per profile, one week. For trying changes locally; the quick CI job does not run it.",
+  "name": "smoke",
+  "profiles": "all",
+  "seeds": { "from": 1, "count": 4 },
+  "days": 7
+}

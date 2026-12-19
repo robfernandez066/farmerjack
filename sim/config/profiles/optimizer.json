@@ -1,0 +1,45 @@
+{
+  "_about": "Optimizer: long, frequent sessions, few mistakes, plans for orders and Hazel, watches bonus-order ads. UNCALIBRATED guesses.",
+  "id": "optimizer",
+  "label": "Optimizer",
+  "calibrated": false,
+  "sessions": {
+    "tutorialMinutes": 4,
+    "firstSessionMinutes": 90,
+    "perDay": 6,
+    "minutesEach": 15,
+    "jitterMinutes": 5,
+    "skipChance": 0,
+    "maxWaitSeconds": 300,
+    "timezone": "America/New_York",
+    "activeHours": [7, 24]
+  },
+  "actionCost": {
+    "tapSeconds": 0.5,
+    "dragPerPlotSeconds": 0.25,
+    "menuOpenSeconds": 1.5,
+    "menuReadSeconds": 1.5,
+    "screenChangeSeconds": 2.5,
+    "fishingCastSeconds": 8,
+    "treeFellSeconds": 3,
+    "adWatchSeconds": 30
+  },
+  "decisions": {
+    "mistakeRate": 0.02,
+    "plantHorizonMinutes": 90,
+    "savesForMill": true,
+    "bakesBread": true,
+    "doesFishing": true,
+    "doesLumber": true
+  },
+  "skill": {
+    "reelSuccessByRarity": [0.99, 0.97, 0.9, 0.8],
+    "reelSecondsByRarity": [5, 7, 10, 13],
+    "knownFishSeconds": 1.2
+  },
+  "monetization": {
+    "watchesBonusAds": true,
+    "ownsAdSkip": false,
+    "ownsDoubleOffline": false
+  }
+}
