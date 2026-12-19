@@ -404,7 +404,7 @@ class UI extends BaseUI{
       c.add(this.txt(0,ry+u(34),'Orders pay +5% more',13,'#f6e7c8',{stroke:'#3d2b2e'}));
       const cols=[0xf5c542,0xe8524a,0x6fc3df,0x9be08a,0xf6a6c8,0xffffff];for(let i=0;i<70;i++){const p=this.add.rectangle((Math.random()-.5)*W,top-u(20)-Math.random()*H*.5,u(5),u(9),cols[i%cols.length]).setAngle(Math.random()*360);c.add(p);this.tweens.add({targets:p,y:H/2+u(30),x:p.x+(Math.random()-.5)*u(120),angle:p.angle+360+Math.random()*360,duration:2200+Math.random()*1800,delay:Math.random()*700,ease:'Sine.In',onComplete:()=>p.destroy()})}
       c.add(this.button(0,Math.min(H/2-u(50),ry+u(84)),u(170),u(44),{label:'Wonderful!',style:'btnG',size:17,color:'#24401a',pitch:1.2,onTap:()=>{this.closeModal();this.homeAfter(nx)}}))},
-      {onClose:()=>{this.closeModal();this.homeAfter(nx)}})}
+      {onClose:()=>{this.closeModal();this.homeAfter(nx)},lock:true,keep:true})}
   homeAfter(nx){const F=G.farm,s=F.houseSpr;if(s){F.panTo(s.x,s.y-24,Math.max(F.cameras.main.zoom,G.z0*.9),700);this.time.delayedCall(700,()=>{const sy=s.scaleY;s.setScale(s.scaleX,sy*.2);F.tweens.add({targets:s,scaleY:sy,duration:500,ease:'Back.Out'});F.emSpark&&F.emSpark.explode(24,s.x,s.y-30);const q=F.toScreen(s.x,s.y-30);this.flyCoins(nx.gold,q.x,q.y);this.flyStars&&this.flyStars(q.x,q.y);Snd.chime&&Snd.chime()})}
     this.time.delayedCall(2000,()=>{if(!this.modal)this.checkLevel()})}
   openLogin(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=u(360),lg=loginSt();
@@ -498,7 +498,7 @@ class UI extends BaseUI{
       if(g.recipe)c.add(this.txt(-w/2+u(62),u(52),st.kitch.built?'Cook it in the Jam Kitchen.':`Cook it in the Jam Kitchen (level ${KITCH_UNLOCK}).`,11,'#fff3a6',{ox:0,stroke:'#3d2b2e'}));
       c.add(this.txt(0,u(g.recipe?84:74),`${V.name.split(' ')[0]}'s orders now pay +${Math.round(FR_GOLD*100*h)}% gold`,11,'#6a4a3a'));
       c.add(this.button(0,hh/2-u(36),u(130),u(42),{label:'Thanks!',style:'btnG',size:17,pitch:1.2,onTap:next}));
-    },{onClose:next});this.refreshHud()}
+    },{onClose:next,lock:true,keep:true});this.refreshHud()}
   // ---------- pet ----------
   tierChip(x,y,t,s=1){const u=v=>this.u(v),c=this.add.container(x,y),w=u(t>=8?40:34)*s,h=u(22)*s,r=this.add.rectangle(0,0,w,h,PTIER_COL[t]).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e);c.add(r);c.add(this.txt(0,-u(1),PTIERS[t],13*s,'#ffffff',{bold:true,stroke:'#3d2b2e'}));
     if(t>=6){const g=this.add.rectangle(0,0,w,h,0xffffff,.0);c.add(g);this.tweens.add({targets:r,alpha:.75,duration:500+200*(9-t),yoyo:true,repeat:-1})}return c}
@@ -805,7 +805,7 @@ class UI extends BaseUI{
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Welcome back!',22,'#4a2f22',{bold:true}));c.add(this.ntxt(0,-h/2+u(54),'Away '+fmtT(r.away),12,'#6a4a3a'));
       r.rows.forEach((row,i)=>{const rw=Math.floor(i/cols),inRow=Math.min(cols,N-rw*cols),x=(i%cols-(inRow-1)/2)*(cw+gap),y=-h/2+u(80)+ch/2+rw*(ch+gap);c.add(this.slice(x,y,cw,ch,'chip'));c.add(this.img(x,y-u(9),row.ico,.55));
         const t=this.ntxt(x,y+u(17),String(row.n),String(row.n)==='!'?15:13,String(row.n)==='!'?'#ffe27a':'#ffffff',{stroke:'#3d2b2e'});c.add(this.fitW?this.fitW(t,cw-u(8)):t)});
-      c.add(this.button(0,h/2-u(36),u(140),u(44),{label:'Let\'s go!',style:'btnG',size:17,color:'#24401a',onTap:()=>this.closeModal()}))})}
+      c.add(this.button(0,h/2-u(36),u(140),u(44),{label:'Let\'s go!',style:'btnG',size:17,color:'#24401a',onTap:()=>this.closeModal()}))},{lock:true,keep:true})}
   // ---------- shop: every ad and purchase lives here or on a small opt-in button ----------
   openShop(){const st=G.st,u=v=>this.u(v);if(st.tut<99){this.toast('The shop opens after the tutorial.');return}shopDaily();fishDaily();lumDaily();
     const adL=ownSkip()?'Claim':'Watch ad',rows=[],re=()=>{this.refreshHud();this.openShop()};

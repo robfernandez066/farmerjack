@@ -843,7 +843,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261218235241';
+const FJ_BUILD='20261219011415';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1218,7 +1218,7 @@ function achVal(id){const st=G.st,S=st.stats||{};if(id==='species')return Object
 const achTier=a=>a.g.filter(n=>achVal(a.id)>=n).length;
 const achClaimable=()=>ACH.reduce((s,a)=>s+Math.max(0,achTier(a)-((G.st.achC||{})[a.id]||0)),0);
 // toast once for every newly reached tier
-function achCheck(){const st=G.st;if(st.tut<99||!G.ui||!G.ui.toast)return;st.achSeen=st.achSeen||{};let news=null;ACH.forEach(a=>{const t=achTier(a);if(t>(st.achSeen[a.id]||0)){st.achSeen[a.id]=t;news=a.name+' '+ROMAN[t-1]}});if(news){save();G.ui.time.delayedCall(600,()=>{Snd.achUnlock();G.ui.toast('Achievement unlocked: '+news+'!');G.ui.refreshHud()})}}
+function achCheck(){const st=G.st;if(st.tut<99||!G.ui||!G.ui.toast)return;st.achSeen=st.achSeen||{};let news=null;ACH.forEach(a=>{const t=achTier(a);if(t>(st.achSeen[a.id]||0)){st.achSeen[a.id]=t;news=a.name+' '+ROMAN[t-1]}});if(news){save();G.ui.time.delayedCall(600,()=>{Snd.achUnlock();G.ui.toast('Achievement unlocked: '+news+'!',{sticky:true});G.ui.refreshHud()})}}
 function qProg(ev,d={}){const st=G.st;st.stats=st.stats||{};st.stats[ev]=(st.stats[ev]||0)+(d.n||1);achCheck();if(st.tut<99||st.level<QUEST_UNLOCK)return;const q=questDaily();let fin=false;
   q.list.forEach(x=>{if(x.id!==ev||x.claimed||x.p>=x.n)return;if(ev==='harvest'&&d.crop!==x.crop)return;x.p=Math.min(x.n,x.p+(d.n||1));if(x.p>=x.n)fin=true});
   if(fin){save();if(G.ui&&G.ui.toast)G.ui.toast('Quest complete!');if(G.farm&&G.farm.qbFx)G.farm.qbFx()}}
@@ -1732,7 +1732,7 @@ class BaseUI extends Phaser.Scene{
   /* the short cozy note that ends a guide: waits for any open popup to close first */
   gNote(m){G.notePend=1;const go=()=>{if(!this.sys.isActive()||this.leaving||this.modal){this.time.delayedCall(300,go);return}const u=v=>this.u(v),w=Math.min(this.W-u(40),u(300)),tw=w-u(44),t0=this.txt(0,0,m,15,'#4a2f22',{wrap:tw}),th=t0.height,h=th+u(100);t0.destroy();
       const fin=()=>{this.closeModal();G.notePend=0;if(G.ui)G.ui.hintAt=Date.now();gNext()};
-      const c=this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(30)+th/2,m,15,'#4a2f22',{wrap:tw}));c.add(this.button(0,h/2-u(34),u(120),u(42),{label:'Got it',style:'btnG',size:16,onTap:fin}))},{onClose:fin});G.notePend=c};this.time.delayedCall(450,go)}
+      const c=this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(30)+th/2,m,15,'#4a2f22',{wrap:tw}));c.add(this.button(0,h/2-u(34),u(120),u(42),{label:'Got it',style:'btnG',size:16,onTap:fin}))},{onClose:fin,lock:true,keep:true});G.notePend=c};this.time.delayedCall(450,go)}
 
   u(v){return v*G.S}
   allowed(){return true}
@@ -1756,7 +1756,7 @@ class BaseUI extends Phaser.Scene{
     c.on('pointerout',()=>{if(this.pressed===c)this.release(c,false)});
     c.on('pointerup',()=>{if(this.pressed===c)this.release(c,true)});
     return c}
-  release(c,fire){this.pressed=null;c.bg.clearTint();this.tweens.killTweensOf(c);this.tweens.add({targets:c,scale:c.bs||1,duration:260,ease:'Back.Out'});if(fire&&c.onTap){/* Rob (Dec 18): one sound per press, on press. UI sounds the tap handler plays (tap/select/menu whoosh) are held back and remembered, and the next press of this button plays that sound instead of the plain click */Snd.btnRec=[];try{c.onTap()}finally{const r=Snd.btnRec;Snd.btnRec=null;if(r&&r.length)c.pressSnd=r[0]}}}
+  release(c,fire){this.pressed=null;c.bg.clearTint();this.tweens.killTweensOf(c);this.tweens.add({targets:c,scale:c.bs||1,duration:260,ease:'Back.Out'});if(fire&&c.onTap){/* Rob (Dec 18): one sound per press, on press. UI sounds the tap handler plays (tap/select/menu whoosh) are held back and remembered, and the next press of this button plays that sound instead of the plain click */Snd.btnRec=[];this.inBtn=c;try{c.onTap()}finally{this.inBtn=null;const r=Snd.btnRec;Snd.btnRec=null;if(r&&r.length)c.pressSnd=r[0]}}}
   setEnabled(c,on){c.enabled=on;c.setAlpha(on?1:.45)}
   inModal(c){let p=c;while(p){if(p===this.modal)return true;p=p.parentContainer}return false}
   /* Rob: every build/upgrade panel tells where items come from the same short way (coop style), and the text always fits its box */
@@ -1790,9 +1790,9 @@ class BaseUI extends Phaser.Scene{
       let L=box.x+pad,R=box.r-pad;sb.forEach(s=>{if(s===box||s.w*s.h>=box.w*box.h)return;if(s.x<box.x-1||s.r>box.r+1||s.y<box.y-1||s.b>box.b+1)return;if(s.b<b.y+b.h*.3||s.y>b.b-b.h*.3)return;if(cx>=s.x&&cx<=s.r)return;if(s.x>=cx)R=Math.min(R,s.x-pad/2);else L=Math.max(L,s.r+pad/2)});
       const ox=t.__nt?t.__ox:t.originX,ax=b.x+ox*b.w;let mw=Infinity;if(ox>0)mw=Math.min(mw,(ax-L)/ox);if(ox<1)mw=Math.min(mw,(R-ax)/(1-ox));
       if(b.w>mw&&mw>0){const f=Math.max(.45,mw/b.w);t.setScale(t.__s0*f)}})}
-  toast(msg){if(this.toastC)this.toastC.destroy();const W=this.W,u=v=>this.u(v);const c=this.add.container(W/2,this.H-u(200)).setDepth(90);const t=this.txt(0,0,msg,14,'#4a2f22',{wrap:Math.min(W-u(60),u(300))});const bg=this.slice(0,0,t.width+u(28),t.height+u(20),'panel');c.add([bg,t]);this.toastC=c;c.msg=msg;
+  toast(msg,o){/* Rob (Dec 19): an achievement toast can't be overridden; other toasts wait until it's done */if(this.toastC&&this.toastC.active&&this.toastC.sticky&&!(o&&o.sticky)&&this.toastC.msg!==msg){(this.toastQ=this.toastQ||[]).push(msg);return}if(this.toastC)this.toastC.destroy();const W=this.W,u=v=>this.u(v);const c=this.add.container(W/2,this.H-u(200)).setDepth(90);const t=this.txt(0,0,msg,14,'#4a2f22',{wrap:Math.min(W-u(60),u(300))});const bg=this.slice(0,0,t.width+u(28),t.height+u(20),'panel');c.add([bg,t]);this.toastC=c;c.msg=msg;c.sticky=!!(o&&o.sticky);
     {/* FJ-004: keep toasts off buttons: above or below an open popup, above the seed tray */const H=this.H,th=t.height+u(20),m=this.modal&&this.modal.active&&this.modal.mh?this.modal:null;if(m){const top=m.y-m.mh/2,bot=m.y+m.mh/2;/* full size: the popup may still be mid pop-in */if(top-th-u(6)>=u(62))c.y=top-th/2-u(4);else if(H-bot-th-u(6)>=u(4))c.y=bot+th/2+u(4);else c.y=u(62)+th/2}else if(this.tray&&this.tray.visible)c.y=Math.min(c.y,this.tray.y-u(80)-th/2-u(4))}
-    c.setScale(.7).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:180,ease:'Back.Out'});this.tweens.add({targets:c,alpha:0,y:c.y-u(10),delay:2200,duration:400,onComplete:()=>c.destroy()})}
+    c.setScale(.7).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:180,ease:'Back.Out'});this.tweens.add({targets:c,alpha:0,y:c.y-u(10),delay:c.sticky?3000:2200,duration:400,onComplete:()=>{c.destroy();if(c.sticky&&this.toastQ&&this.toastQ.length){const q=this.toastQ;this.toastQ=[];q.forEach((m,i)=>this.time.delayedCall(i*1300,()=>this.toast(m)))}}})}
   /* Rob: long panels (DEV) scroll by drag or mouse wheel; rows outside the window can't be tapped */
   scrollList(c,w,y0,y1,contentH){const W=this.W,H=this.H,u=v=>this.u(v),list=this.add.container(0,y0);c.add(list);const vh=y1-y0,max=Math.max(0,contentH-vh);
     const g=this.make.graphics({add:false});g.fillStyle(0xffffff);g.fillRect(W/2-w/2,H/2+y0,w,vh);list.setMask(g.createGeometryMask());
@@ -1806,13 +1806,13 @@ class BaseUI extends Phaser.Scene{
     const up=()=>{drag=null};const wh=(p,o,dx,dy)=>{if(this.modal!==c){off();return}set(sc+dy*.5)};
     this.input.on('pointerdown',dn);this.input.on('pointermove',mv);this.input.on('pointerup',up);this.input.on('wheel',wh);list.refresh=()=>set(sc);this.time.delayedCall(0,vis);return list}
   openModal(w,h,build,o={}){/* Rob (Dec 18): a keep popup (level up) stays until its own button is tapped; popups that arrive meanwhile wait their turn */if(this.modal&&this.modal.keep){(this.modalQ=this.modalQ||[]).push([w,h,build,o]);return null}this.closeModal(true);const W=this.W,H=this.H,u=v=>this.u(v);const dim=this.add.rectangle(0,0,W,H,0x1e1414,.45).setOrigin(0).setDepth(80).setInteractive();dim.on('pointerdown',p=>p.__ui=p.downTime);
-    const c=this.add.container(W/2,H/2).setDepth(81);c.add(this.slice(0,0,w,h,'panel'));c.mw=w;c.mh=h;c.keep=!!o.keep;this.modal=c;/* FJ-004: a toast already showing moves clear of the new popup */if(this.toastC&&this.toastC.active&&this.toastC.msg&&this.toastC.alpha>.3){const m0=this.toastC.msg;this.time.delayedCall(0,()=>{if(this.modal===c)this.toast(m0)})}this.dim=dim;if(!this.fitEv)this.fitEv=this.time.addEvent({delay:120,loop:true,callback:()=>{if(this.modal)this.autoFit(this.modal)}});
+    const c=this.add.container(W/2,H/2).setDepth(81);c.add(this.slice(0,0,w,h,'panel'));c.mw=w;c.mh=h;c.keep=!!o.keep;this.modal=c;/* FJ-004: a toast already showing moves clear of the new popup */if(this.toastC&&this.toastC.active&&this.toastC.msg&&this.toastC.alpha>.3){const m0=this.toastC.msg;this.time.delayedCall(0,()=>{if(this.modal===c)this.toast(m0,{sticky:this.toastC&&this.toastC.sticky})})}this.dim=dim;if(!this.fitEv)this.fitEv=this.time.addEvent({delay:120,loop:true,callback:()=>{if(this.modal)this.autoFit(this.modal)}});
     // every closable panel works the same way: X in the top-right corner, or tap outside
     const lock=!!o.lock;const close=o.onClose||(()=>this.closeModal());
     build(c,w,h);this.autoFit(c);
     if(!lock){const x=this.button(w/2-u(8),-h/2+u(8),u(34),u(34),{icon:'icX',style:'btnR',iconScale:.7,pitch:.9,onTap:close});x.tutKey='any';c.add(x);c.xBtn=x;dim.on('pointerdown',p=>{if(this.modal!==c)return;if(Math.abs(p.x-W/2)<=w/2&&Math.abs(p.y-H/2)<=h/2)return;close()})}c.setScale(.6).setAlpha(0);dim.setAlpha(0);
     this.tweens.add({targets:c,scale:1,alpha:1,duration:260,ease:'Back.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}
-  closeModal(silent,force){if(!this.modal)return;if(this.modal.keep&&!force)return;const c=this.modal,d=this.dim,kept=c.keep;this.modal=null;this.dim=null;if(!silent)Snd.whoosh(false);this.tweens.add({targets:c,scale:.7,alpha:0,duration:150,onComplete:()=>c.destroy()});this.tweens.add({targets:d,alpha:0,duration:150,onComplete:()=>d&&d.destroy()});
+  closeModal(silent,force){if(!this.modal)return;if(this.modal.keep&&!force){let q=this.inBtn;while(q&&q!==this.modal)q=q.parentContainer;if(q!==this.modal)return}const c=this.modal,d=this.dim,kept=c.keep;this.modal=null;this.dim=null;if(!silent)Snd.whoosh(false);this.tweens.add({targets:c,scale:.7,alpha:0,duration:150,onComplete:()=>c.destroy()});this.tweens.add({targets:d,alpha:0,duration:150,onComplete:()=>d&&d.destroy()});
     if(kept&&this.modalQ&&this.modalQ.length)this.time.delayedCall(260,()=>{if(this.modal||!this.modalQ||!this.modalQ.length)return;const q=this.modalQ.shift();this.openModal(...q)})}
   ptOf(o){if(!o)return null;const m=o.getWorldTransformMatrix();return{x:m.tx,y:m.ty-this.u(4)}}
   /* grey copy of a button texture (same shading), made once */
@@ -2277,7 +2277,7 @@ class UI extends BaseUI{
       c.add(this.txt(0,ry+u(34),'Orders pay +5% more',13,'#f6e7c8',{stroke:'#3d2b2e'}));
       const cols=[0xf5c542,0xe8524a,0x6fc3df,0x9be08a,0xf6a6c8,0xffffff];for(let i=0;i<70;i++){const p=this.add.rectangle((Math.random()-.5)*W,top-u(20)-Math.random()*H*.5,u(5),u(9),cols[i%cols.length]).setAngle(Math.random()*360);c.add(p);this.tweens.add({targets:p,y:H/2+u(30),x:p.x+(Math.random()-.5)*u(120),angle:p.angle+360+Math.random()*360,duration:2200+Math.random()*1800,delay:Math.random()*700,ease:'Sine.In',onComplete:()=>p.destroy()})}
       c.add(this.button(0,Math.min(H/2-u(50),ry+u(84)),u(170),u(44),{label:'Wonderful!',style:'btnG',size:17,color:'#24401a',pitch:1.2,onTap:()=>{this.closeModal();this.homeAfter(nx)}}))},
-      {onClose:()=>{this.closeModal();this.homeAfter(nx)}})}
+      {onClose:()=>{this.closeModal();this.homeAfter(nx)},lock:true,keep:true})}
   homeAfter(nx){const F=G.farm,s=F.houseSpr;if(s){F.panTo(s.x,s.y-24,Math.max(F.cameras.main.zoom,G.z0*.9),700);this.time.delayedCall(700,()=>{const sy=s.scaleY;s.setScale(s.scaleX,sy*.2);F.tweens.add({targets:s,scaleY:sy,duration:500,ease:'Back.Out'});F.emSpark&&F.emSpark.explode(24,s.x,s.y-30);const q=F.toScreen(s.x,s.y-30);this.flyCoins(nx.gold,q.x,q.y);this.flyStars&&this.flyStars(q.x,q.y);Snd.chime&&Snd.chime()})}
     this.time.delayedCall(2000,()=>{if(!this.modal)this.checkLevel()})}
   openLogin(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=u(360),lg=loginSt();
@@ -2371,7 +2371,7 @@ class UI extends BaseUI{
       if(g.recipe)c.add(this.txt(-w/2+u(62),u(52),st.kitch.built?'Cook it in the Jam Kitchen.':`Cook it in the Jam Kitchen (level ${KITCH_UNLOCK}).`,11,'#fff3a6',{ox:0,stroke:'#3d2b2e'}));
       c.add(this.txt(0,u(g.recipe?84:74),`${V.name.split(' ')[0]}'s orders now pay +${Math.round(FR_GOLD*100*h)}% gold`,11,'#6a4a3a'));
       c.add(this.button(0,hh/2-u(36),u(130),u(42),{label:'Thanks!',style:'btnG',size:17,pitch:1.2,onTap:next}));
-    },{onClose:next});this.refreshHud()}
+    },{onClose:next,lock:true,keep:true});this.refreshHud()}
   // ---------- pet ----------
   tierChip(x,y,t,s=1){const u=v=>this.u(v),c=this.add.container(x,y),w=u(t>=8?40:34)*s,h=u(22)*s,r=this.add.rectangle(0,0,w,h,PTIER_COL[t]).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e);c.add(r);c.add(this.txt(0,-u(1),PTIERS[t],13*s,'#ffffff',{bold:true,stroke:'#3d2b2e'}));
     if(t>=6){const g=this.add.rectangle(0,0,w,h,0xffffff,.0);c.add(g);this.tweens.add({targets:r,alpha:.75,duration:500+200*(9-t),yoyo:true,repeat:-1})}return c}
@@ -2678,7 +2678,7 @@ class UI extends BaseUI{
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Welcome back!',22,'#4a2f22',{bold:true}));c.add(this.ntxt(0,-h/2+u(54),'Away '+fmtT(r.away),12,'#6a4a3a'));
       r.rows.forEach((row,i)=>{const rw=Math.floor(i/cols),inRow=Math.min(cols,N-rw*cols),x=(i%cols-(inRow-1)/2)*(cw+gap),y=-h/2+u(80)+ch/2+rw*(ch+gap);c.add(this.slice(x,y,cw,ch,'chip'));c.add(this.img(x,y-u(9),row.ico,.55));
         const t=this.ntxt(x,y+u(17),String(row.n),String(row.n)==='!'?15:13,String(row.n)==='!'?'#ffe27a':'#ffffff',{stroke:'#3d2b2e'});c.add(this.fitW?this.fitW(t,cw-u(8)):t)});
-      c.add(this.button(0,h/2-u(36),u(140),u(44),{label:'Let\'s go!',style:'btnG',size:17,color:'#24401a',onTap:()=>this.closeModal()}))})}
+      c.add(this.button(0,h/2-u(36),u(140),u(44),{label:'Let\'s go!',style:'btnG',size:17,color:'#24401a',onTap:()=>this.closeModal()}))},{lock:true,keep:true})}
   // ---------- shop: every ad and purchase lives here or on a small opt-in button ----------
   openShop(){const st=G.st,u=v=>this.u(v);if(st.tut<99){this.toast('The shop opens after the tutorial.');return}shopDaily();fishDaily();lumDaily();
     const adL=ownSkip()?'Claim':'Watch ad',rows=[],re=()=>{this.refreshHud();this.openShop()};
@@ -3198,7 +3198,7 @@ class FishUI extends BaseUI{
       c.add(this.img(-u(78),u(68),'token',.6));c.add(this.ntxt(-u(64),u(67),`worth ${fd.tok}`,15,'#367a7c',{ox:0,bold:true}));c.add(this.img(u(28),u(68),'star',.6));c.add(this.txt(u(42),u(67),`+${fd.xp} XP`,16,'#4a2f22',{ox:0,bold:true}));
       
       c.add(this.button(0,h/2-u(34),u(130),u(44),{label:'Nice!',style:'btnG',size:18,color:'#24401a',onTap:()=>this.closeCatch()}));
-      this.dim.on('pointerdown',p=>{if(this.modal===c&&Date.now()-t0>600&&(Math.abs(p.x-this.W/2)>w/2||Math.abs(p.y-this.H/2)>h/2))this.closeCatch()})},{lock:true})}
+      this.dim.on('pointerdown',p=>{if(this.modal===c&&Date.now()-t0>600&&(Math.abs(p.x-this.W/2)>w/2||Math.abs(p.y-this.H/2)>h/2))0})},{lock:true,keep:true})}
   closeCatch(){this.closeModal();G.fw.afterCatch();const f=G.st.fish;/* Rob (Dec 18): every new species gets the news, not only the first */if(this.lastNew){this.lastNew=false;this.time.delayedCall(300,()=>this.toast('New Species Caught!'))}if(this.chestNext){this.time.delayedCall(250,()=>this.showChest());this.refresh();return}if(f.tut===1){f.tut=2;f.jHint=2;save()}this.refresh()}
   showChest(){/* treasure chest fished up alongside a catch: tap to open, opt-in reward moment */this.chestNext=0;const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),h=u(330),L=st.level;
     const r={gold:Math.round((40+L*15)*(1+Math.random())/5)*5,tok:5+Math.floor(Math.random()*16),bait:Math.random()<.35?1:0,mat:st.pet&&st.pet.has&&Math.random()<.25?'scale':null};
@@ -3207,7 +3207,7 @@ class FishUI extends BaseUI{
       const ch=this.img(0,-u(20),'chestC',2.4);c.add(ch);ch.setScale(0);this.tweens.add({targets:ch,scale:G.P*1.2,duration:380,ease:'Back.Out'});const wob=this.tweens.add({targets:ch,angle:{from:-4,to:4},duration:180,yoyo:true,repeat:-1});
       const lines=[`${r.gold} gold`,`${r.tok} Fishy Tokens`].concat(r.bait?['1 Shiny Bait']:[],r.mat?['1 Glimmer Scale']:[]);const out=this.txt(0,u(62),'',13,'#4a2f22',{bold:true});out.setVisible(false);c.add(out);
       let opened=false;const b=this.button(0,h/2-u(34),u(140),u(44),{label:'Open it!',style:'btnG',size:18,color:'#24401a',onTap:()=>{if(opened){this.closeModal();this.refresh();return}opened=true;wob.stop();ch.setAngle(0);ch.setTexture('items14',8);this.tweens.add({targets:ch,scale:G.P*1.35,duration:160,yoyo:true});Snd.chestOpen();haptic(25);
-        const m=ch.getWorldTransformMatrix();this.flyTokens&&this.flyTokens(r.tok,m.tx,m.ty);out.setText(lines.join('\n')).setVisible(true);b.label.setText('Sweet!');this.refresh()}});c.add(b)},{lock:true}) /* Rob (Dec 18): only the button closes the chest */}
+        const m=ch.getWorldTransformMatrix();this.flyTokens&&this.flyTokens(r.tok,m.tx,m.ty);out.setText(lines.join('\n')).setVisible(true);b.label.setText('Sweet!');this.refresh()}});c.add(b)},{lock:true,keep:true}) /* Rob (Dec 18): only the button closes the chest */}
   flyTokens(n,sx,sy){const tx=this.tokIc.x,ty=this.tokIc.y,count=Math.min(12,Math.max(1,n));let arrived=0;const per=n/count;
     for(let i=0;i<count;i++){const c=this.img(sx,sy,'token',.55).setDepth(95);const ox=(Math.random()-.5)*this.u(90),oy=(Math.random()-.5)*this.u(60);
       this.tweens.chain({targets:c,tweens:[{x:sx+ox,y:sy+oy,duration:220,ease:'Quad.Out'},{x:tx,y:ty,duration:450,delay:i*45,ease:'Quad.In',onComplete:()=>{c.destroy();arrived++;const f=G.st.fish;this.tokShown=arrived===count?f.tok:Math.min(f.tok,Math.round(this.tokShown+per));this.tokTxt.setText(String(this.tokShown));Snd.token(i);{const ti=this.tokIc;this.tweens.killTweensOf(ti);ti.setScale(ti.base);this.tweens.add({targets:ti,scale:ti.base*1.3,duration:60,yoyo:true,onComplete:()=>ti.setScale(ti.base)})}}}]})}}
@@ -3535,7 +3535,7 @@ class LumUI extends BaseUI{
       const pi=this.img(0,-u(30),'iplank',2.4);c.add(pi);const pk=u(64)/Math.max(1,pi.width);/* Rob (Dec 18): the plank was huge (new icon art is a bigger frame) */pi.setScale(0);this.tweens.add({targets:pi,scale:pk,duration:420,ease:'Back.Out'});this.tweens.add({targets:pi,angle:{from:-6,to:6},duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'});
       c.add(this.txt(0,u(40),msg,16,'#4a2f22',{wrap:w-u(40),bold:true}));
       c.add(this.button(0,h/2-u(34),u(130),u(44),{label:'Nice!',style:'btnG',size:18,color:'#24401a',onTap:()=>this.closePlank()}));
-      this.dim.on('pointerdown',p=>{if(this.modal===c&&Date.now()-t0>600&&(Math.abs(p.x-this.W/2)>w/2||Math.abs(p.y-this.H/2)>h/2))this.closePlank()})},{lock:true})}
+      this.dim.on('pointerdown',p=>{if(this.modal===c&&Date.now()-t0>600&&(Math.abs(p.x-this.W/2)>w/2||Math.abs(p.y-this.H/2)>h/2))0})},{lock:true,keep:true})}
   closePlank(){this.closeModal();const l=G.st.lum;if(l.tut===0){l.tut=1;save()}this.refresh()}
   leave(){const lw=G.lw;if(this.leaving||this.blocking)return;if(lw.felling){this.toast('Timber! One second...');return}
     this.closeModal(true);this.hint(null);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);lw.cameras.main.fadeOut(220,30,20,20);

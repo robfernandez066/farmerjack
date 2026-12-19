@@ -236,7 +236,7 @@ class LumUI extends BaseUI{
       const pi=this.img(0,-u(30),'iplank',2.4);c.add(pi);const pk=u(64)/Math.max(1,pi.width);/* Rob (Dec 18): the plank was huge (new icon art is a bigger frame) */pi.setScale(0);this.tweens.add({targets:pi,scale:pk,duration:420,ease:'Back.Out'});this.tweens.add({targets:pi,angle:{from:-6,to:6},duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'});
       c.add(this.txt(0,u(40),msg,16,'#4a2f22',{wrap:w-u(40),bold:true}));
       c.add(this.button(0,h/2-u(34),u(130),u(44),{label:'Nice!',style:'btnG',size:18,color:'#24401a',onTap:()=>this.closePlank()}));
-      this.dim.on('pointerdown',p=>{if(this.modal===c&&Date.now()-t0>600&&(Math.abs(p.x-this.W/2)>w/2||Math.abs(p.y-this.H/2)>h/2))this.closePlank()})},{lock:true})}
+      this.dim.on('pointerdown',p=>{if(this.modal===c&&Date.now()-t0>600&&(Math.abs(p.x-this.W/2)>w/2||Math.abs(p.y-this.H/2)>h/2))0})},{lock:true,keep:true})}
   closePlank(){this.closeModal();const l=G.st.lum;if(l.tut===0){l.tut=1;save()}this.refresh()}
   leave(){const lw=G.lw;if(this.leaving||this.blocking)return;if(lw.felling){this.toast('Timber! One second...');return}
     this.closeModal(true);this.hint(null);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);lw.cameras.main.fadeOut(220,30,20,20);

@@ -17,7 +17,7 @@ class BaseUI extends Phaser.Scene{
   /* the short cozy note that ends a guide: waits for any open popup to close first */
   gNote(m){G.notePend=1;const go=()=>{if(!this.sys.isActive()||this.leaving||this.modal){this.time.delayedCall(300,go);return}const u=v=>this.u(v),w=Math.min(this.W-u(40),u(300)),tw=w-u(44),t0=this.txt(0,0,m,15,'#4a2f22',{wrap:tw}),th=t0.height,h=th+u(100);t0.destroy();
       const fin=()=>{this.closeModal();G.notePend=0;if(G.ui)G.ui.hintAt=Date.now();gNext()};
-      const c=this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(30)+th/2,m,15,'#4a2f22',{wrap:tw}));c.add(this.button(0,h/2-u(34),u(120),u(42),{label:'Got it',style:'btnG',size:16,onTap:fin}))},{onClose:fin});G.notePend=c};this.time.delayedCall(450,go)}
+      const c=this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(30)+th/2,m,15,'#4a2f22',{wrap:tw}));c.add(this.button(0,h/2-u(34),u(120),u(42),{label:'Got it',style:'btnG',size:16,onTap:fin}))},{onClose:fin,lock:true,keep:true});G.notePend=c};this.time.delayedCall(450,go)}
 
   u(v){return v*G.S}
   allowed(){return true}
@@ -41,7 +41,7 @@ class BaseUI extends Phaser.Scene{
     c.on('pointerout',()=>{if(this.pressed===c)this.release(c,false)});
     c.on('pointerup',()=>{if(this.pressed===c)this.release(c,true)});
     return c}
-  release(c,fire){this.pressed=null;c.bg.clearTint();this.tweens.killTweensOf(c);this.tweens.add({targets:c,scale:c.bs||1,duration:260,ease:'Back.Out'});if(fire&&c.onTap){/* Rob (Dec 18): one sound per press, on press. UI sounds the tap handler plays (tap/select/menu whoosh) are held back and remembered, and the next press of this button plays that sound instead of the plain click */Snd.btnRec=[];try{c.onTap()}finally{const r=Snd.btnRec;Snd.btnRec=null;if(r&&r.length)c.pressSnd=r[0]}}}
+  release(c,fire){this.pressed=null;c.bg.clearTint();this.tweens.killTweensOf(c);this.tweens.add({targets:c,scale:c.bs||1,duration:260,ease:'Back.Out'});if(fire&&c.onTap){/* Rob (Dec 18): one sound per press, on press. UI sounds the tap handler plays (tap/select/menu whoosh) are held back and remembered, and the next press of this button plays that sound instead of the plain click */Snd.btnRec=[];this.inBtn=c;try{c.onTap()}finally{this.inBtn=null;const r=Snd.btnRec;Snd.btnRec=null;if(r&&r.length)c.pressSnd=r[0]}}}
   setEnabled(c,on){c.enabled=on;c.setAlpha(on?1:.45)}
   inModal(c){let p=c;while(p){if(p===this.modal)return true;p=p.parentContainer}return false}
   /* Rob: every build/upgrade panel tells where items come from the same short way (coop style), and the text always fits its box */
@@ -75,9 +75,9 @@ class BaseUI extends Phaser.Scene{
       let L=box.x+pad,R=box.r-pad;sb.forEach(s=>{if(s===box||s.w*s.h>=box.w*box.h)return;if(s.x<box.x-1||s.r>box.r+1||s.y<box.y-1||s.b>box.b+1)return;if(s.b<b.y+b.h*.3||s.y>b.b-b.h*.3)return;if(cx>=s.x&&cx<=s.r)return;if(s.x>=cx)R=Math.min(R,s.x-pad/2);else L=Math.max(L,s.r+pad/2)});
       const ox=t.__nt?t.__ox:t.originX,ax=b.x+ox*b.w;let mw=Infinity;if(ox>0)mw=Math.min(mw,(ax-L)/ox);if(ox<1)mw=Math.min(mw,(R-ax)/(1-ox));
       if(b.w>mw&&mw>0){const f=Math.max(.45,mw/b.w);t.setScale(t.__s0*f)}})}
-  toast(msg){if(this.toastC)this.toastC.destroy();const W=this.W,u=v=>this.u(v);const c=this.add.container(W/2,this.H-u(200)).setDepth(90);const t=this.txt(0,0,msg,14,'#4a2f22',{wrap:Math.min(W-u(60),u(300))});const bg=this.slice(0,0,t.width+u(28),t.height+u(20),'panel');c.add([bg,t]);this.toastC=c;c.msg=msg;
+  toast(msg,o){/* Rob (Dec 19): an achievement toast can't be overridden; other toasts wait until it's done */if(this.toastC&&this.toastC.active&&this.toastC.sticky&&!(o&&o.sticky)&&this.toastC.msg!==msg){(this.toastQ=this.toastQ||[]).push(msg);return}if(this.toastC)this.toastC.destroy();const W=this.W,u=v=>this.u(v);const c=this.add.container(W/2,this.H-u(200)).setDepth(90);const t=this.txt(0,0,msg,14,'#4a2f22',{wrap:Math.min(W-u(60),u(300))});const bg=this.slice(0,0,t.width+u(28),t.height+u(20),'panel');c.add([bg,t]);this.toastC=c;c.msg=msg;c.sticky=!!(o&&o.sticky);
     {/* FJ-004: keep toasts off buttons: above or below an open popup, above the seed tray */const H=this.H,th=t.height+u(20),m=this.modal&&this.modal.active&&this.modal.mh?this.modal:null;if(m){const top=m.y-m.mh/2,bot=m.y+m.mh/2;/* full size: the popup may still be mid pop-in */if(top-th-u(6)>=u(62))c.y=top-th/2-u(4);else if(H-bot-th-u(6)>=u(4))c.y=bot+th/2+u(4);else c.y=u(62)+th/2}else if(this.tray&&this.tray.visible)c.y=Math.min(c.y,this.tray.y-u(80)-th/2-u(4))}
-    c.setScale(.7).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:180,ease:'Back.Out'});this.tweens.add({targets:c,alpha:0,y:c.y-u(10),delay:2200,duration:400,onComplete:()=>c.destroy()})}
+    c.setScale(.7).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:180,ease:'Back.Out'});this.tweens.add({targets:c,alpha:0,y:c.y-u(10),delay:c.sticky?3000:2200,duration:400,onComplete:()=>{c.destroy();if(c.sticky&&this.toastQ&&this.toastQ.length){const q=this.toastQ;this.toastQ=[];q.forEach((m,i)=>this.time.delayedCall(i*1300,()=>this.toast(m)))}}})}
   /* Rob: long panels (DEV) scroll by drag or mouse wheel; rows outside the window can't be tapped */
   scrollList(c,w,y0,y1,contentH){const W=this.W,H=this.H,u=v=>this.u(v),list=this.add.container(0,y0);c.add(list);const vh=y1-y0,max=Math.max(0,contentH-vh);
     const g=this.make.graphics({add:false});g.fillStyle(0xffffff);g.fillRect(W/2-w/2,H/2+y0,w,vh);list.setMask(g.createGeometryMask());
@@ -91,13 +91,13 @@ class BaseUI extends Phaser.Scene{
     const up=()=>{drag=null};const wh=(p,o,dx,dy)=>{if(this.modal!==c){off();return}set(sc+dy*.5)};
     this.input.on('pointerdown',dn);this.input.on('pointermove',mv);this.input.on('pointerup',up);this.input.on('wheel',wh);list.refresh=()=>set(sc);this.time.delayedCall(0,vis);return list}
   openModal(w,h,build,o={}){/* Rob (Dec 18): a keep popup (level up) stays until its own button is tapped; popups that arrive meanwhile wait their turn */if(this.modal&&this.modal.keep){(this.modalQ=this.modalQ||[]).push([w,h,build,o]);return null}this.closeModal(true);const W=this.W,H=this.H,u=v=>this.u(v);const dim=this.add.rectangle(0,0,W,H,0x1e1414,.45).setOrigin(0).setDepth(80).setInteractive();dim.on('pointerdown',p=>p.__ui=p.downTime);
-    const c=this.add.container(W/2,H/2).setDepth(81);c.add(this.slice(0,0,w,h,'panel'));c.mw=w;c.mh=h;c.keep=!!o.keep;this.modal=c;/* FJ-004: a toast already showing moves clear of the new popup */if(this.toastC&&this.toastC.active&&this.toastC.msg&&this.toastC.alpha>.3){const m0=this.toastC.msg;this.time.delayedCall(0,()=>{if(this.modal===c)this.toast(m0)})}this.dim=dim;if(!this.fitEv)this.fitEv=this.time.addEvent({delay:120,loop:true,callback:()=>{if(this.modal)this.autoFit(this.modal)}});
+    const c=this.add.container(W/2,H/2).setDepth(81);c.add(this.slice(0,0,w,h,'panel'));c.mw=w;c.mh=h;c.keep=!!o.keep;this.modal=c;/* FJ-004: a toast already showing moves clear of the new popup */if(this.toastC&&this.toastC.active&&this.toastC.msg&&this.toastC.alpha>.3){const m0=this.toastC.msg;this.time.delayedCall(0,()=>{if(this.modal===c)this.toast(m0,{sticky:this.toastC&&this.toastC.sticky})})}this.dim=dim;if(!this.fitEv)this.fitEv=this.time.addEvent({delay:120,loop:true,callback:()=>{if(this.modal)this.autoFit(this.modal)}});
     // every closable panel works the same way: X in the top-right corner, or tap outside
     const lock=!!o.lock;const close=o.onClose||(()=>this.closeModal());
     build(c,w,h);this.autoFit(c);
     if(!lock){const x=this.button(w/2-u(8),-h/2+u(8),u(34),u(34),{icon:'icX',style:'btnR',iconScale:.7,pitch:.9,onTap:close});x.tutKey='any';c.add(x);c.xBtn=x;dim.on('pointerdown',p=>{if(this.modal!==c)return;if(Math.abs(p.x-W/2)<=w/2&&Math.abs(p.y-H/2)<=h/2)return;close()})}c.setScale(.6).setAlpha(0);dim.setAlpha(0);
     this.tweens.add({targets:c,scale:1,alpha:1,duration:260,ease:'Back.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}
-  closeModal(silent,force){if(!this.modal)return;if(this.modal.keep&&!force)return;const c=this.modal,d=this.dim,kept=c.keep;this.modal=null;this.dim=null;if(!silent)Snd.whoosh(false);this.tweens.add({targets:c,scale:.7,alpha:0,duration:150,onComplete:()=>c.destroy()});this.tweens.add({targets:d,alpha:0,duration:150,onComplete:()=>d&&d.destroy()});
+  closeModal(silent,force){if(!this.modal)return;if(this.modal.keep&&!force){let q=this.inBtn;while(q&&q!==this.modal)q=q.parentContainer;if(q!==this.modal)return}const c=this.modal,d=this.dim,kept=c.keep;this.modal=null;this.dim=null;if(!silent)Snd.whoosh(false);this.tweens.add({targets:c,scale:.7,alpha:0,duration:150,onComplete:()=>c.destroy()});this.tweens.add({targets:d,alpha:0,duration:150,onComplete:()=>d&&d.destroy()});
     if(kept&&this.modalQ&&this.modalQ.length)this.time.delayedCall(260,()=>{if(this.modal||!this.modalQ||!this.modalQ.length)return;const q=this.modalQ.shift();this.openModal(...q)})}
   ptOf(o){if(!o)return null;const m=o.getWorldTransformMatrix();return{x:m.tx,y:m.ty-this.u(4)}}
   /* grey copy of a button texture (same shading), made once */

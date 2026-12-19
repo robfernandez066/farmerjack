@@ -178,7 +178,7 @@ function achVal(id){const st=G.st,S=st.stats||{};if(id==='species')return Object
 const achTier=a=>a.g.filter(n=>achVal(a.id)>=n).length;
 const achClaimable=()=>ACH.reduce((s,a)=>s+Math.max(0,achTier(a)-((G.st.achC||{})[a.id]||0)),0);
 // toast once for every newly reached tier
-function achCheck(){const st=G.st;if(st.tut<99||!G.ui||!G.ui.toast)return;st.achSeen=st.achSeen||{};let news=null;ACH.forEach(a=>{const t=achTier(a);if(t>(st.achSeen[a.id]||0)){st.achSeen[a.id]=t;news=a.name+' '+ROMAN[t-1]}});if(news){save();G.ui.time.delayedCall(600,()=>{Snd.achUnlock();G.ui.toast('Achievement unlocked: '+news+'!');G.ui.refreshHud()})}}
+function achCheck(){const st=G.st;if(st.tut<99||!G.ui||!G.ui.toast)return;st.achSeen=st.achSeen||{};let news=null;ACH.forEach(a=>{const t=achTier(a);if(t>(st.achSeen[a.id]||0)){st.achSeen[a.id]=t;news=a.name+' '+ROMAN[t-1]}});if(news){save();G.ui.time.delayedCall(600,()=>{Snd.achUnlock();G.ui.toast('Achievement unlocked: '+news+'!',{sticky:true});G.ui.refreshHud()})}}
 function qProg(ev,d={}){const st=G.st;st.stats=st.stats||{};st.stats[ev]=(st.stats[ev]||0)+(d.n||1);achCheck();if(st.tut<99||st.level<QUEST_UNLOCK)return;const q=questDaily();let fin=false;
   q.list.forEach(x=>{if(x.id!==ev||x.claimed||x.p>=x.n)return;if(ev==='harvest'&&d.crop!==x.crop)return;x.p=Math.min(x.n,x.p+(d.n||1));if(x.p>=x.n)fin=true});
   if(fin){save();if(G.ui&&G.ui.toast)G.ui.toast('Quest complete!');if(G.farm&&G.farm.qbFx)G.farm.qbFx()}}
