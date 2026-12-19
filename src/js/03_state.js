@@ -54,8 +54,8 @@ function pedPrice(k){const L=G.st.level;return Math.max(1,Math.round(CROPS[k].se
 function pedCost(k,n,d){return Math.round(pedPrice(k)*n*(1-d))}
 function pedPool(){const st=G.st,ks=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level&&!(typeof EXO!=='undefined'&&EXO[k]));if(ks.length<2)return ks;const top=ks.reduce((a,k)=>CROPS[k].unlock>CROPS[a].unlock?k:a,ks[0]);return ks.filter(k=>k!==top)}
 function pedNeed(){const st=G.st,n={};if(st.order&&CROPS[st.order.crop])n[st.order.crop]=2;((st.carp&&st.carp.req&&st.carp.req.lines)||[]).forEach(l=>{if(CROPS[l.id])n[l.id]=(n[l.id]||0)+1});Object.values(RECIPES).forEach(R=>Object.keys(R.need).forEach(i=>{if(CROPS[i])n[i]=(n[i]||0)+.3}));((st.wagon&&st.wagon.cr)||[]).forEach(c=>{if(CROPS[c.k]&&!c.done)n[c.k]=(n[c.k]||0)+1});return n}
-function pedRoll(){const need=pedNeed(),left=pedPool(),pick=[],w=k=>1+(need[k]||0)*2;while(pick.length<3&&left.length){let r=Math.random()*left.reduce((a,k)=>a+w(k),0),i=0;for(;i<left.length-1;i++){r-=w(left[i]);if(r<=0)break}pick.push({k:left.splice(i,1)[0],n:0})}return pick}
-function pedTick(){const st=G.st;if(st.level<PED_UNLOCK||st.tut<99)return false;const p=pedSt(),tn=now();if(!p.next){p.next=tn+90000;save()}if(tn>=p.next&&tn>=p.t1){p.t0=tn;p.t1=tn+PED_STAY;p.next=p.t1+PED_GAP[0]+Math.random()*(PED_GAP[1]-PED_GAP[0]);p.items=pedRoll();save()}return pedHere()}
+function pedRoll(){const need=pedNeed(),left=pedPool(),pick=[],w=k=>1+(need[k]||0)*2;while(pick.length<3&&left.length){let r=grand()*left.reduce((a,k)=>a+w(k),0),i=0;for(;i<left.length-1;i++){r-=w(left[i]);if(r<=0)break}pick.push({k:left.splice(i,1)[0],n:0})}return pick}
+function pedTick(){const st=G.st;if(st.level<PED_UNLOCK||st.tut<99)return false;const p=pedSt(),tn=now();if(!p.next){p.next=tn+90000;save()}if(tn>=p.next&&tn>=p.t1){p.t0=tn;p.t1=tn+PED_STAY;p.next=p.t1+PED_GAP[0]+grand()*(PED_GAP[1]-PED_GAP[0]);p.items=pedRoll();save()}return pedHere()}
 function pedBuy(i,n,d){const st=G.st,p=pedSt(),it=p.items[i];if(!it||!pedHere())return false;const q=Math.min(n,PED_CAP-it.n);if(q<n)return false;const c=pedCost(it.k,n,d);if(st.gold<c)return false;st.gold-=c;it.n+=n;st.items[it.k]=(st.items[it.k]||0)+n;save();return true}
 function freshCarp(){return{req:null,doneDay:'',first:true,intro:false}}
 function millSync(){const m=G.st.mill,tn=now();let n=0;while(m.q.length&&m.q[0]<=tn){n+=offX(m.q.shift());m.first0=breadMs()}if(n){m.out+=n;save()}return n}
@@ -67,8 +67,8 @@ function makeCarpReq(){const st=G.st,L=st.level;
   // Rob: farm goods only, never fish/logs/planks (stamina could already be spent and the request would sit for a day)
   if(st.carp.first)return{lines:[{k:'item',id:'wheat',n:10},{k:'item',id:'carrot',n:4},{k:'item',id:'turnip',n:4}],gold:100,xp:120,nails:2}; /* lighter first request keeps the Mill inside the first hour (balance pass) */
   const lines=[{k:'item',id:'wheat',n:6+L}];
-  lines.push(st.mill.built&&Math.random()<.6?{k:'item',id:'bread',n:1+Math.floor(L/5)}:{k:'item',id:'carrot',n:6+L});
-  {const late=['turnip'].concat(L>=8?['pumpkin']:[],L>=10?['strawberry']:[],L>=14?['corn']:[],L>=16?['blueberry']:[],L>=17?['sunflower']:[],L>=20?['lavender']:[]),id=late[Math.random()*late.length|0],sl=CROPS[id].grow>=600;lines.push({k:'item',id,n:sl?3+Math.floor(L/3):6+L})}
+  lines.push(st.mill.built&&grand()<.6?{k:'item',id:'bread',n:1+Math.floor(L/5)}:{k:'item',id:'carrot',n:6+L});
+  {const late=['turnip'].concat(L>=8?['pumpkin']:[],L>=10?['strawberry']:[],L>=14?['corn']:[],L>=16?['blueberry']:[],L>=17?['sunflower']:[],L>=20?['lavender']:[]),id=late[grand()*late.length|0],sl=CROPS[id].grow>=600;lines.push({k:'item',id,n:sl?3+Math.floor(L/3):6+L})}
   return{lines,gold:120,xp:60+10*L,nails:2}}
 const fishOf=r=>Object.keys(FISH).filter(k=>FISH[k].r>=r).sort((a,b)=>FISH[a].r-FISH[b].r||FISH[a].tok-FISH[b].tok);
 function lineHave(l){const st=G.st;if(l.k==='item')return st.items[l.id]||0;if(l.k==='logs')return st.lum.logs||0;return fishOf(l.r).reduce((a,k)=>a+(st.fish.bag[k]||0),0)}
@@ -184,12 +184,12 @@ const PICKS=[{name:'Copper Pick',hits:4},{name:'Iron Pick',hits:3,cost:{ore_copp
 function mineSt(){const st=G.st;if(!st.mine)st.mine={en:MEN_MAX,t:now(),day:'',adUsed:false,pick:0,hits:0,rock:null,tot:0,met:0};return st.mine}
 function mineEn(){const m=mineSt(),tn=now();if(m.en<MEN_MAX)m.en=Math.min(MEN_MAX,m.en+(tn-m.t)/MEN_MS);m.t=tn;return m.en}
 function mineDaily(){const m=mineSt(),k=dayKey();if(m.day===k)return false;m.day=k;m.adUsed=false;save();return true}
-function mineRoll(){const m=mineSt(),b=1+.5*m.pick,ws=MROCKS.map(r=>r.k==='stone'||r.k==='copper'?r.w:r.w*b),tot=ws.reduce((a,x)=>a+x,0);let r=Math.random()*tot;for(let i=0;i<MROCKS.length;i++){r-=ws[i];if(r<0)return MROCKS[i].k}return 'stone'}
-function mineDrop(k){const m=mineSt();if(k==='stone')return {gold:8,xp:2};if(k==='gem'){let r=Math.random()*100,g=GEMS[0][0];for(const [id,w] of GEMS){r-=w;if(r<0){g=id;break}}return {item:g,n:1,xp:25}}const R=MROCKS.find(x=>x.k===k);return {item:R.drop,n:1+(Math.random()<.4?1:0)+(m.pick>=2?1:0),xp:k==='gold'?14:k==='iron'?9:6}}
+function mineRoll(){const m=mineSt(),b=1+.5*m.pick,ws=MROCKS.map(r=>r.k==='stone'||r.k==='copper'?r.w:r.w*b),tot=ws.reduce((a,x)=>a+x,0);let r=grand()*tot;for(let i=0;i<MROCKS.length;i++){r-=ws[i];if(r<0)return MROCKS[i].k}return 'stone'}
+function mineDrop(k){const m=mineSt();if(k==='stone')return {gold:8,xp:2};if(k==='gem'){let r=grand()*100,g=GEMS[0][0];for(const [id,w] of GEMS){r-=w;if(r<0){g=id;break}}return {item:g,n:1,xp:25}}const R=MROCKS.find(x=>x.k===k);return {item:R.drop,n:1+(grand()<.4?1:0)+(m.pick>=2?1:0),xp:k==='gold'?14:k==='iron'?9:6}}
 const mineOpen=()=>G.st.level>=MINE_UNLOCK;
 function lumEn(){const l=G.st.lum,tn=now();if(l.en<EN_MAX)l.en=Math.min(EN_MAX,l.en+(tn-l.t)/enMs());l.t=tn;return l.en}
 function lumDaily(){const l=G.st.lum,k=dayKey();if(l.day===k)return false;l.day=k;l.adUsed=false;save();return true}
-function rollFell(){const l=G.st.lum,ax=AXES[l.axe],glow=l.glow;const logs=glow?10:ax.lmin+Math.floor(Math.random()*(ax.lmax-ax.lmin+1));const plank=glow||l.first||l.force||Math.random()<ax.plank+jb('crystal_pike')+pb('plank');return{logs,plank:plank?1:0,first:l.first,glow}}
+function rollFell(){const l=G.st.lum,ax=AXES[l.axe],glow=l.glow;const logs=glow?10:ax.lmin+Math.floor(grand()*(ax.lmax-ax.lmin+1));const plank=glow||l.first||l.force||grand()<ax.plank+jb('crystal_pike')+pb('plank');return{logs,plank:plank?1:0,first:l.first,glow}}
 // ---- fishing helpers ----
 const fb=k=>(G.st&&G.st.fish&&G.st.fish.boost[k])||0;
 const growMul=k=>(1-.04*fb('green')-toolV('can')-jb('minnow')-pb('grow')-(['rain','storm'].includes(weather())?jb('stormscale'):0)-(isNight()?jb('glowfin'):0)-(isMorn()?jb('mistfin'):0))*(k&&inSeason(k)?SEASON_FAST:1);

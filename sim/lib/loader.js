@@ -93,7 +93,7 @@ function loadGame(o) {
   const timer = (kind) => (fn, ms) => { log.push({ timer: kind, ms }); return 0; };
   const ctx = {
     console,
-    Math: sandboxMath(rng.gameplay), // Phase 0: all Math.random in the rule files is gameplay randomness
+    Math: sandboxMath(rng.cosmetic), // looks-only randomness; gameplay rolls go through the game's grand() -> G.rng (set below)
     Date: sandboxDate(clock),
     localStorage: storage,
     setTimeout: timer('setTimeout'), setInterval: timer('setInterval'), clearTimeout() {}, clearInterval() {},
@@ -125,6 +125,8 @@ function loadGame(o) {
   }
   delete ctx.__FJ_CANDIDATES;
   if (!api.G || !api.loadState || !api.now) throw new Error('loader: core names (G, loadState, now) not found. Did the game files change shape?');
+  if (typeof api.grand !== 'function') throw new Error("loader: the game has no grand() gameplay RNG hook (00_config.js); this simulator needs it");
+  api.G.rng = rng.gameplay.random; // every gameplay roll in the game now draws from the run's seeded gameplay stream
   if (ui === 'sink') { api.G.ui = makeSink('G.ui', log); api.G.farm = makeSink('G.farm', log); }
   return { api, ctx, storage, files: list, lineMap: map, locate: (n) => locate(map, n) };
 }

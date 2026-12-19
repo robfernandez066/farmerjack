@@ -22,3 +22,9 @@
 | 12_boot.js | Error reporting and game start |
 
 `python3 build.py --check` reports whether index.html matches src. The build refuses to overwrite a hand-edited index.html.
+
+## Randomness
+Gameplay rolls (drops, rarities, order picks, chances) call `grand()` (00_config.js), which draws from `G.rng`, the
+game's own gameplay generator. Visual-only randomness (particles, wobble, idle animations) keeps `Math.random()`.
+Keep it that way: the headless simulator replaces `G.rng` with a seeded stream, so a gameplay roll that uses
+`Math.random()` would silently escape the simulator's seeds.

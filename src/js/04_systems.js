@@ -103,7 +103,7 @@ EXO_K.forEach((k,i)=>{ICON['item_'+k]=['exo26',i];ICON['seed_'+k]=['exoseed26',i
 [['grandpa',['coffee','mocha']],['baker',['cocoa','cocoacake']],['kid',['vpud']],['florist',['orchid','bouquet']]].forEach(([id,ks])=>{const v=VILLS.find(x=>x.id===id);if(v)ks.forEach(k=>{if(!v.likes.includes(k))v.likes.push(k)})});
 const hasGH=()=>(G.st.deco||[]).some(o=>o.k==='greenhouse'),exoGoods=()=>{const st=G.st;return st.kitch&&st.kitch.built&&hasGH()?EXO_R.filter(r=>learned(r)):[]};
 const ghMs=(k,m)=>Math.round((CROPS[k]||EXO[k]).grow*1000*GH_SPEED*(m||1)*Math.max(.3,1-jb('walleye')-pb('grow'))),ghIsReady=x=>!!x&&now()>=x.t+ghMs(x.k,x.m),ghReady=o=>(o.s||[]).filter(ghIsReady).length;
-function ghCollect(o){const st=G.st,got=[];(o.s||[]).forEach((x,i)=>{if(!ghIsReady(x))return;const n=ghUp(o).y+(Math.random()<jb('muskie')?1:0);st.items[x.k]=(st.items[x.k]||0)+n;st.xp+=ITEM(x.k).xp*n;if(CROPS[x.k])qProg('harvest',{crop:x.k,n});got.push([x.k,n]);o.s[i]=null});if(got.length)save();return got}
+function ghCollect(o){const st=G.st,got=[];(o.s||[]).forEach((x,i)=>{if(!ghIsReady(x))return;const n=ghUp(o).y+(grand()<jb('muskie')?1:0);st.items[x.k]=(st.items[x.k]||0)+n;st.xp+=ITEM(x.k).xp*n;if(CROPS[x.k])qProg('harvest',{crop:x.k,n});got.push([x.k,n]);o.s[i]=null});if(got.length)save();return got}
 function ghPlant(o,k,one){/* exotic seeds are bought per bed, no seed stock */const st=G.st;o.s=o.s||Array(GH_SLOTS).fill(null);let n=0,spent=0;for(let i=0;i<GH_SLOTS;i++){if(o.s[i])continue;const c=EXO[k].seed;if(st.gold<c)break;st.gold-=c;spent+=c;o.s[i]={k,t:now(),m:ghUp(o).mul};n++;if(one)break}if(n)save();return{n,spent}}
 const HIVE_LV=9,HIVE_MS=900000,HIVE_CAP=3,HIVE_FLOWER=.5; // honey every 15 min, 50% faster near flowerbeds (3 tiles) [guesses]
 function hiveFast(o){return (G.st.deco||[]).some(d=>d.k.startsWith('flowerbed')&&Math.abs(d.c-o.c)<=3&&Math.abs(d.r-o.r)<=3)}
@@ -113,18 +113,18 @@ const FT_YOUNG=600000,FT_FULL=1800000,FT_MS=1200000,FT_N=3; // fruit trees: youn
 function ftStage(o){const tn=now();if(o.p==null){o.p=tn;o.f=tn}const age=tn-o.p;return age<FT_YOUNG?0:age<FT_FULL?1:(tn-Math.max(o.f,o.p+FT_FULL)>=FT_MS?3:2)}
 const GOLDEN_P=.03,CHEST_P=[.03,.05,.09,.15]; // treasure chest chance per catch by rarity [guess] // chance a planted crop ripens golden [guess]
 const QUESTS={
-  harvest:{ok:()=>true,make:st=>{const cs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),c=cs[Math.floor(Math.random()*cs.length)];return{crop:c,n:[12,10,8,6,6][Object.keys(CROPS).indexOf(c)]||8}},txt:q=>`Harvest ${q.n} ${CROPS[q.crop].pl}`,ico:q=>'item_'+q.crop},
-  order:{ok:()=>true,make:()=>({n:2+Math.floor(Math.random()*2)}),txt:q=>`Fill ${q.n} villager orders`,ico:()=>'star'},
-  ship:{ok:()=>true,make:()=>({n:10+5*Math.floor(Math.random()*3)}),txt:q=>`Ship ${q.n} crops in the bin`,ico:()=>'coin'},
-  fish:{ok:st=>st.level>=FISH_UNLOCK,make:()=>({n:3+Math.floor(Math.random()*3)}),txt:q=>`Catch ${q.n} fish`,ico:()=>'token'},
-  fell:{ok:()=>lumOpen(),make:()=>({n:2+Math.floor(Math.random()*3)}),txt:q=>`Fell ${q.n} trees`,ico:()=>'ilog'},
-  bread:{ok:st=>st.mill.built,make:()=>({n:2+Math.floor(Math.random()*2)}),txt:q=>`Bake ${q.n} bread`,ico:()=>'item_bread'},
-  milk:{ok:st=>st.barn&&st.barn.built,make:()=>({n:2+Math.floor(Math.random()*3)}),txt:q=>`Collect ${q.n} milk`,ico:()=>'item_milk'},
-  egg:{ok:st=>st.coop&&st.coop.built,make:()=>({n:3+Math.floor(Math.random()*4)}),txt:q=>`Collect ${q.n} eggs`,ico:()=>'item_egg'},
+  harvest:{ok:()=>true,make:st=>{const cs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),c=cs[Math.floor(grand()*cs.length)];return{crop:c,n:[12,10,8,6,6][Object.keys(CROPS).indexOf(c)]||8}},txt:q=>`Harvest ${q.n} ${CROPS[q.crop].pl}`,ico:q=>'item_'+q.crop},
+  order:{ok:()=>true,make:()=>({n:2+Math.floor(grand()*2)}),txt:q=>`Fill ${q.n} villager orders`,ico:()=>'star'},
+  ship:{ok:()=>true,make:()=>({n:10+5*Math.floor(grand()*3)}),txt:q=>`Ship ${q.n} crops in the bin`,ico:()=>'coin'},
+  fish:{ok:st=>st.level>=FISH_UNLOCK,make:()=>({n:3+Math.floor(grand()*3)}),txt:q=>`Catch ${q.n} fish`,ico:()=>'token'},
+  fell:{ok:()=>lumOpen(),make:()=>({n:2+Math.floor(grand()*3)}),txt:q=>`Fell ${q.n} trees`,ico:()=>'ilog'},
+  bread:{ok:st=>st.mill.built,make:()=>({n:2+Math.floor(grand()*2)}),txt:q=>`Bake ${q.n} bread`,ico:()=>'item_bread'},
+  milk:{ok:st=>st.barn&&st.barn.built,make:()=>({n:2+Math.floor(grand()*3)}),txt:q=>`Collect ${q.n} milk`,ico:()=>'item_milk'},
+  egg:{ok:st=>st.coop&&st.coop.built,make:()=>({n:3+Math.floor(grand()*4)}),txt:q=>`Collect ${q.n} eggs`,ico:()=>'item_egg'},
   jar:{ok:st=>st.kitch&&st.kitch.built,make:()=>({n:2}),txt:q=>`Cook ${q.n} jars in the Jam Kitchen`,ico:()=>'item_jam'}};
 const qReward=()=>{const L=G.st.level;return{gold:20+L*10,xp:10+L*4}},qChest=()=>{const L=G.st.level;return{gold:50+L*15,xp:20+L*5}};
 function questDaily(){const st=G.st;if(!st.quest)st.quest={day:'',list:[],chest:false};const q=st.quest,dk=dayKey();if(q.day===dk&&q.list.length)return q;
-  const ids=Object.keys(QUESTS).filter(k=>QUESTS[k].ok(st)).sort(()=>Math.random()-.5);const pick=[];if(ids.includes('harvest'))pick.push('harvest');ids.forEach(k=>{if(pick.length<3&&!pick.includes(k))pick.push(k)});
+  const ids=Object.keys(QUESTS).filter(k=>QUESTS[k].ok(st)).sort(()=>grand()-.5);const pick=[];if(ids.includes('harvest'))pick.push('harvest');ids.forEach(k=>{if(pick.length<3&&!pick.includes(k))pick.push(k)});
   q.day=dk;q.chest=false;q.list=pick.map(id=>Object.assign({id,p:0,claimed:false},QUESTS[id].make(st)));return q}
 // ---- achievements book (round 4): lifetime stats, tiered goals, claim small gold rewards (never nails) [goals/rewards are guesses] ----
 /* ---- Museum (Build mode, L13): 6 trophies for long goals; each placed trophy adds MUS_GOLD order gold. Numbers are guesses. ---- */
@@ -144,7 +144,7 @@ function wagSt(){const st=G.st;if(!st.wagon)st.wagon={t:0,cr:null,n:0};return st
 function wagPool(){const st=G.st,D=st.deco||[],P=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),add=(on,...ks)=>{if(on)P.push(...ks)};
   add(st.mill&&st.mill.built,'bread');add(st.coop&&st.coop.built,'egg');add(st.barn&&st.barn.built,'milk');add(D.some(o=>o.k==='beehive'),'honey');add(D.some(o=>o.k==='tree_apple'),'apple');add(D.some(o=>o.k==='tree_peach'),'peach');
   add(D.some(o=>o.k==='creamery'),'cheese','butter');add(st.barn&&st.barn.sheep&&st.barn.sheep.length,'wool');add(st.kitch&&st.kitch.built,'jam');return P}
-function wagCrate(ex){const P=wagPool().filter(k=>!ex.includes(k)),k=P[Math.floor(Math.random()*P.length)]||'wheat',it=itemOf(k);
+function wagCrate(ex){const P=wagPool().filter(k=>!ex.includes(k)),k=P[Math.floor(grand()*P.length)]||'wheat',it=itemOf(k);
   const n=CROPS[k]?Math.max(4,Math.min(24,Math.round(180/it.sell)*2)):Math.max(2,Math.min(8,Math.round(540/it.sell)));return{k,n,done:0,sw:0}}
 function wagArrive(){const w=wagSt(),cr=[];for(let i=0;i<3;i++)cr.push(wagCrate(cr.map(c=>c.k)));w.cr=cr;w.t=0;save()}
 function wagHere(){const st=G.st;if(!st||st.tut<99||st.level<WAG_UNLOCK)return false;const w=wagSt();if(!w.cr&&now()>=w.t)wagArrive();return !!w.cr}
@@ -153,13 +153,13 @@ function wagBonus(){const w=wagSt();return w.cr?Math.round(w.cr.reduce((a,c)=>a+
 function wagFill(i){const st=G.st,w=wagSt(),c=w.cr&&w.cr[i];if(!c||c.done||(st.items[c.k]||0)<c.n)return 0;st.items[c.k]-=c.n;c.done=1;const g=wagPay(c);st.gold+=g;st.xp+=Math.round(g/20);save();return g}
 function wagSwap(i){const w=wagSt(),c=w.cr&&w.cr[i];if(!c||c.done||c.sw)return;const nc=wagCrate(w.cr.map(x=>x.k));nc.sw=1;w.cr[i]=nc;save()}
 function wagCan(){const st=G.st,w=wagSt();return !!w.cr&&(w.cr.every(c=>c.done)||w.cr.some(c=>!c.done&&(st.items[c.k]||0)>=c.n))}
-function wagSend(){const st=G.st,w=wagSt();if(!w.cr||!w.cr.every(c=>c.done))return null;const g=wagBonus(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),sd=crs[Math.max(0,crs.length-1-Math.floor(Math.random()*3))];
+function wagSend(){const st=G.st,w=wagSt();if(!w.cr||!w.cr.every(c=>c.done))return null;const g=wagBonus(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),sd=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
   st.gold+=g;st.xp+=xp;st.seeds[sd]=(st.seeds[sd]||0)+4;w.cr=null;w.t=now()+WAG_AWAY;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;save();return{g,xp,sd}}
 /* the pet digs up one treasure a day near its bed */
 function digSt(){const st=G.st,p=st&&st.pet;if(!p||!p.has||st.tut<99||st.level<DIG_UNLOCK)return null;const dk=dayKey();if(!p.dig||p.dig.day!==dk){let pos=null;const c0=Math.floor(PET_X/T),r0=Math.floor(PET_Y/T);
-  for(let t=0;t<40&&!pos;t++){const c=c0+Math.floor(Math.random()*7)-3,r=r0+Math.floor(Math.random()*5)-1;if(c<1||r<1||(Math.abs(c-c0)<=1&&Math.abs(r-r0)<=1))continue;if(typeof decoFree==='function'&&decoFree(c,r,{k:'_dig'}))pos=[(c+.5)*T,(r+.6)*T]}
+  for(let t=0;t<40&&!pos;t++){const c=c0+Math.floor(grand()*7)-3,r=r0+Math.floor(grand()*5)-1;if(c<1||r<1||(Math.abs(c-c0)<=1&&Math.abs(r-r0)<=1))continue;if(typeof decoFree==='function'&&decoFree(c,r,{k:'_dig'}))pos=[(c+.5)*T,(r+.6)*T]}
   if(!pos)pos=[PET_X+14,PET_Y+10];p.dig={day:dk,x:pos[0],y:pos[1],done:0}}return p.dig}
-function digPrize(){const st=G.st,r=Math.random();if(r<.45){const g=40+15*st.level;st.gold+=g;return{g}}if(r<.75){const crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),k=crs[Math.floor(Math.random()*crs.length)];st.seeds[k]=(st.seeds[k]||0)+5;return{sd:k,n:5}}
+function digPrize(){const st=G.st,r=grand();if(r<.45){const g=40+15*st.level;st.gold+=g;return{g}}if(r<.75){const crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),k=crs[Math.floor(grand()*crs.length)];st.seeds[k]=(st.seeds[k]||0)+5;return{sd:k,n:5}}
   if(r<.9){st.items.truffle=(st.items.truffle||0)+1;return{it:'truffle'}}const x=30+5*st.level;st.xp+=x;return{xp:x}}
 function loomSync(o){o.q=o.q||[];return o.q.filter(x=>x.t<=now()).length}
 function loomCollect(o){const st=G.st,tn=now(),got=[];o.q=(o.q||[]).filter(x=>{if(x.t<=tn){st.items[x.k]=(st.items[x.k]||0)+1;st.xp+=GOODS[x.k].xp;got.push(x.k);return false}return true});if(got.length){qProg('jar',{n:got.length});save()}return got}
@@ -183,18 +183,22 @@ function qProg(ev,d={}){const st=G.st;st.stats=st.stats||{};st.stats[ev]=(st.sta
   q.list.forEach(x=>{if(x.id!==ev||x.claimed||x.p>=x.n)return;if(ev==='harvest'&&d.crop!==x.crop)return;x.p=Math.min(x.n,x.p+(d.n||1));if(x.p>=x.n)fin=true});
   if(fin){save();if(G.ui&&G.ui.toast)G.ui.toast('Quest complete!');if(G.farm&&G.farm.qbFx)G.farm.qbFx()}}
 const qReady=()=>{const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return false;const q=questDaily();return q.list.some(x=>x.p>=x.n&&!x.claimed)||(!q.chest&&q.list.length&&q.list.every(x=>x.claimed))};
-function fishDaily(){const f=G.st.fish,k=dayKey();if(f.day===k)return false;f.day=k;f.adUsed=false;const ks=Object.keys(BOOSTS);f.deal=ks[Math.random()*ks.length|0];save();return true}
+function fishDaily(){const f=G.st.fish,k=dayKey();if(f.day===k)return false;f.day=k;f.adUsed=false;const ks=Object.keys(BOOSTS);f.deal=ks[grand()*ks.length|0];save();return true}
 const boostCost=k=>{const f=G.st.fish,c=BOOSTS[k].costs[f.boost[k]];return c==null?null:Math.round(c*(f.deal===k?DEAL:1))};
 const fmtT=ms=>{const m=Math.max(1,Math.ceil(ms/60000));return m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`};
 function rollFish(){const f=G.st.fish,o=RODS[f.rod].odds;let r=0,bait=false;
-  const up=()=>{const t=o[1]+o[2]+o[3];let x=Math.random()*t;for(let i=1;i<4;i++){if(x<o[i])return i;x-=o[i]}return 1};
+  const up=()=>{const t=o[1]+o[2]+o[3];let x=grand()*t;for(let i=1;i<4;i++){if(x<o[i])return i;x-=o[i]}return 1};
   if(f.force!=null)r=f.force;
-  else{let x=Math.random()*100;for(let i=0;i<4;i++){r=i;if(x<o[i])break;x-=o[i]}
+  else{let x=grand()*100;for(let i=0;i<4;i++){r=i;if(x<o[i])break;x-=o[i]}
     if(f.bait>0){f.bait--;bait=true;if(r===0)r=up()}else if(r===0&&f.pity>=PITY)r=up()} // pity: 16th cast after 15 straight commons is rare+
   f.pity=r===0?f.pity+1:0;const loc=fishLoc(),pool=x=>Object.keys(FISH).filter(k=>FISH[k].r===x&&(FISH[k].loc||'pond')===loc&&fishCond(k));
   f.npity=(f.npity||0)+1;if(f.force==null&&f.npity>NEW_PITY){const miss=locKs(loc).filter(k=>!(f.log[k]>0)&&fishCond(k)).sort((a,b)=>FISH[a].r-FISH[b].r);if(miss.length){f.npity=0;return{sp:miss[0],r:FISH[miss[0]].r,bait}}} /* new-fish pity: after 20 casts with no new kind, a missing fish bites */
-  let sp=pool(r);while(!sp.length&&r>0){r--;sp=pool(r)}return{sp:sp[Math.random()*sp.length|0],r,bait}}
-const G={st:null,tool:null,seed:'wheat',ev:null,z0:3,dpr:1};
+  let sp=pool(r);while(!sp.length&&r>0){r--;sp=pool(r)}return{sp:sp[grand()*sp.length|0],r,bait}}
+/* The live game's own gameplay generator (sfc32), separate from Math.random. Seeded once per launch from the browser's
+   crypto source, so play stays as random as before; the simulator replaces G.rng with its seeded gameplay stream. */
+function gameRng(){const s=new Uint32Array(4);if(typeof crypto!=='undefined'&&crypto.getRandomValues)crypto.getRandomValues(s);else for(let i=0;i<4;i++)s[i]=Math.random()*4294967296>>>0;let [a,b,c,d]=s;
+  return()=>{a>>>=0;b>>>=0;c>>>=0;d>>>=0;let t=(a+b)|0;a=b^(b>>>9);b=(c+(c<<3))|0;c=(c<<21)|(c>>>11);d=(d+1)|0;t=(t+d)|0;c=(c+t)|0;return(t>>>0)/4294967296}}
+const G={st:null,tool:null,seed:'wheat',ev:null,z0:3,dpr:1,rng:gameRng()};
 function save(){if(G.loading)return;try{localStorage.setItem(KEY,JSON.stringify(G.st))}catch(e){}}
 const xpFor=l=>{if(l<LEVELS.length)return LEVELS[l];let x=LEVELS[LEVELS.length-1];for(let i=LEVELS.length;i<=l;i++)x+=1800+400*(i-13);return x}; /* past L13 each level costs 400 more than the last (old flat +400 gave ~10 levels a day) */
 function plotMode(p){if(p.sk&&!p.crop)return null;const s=plotStage(p);return s===3?'scythe':(p.crop&&!p.w)?'can':!p.crop?'dibber':null}
