@@ -10,21 +10,27 @@
    run        JS run in the page under the constant, or `steps`: [{eval}|{click:label,nth}|{wait:ms}]
    scene      'fish' | 'woods' to travel there (under seeded randomness) after setup
    Keep each case to one player action. */
-/* Fixed daily quest board. The game builds today's board at boot with a gameplay roll; since Phase 1 that roll comes
-   from the gameplay generator instead of Math.random, so the board a boot produces differs between the old and new
-   game. Cases whose action advances a quest start from this fixed board (in the save, for the capture's day), so the
-   comparison never depends on the boot roll. Fields as QUESTS[id].make() returns them (04_systems.js). */
+/* Pinned starting state, applied to every case's save after its own `pre` (capture and parity both use it).
+   - Daily quest board: the game rolls today's board at boot. Since Phase 1 that roll comes from the gameplay
+     generator instead of Math.random, so a boot would give the old and new game different boards. From the quest
+     unlock level on, every case starts from this fixed board (fields as QUESTS[id].make() returns them), so quest
+     progress, claims and the chest are compared exactly.
+   - Day stamps: shop, fishing and woods daily counters start stamped for the capture's day, so ad counters
+     (shop.ads, shop.spd, smith.bought, adUsed) are compared exactly instead of being reset by a panel opening. */
+const DAY = '2027-03-01';
 const BOARD = [
   { id: 'harvest', p: 0, claimed: false, crop: 'wheat', n: 12 },
   { id: 'order', p: 0, claimed: false, n: 3 },
   { id: 'fish', p: 0, claimed: false, n: 4 },
   { id: 'fell', p: 0, claimed: false, n: 3 },
 ];
-function withQuests(pre) {
-  return function questsPre(s) {
-    if (pre) pre(s);
-    s.quest = { day: '2027-03-01', chest: false, list: JSON.parse(JSON.stringify(BOARD)) };
-  };
+const QUEST_LEVEL = 3; // QUEST_UNLOCK in 04_systems.js (checked in test/parity.test.js)
+function pinStart(s) {
+  if (s.level >= QUEST_LEVEL && !(s.quest && s.quest.day === DAY)) s.quest = { day: DAY, chest: false, list: JSON.parse(JSON.stringify(BOARD)) };
+  s.shop = Object.assign({ ads: 0, spd: 0 }, s.shop, { day: DAY });
+  if (s.fish) s.fish.day = DAY;
+  if (s.lum) s.lum.day = DAY;
+  return s;
 }
 
 const CASES = {
@@ -71,7 +77,7 @@ const CASES = {
   'buy-expansion': { setup: `st.gold=100`, run: `__G.ui.buyExpansion(0)` },
   'buy-expansion-refused': { setup: `st.gold=5`, run: `__G.ui.buyExpansion(0)` },
   'buy-expansion-planks': {
-    pre: (s) => { Object.assign(s, { level: 10, xp: 0, exp: 0, gold: 700 }); s.lum.planks = 6; },
+    pre: (s) => { Object.assign(s, { level: 10, xp: 0, exp: 4, gold: 700 }); s.lum.planks = 6; },
     run: `__G.ui.buyExpansion(4)`,
   },
   'order-arrives': {
@@ -79,11 +85,15 @@ const CASES = {
     run: `st.nextOrder=0;__G.farm.tick()`,
   },
   'order-fulfil': {
-    pre: withQuests((s) => { Object.assign(s, { level: 4, xp: 0 }); s.items.wheat = 9; s.order = { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }; }),
+    pre: (s) => { Object.assign(s, { level: 4, xp: 0 }); s.items.wheat = 9; s.order = { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }; },
     steps: [{ eval: `__G.ui.onVillagerTap()` }, { wait: 600 }, { eval: `__G.ui.fulfil()` }],
   },
+  'order-fulfil-ad': {
+    pre: (s) => { Object.assign(s, { level: 4, xp: 0 }); s.items.wheat = 9; s.order = { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }; },
+    steps: [{ eval: `__G.ui.onVillagerTap()` }, { wait: 600 }, { eval: `__G.ui.fulfil(2)` }],
+  },
   'order-fulfil-levelup-friendship': {
-    pre: withQuests((s) => { Object.assign(s, { level: 3, xp: 0 }); s.items.carrot = 9; s.friend = { granny: 25 }; s.order = { crop: 'carrot', qty: 4, gold: 50, g0: 50, xp: 30, x0: 30, who: 'granny' }; }),
+    pre: (s) => { Object.assign(s, { level: 3, xp: 0 }); s.items.carrot = 9; s.friend = { granny: 25 }; s.order = { crop: 'carrot', qty: 4, gold: 50, g0: 50, xp: 30, x0: 30, who: 'granny' }; },
     steps: [{ eval: `__G.ui.onVillagerTap()` }, { wait: 600 }, { eval: `__G.ui.fulfil()` }],
   },
   'order-fulfil-refused-short': {
@@ -106,10 +116,6 @@ const CASES = {
     pre: (s) => { Object.assign(s, { level: 7, xp: 0, gold: 400 }); },
     setup: `st.seenB=st.seenB||{}`, // created when Build mode first opens
     steps: [{ eval: `__G.deco={k:'mill'};__G.farm.pvAuto('mill')` }, { wait: 300 }, { eval: `__G.ui.placeBld('mill',__G.deco.pv.x,__G.deco.pv.y)` }],
-  },
-  'mill-build-legacy-panel': {
-    pre: (s) => { Object.assign(s, { level: 7, xp: 0, gold: 400, nails: 2 }); s.lum.planks = 4; },
-    run: `__G.ui.buildMillNow()`,
   },
   'mill-collect-bread': {
     pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, out: 3, tut: 99, first: false }); },
@@ -134,23 +140,27 @@ const CASES = {
     run: `__G.fw.tryCast()`,
   },
   'fish-catch-new': {
-    pre: withQuests((s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); }),
+    pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); },
     scene: 'fish',
+    setup: `__G.pend={bite:{sp:'perch',r:0},chest:0}`, // the bite actCast would have hooked
     run: `const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)`,
   },
   'fish-catch-repeat-rare': {
-    pre: withQuests((s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.fish.log = { koi: 3, perch: 2 }; s.fish.bag = { koi: 1 }; }),
+    pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.fish.log = { koi: 3, perch: 2 }; s.fish.bag = { koi: 1 }; },
     scene: 'fish',
+    setup: `__G.pend={bite:{sp:'koi',r:1},chest:0}`, // the bite actCast would have hooked
     run: `const u=__G.fui;u.cur={sp:'koi',r:1};u.rs={auto:false};u.reelEnd(true)`,
   },
   'fish-miss-refund': {
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 50, t: Date.parse('2027-03-01T14:00:00Z') }); },
     scene: 'fish',
+    setup: `__G.pend={bite:{sp:'carp',r:0},chest:0}`, // the bite actCast would have hooked
     run: `const u=__G.fui;u.cur={sp:'carp',r:0};u.rs={auto:false};u.reelEnd(false)`,
   },
   'fish-chest': {
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5 }); },
     scene: 'fish',
+    setup: `__G.pend={bite:null,chest:1}`, // a catch that rolled a chest
     run: `__G.fui.showChest()`,
   },
   'fish-sell': {
@@ -169,12 +179,12 @@ const CASES = {
     run: `__G.fui.buyRod()`,
   },
   'woods-chop-to-fell': {
-    pre: withQuests((s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, first: false, felled: 3, en: 100, woodsHint: true }); }),
+    pre: (s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, first: false, felled: 3, en: 100, woodsHint: true }); },
     scene: 'woods',
     steps: [{ eval: `__G.lw.chop()` }, { wait: 400 }, { eval: `__G.lw.chop()` }, { wait: 400 }, { eval: `__G.lw.chop()` }],
   },
   'woods-first-fell': {
-    pre: withQuests((s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, en: 100, woodsHint: true, hits: 2 }); }),
+    pre: (s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, en: 100, woodsHint: true, hits: 2 }); },
     scene: 'woods',
     run: `__G.lw.chop()`,
   },
@@ -222,8 +232,8 @@ Object.assign(CASES, {
     scene: 'fish', seq: [0.1, 0.9, 0.3], run: `__G.fw.tryCast()`, probe: '__G.fw.cur',
   },
   'fish-catch-seq-pet-mat': { // no chest, pet material: the two rarest pet drops miss, the commonest hits
-    pre: withQuests((s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.pet = Object.assign(s.pet || {}, { has: true, mats: {} }); }),
-    scene: 'fish', seq: [0.99, 0.99, 0.99, 0.0], run: `const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)`,
+    pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.pet = Object.assign(s.pet || {}, { has: true, mats: {} }); },
+    scene: 'fish', setup: `__G.pend={bite:{sp:'perch',r:0},chest:0}`, seq: [0.99, 0.99, 0.99, 0.0], run: `const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)`,
   },
   'woods-fell-seq-max-logs-plank': { // most logs and a plank on the same tree, then no glow on the next
     pre: (s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, first: false, felled: 3, en: 100, woodsHint: true, hits: 2 }); },
@@ -256,6 +266,7 @@ const NODE = {
   'order-fulfil': (a) => [a.actFulfilOrder(), a.levelUps()],
   'order-fulfil-levelup-friendship': (a) => [a.actFulfilOrder(), a.levelUps()],
   'order-fulfil-refused-short': (a) => a.actFulfilOrder(),
+  'order-fulfil-ad': (a) => [a.actFulfilOrder(2), a.levelUps()],
   'order-decline': (a) => a.actDeclineOrder(),
   'bin-sell-all': (a, st) => a.actSellBin('wheat', st.items.wheat),
   'bin-sell-one': (a) => a.actSellBin('wheat', 1),
@@ -284,8 +295,8 @@ const NODE = {
   'fish-catch-seq-pet-mat': (a) => [a.actLandFish({ sp: 'perch', r: 0 }), a.levelUps()],
   'woods-fell-seq-max-logs-plank': (a) => { const r = a.actChop(); return r.fell ? [r, a.actFell(), a.levelUps()] : r; },
   'plant-seq-golden-no-keep': (a, st) => a.actPlant(P0(st), 'wheat'),
-  // not compared headless: 'mill-build' (spot picked by the Build-mode preview), 'mill-build-legacy-panel' (old scene-only path)
+  // not compared headless: 'mill-build' (spot picked by the Build-mode preview)
 };
 for (const [k, f] of Object.entries(NODE)) { if (!CASES[k]) throw new Error(`cases.js: NODE entry ${k} has no browser case`); CASES[k].node = f; }
 
-module.exports = { CASES };
+module.exports = { CASES, pinStart, BOARD, QUEST_LEVEL };

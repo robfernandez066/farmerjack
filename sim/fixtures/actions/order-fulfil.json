@@ -1,7 +1,7 @@
 {
  "case": "order-fulfil",
  "src": "73ece50fe4f8",
- "pre": "function questsPre(s) {\n    if (pre) pre(s);\n    s.quest = { day: '2027-03-01', chest: false, list: JSON.parse(JSON.stringify(BOARD)) };\n  }",
+ "pre": "(s) => { Object.assign(s, { level: 4, xp: 0 }); s.items.wheat = 9; s.order = { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }; }",
  "steps": [
   {
    "eval": "__G.ui.onVillagerTap()"
@@ -37,15 +37,6 @@
     {
      "path": "friend.granny",
      "after": 15
-    },
-    {
-     "path": "shop.day",
-     "before": "",
-     "after": "2027-03-01"
-    },
-    {
-     "path": "shop.spd",
-     "after": 0
     },
     {
      "path": "seen",
@@ -115,15 +106,6 @@
      "after": 15
     },
     {
-     "path": "shop.day",
-     "before": "",
-     "after": "2027-03-01"
-    },
-    {
-     "path": "shop.spd",
-     "after": 0
-    },
-    {
      "path": "seen",
      "before": 0,
      "after": 1803909600000
@@ -189,15 +171,6 @@
     {
      "path": "friend.granny",
      "after": 15
-    },
-    {
-     "path": "shop.day",
-     "before": "",
-     "after": "2027-03-01"
-    },
-    {
-     "path": "shop.spd",
-     "after": 0
     },
     {
      "path": "seen",

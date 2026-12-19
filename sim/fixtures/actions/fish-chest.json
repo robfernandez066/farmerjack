@@ -2,6 +2,7 @@
  "case": "fish-chest",
  "src": "73ece50fe4f8",
  "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5 }); }",
+ "setup": "__G.pend={bite:null,chest:1}",
  "run": "__G.fui.showChest()",
  "scene": "fish",
  "start": "2027-03-01T14:00:00.000Z",

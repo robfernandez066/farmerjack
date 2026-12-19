@@ -16,16 +16,17 @@ const SAVE = require('../fixtures/saves/post-tutorial.json');
 const UI_ONLY = {
   seen: 'last-seen timestamp, written by the scene save timer (metadata)',
   seedBuyTip: 'one-time hint flag set by the seed tray',
-  'shop.': 'shop day/speed-up fields normalised when the UI opens the HUD (st.shop)',
   achSeen: 'achievement red-dot map (HUD)',
-  quest: 'daily quest board is (re)built by the UI on its own timer; quest progress is compared via stats',
   'mill.tut': 'Mill guide step (scene guide state)',
   'lum.woodsHint': 'woods hint flag (scene guide state)',
   hints: 'hint queue (UI)',
   hintQ: 'hint queue (UI)',
   guide: 'guide state (UI)',
 };
-const uiOnly = (d) => isLazyInit(d) || uiPath(d.path);
+/* The HUD creates today's quest board the moment the board unlocks (a level-up to QUEST_UNLOCK). Only that creation is
+   UI-side; every quest progress, claim and chest change is compared (cases start from a pinned board, browser/cases.js). */
+const boardCreated = (d) => d.path === 'quest' && d.before === undefined;
+const uiOnly = (d) => isLazyInit(d) || boardCreated(d) || uiPath(d.path);
 const uiPath = (p) => Object.keys(UI_ONLY).some((k) => (k.endsWith('.') ? p.startsWith(k) : p === k || p.startsWith(k + '.')));
 
 const loadCapture = (name) => {
@@ -36,7 +37,9 @@ const loadCapture = (name) => {
 /* Rebuild the case's starting state headless, run its `node` action under gameplay roll `r`: a constant, or {seq:[...]}. */
 function replay(c, r) {
   let save = SAVE.save;
-  if (c.pre) { save = JSON.parse(JSON.stringify(save)); c.pre(save); }
+  save = JSON.parse(JSON.stringify(save));
+  if (c.pre) c.pre(save);
+  require('../browser/cases').pinStart(save);
   const sim = new Simulation({ seed: 1, start: Date.parse(SAVE.start) + 3600000, save });
   const ctx = sim.game.ctx;
   ctx.__G = sim.G;
@@ -44,8 +47,6 @@ function replay(c, r) {
   // travelling there runs the scene's enter(): fishDaily() / lumDaily() (10_fishing.js, 11_lumber_mine.js)
   if (c.scene === 'fish') sim.api.fishDaily();
   if (c.scene === 'woods') sim.api.lumDaily();
-  // the HUD builds today's quest board when the game opens; do the same so the action doesn't build it (and roll for it)
-  if (sim.st.tut >= 99) sim.api.questDaily();
   sim.sync();
   const before = sim.snapshot();
   let over = 0;

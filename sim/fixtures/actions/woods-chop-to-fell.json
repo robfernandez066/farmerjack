@@ -1,7 +1,7 @@
 {
  "case": "woods-chop-to-fell",
  "src": "73ece50fe4f8",
- "pre": "function questsPre(s) {\n    if (pre) pre(s);\n    s.quest = { day: '2027-03-01', chest: false, list: JSON.parse(JSON.stringify(BOARD)) };\n  }",
+ "pre": "(s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, first: false, felled: 3, en: 100, woodsHint: true }); }",
  "steps": [
   {
    "eval": "__G.lw.chop()"

@@ -13,6 +13,7 @@
     "browser:saves": "node browser/export-saves.js",
     "browser:capture": "node browser/capture-actions.js",
     "browser:saves-roundtrip": "node browser/save-roundtrip.js",
+    "browser:play-existing": "node browser/existing-save-play.js",
     "browser:check": "node browser/capture-actions.js --check"
   }
 }

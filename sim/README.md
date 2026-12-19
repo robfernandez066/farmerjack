@@ -25,6 +25,7 @@ npm run browser:saves                # re-make fixtures/saves/post-tutorial.json
 npm run browser:capture              # re-capture fixtures/actions/*.json (only before a refactor!)
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
 npm run browser:saves-roundtrip      # headless saves after 3 days of play load in the real game unchanged, and back
+npm run browser:play-existing        # plays an existing save through the real scenes (farm, order, Mill, real fishing, woods)
 ```
 
 **Always the current code:** the browser tools never trust the `index.html` on disk. They ask `build.py` (`bundle()`, the function the build itself uses) for the page built from the current `src/` and serve that, so a stale `index.html` cannot make a run pass. Each run prints the source hash it tested and whether the disk `index.html` is up to date; captures store that hash. `FJ_USE_DISK_INDEX=1` tests the disk file instead and refuses to run if it differs from `src/` (ignoring the deploy's `FJ_BUILD` stamp, which is why plain `python3 build.py --check` reports a deployed `index.html` as different). If no server answers, the tools stop with the command to start one.
@@ -114,6 +115,8 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 
 Refused actions may also change: lazy initialisation (an empty map or list created on first read, like `fish.jc`), and a daily rollover (`shop.day`, `fish.day`, `lum.day` with their own counters, stamped when a panel first opens on a new ET day). Both are listed in `lib/invariants.js`.
 
+**Action lifecycle (enforced by the rules, Phase 1 review):** a catch or a lost fish needs the bite `actCast` hooked and uses it up; a chest needs a catch that rolled one and opens once; a tree falls only after its chops; land is bought in order and at its level; each building is bought once, at its level; locked crops can't be planted or bought; the 2x-gold ad needs `AD_ORDER_MUL` and an ad left today. The bite and pending chests live in `G.pend`, which is not saved (like the scene fields they mirror). `test/lifecycle.test.js` plays the invalid sequences and requires a refusal with no state change.
+
 **Limits:** `spend-within-means` and `no-duplicate-rewards` are generic net checks (one step, flag based). Phase 1 added `action-ledger` for the extracted rules, which catches overcharges within the player's means, wrong-resource payments and rewards paid twice from orders, Hazel and the Mill. Actions still in scene code (see Limitations) only get the generic checks.
 
 Add one: append to `STATE` or `TRANSITION` in `lib/invariants.js`, add a test in `test/invariants.test.js` that breaks it on purpose.
@@ -125,7 +128,9 @@ Two layers, both committed:
 1. **Golden traces** (`fixtures/golden/`, Node, ~0.3 s): seeded runs of the existing pure rules: XP table and unlock levels, fish rolls per rod, tree rolls per axe, mine rolls per pick, 35 days of calendar/weather/festivals/quests/Hazel requests, offline stamina refill, Mill/Coop/Kitchen production, welcome-back recap, `pay()` purchases, old-save migration; since Phase 1 also `rules-farm-day` and `rules-fish-woods`, seeded sequences through the extracted `act*` rules. `npm run fixtures:check` must stay clean through refactors. A deliberate balance change shows up here: run `npm run fixtures:update` and commit the reviewed diff with the change.
 2. **Action captures** (`fixtures/actions/`, browser): the scene-embedded actions run in the real game from the game-made post-tutorial save, recording every save field each one changes, at three constant random values. Captured today: plant, plant with seed auto-buy, water, harvest, golden harvest with level-up, buy expansion, refused expansion.
 
-**Phase 1 baseline:** 41 cases across farming, orders, level-ups, bin, land, Mill, Hazel, fishing and woods, captured on the unchanged game (src `73ece50fe4f8`). Six more `seq` cases were captured on the refactored game (they need `G.rng`).
+**Phase 1 baseline:** 41 cases (re-captured with the pinned starting state after the Phase 1 review; the old Mill panel case was removed with that panel) across farming, orders, level-ups, bin, land, Mill, Hazel, fishing and woods, captured on the unchanged game (src `73ece50fe4f8`). Six more `seq` cases were captured on the refactored game (they need `G.rng`).
+
+**Pinned starting state** (`pinStart` in `browser/cases.js`, used by capture and parity alike): from the quest unlock level every case starts from a fixed daily quest board, and the shop, fishing and woods day stamps are set to the capture's day. So quest progress, claims, the quest chest and the ad counters (`shop.ads`, `shop.spd`, `smith.bought`, `adUsed`) are compared exactly. The only fields parity skips are listed in `UI_ONLY` in `lib/parity.js` (last-seen time, hint/guide flags, the achievement red-dot map) plus lazily created empty maps and the HUD creating the quest board on the level-up that unlocks it.
 
 Workflow per system: (a) add cases to `browser/cases.js` and capture **before** touching code; (b) move the rule half into `04b_rules.js`; (c) `npm run browser:check` must report SAME for every case; (d) give the case a `node` twin in `browser/cases.js`: `test/parity.test.js` rebuilds the same starting state headless, runs the twin under the same roll and requires the same save changes as the real game (fields only the UI writes are listed with reasons in `lib/parity.js`); (e) cover the rule in `test/rules.test.js` with the ledger on.
 
@@ -137,7 +142,7 @@ Workflow per system: (a) add cases to `browser/cases.js` and capture **before** 
 
 ## Limitations (after Phase 1)
 
-- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), Coop/Barn/Kitchen/Loom/Creamery collect buttons, building upgrades (`openUp`), tools and the Blacksmith, quest and achievement claims, festival gifts and prizes, wagon, peddler, pet adopt/level/reroll, greenhouse, farmhouse tiers, decorations, town (shops, board, restoration, jeweler, wishing well), the legacy Mill panel (`buildMillNow`).
+- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), Coop/Barn/Kitchen/Loom/Creamery collect buttons, building upgrades (`openUp`), tools and the Blacksmith, quest and achievement claims, festival gifts and prizes, wagon, peddler, pet adopt/level/reroll, greenhouse, farmhouse tiers, decorations, town (shops, board, restoration, jeweler, wishing well), guides.
 - **Gameplay rolls still on `Math.random` in scenes:** the town wishing well reward (`09_town.js` `wish`), fishing bite delay and reel fish movement (`10_fishing.js`; they shape the minigame, which profiles model as a success chance), shooting-star timing (`08_ui.js` `starTick`). Everything else left on `Math.random` in scenes is visual.
 - **Guides and tutorials** (Mill guide steps, woods/fishing intro flags, hint queue) are scene state; headless runs set the end-of-guide flags directly.
 - `questDaily` still shuffles with `sort(() => grand() - .5)`; the number of rolls depends on the JS engine's sort (V8 vs Safari). Tracked as a separate gameplay fix, unchanged on purpose.

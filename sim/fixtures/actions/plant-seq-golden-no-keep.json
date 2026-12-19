@@ -1,6 +1,6 @@
 {
  "case": "plant-seq-golden-no-keep",
- "src": "852cc4f65f44",
+ "src": "58b14501b421",
  "setup": "st.seeds.wheat=5;st.smith.tools.dibber=3;Object.assign(st.plots[0],{crop:null,w:false,t:0})",
  "run": "__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'dibber','wheat')",
  "start": "2027-03-01T14:00:00.000Z",

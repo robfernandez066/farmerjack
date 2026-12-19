@@ -1,7 +1,7 @@
 {
  "case": "buy-expansion-planks",
  "src": "73ece50fe4f8",
- "pre": "(s) => { Object.assign(s, { level: 10, xp: 0, exp: 0, gold: 700 }); s.lum.planks = 6; }",
+ "pre": "(s) => { Object.assign(s, { level: 10, xp: 0, exp: 4, gold: 700 }); s.lum.planks = 6; }",
  "run": "__G.ui.buyExpansion(4)",
  "start": "2027-03-01T14:00:00.000Z",
  "save": "fixtures/saves/post-tutorial.json",
@@ -17,12 +17,7 @@
     {
      "path": "seeds.wheat",
      "before": 6,
-     "after": 12
-    },
-    {
-     "path": "seeds.carrot",
-     "before": 5,
-     "after": 9
+     "after": 16
     },
     {
      "path": "seen",
@@ -32,8 +27,8 @@
     {
      "path": "plots.6",
      "after": {
-      "c": 16,
-      "r": 19,
+      "c": 14,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -42,8 +37,8 @@
     {
      "path": "plots.7",
      "after": {
-      "c": 17,
-      "r": 19,
+      "c": 15,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -52,8 +47,8 @@
     {
      "path": "plots.8",
      "after": {
-      "c": 18,
-      "r": 19,
+      "c": 16,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -62,8 +57,8 @@
     {
      "path": "plots.9",
      "after": {
-      "c": 16,
-      "r": 20,
+      "c": 17,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -72,8 +67,8 @@
     {
      "path": "plots.10",
      "after": {
-      "c": 17,
-      "r": 20,
+      "c": 18,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -82,8 +77,48 @@
     {
      "path": "plots.11",
      "after": {
+      "c": 14,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.12",
+     "after": {
+      "c": 15,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.13",
+     "after": {
+      "c": 16,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.14",
+     "after": {
+      "c": 17,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.15",
+     "after": {
       "c": 18,
-      "r": 20,
+      "r": 25,
       "crop": null,
       "w": false,
       "t": 0
@@ -91,8 +126,8 @@
     },
     {
      "path": "exp",
-     "before": 0,
-     "after": 1
+     "before": 4,
+     "after": 5
     },
     {
      "path": "lum.planks",
@@ -113,12 +148,7 @@
     {
      "path": "seeds.wheat",
      "before": 6,
-     "after": 12
-    },
-    {
-     "path": "seeds.carrot",
-     "before": 5,
-     "after": 9
+     "after": 16
     },
     {
      "path": "seen",
@@ -128,8 +158,8 @@
     {
      "path": "plots.6",
      "after": {
-      "c": 16,
-      "r": 19,
+      "c": 14,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -138,8 +168,8 @@
     {
      "path": "plots.7",
      "after": {
-      "c": 17,
-      "r": 19,
+      "c": 15,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -148,8 +178,8 @@
     {
      "path": "plots.8",
      "after": {
-      "c": 18,
-      "r": 19,
+      "c": 16,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -158,8 +188,8 @@
     {
      "path": "plots.9",
      "after": {
-      "c": 16,
-      "r": 20,
+      "c": 17,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -168,8 +198,8 @@
     {
      "path": "plots.10",
      "after": {
-      "c": 17,
-      "r": 20,
+      "c": 18,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -178,8 +208,48 @@
     {
      "path": "plots.11",
      "after": {
+      "c": 14,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.12",
+     "after": {
+      "c": 15,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.13",
+     "after": {
+      "c": 16,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.14",
+     "after": {
+      "c": 17,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.15",
+     "after": {
       "c": 18,
-      "r": 20,
+      "r": 25,
       "crop": null,
       "w": false,
       "t": 0
@@ -187,8 +257,8 @@
     },
     {
      "path": "exp",
-     "before": 0,
-     "after": 1
+     "before": 4,
+     "after": 5
     },
     {
      "path": "lum.planks",
@@ -209,12 +279,7 @@
     {
      "path": "seeds.wheat",
      "before": 6,
-     "after": 12
-    },
-    {
-     "path": "seeds.carrot",
-     "before": 5,
-     "after": 9
+     "after": 16
     },
     {
      "path": "seen",
@@ -224,8 +289,8 @@
     {
      "path": "plots.6",
      "after": {
-      "c": 16,
-      "r": 19,
+      "c": 14,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -234,8 +299,8 @@
     {
      "path": "plots.7",
      "after": {
-      "c": 17,
-      "r": 19,
+      "c": 15,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -244,8 +309,8 @@
     {
      "path": "plots.8",
      "after": {
-      "c": 18,
-      "r": 19,
+      "c": 16,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -254,8 +319,8 @@
     {
      "path": "plots.9",
      "after": {
-      "c": 16,
-      "r": 20,
+      "c": 17,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -264,8 +329,8 @@
     {
      "path": "plots.10",
      "after": {
-      "c": 17,
-      "r": 20,
+      "c": 18,
+      "r": 24,
       "crop": null,
       "w": false,
       "t": 0
@@ -274,8 +339,48 @@
     {
      "path": "plots.11",
      "after": {
+      "c": 14,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.12",
+     "after": {
+      "c": 15,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.13",
+     "after": {
+      "c": 16,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.14",
+     "after": {
+      "c": 17,
+      "r": 25,
+      "crop": null,
+      "w": false,
+      "t": 0
+     }
+    },
+    {
+     "path": "plots.15",
+     "after": {
       "c": 18,
-      "r": 20,
+      "r": 25,
       "crop": null,
       "w": false,
       "t": 0
@@ -283,8 +388,8 @@
     },
     {
      "path": "exp",
-     "before": 0,
-     "after": 1
+     "before": 4,
+     "after": 5
     },
     {
      "path": "lum.planks",

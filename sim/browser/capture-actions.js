@@ -23,7 +23,7 @@ const SAVE = require('../fixtures/saves/post-tutorial.json');
 const START = Date.parse(SAVE.start) + 3600000;
 const RAND = [0.001, 0.5, 0.999]; // constant rolls; a case with `seq` runs once with that scripted gameplay sequence instead
 
-const { CASES } = require('./cases');
+const { CASES, pinStart } = require('./cases');
 
 /* Press a button by its label inside the open popup: runs the button's own onTap handler (what a tap triggers),
    skipping only the pointer plumbing, so captures do not depend on screen coordinates or tap timing. */
@@ -49,7 +49,9 @@ async function travel(page, scene) {
 
 async function capture(name, c, r) {
   let save = SAVE.save;
-  if (c.pre) { save = JSON.parse(JSON.stringify(save)); c.pre(save); }
+  save = JSON.parse(JSON.stringify(save));
+  if (c.pre) c.pre(save);
+  pinStart(save);
   const g = await openGame({ start: START, rand: { seed: 1 }, save });
   try {
     await g.page.evaluate(`(()=>{const st=__G.st;if(__G.ui.modal)__G.ui.closeModal(true,true);${c.setup || ''};})()`);
