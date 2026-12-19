@@ -843,7 +843,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261219011832';
+const FJ_BUILD='20261219012544';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -986,7 +986,7 @@ function pay(c){const st=G.st;if(!canPay(c))return false;st.lum.planks-=c.planks
 function bTier(k){const st=G.st;if(k==='mill')return st.mill.built?(st.mill.lv||0)+1:0;if(k==='kitch')return st.kitch.built?(st.kitch.lv||0)+1:0;if(k==='coop')return st.coop.built?(st.coop.lv||0)+1:0;if(k==='barn')return st.barn&&st.barn.built?(st.barn.lv||0)+1:0;
   const o=(st.deco||[]).find(o=>o.k===k);return o?(o.lv||0)+1:0}
 const B_NAME={mill:'Mill',kitch:'Jam Kitchen',coop:'Coop',barn:'Barn',creamery:'Creamery',loom:'Loom'};
-function wsAdd(o,k){const st=G.st,r=wsR(o)[k];o.q=o.q||[];if(!r||o.q.length>=wsUp(o).slots||!Object.entries(r.need).every(([n,q])=>(st.items[n]||0)>=q))return false;Object.entries(r.need).forEach(([n,q])=>st.items[n]-=q);const last=o.q.reduce((m,x)=>Math.max(m,x.t),now());o.q.push({k,t:Math.max(now(),last)+Math.round(r.ms*wsUp(o).mul*(1-pb('prod')))});save();return true}
+function wsAdd(o,k){const st=G.st,r=wsR(o)[k];o.q=o.q||[];if(!r||o.q.length>=wsUp(o).slots||!Object.entries(r.need).every(([n,q])=>(st.items[n]||0)>=q))return false;Object.entries(r.need).forEach(([n,q])=>st.items[n]-=q);const last=o.q.reduce((m,x)=>Math.max(m,x.t),now());{const s0=Math.max(now(),last);o.q.push({k,s:s0,t:s0+Math.round(r.ms*wsUp(o).mul*(1-pb('prod')))})}save();return true}
 window.__BLD={COOP_UP,BARN_UP,WS_UP,GH_UP,BOOK,bookInfo,creamObj,HOME_TIERS:()=>HOME_TIERS};
 function freshBarn(){return{built:false,cows:Array(BARN_COWS).fill(0),out:0,first:true}}
 /* Sheep (Dec 15, Rob): barn add-on at L21, 2 sheep eat wheat and grow wool for the Loom. Numbers are guesses. */
@@ -1495,7 +1495,7 @@ class Farm extends Phaser.Scene{
     G.ev.emit('tick',{ripe,any});if(G.ui&&G.ui.featureHints)G.ui.featureHints();this.updateNight();
     const st=G.st;
     {const wx=weather(),key=seasonIdx()+wx+festOn();if(key!==this.wxKey){const first=this.wxKey==null;this.wxKey=key;if(!first)this.applySeason();this.applyFest();if(G.ui&&G.ui.buildWeather){G.ui.buildWeather();G.ui.refreshHud()}}
-     this.sprinkle(tn);(this.decoObjs||[]).forEach(im=>{if(im.ft){const d=decoOf(im.ft.k),f=d.f+ftStage(im.ft);if(im.frame.name!==f)im.setFrame(f)}});{const gr=(G.st.deco||[]).reduce((a,o)=>a+(o.s?ghReady(o):0),0);if(gr!==this.ghN){this.ghN=gr;this.refreshHives()}}{/* Rob (Dec 18): Loom/Creamery (and museum) ready bubbles refresh as soon as goods finish, not only on other changes */const sig=(this.decoObjs||[]).map(im=>im.loom?loomSync(im.loom):0).join()+'|'+(typeof musReady==='function'?musReady():0);if(sig!==this.wsSig){this.wsSig=sig;this.refreshHives()}}if(hiveSync()||this.hiveN!==(G.st.deco||[]).length){this.hiveN=(G.st.deco||[]).length;this.refreshHives()}
+     this.sprinkle(tn);(this.decoObjs||[]).forEach(im=>{if(im.ft){const d=decoOf(im.ft.k),f=d.f+ftStage(im.ft);if(im.frame.name!==f)im.setFrame(f)}});{const gr=(G.st.deco||[]).reduce((a,o)=>a+(o.s?ghReady(o):0),0);if(gr!==this.ghN){this.ghN=gr;this.refreshHives()}}{/* Rob (Dec 18): Loom/Creamery (and museum) ready bubbles refresh as soon as goods finish, not only on other changes */const sig=(this.decoObjs||[]).map(im=>im.loom?loomSync(im.loom):0).join()+'|'+(typeof musReady==='function'?musReady():0);if(sig!==this.wsSig){this.wsSig=sig;this.refreshHives()}this.wsBars()}if(hiveSync()||this.hiveN!==(G.st.deco||[]).length){this.hiveN=(G.st.deco||[]).length;this.refreshHives()}
      if(wx==='rain'){let n=0;st.plots.forEach(p=>{if(p.crop&&!p.w&&!p.f){p.w=true;p.t=tn;this.refresh(p);n++}});if(n){save();if(G.ui&&G.ui.refreshQuick)G.ui.refreshQuick()}}} /* rainy days water every planted plot */
     if(st.tut>=99&&!st.order&&tn>st.nextOrder){st.order=makeOrder();save();this.spawnVillager(st.order)}
     if(st.mill.built){if(millSync()){this.millFx();Snd.chime();this.emSpark.explode(6,MILL_X,MILL_Y-44)}}
@@ -1519,6 +1519,10 @@ class Farm extends Phaser.Scene{
     if(work){this.millF=((this.millF||0)+1)%4;s.setFrame(MF.work+this.millF);if(this.millF===0&&Math.random()<.6)this.puff()}else if(s.frame.name!==MF.idle)s.setFrame(MF.idle);
     /* FJ-011 (Rob): ready bubble and baking bar show together; the bubble steps aside while the next loaf bakes */if(this.millBub&&!this.millBub.mv){this.millBub.x=work?MILL_X+24:MILL_X+10}const bar=this.millBar;if(bar){bar.setVisible(work);if(work){const tn=now(),e=m.q[0],dur=e-(m.qs0||tn);const tot=m.first0||breadMs();const pr=Phaser.Math.Clamp(1-(e-tn)/tot,0,1);bar.fill.setCrop(0,0,6+36*pr,16)}}}
   puff(){const p=this.add.image(MILL_X-2,MILL_Y-6,'millfx',0).setScale(.5).setDepth(MILL_Y+2).setAlpha(.9);this.tweens.add({targets:p,x:p.x-10,y:p.y-14,alpha:0,duration:900,onUpdate:tw=>p.setFrame(Math.min(2,Math.floor(tw.progress*3))),onComplete:()=>p.destroy()})}
+  wsBars(){/* Rob (Dec 19): Creamery/Loom show the same progress bar as the Mill while making goods */const tn=now();this.wsBarL=(this.wsBarL||[]).filter(b=>{if(b.im.active&&b.active)return true;if(b.active)b.destroy();return false});
+    (this.decoObjs||[]).forEach(im=>{if(!im.loom||!im.active)return;const o=im.loom,cur=(o.q||[]).filter(x=>x.t>tn).sort((a,b)=>a.t-b.t)[0];let bar=this.wsBarL.find(b=>b.im===im);
+      if(!cur){if(bar)bar.setVisible(false);return}if(!bar){bar=this.add.container(im.x,im.y-58).setDepth(9001);bar.add(this.add.image(0,0,'millbar',0).setScale(.5));const f=this.add.image(-12,0,'millbar',1).setScale(.5).setOrigin(0,.5);bar.add(f);bar.fill=f;bar.im=im;this.wsBarL.push(bar)}
+      bar.setPosition(im.x-(loomSync(o)>0?10:0),im.y-58);const R=wsR(o)[cur.k],dur=cur.s!=null?cur.t-cur.s:Math.round((R?R.ms:600000)*wsUp(o).mul);const pr=Phaser.Math.Clamp(1-(cur.t-tn)/Math.max(1,dur),0,1);bar.fill.setCrop(0,0,6+36*pr,16);bar.setVisible(true)})}
   millFx(){const m=G.st.mill;if(!m.built)return;if(m.out>0&&!this.millBub){const b=this.add.image(MILL_X+10,MILL_Y-54,'millui',2).setScale(.5).setOrigin(.3,1).setDepth(9001);
       b.setScale(0);this.tweens.add({targets:b,scale:.5,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:b.y-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       b.setInteractive(new Phaser.Geom.Rectangle(-4,-4,40,40),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tapMill()});this.millBub=b;this.millObjs.push(b)}

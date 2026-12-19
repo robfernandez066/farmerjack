@@ -145,7 +145,7 @@ function pay(c){const st=G.st;if(!canPay(c))return false;st.lum.planks-=c.planks
 function bTier(k){const st=G.st;if(k==='mill')return st.mill.built?(st.mill.lv||0)+1:0;if(k==='kitch')return st.kitch.built?(st.kitch.lv||0)+1:0;if(k==='coop')return st.coop.built?(st.coop.lv||0)+1:0;if(k==='barn')return st.barn&&st.barn.built?(st.barn.lv||0)+1:0;
   const o=(st.deco||[]).find(o=>o.k===k);return o?(o.lv||0)+1:0}
 const B_NAME={mill:'Mill',kitch:'Jam Kitchen',coop:'Coop',barn:'Barn',creamery:'Creamery',loom:'Loom'};
-function wsAdd(o,k){const st=G.st,r=wsR(o)[k];o.q=o.q||[];if(!r||o.q.length>=wsUp(o).slots||!Object.entries(r.need).every(([n,q])=>(st.items[n]||0)>=q))return false;Object.entries(r.need).forEach(([n,q])=>st.items[n]-=q);const last=o.q.reduce((m,x)=>Math.max(m,x.t),now());o.q.push({k,t:Math.max(now(),last)+Math.round(r.ms*wsUp(o).mul*(1-pb('prod')))});save();return true}
+function wsAdd(o,k){const st=G.st,r=wsR(o)[k];o.q=o.q||[];if(!r||o.q.length>=wsUp(o).slots||!Object.entries(r.need).every(([n,q])=>(st.items[n]||0)>=q))return false;Object.entries(r.need).forEach(([n,q])=>st.items[n]-=q);const last=o.q.reduce((m,x)=>Math.max(m,x.t),now());{const s0=Math.max(now(),last);o.q.push({k,s:s0,t:s0+Math.round(r.ms*wsUp(o).mul*(1-pb('prod')))})}save();return true}
 window.__BLD={COOP_UP,BARN_UP,WS_UP,GH_UP,BOOK,bookInfo,creamObj,HOME_TIERS:()=>HOME_TIERS};
 function freshBarn(){return{built:false,cows:Array(BARN_COWS).fill(0),out:0,first:true}}
 /* Sheep (Dec 15, Rob): barn add-on at L21, 2 sheep eat wheat and grow wool for the Loom. Numbers are guesses. */
