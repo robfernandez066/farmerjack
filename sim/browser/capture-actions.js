@@ -56,6 +56,8 @@ async function capture(name, c, r) {
   try {
     await g.page.evaluate(`(()=>{const st=__G.st;if(__G.ui.modal)__G.ui.closeModal(true,true);${c.setup || ''};})()`);
     if (c.scene) await travel(g.page, c.scene);
+    // state the scene's own create() would reset (e.g. the bite on the line) is set once the scene is open
+    if (c.sceneSetup) await g.page.evaluate(`(()=>{const st=__G.st;${c.sceneSetup};})()`);
     await g.page.waitForTimeout(300);
     const before = await g.page.evaluate('JSON.stringify(__G.st)');
     const d0 = await g.page.evaluate('__fjDraws()');
@@ -95,7 +97,7 @@ async function capture(name, c, r) {
     if (only.length && !only.includes(name)) continue;
     const runs = [];
     for (const r of (c.seq ? [{ seq: c.seq }] : RAND)) runs.push(await capture(name, c, r));
-    const doc = { case: name, src: SRC.srcHash, pre: c.pre ? String(c.pre) : undefined, setup: c.setup, run: c.run, steps: c.steps, scene: c.scene, start: new Date(START).toISOString(), save: 'fixtures/saves/post-tutorial.json', runs: runs.map(({ rand, diff, result, errors }) => ({ rand, diff, result, errors })) };
+    const doc = { case: name, src: SRC.srcHash, pre: c.pre ? String(c.pre) : undefined, setup: c.setup, sceneSetup: c.sceneSetup, run: c.run, steps: c.steps, scene: c.scene, start: new Date(START).toISOString(), save: 'fixtures/saves/post-tutorial.json', runs: runs.map(({ rand, diff, result, errors }) => ({ rand, diff, result, errors })) };
     const file = path.join(OUT, `${name}.json`);
     const summary = runs.map((x) => `rand ${JSON.stringify(x.rand)}: ${x.diff.length} fields changed, ${x.mathRandomCalls} Math.random calls${x.errors.length ? ', ERRORS ' + x.errors.join(' | ') : ''}`).join('; ');
     if (check) {
