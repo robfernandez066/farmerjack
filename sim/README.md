@@ -193,7 +193,7 @@ The game has an opt-in action log (`src/js/11b_playlog.js`) for calibrating prof
 
 To record a natural first hour from a fresh save, on a computer:
 
-1. Open the game with `?playlog=new` at the end of the address, for example `https://robfernandez066.github.io/farmerjack/?playlog=new`. This clears any old recording and turns the log on (it stays on after reloads).
+1. Open the game with `?playlog=new` at the end of the address, for example `https://robfernandez066.github.io/farmerjack/?playlog=new`. This starts a fresh recording and turns the log on. The address changes to `?playlog=1` right away, so reloads (turning on Dev mode reloads the page) keep recording; the recording it replaced is kept and exports with **Playtest log: export previous**. A small red **REC** marker with the event count shows in the bottom-left corner while recording.
 2. Settings > **Start over...** to begin a fresh farm. The log marks the reset, and calibration starts there: everything recorded before it (your existing farm) is dropped. Reloading during the tutorial is not a reset.
 3. Play naturally for about an hour, the way a new player would. Do not open the Dev panel (its taps are recorded too). Breaks are fine: time while the tab is hidden does not count as active play, and pauses longer than a minute count as one minute.
 4. Export: Dev > **Dev: shop + late game** > **Playtest log: export** saves `farmerjack-playlog-<date>.json` (where downloads are blocked it copies the log to the clipboard instead). Or run `__playlog.download()` in the browser console.
