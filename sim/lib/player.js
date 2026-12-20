@@ -29,15 +29,18 @@
    the player's own choices use a third stream, `${seed}:player:${profile.id}`, so a profile change never moves the
    game's rolls. No wall-clock time, Math.random or worker state is read.
 
-   Not modelled (scene-only or out of scope, README "Phase 2B"): the tutorial itself (assumed tutorialMinutes), the
-   mine, the town (shops, Town Board, wishing well), festivals, the pet, the greenhouse, the Loom/sheep, beehives and
+   Phase 3A (optional, per profile, lib/systems.js): Fish Monger boosts, journal claims, the Town Board, the town shop
+   and the wishing well. Off unless the run lists them.
+
+   Not modelled (scene-only or out of scope, README "Limitations"): the tutorial itself (assumed tutorialMinutes), the
+   mine, town restoration, festivals, the pet, the greenhouse, the Loom/sheep, beehives and
    fruit trees, friendship gifts. Orders for goods the player cannot make are declined. */
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
 const { startSave, etMidnight } = require('./starts');
 
 const SEC = 1000;
-const AREAS = ['farm', 'orders', 'production', 'selling', 'building', 'blacksmith', 'claims', 'fishing', 'woods', 'waiting'];
+const AREAS = ['farm', 'orders', 'production', 'selling', 'building', 'blacksmith', 'claims', 'fishing', 'woods', 'town', 'waiting'];
 
 /* Gold booking: rule -> category. A few rules are split by what they were called with (see book()). */
 const EARN = {
@@ -45,11 +48,15 @@ const EARN = {
   actLandFish: 'fishing', actChest: 'fishing chests', actClaimQuest: 'daily quests', actClaimQuestChest: 'daily quests',
   actClaimAch: 'achievements', actClaimAllAch: 'achievements', actClaimLogin: 'daily gift', actUpgradeHome: 'farmhouse rewards',
   levelUps: 'level-up rewards', actFell: 'woods', actHarvest: 'golden harvests',
+  actBoardGive: 'Town Board', actTownSell: 'town shop: wanted item', actWish: 'wishing well',
 };
 const SPEND = {
   actPlant: 'seeds', actBuyExpansion: 'land', actPlaceBuilding: 'buildings', actPlaceDeco: 'buildings', actUpgrade: 'building upgrades',
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
+  actTownBuy: 'town shop: offers',
 };
+/* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
+const SRC = (rule) => rule.replace(/^act/, '');
 
 /**
  * Play one seeded player.
@@ -61,9 +68,11 @@ const SPEND = {
  * @param {object}  [o.from]        start from another save {start, save} (default: lib/starts.js DEFAULT_START, the
  *                                  played-tutorial save; startSave('skip') = the Skip tutorial save)
  * @param {function} [o.onAction]   called after every rule the player runs: (rule, result, activeMin, simulation) (calibration counts)
+ * @param {object}  [o.systems]     Phase 3A systems this player uses, id -> that profile's settings (lib/systems.js
+ *                                  systemsFor). Empty = none, the historical (Phase 2B / PR 7) player: no extra rolls.
  * @returns {object} plain JSON: metrics, milestones, economy, shortages, upgrades, time, end state, violations, deadlocks
  */
-function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startSave(), onAction = null }) {
+function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startSave(), onAction = null, systems = {} }) {
   const s = new Simulation({ seed, start: from.start, save: from.save });
   const a = s.api, cost = P.actionCost, dec = P.decisions, sk = P.skill;
   const st = () => s.st;
@@ -76,6 +85,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const upg = {}; // target -> {eligible, affordable, bought} stamps
   const shortMin = {}, shortSessions = {}; // resource -> active minutes / sessions spent short for the next purchase
   const earned = {}, spent = {}, timeBy = Object.fromEntries(AREAS.map((k) => [k, 0]));
+  const res = { xp: {}, planks: {}, planksSpent: {}, nails: {}, nailsSpent: {} }; // by source rule
+  const sys = systems || {}; // Phase 3A: only the systems listed here are used (each with this profile's settings)
+  const tally = {}; // Phase 3A counts (boost ranks bought, journal claims, boards done, wishes, shop buys/sales)
   const gold0 = s.st.gold;
   let played = tutMin * MIN; // active play including the (assumed) tutorial
   let budget = 0, overrun = 0, out = false, area = 'farm';
@@ -106,11 +118,15 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   /* Finishing something already started (reel, falling tree, level-up): always runs; time past the budget is overrun. */
   function must(rule, secs, ...args) { return run(rule, secs, args); }
   function run(rule, secs, args) {
-    const g = st().gold;
+    const S0 = st(), g = S0.gold, x = S0.xp, pl = S0.lum.planks, nl = S0.nails;
     const r = s.do(rule, ...args);
     spend(secs);
     if (budget < 0) overrun = Math.max(overrun, -budget);
     book(rule, args, r, st().gold - g);
+    const S1 = st(), k = SRC(rule);
+    if (S1.xp > x) add(res.xp, k, S1.xp - x);
+    if (S1.lum.planks !== pl) add(S1.lum.planks > pl ? res.planks : res.planksSpent, k, Math.abs(S1.lum.planks - pl));
+    if (S1.nails !== nl) add(S1.nails > nl ? res.nails : res.nailsSpent, k, Math.abs(S1.nails - nl));
     if (onAction) onAction(rule, r, played / MIN, s);
     return r;
   }
@@ -167,6 +183,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     };
     if (S.order && canMake(S.order.crop)) want(S.order.crop, S.order.qty);
     if (S.carp.req) for (const l of S.carp.req.lines) if (l.k === 'item') want(l.id, l.n);
+    // Phase 3A board.plansForRequest: a Town Board request the player has seen is planted for like an order
+    const b = sys.board && sys.board.plansForRequest && S.town && S.town.board;
+    if (b && !b.done && canMake(b.k)) want(b.k, b.n - b.got);
     return need;
   }
   /* Items kept back from the bin: the needs, plus feed for idle hens/cows and wheat for empty Mill slots. */
@@ -483,6 +502,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     area = 'fishing';
     if (cost.screenChangeSeconds * 2 + cost.fishingCastSeconds > budget) return;
     spend(cost.screenChangeSeconds);
+    if (sys.boosts || sys.journal) s.do('fishDaily'); // opening the pond starts its day (today's boost deal), as FishUI.enter does
     for (;;) {
       const c = go('actCast', cost.fishingCastSeconds);
       if (!c.ok) break;
@@ -504,6 +524,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (!(dec.savesForMill && !S.mill.built && S.level >= a.MILL_UNLOCK) && budget > cost.menuOpenSeconds * SEC && S.gold >= dec.goldBuffer) {
       if (must('actBuyRod', 0).ok) mark(`rod${S.fish.rod}`);
     }
+    monger();
     spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
   }
 
@@ -521,6 +542,72 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       if (c.fell) { const f = must('actFell', cost.treeFellSeconds); if (f.plank) mark('firstPlank'); lvUp(); }
       if (budget < cost.tapSeconds * SEC + cost.screenChangeSeconds * SEC) break;
     }
+    spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
+  }
+
+
+  /* ---------- Phase 3A: Fish Monger boosts and journal claims (at the pond, after selling the catch) ---------- */
+  const once = new Set(); // systems already tried this session (each is visited at most once a session)
+  const tryOnce = (id) => { if (!sys[id] || once.has(id)) return false; once.add(id); return chance(sys[id].visitChance); };
+  function monger() {
+    const S = st();
+    if (tryOnce('boosts')) {
+      const B = sys.boosts;
+      let n = 0;
+      for (const k of B.order) {
+        while (n < B.ranksPerVisit && budget > (cost.menuOpenSeconds + cost.tapSeconds) * SEC) {
+          const c = a.boostCost(k);
+          if (c == null || S.fish.tok - c < (B.tokenReserve || 0)) break;
+          const r = must('actBuyBoost', menu('boost') + cost.tapSeconds, k);
+          if (!r.ok) break;
+          n++; add(tally, 'boostRanks', 1); mark(`boost${k}${r.rank}`); mark('firstBoost');
+        }
+      }
+    }
+    if (tryOnce('journal')) {
+      for (const k of Object.keys(a.JOURNAL)) {
+        if (!a.FISH[k] || !a.jCan(k) || budget <= (cost.menuOpenSeconds + cost.tapSeconds) * SEC) continue;
+        if (must('actClaimJournal', menu('journal') + cost.tapSeconds, k).ok) { add(tally, 'journalClaims', 1); mark('firstJournalClaim'); }
+      }
+    }
+  }
+
+  /* ---------- Phase 3A: the town's board, shop and well (one trip a session; location-independent rules) ----------
+     Runs before the bin in each pass, so stock the board or Mabel's wanted item can use is not sold at bin price first.
+     With no town system on it returns at once (no time, no random draw), so the historical player is unchanged. */
+  function town() {
+    const S = st();
+    if (!(sys.board || sys.shop || sys.well) || once.has('town') || !a.townOpen()) return;
+    once.add('town');
+    const go_ = { board: tryOnce('board'), shop: tryOnce('shop'), well: tryOnce('well') };
+    if (!go_.board && !go_.shop && !go_.well) return;
+    if (budget < (cost.screenChangeSeconds * 2 + cost.menuOpenSeconds + cost.tapSeconds) * SEC) return;
+    area = 'town';
+    spend(cost.screenChangeSeconds);
+    s.do('townSt'); // arriving opens the town's day (TownWorld.create)
+    if (go_.board && has()) {
+      const keep = reserve(), b = s.do('boardSt'); // reading the board rolls today's request when yesterday's is done
+      // plansForRequest: the request is in needs(), so everything up to its size may go; else only what no order needs
+      const avail = (S.items[b.k] || 0) - (sys.board.plansForRequest ? Math.max(0, (keep[b.k] || 0) - (b.n - b.got)) : keep[b.k] || 0);
+      if (!b.done && avail >= Math.min(b.n - b.got, sys.board.minGive || 1)) {
+        const r = go('actBoardGive', cost.menuOpenSeconds + cost.tapSeconds);
+        if (r.ok && r.done) { add(tally, 'boards', 1); mark('firstBoard'); lvUp(); }
+      } else spend(Math.min(cost.menuOpenSeconds, Math.max(0, budget / SEC))); // read it, nothing to give yet
+    }
+    if (go_.shop && has()) {
+      const keep = reserve(), want = a.townWant();
+      const n = Math.min(S.items[want] || 0, a.T_WANT_MAX - a.townSt().sold);
+      // the Sell button sells everything up to the cap, so the player only presses it when none of that is needed
+      if (sys.shop.sellsWanted && n > 0 && (S.items[want] || 0) - n >= (keep[want] || 0)) { if (go('actTownSell', menu('shop') + cost.tapSeconds).ok) add(tally, 'shopSales', 1); }
+      for (const o of a.townStock()) {
+        if (!has()) break;
+        const isSeed = o.id.startsWith('seed_');
+        if (!((isSeed && sys.shop.buysSeedDeals) || (o.id === 'bait' && sys.shop.buysBait))) continue;
+        if (a.townSt().bought[o.id] || goldShort > 0 || S.gold - o.cost < dec.goldBuffer) continue;
+        if (go('actTownBuy', menu('shop') + cost.tapSeconds, o.id).ok) add(tally, 'shopBuys', 1);
+      }
+    }
+    if (go_.well && has()) { const r = go('actWish', cost.tapSeconds); if (r.ok) { add(tally, 'wishes', 1); mark('firstWish'); lvUp(); } }
     spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
   }
 
@@ -542,13 +629,13 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const sessions = [];
   for (const sl of slots) {
     if (sl.t > s.now) s.advanceTo(sl.t);
-    budget = sl.min * MIN; overrun = 0; out = false; blockedBy = null;
+    budget = sl.min * MIN; overrun = 0; out = false; blockedBy = null; once.clear();
     const d = dayOf(s.now);
     const S = st(), g0 = S.gold, x0 = S.xp, l0 = S.level, p0 = played;
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) sell(); if (has()) spendGold(); if (has()) fish(); if (has()) woods();
+      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) town(); if (has()) sell(); if (has()) spendGold(); if (has()) fish(); if (has()) woods();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
@@ -623,7 +710,22 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     shortPlanksMin: +(shortMin.planks || 0).toFixed(2),
     shortNailsMin: +(shortMin.nails || 0).toFixed(2),
     sessionOverrunMaxSec: Math.max(0, ...sessions.map((x) => x.overrunSec)),
+    // resources by total (sources in `resources`)
+    xpEarned: sum(res.xp),
+    planksEarned: sum(res.planks),
+    nailsEarned: sum(res.nails),
   };
+  // Phase 3A: only reported when a system is on, so the historical runs keep their exact shape
+  if (Object.keys(sys).length) Object.assign(metrics, {
+    boostRanksAtEnd: Object.values(S.fish.boost).reduce((x, y) => x + y, 0),
+    journalTiersClaimed: Object.values((S.fish.jc) || {}).reduce((x, y) => x + y, 0),
+    boardsDone: tally.boards || 0,
+    wishes: tally.wishes || 0,
+    townShopBuys: tally.shopBuys || 0,
+    townShopSales: tally.shopSales || 0,
+    firstBoostActiveMin: m('firstBoost'),
+    firstBoardDay: m('firstBoard', 'day'),
+  });
   for (const v of Object.values(mile)) delete v.t;
   const round = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +(v / MIN).toFixed(2)]));
   return {
@@ -631,6 +733,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     violations: s.violations.map((v) => ({ id: v.id, where: v.where, msg: v.msg })),
     reload,
     economy: { earned: sorted(earned), spent: sorted(spent), earnedTotal: earnedT, spentTotal: spentT, unbooked: S.gold - gold0 - (earnedT - spentT) },
+    resources: Object.fromEntries(Object.entries(res).map(([k, v]) => [k, sorted(v)])),
+    systems: Object.keys(sys).sort(),
     shortages: { minutes: sorted(Object.fromEntries(Object.entries(shortMin).map(([k, v]) => [k, +v.toFixed(2)]))), sessions: sorted(shortSessions) },
     upgrades: upg,
     time: { activeMinByArea: round(timeBy) },

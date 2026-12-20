@@ -1,0 +1,69 @@
+{
+ "case": "monger-buy-boost",
+ "src": "fabc9f0fdeaa",
+ "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); s.fish.tut = 5; s.fish.tok = 300; s.fish.boost.green = 1; }",
+ "steps": [
+  {
+   "eval": "__G.fui.openMonger('boost')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "__G.fui.buyBoost('green')"
+  }
+ ],
+ "scene": "fish",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "fish.tok",
+     "before": 300,
+     "after": 252
+    },
+    {
+     "path": "fish.boost.green",
+     "before": 1,
+     "after": 2
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "fish.tok",
+     "before": 300,
+     "after": 252
+    },
+    {
+     "path": "fish.boost.green",
+     "before": 1,
+     "after": 2
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "fish.tok",
+     "before": 300,
+     "after": 252
+    },
+    {
+     "path": "fish.boost.green",
+     "before": 1,
+     "after": 2
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -2,7 +2,7 @@
 /* Configurable batch runner.
 
    node tools/batch.js [--config smoke|standard|<file.json>] [--workers N] [--seeds N] [--days N]
-                       [--profiles a,b] [--start skip|played] [--out DIR] [--strict]
+                       [--profiles a,b] [--start skip|played] [--systems none|all|boosts,journal,board,shop,well] [--out DIR] [--strict]
 
    Runs every (profile, seed) pair of the batch config through lib/player.js on N worker threads and writes
    <out>/<name>.json (everything: provenance, config, profiles, seeds, per-run results) and <name>.md (summary).
@@ -26,9 +26,10 @@ if (!isMainThread) {
   /* start (lib/starts.js): 'played' (default: the farm as the real tutorial leaves it) or 'skip' (the Skip tutorial
      save, for historical regression comparisons with the Phase 2A/2B reports). */
   const { startSave } = require('../lib/starts');
+  const { systemsFor } = require('../lib/systems');
   for (const j of workerData.jobs) {
     const profile = (cache[j.profile] = cache[j.profile] || loadProfile(j.profile));
-    parentPort.postMessage(runPlayer({ seed: j.seed, profile, days: j.days, from: startSave(j.start) }));
+    parentPort.postMessage(runPlayer({ seed: j.seed, profile, days: j.days, from: startSave(j.start), systems: systemsFor(j.profile, j.systems) }));
   }
   return;
 }
@@ -87,6 +88,11 @@ async function main() {
   if (o.days) cfg.days = +o.days;
   if (o.start && o.start !== (cfg.start || DEFAULT_START)) cfg.name = `${cfg.name}-${o.start}`;
   cfg.start = o.start || cfg.start || DEFAULT_START; // recorded in the report's batch config
+  /* Phase 3A systems: --systems none|all|board,well (default none = the historical player). Recorded in the config. */
+  const { parseSystems } = require('../lib/systems');
+  if (o.systems != null) cfg.systems = parseSystems(o.systems);
+  cfg.systems = parseSystems(cfg.systems);
+  if (cfg.systems.length && o.systems != null) cfg.name = `${cfg.name}-${cfg.systems.length === 5 ? 'all' : cfg.systems.join('+')}`;
   if (o.profiles) cfg.profiles = o.profiles.split(',');
   if (!cfg.profiles || cfg.profiles === 'all') cfg.profiles = listProfiles();
   startSave(cfg.start); // unknown names fail here, before any run

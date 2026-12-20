@@ -179,6 +179,36 @@ function actClaimAch(id){const st=G.st,a=ACH.find(x=>x.id===id);if(!a)return{ok:
 function actClaimAllAch(){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!ACH.some(a=>((st.achC||{})[a.id]||0)<achTier(a)))return{ok:false,why:'none'};st.achC=st.achC||{};let g=0,n=0;ACH.forEach(a=>{const t=achTier(a);while((st.achC[a.id]||0)<t){g+=ACH_GOLD[st.achC[a.id]||0];st.achC[a.id]=(st.achC[a.id]||0)+1;n++}});if(!g)return{ok:false,why:'none'};st.gold+=g;return{ok:true,gold:g,n}}
 function actClaimLogin(){if(!loginReady())return{ok:false,why:G.st.tut<99||G.st.level<LOGIN_UNLOCK?'locked':'today'};const lg=loginSt(),gift=loginGift(lg.n%7);giveLogin(gift);lg.last=dayKey();lg.n++;return{ok:true,day:lg.n,gift,gold:gift.gold||0,xp:gift.xp||0}}
 
+/* ---- Phase 3A (simulator, Dec 20): Fish Monger boosts, journal claims, the Town Board, Mabel's shop and the wishing well ----
+   Location-independent on purpose (Rob, Dec 20): nothing here knows where the board, the shop or the well stand, so these
+   rules keep working when the town redesign moves them onto the farm. Moved from FishUI.buyBoost, the journal's Claim
+   button and TownUI.openBoard / openMarket / wish with behaviour unchanged, except that the well now rolls on grand()
+   (same chances; it used Math.random). Restoration and the wishing fountain's build stay in the town scene until the
+   Grange Hall design is final. */
+/* The town's services are open after the tutorial from TOWN_UNLOCK, or once the town has been visited (goTown's rule). */
+const townOpen=()=>{const st=G.st;return st.tut>=99&&(st.level>=TOWN_UNLOCK||!!(st.town&&st.town.day))};
+/* Buy the next rank of a Fish Monger boost with tokens (today's deal is 20% off; fishDaily sets it when the pond opens). */
+function actBuyBoost(k){const st=G.st,f=st.fish;if(st.level<FISH_UNLOCK)return{ok:false,why:'locked'};if(!BOOSTS[k])return{ok:false,why:'unknown'};const c=boostCost(k);if(c==null)return{ok:false,why:'max'};if(f.tok<c)return{ok:false,why:'tokens'};
+  f.tok-=c;f.boost[k]++;return{ok:true,k,rank:f.boost[k],tok:c}}
+/* Claim a species' journal tiers: its bonus only counts once claimed (jb). */
+function actClaimJournal(k){if(!JOURNAL[k]||!FISH[k])return{ok:false,why:'unknown'};if(!jCan(k))return{ok:false,why:'nothing'};const f=G.st.fish,c=jcSt();c[k]=jTier(k);if(f.jHint===1)f.jHint=2;return{ok:true,k,tier:c[k]}}
+/* Give what you have toward today's Town Board request; finishing it pays gold, XP and planks (one request a day). */
+function actBoardGive(){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,b=boardSt();if(b.done)return{ok:false,why:'done'};const n=Math.min(st.items[b.k]||0,b.n-b.got);if(!n)return{ok:false,why:'none'};
+  const R=boardPay(b);st.items[b.k]-=n;b.got+=n;if(b.got<b.n)return{ok:true,k:b.k,n,done:false};b.done=1;b.day=dayKey();st.gold+=R.gold;st.xp+=R.xp;st.lum.planks+=R.planks;return{ok:true,k:b.k,n,done:true,gold:R.gold,xp:R.xp,planks:R.planks}}
+/* Buy one of today's shop offers (townStock ids: seed_<crop>, bait, scale), once a day each. */
+function actTownBuy(id){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,t=townSt(),o=townStock().find(x=>x.id===id);if(!o)return{ok:false,why:'unknown'};if(t.bought[id])return{ok:false,why:'sold'};if(st.gold<o.cost)return{ok:false,why:'gold'};
+  st.gold-=o.cost;o.give();t.bought[id]=1;return{ok:true,id,gold:o.cost}}
+/* Sell today's wanted item to the shop at T_WANT x its price, up to T_WANT_MAX a day (all you have, as the button does). */
+function actTownSell(){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,t=townSt(),k=townWant(),n=Math.min(st.items[k]||0,T_WANT_MAX-t.sold);if(n<=0)return{ok:false,why:(st.items[k]||0)>0?'full':'none'};
+  const price=Math.round(ITEM(k).sell*T_WANT);st.items[k]-=n;t.sold+=n;st.gold+=n*price;return{ok:true,k,n,gold:n*price}}
+/* One wish a day at the well (two with the fountain): a pet material (with a pet), gold, seeds or XP. */
+function actWish(){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,t=townSt(),fo=!!t.fount,mx=fo?2:1;if(t.wish!==dayKey()){t.wish=dayKey();t.wishN=0}if((t.wishN||0)>=mx)return{ok:false,why:'today'};
+  t.wishN=(t.wishN||0)+1;const r=grand();
+  if(r<(fo?.12:.05)&&st.pet&&st.pet.has){st.pet.mats.scale=(st.pet.mats.scale||0)+1;return{ok:true,kind:'scale',fo}}
+  if(r<.45){const g=(50+Math.floor(grand()*101))*(fo?2:1);st.gold+=g;return{ok:true,kind:'gold',gold:g,fo}}
+  if(r<.75){const ks=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),k=ks[Math.floor(grand()*ks.length)],n=fo?10:5;st.seeds[k]=(st.seeds[k]||0)+n;return{ok:true,kind:'seeds',k,n,fo}}
+  const xp=fo?60:25;st.xp+=xp;return{ok:true,kind:'xp',xp,fo}}
+
 /* Nearest free Build-mode tile to (c0,r0), searched in growing rings (was inside Farm.pvAuto). Buildings are placed at
    ((c+.5)*T, (r+.6)*T) and decor at column c minus half its width, exactly as the Build-mode preview does. */
 function autoSpot(k,c0,r0){const it=bItem(k);if(!it)return null;const test=(c,r)=>it.bld?bFree(k,(c+.5)*T,(r+.6)*T):decoFree(c-(it.d.w?Math.round((it.d.w-1)/2):0),r,it.d);

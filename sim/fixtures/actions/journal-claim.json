@@ -1,0 +1,70 @@
+{
+ "case": "journal-claim",
+ "src": "fabc9f0fdeaa",
+ "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); s.fish.tut = 5; s.fish.log = { perch: 3 }; s.fish.jc = { perch: 0 }; s.fish.jHint = 1; }",
+ "steps": [
+  {
+   "eval": "__G.fui.openMonger('log')"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "click": "Claim",
+   "nth": 0
+  }
+ ],
+ "scene": "fish",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "fish.jc.perch",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "fish.jHint",
+     "before": 1,
+     "after": 2
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "fish.jc.perch",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "fish.jHint",
+     "before": 1,
+     "after": 2
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "fish.jc.perch",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "fish.jHint",
+     "before": 1,
+     "after": 2
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

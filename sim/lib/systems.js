@@ -1,0 +1,56 @@
+'use strict';
+/* Phase 3A systems (Rob, Dec 20): Fish Monger boosts, journal claims, Town Board, town shop, wishing well.
+   Each is switched on separately, per batch, and each profile says how often and how well that kind of player uses
+   it (config/systems/<profile>.json). The profile files themselves stay unchanged. No system listed = the historical
+   player (Phase 2B / PR 7 behaviour, no extra random draws), kept for regression comparisons. */
+const fs = require('fs');
+const path = require('path');
+const DIR = path.join(__dirname, '..', 'config', 'systems');
+
+const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well'];
+const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
+
+/* 'none' | 'all' | 'board,well' | ['board'] -> sorted list of system ids (unknown ids throw). */
+function parseSystems(v) {
+  if (v == null || v === 'none' || (Array.isArray(v) && !v.length)) return [];
+  const list = v === 'all' ? SYSTEMS.slice() : Array.isArray(v) ? v : String(v).split(',').map((x) => x.trim()).filter(Boolean);
+  for (const k of list) if (!SYSTEMS.includes(k)) throw new Error(`unknown system ${k} (${SYSTEMS.join(' | ')})`);
+  return [...new Set(list)].sort();
+}
+
+function checkSystems(f, id) {
+  const errs = [], S = f.systems || {};
+  const p01 = (x) => typeof x === 'number' && x >= 0 && x <= 1;
+  for (const k of SYSTEMS) {
+    const c = S[k];
+    if (!c) { errs.push(`systems ${id}: missing ${k}`); continue; }
+    if (!p01(c.visitChance)) errs.push(`systems ${id}: ${k}.visitChance must be 0..1`);
+  }
+  const b = S.boosts || {};
+  if (!(Array.isArray(b.order) && b.order.length && b.order.every((x) => BOOST_KEYS.includes(x)))) errs.push(`systems ${id}: boosts.order must list ${BOOST_KEYS.join(', ')}`);
+  if (!(b.ranksPerVisit >= 1)) errs.push(`systems ${id}: boosts.ranksPerVisit must be >= 1`);
+  if (!(b.tokenReserve >= 0)) errs.push(`systems ${id}: boosts.tokenReserve must be >= 0`);
+  const bd = S.board || {};
+  if (typeof bd.plansForRequest !== 'boolean') errs.push(`systems ${id}: board.plansForRequest must be true or false`);
+  if (!(bd.minGive >= 1)) errs.push(`systems ${id}: board.minGive must be >= 1`);
+  for (const k of ['sellsWanted', 'buysSeedDeals', 'buysBait']) if (typeof (S.shop || {})[k] !== 'boolean') errs.push(`systems ${id}: shop.${k} must be true or false`);
+  require('./config').scanSettings(f, `systems ${id}`, errs);
+  if (errs.length) throw new Error(errs.join('\n'));
+  return f;
+}
+
+function loadSystems(profileId) {
+  const file = path.join(DIR, `${profileId}.json`);
+  if (!fs.existsSync(file)) throw new Error(`no Phase 3A systems file for profile ${profileId} (config/systems/${profileId}.json)`);
+  return checkSystems(JSON.parse(fs.readFileSync(file, 'utf8')), profileId);
+}
+
+/* The settings runPlayer gets: only the enabled systems, with this profile's values. */
+function systemsFor(profileId, enabled) {
+  const ids = parseSystems(enabled);
+  if (!ids.length) return {};
+  const f = loadSystems(profileId);
+  return Object.fromEntries(ids.map((k) => [k, f.systems[k]]));
+}
+
+module.exports = { SYSTEMS, parseSystems, loadSystems, systemsFor, checkSystems };

@@ -1,0 +1,104 @@
+'use strict';
+/* Phase 3A impact report: the historical player (no system) against each system alone and all systems together, on the
+   same seeds, horizon, start and profiles. Medians over every run (a run that never reaches a milestone counts as
+   later than any run that did; the share that reached it is shown).
+
+   node tools/systems-impact.js <none.json> <system.json>... [--out DIR] [--name systems-impact]
+
+   Reads only the batch reports. Deterministic. Output: <name>.json and <name>.md. */
+const fs = require('fs');
+const path = require('path');
+
+const q = (xs, p) => { if (!xs.length) return null; const s = xs.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+/* median with misses (null) counted as later than every value; null when most runs missed */
+function med(vals) {
+  const hit = vals.filter((v) => v != null), miss = vals.length - hit.length;
+  if (hit.length * 2 <= vals.length) return { median: null, reached: hit.length, of: vals.length };
+  const s = hit.slice().sort((a, b) => a - b);
+  return { median: s[Math.floor(vals.length / 2)] ?? null, reached: hit.length, of: vals.length, miss };
+}
+const METRICS = [
+  ['level19Day', 'Level 19 (day)', 'lower'], ['level19ActiveMin', 'Level 19 (active min)', 'lower'], ['levelAtEnd', 'Level at the end', 'higher'],
+  ['millActiveMin', 'Mill built (active min)', 'lower'], ['blacksmithDay', 'Blacksmith (day)', 'lower'], ['farmhouseTier2Day', 'Farmhouse tier 2 (day)', 'lower'],
+  ['goldEarned', 'Gold earned', 'higher'], ['goldSpent', 'Gold spent', 'higher'], ['goldAtEnd', 'Gold unspent at the end', 'info'],
+  ['xpEarned', 'XP earned', 'higher'], ['planksEarned', 'Planks earned', 'higher'], ['nailsEarned', 'Nails earned', 'higher'],
+  ['shortPlanksMin', 'Active min short of planks', 'lower'], ['shortNailsMin', 'Active min short of nails', 'lower'], ['shortGoldMin', 'Active min short of gold', 'lower'],
+  ['boostRanksAtEnd', 'Boost ranks bought', 'info'], ['journalTiersClaimed', 'Journal tiers claimed', 'info'], ['boardsDone', 'Board requests done', 'info'],
+  ['wishes', 'Wishes', 'info'], ['townShopBuys', 'Shop offers bought', 'info'], ['townShopSales', 'Wanted-item sales', 'info'],
+  ['deadlocks', 'Runs with a deadlock', 'sum'], ['invalidStates', 'Invalid states', 'sum'],
+];
+const label = (rep) => (rep.batch.systems && rep.batch.systems.length ? (rep.batch.systems.length === 5 ? 'all' : rep.batch.systems.join('+')) : 'none');
+
+function summarize(rep) {
+  const out = {};
+  for (const id of Object.keys(rep.profiles)) {
+    const rs = rep.runs.filter((r) => r.profile === id);
+    const m = {};
+    for (const [k, , kind] of METRICS) {
+      if (!rs.some((r) => k in r.metrics)) continue;
+      const vals = rs.map((r) => r.metrics[k] ?? null);
+      m[k] = kind === 'sum' ? { total: vals.reduce((x, y) => x + (y || 0), 0) } : med(vals);
+    }
+    const src = (get) => { const keys = [...new Set(rs.flatMap((r) => Object.keys(get(r) || {})))].sort(); return Object.fromEntries(keys.map((k) => [k, q(rs.map((r) => (get(r) || {})[k] || 0), 0.5)])); };
+    out[id] = { metrics: m, planks: src((r) => r.resources && r.resources.planks), nails: src((r) => r.resources && r.resources.nails), xp: src((r) => r.resources && r.resources.xp), gold: src((r) => r.economy && r.economy.earned), goldSpent: src((r) => r.economy && r.economy.spent) };
+  }
+  return out;
+}
+
+function impact(base, others) {
+  for (const o of others) {
+    const errs = [];
+    if (JSON.stringify(o.seeds) !== JSON.stringify(base.seeds)) errs.push('seeds');
+    if (o.batch.days !== base.batch.days) errs.push('days');
+    if ((o.batch.start || 'played') !== (base.batch.start || 'played')) errs.push('start');
+    if (JSON.stringify(Object.keys(o.profiles).sort()) !== JSON.stringify(Object.keys(base.profiles).sort())) errs.push('profiles');
+    if (errs.length) throw new Error(`${o.batch.name} is not comparable with ${base.batch.name}: ${errs.join(', ')} differ`);
+  }
+  const cols = [base, ...others].map((r) => ({ label: label(r), name: r.batch.name, resultsHash: r.resultsHash, systems: r.systems || {}, sum: summarize(r) }));
+  return { kind: 'farmerjack-sim-systems-impact', seeds: base.seeds, days: base.batch.days, start: base.batch.start, gameSource: base.provenance.gameSource.combined, cols };
+}
+
+function fmt(c) {
+  if (!c) return '';
+  if ('total' in c) return String(c.total);
+  if (c.median == null) return `not reached (${c.reached}/${c.of})`;
+  return `${c.median}${c.reached < c.of ? ` (${c.reached}/${c.of})` : ''}`;
+}
+function markdown(R) {
+  const L = [];
+  L.push('# Phase 3A systems impact', '');
+  L.push(`Same ${R.seeds.length} seeds per profile, ${R.days} days, ${R.start || 'played'} start, game source ${R.gameSource}. "none" is the historical player (Phase 2B / PR 7 behaviour). Each other column turns on one system (or all five) with that profile's settings from \`config/systems/\`. Medians over all runs; "(n/N)" = runs that reached it. Uncalibrated profiles: read the direction and size of a change, not the exact values. No economy value changed.`, '');
+  L.push('| Column | Results hash |', '|---|---|', ...R.cols.map((c) => `| ${c.label} | ${c.resultsHash} |`), '');
+  const profiles = Object.keys(R.cols[0].sum);
+  for (const id of profiles) {
+    L.push(`## ${id}`, '');
+    L.push(`| Metric | ${R.cols.map((c) => c.label).join(' | ')} |`, `|---|${R.cols.map(() => '---').join('|')}|`);
+    for (const [k, name] of METRICS) {
+      const cells = R.cols.map((c) => fmt(c.sum[id].metrics[k]));
+      if (cells.every((x) => x === '')) continue;
+      L.push(`| ${name} | ${cells.join(' | ')} |`);
+    }
+    L.push('');
+    for (const [key, title] of [['planks', 'Planks earned by source (median)'], ['nails', 'Nails earned by source (median)'], ['xp', 'XP by source (median)'], ['gold', 'Gold earned by source (median)']]) {
+      const keys = [...new Set(R.cols.flatMap((c) => Object.keys(c.sum[id][key])))].sort();
+      if (!keys.length) continue;
+      L.push(`**${title}**`, '', `| Source | ${R.cols.map((c) => c.label).join(' | ')} |`, `|---|${R.cols.map(() => '---').join('|')}|`);
+      for (const k of keys) L.push(`| ${k} | ${R.cols.map((c) => c.sum[id][key][k] ?? 0).join(' | ')} |`);
+      L.push('');
+    }
+  }
+  return L.join('\n');
+}
+module.exports = { impact, markdown, summarize };
+
+if (require.main === module) {
+  const args = process.argv.slice(2), files = [], o = { out: path.join(__dirname, '..', 'out'), name: 'systems-impact' };
+  for (let i = 0; i < args.length; i++) { if (args[i] === '--out') o.out = args[++i]; else if (args[i] === '--name') o.name = args[++i]; else files.push(args[i]); }
+  if (files.length < 2) { console.error('usage: node tools/systems-impact.js <none.json> <system.json>... [--out DIR] [--name N]'); process.exit(2); }
+  const [base, ...rest] = files.map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
+  const R = impact(base, rest);
+  fs.mkdirSync(o.out, { recursive: true });
+  fs.writeFileSync(path.join(o.out, `${o.name}.json`), JSON.stringify(R, null, 1));
+  fs.writeFileSync(path.join(o.out, `${o.name}.md`), markdown(R));
+  console.log(`Wrote ${path.join(o.out, o.name)}.json and .md`);
+}

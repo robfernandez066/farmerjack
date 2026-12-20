@@ -87,4 +87,7 @@ function checkProfile(p, id = p.id) {
 
 function listProfiles() { return fs.readdirSync(path.join(DIR, 'profiles')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort(); }
 
-module.exports = { loadTargets, targetsFor, loadProfile, checkProfile, listProfiles };
+/* The rule-word scan, for other settings files (config/systems). */
+const scanSettings = (obj, where, out) => scanForRules(obj, where, out);
+
+module.exports = { loadTargets, targetsFor, loadProfile, checkProfile, listProfiles, scanSettings };

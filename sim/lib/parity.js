@@ -47,6 +47,7 @@ function replay(c, r) {
   // travelling there runs the scene's enter(): fishDaily() / lumDaily() (10_fishing.js, 11_lumber_mine.js)
   if (c.scene === 'fish') sim.api.fishDaily();
   if (c.scene === 'woods') sim.api.lumDaily();
+  if (c.scene === 'town') sim.api.townSt(); // TownWorld.create opens today's town state (03_state.js townSt)
   if (c.sceneSetup) require('vm').runInContext(`(()=>{const st=__G.st;${c.sceneSetup};})()`, ctx); // after travel, as in the browser
   sim.sync();
   const before = sim.snapshot();

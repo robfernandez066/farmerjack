@@ -1,0 +1,131 @@
+{
+ "case": "town-board-give-complete",
+ "src": "fabc9f0fdeaa",
+ "pre": "(s) => { Object.assign(s, { level: 10, xp: 0, gold: 1000 }); }",
+ "setup": "st.town={day:'2027-03-01',bought:{},sold:0,hello:{},wish:'',board:{k:'wheat',n:30,got:0,done:0,day:'2027-03-01'}};st.items.wheat=40",
+ "steps": [
+  {
+   "eval": "__G.tu.openBoard()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "click": "Give 30",
+   "nth": 0
+  }
+ ],
+ "scene": "town",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 1140
+    },
+    {
+     "path": "xp",
+     "before": 2900,
+     "after": 2925
+    },
+    {
+     "path": "items.wheat",
+     "before": 40,
+     "after": 10
+    },
+    {
+     "path": "lum.planks",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "town.board.got",
+     "before": 0,
+     "after": 30
+    },
+    {
+     "path": "town.board.done",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 1140
+    },
+    {
+     "path": "xp",
+     "before": 2900,
+     "after": 2925
+    },
+    {
+     "path": "items.wheat",
+     "before": 40,
+     "after": 10
+    },
+    {
+     "path": "lum.planks",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "town.board.got",
+     "before": 0,
+     "after": 30
+    },
+    {
+     "path": "town.board.done",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 1140
+    },
+    {
+     "path": "xp",
+     "before": 2900,
+     "after": 2925
+    },
+    {
+     "path": "items.wheat",
+     "before": 40,
+     "after": 10
+    },
+    {
+     "path": "lum.planks",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "town.board.got",
+     "before": 0,
+     "after": 30
+    },
+    {
+     "path": "town.board.done",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

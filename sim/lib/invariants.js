@@ -34,6 +34,10 @@ const DAILY_ROLLOVER = {
   'shop.day': ['shop.ads', 'shop.spd', 'smith.bought'],
   'fish.day': ['fish.adUsed'],
   'lum.day': ['lum.adUsed'],
+  // Phase 3A: the town's day (townSt) clears today's shop purchases and sales; the well and the board roll their own day
+  'town.day': ['town.bought', 'town.sold'],
+  'town.wish': ['town.wishN'],
+  'town.board.day': ['town.board'],
 };
 /* Lazy initialisation: a missing map/list created empty the first time code reads it (e.g. jb() creating fish.jc).
    It holds nothing yet, so it is not a gameplay change. */
@@ -42,7 +46,7 @@ const isLazyInit = (d) => d.before === undefined && d.after !== null && typeof d
 function gameplayChanges(diff) {
   const days = diff.filter((d) => DAILY_ROLLOVER[d.path] && typeof d.after === 'string').map((d) => d.path);
   const allowed = new Set(days.flatMap((k) => [k, ...DAILY_ROLLOVER[k]]));
-  return diff.filter((d) => !isMetadata(d.path) && !isLazyInit(d) && !allowed.has(d.path));
+  return diff.filter((d) => !isMetadata(d.path) && !isLazyInit(d) && ![...allowed].some((k) => d.path === k || d.path.startsWith(k + '.')));
 }
 const isInt = (n) => Number.isInteger(n);
 

@@ -1,0 +1,37 @@
+{
+ "case": "town-shop-buy-refused-gold",
+ "src": "fabc9f0fdeaa",
+ "pre": "(s) => { TOWN_PRE(s); s.gold = 0; }",
+ "setup": "st.town={day:'2027-03-01',bought:{},sold:0,hello:{},wish:'',board:{k:'wheat',n:30,got:0,done:0,day:'2027-03-01'}}",
+ "steps": [
+  {
+   "eval": "__G.tu.openMarket()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(c.label&&/^\\d+$/.test(c.label.text.replace(/\\u200c/g,''))&&c.visible!==false)h.push(c);w(c)})};w(__G.tu.modal);if(!h[0])throw new Error('no button /^\\d+$/');h[0].onTap()}"
+  }
+ ],
+ "scene": "town",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [],
+   "errors": []
+  }
+ ]
+}
