@@ -1,0 +1,112 @@
+{
+ "case": "upgrade-coop",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 10, xp: 0, gold: 400, nails: 2 }); Object.assign(s.coop, { built: true, hens: [0, 5, 0], out: 0, first: false }); s.lum.planks = 2; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openCoopUp()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Upgrade"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 400,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "coop.hens.3",
+     "after": 0
+    },
+    {
+     "path": "coop.lv",
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 400,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "coop.hens.3",
+     "after": 0
+    },
+    {
+     "path": "coop.lv",
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 400,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "coop.hens.3",
+     "after": 0
+    },
+    {
+     "path": "coop.lv",
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

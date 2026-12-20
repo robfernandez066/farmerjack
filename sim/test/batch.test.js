@@ -40,3 +40,17 @@ test('runs that miss a milestone stay in the statistics and are listed', () => {
   const med3 = evaluate(runs.slice(0, 3).concat({ seed: 5, metrics: { millActiveMin: null } }, { seed: 6, metrics: {} }), { id: 'm', metric: 'millActiveMin', stat: 'median', max: 60, source: 't' });
   assert.strictEqual(med3.result, 'fail');
 });
+
+test('compare: refuses different seeds, lists added profile parameters, reports median changes', () => {
+  const { compare, paramDiff } = require('../tools/compare');
+  const mk = (seeds, p50, extra) => ({
+    batch: { name: 'x', days: 14 }, seeds, resultsHash: 'h', provenance: { gitCommit: 'c', gameSource: { combined: 'g' }, simulator: { combined: 's' } },
+    profiles: { a: { id: 'a', decisions: { mistakeRate: 0.1, ...extra } } },
+    summary: { a: { metrics: { level19Day: { p10: 1, p50, p90: 9, reached: 2, runs: 2 } }, targets: [], deadlocks: [], invalid: [] } },
+  });
+  assert.throws(() => compare(mk([1, 2], 6), mk([1, 3], 6)), /seed lists differ/);
+  const c = compare(mk([1, 2], 6), mk([1, 2], 8, { usesCoop: true }));
+  assert.strictEqual(c.profiles.a.metrics.level19Day.medianChange, 2);
+  assert.deepStrictEqual(c.profiles.a.paramChanges, [{ path: 'decisions.usesCoop', change: 'added', now: true }]);
+  assert.deepStrictEqual(paramDiff({ a: 1, _about: 'x' }, { a: 2 }), [{ path: 'a', change: 'changed', was: 1, now: 2 }]);
+});

@@ -1,0 +1,92 @@
+{
+ "case": "kitchen-cook-jam",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.kitch, { built: true, q: [], first: false }); s.items.strawberry = 7; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openKitchen()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "clickNear": [
+    "Cook",
+    "Strawberry Jam"
+   ]
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "items.strawberry",
+     "before": 7,
+     "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "kitch.q.0",
+     "after": {
+      "r": "jam",
+      "e": 1803910200000
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "items.strawberry",
+     "before": 7,
+     "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "kitch.q.0",
+     "after": {
+      "r": "jam",
+      "e": 1803910200000
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "items.strawberry",
+     "before": 7,
+     "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "kitch.q.0",
+     "after": {
+      "r": "jam",
+      "e": 1803910200000
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

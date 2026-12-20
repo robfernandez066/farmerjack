@@ -1,0 +1,154 @@
+{
+ "case": "barn-collect-milk-wool",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 21, xp: 0 }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 2, first: false, sheep: [1, 0], wool: 1, sfirst: true }); }",
+ "run": "__G.farm.collectMilk()",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 36200,
+     "after": 36244
+    },
+    {
+     "path": "items.milk",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "items.wool",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "barn.out",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "barn.wool",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "stats",
+     "after": {
+      "milk": 3
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 3
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 36200,
+     "after": 36244
+    },
+    {
+     "path": "items.milk",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "items.wool",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "barn.out",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "barn.wool",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "stats",
+     "after": {
+      "milk": 3
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 3
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 36200,
+     "after": 36244
+    },
+    {
+     "path": "items.milk",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "items.wool",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "barn.out",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "barn.wool",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "stats",
+     "after": {
+      "milk": 3
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 3
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

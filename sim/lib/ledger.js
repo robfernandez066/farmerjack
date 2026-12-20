@@ -61,6 +61,92 @@ const LEDGER = {
     const nx = a.AXES[prev.lum.axe + 1];
     return { delta: [['gold', -nx.cost], ['lum.logs', -nx.logs], ['lum.axe', 1]] };
   },
+
+  /* ---- Phase 2B ---- */
+  actFeedCoop: ({ prev, st, res }) => {
+    const fed = st.coop.hens.filter((t, i) => t > 0 && !(prev.coop.hens[i] > 0)).length;
+    return { delta: [['items.wheat', -fed]], out: fed === res.n ? [] : [`coop: ${fed} hens started, rule says ${res.n}`] };
+  },
+  actFeedBarn: ({ a, prev, st, res }) => {
+    const cows = st.barn.cows.filter((t, i) => t > 0 && !(prev.barn.cows[i] > 0)).length;
+    const sheep = (st.barn.sheep || []).filter((t, i) => t > 0 && !((prev.barn.sheep || [])[i] > 0)).length;
+    return { delta: [['items.wheat', -(cows * a.BARN_FEED + sheep * a.SHEEP_FEED)]], out: cows + sheep === res.n ? [] : [`barn: ${cows + sheep} animals started, rule says ${res.n}`] };
+  },
+  actBake: ({ a }) => ({ delta: [['items.wheat', -a.BREAD_WHEAT], ['mill.q.length', 1]] }),
+  actCook: ({ a, args: [r] }) => ({ delta: [...Object.entries(a.RECIPES[r].need).map(([k, n]) => [`items.${k}`, -n]), ['kitch.q.length', 1]] }),
+  actWsMake: ({ a, st, args: [o, k] }) => {
+    const i = st.deco.findIndex((x) => x.k === o.k && x.c === o.c && x.r === o.r);
+    return { delta: [...Object.entries(a.wsR(st.deco[i])[k].need).map(([n, q]) => [`items.${n}`, -q]), [`deco.${i}.q.length`, 1]] };
+  },
+  actWsCollect: ({ a, prev, st, args: [o], res }) => {
+    const i = st.deco.findIndex((x) => x.k === o.k && x.c === o.c && x.r === o.r);
+    const per = {};
+    res.got.forEach((k) => { per[k] = (per[k] || 0) + 1; });
+    return {
+      delta: [...Object.entries(per).map(([k, n]) => [`items.${k}`, n]), ['xp', res.got.reduce((s, k) => s + a.GOODS[k].xp, 0)], [`deco.${i}.q.length`, -res.got.length]],
+      out: (prev.deco[i].q || []).filter((x) => x.t <= a.now()).length === res.got.length ? [] : ['Loom/Creamery: finished goods left behind or collected twice'],
+    };
+  },
+  actCollectEggs: ({ a, prev, st }) => ({ delta: [['items.egg', prev.coop.out], ['xp', a.GOODS.egg.xp * prev.coop.out]], out: st.coop.out ? ['coop tray not emptied (could be collected twice)'] : [] }),
+  actCollectMilk: ({ a, prev, st }) => {
+    const m = Math.max(0, prev.barn.out), w = prev.barn.wool || 0;
+    return { delta: [['items.milk', m], ['items.wool', w], ['xp', a.GOODS.milk.xp * m + a.GOODS.wool.xp * w]], out: st.barn.out > 0 || st.barn.wool > 0 ? ['barn not emptied (could be collected twice)'] : [] };
+  },
+  actCollectKitchen: ({ a, prev, st }) => {
+    const rs = Object.keys(prev.kitch.out).filter((r) => prev.kitch.out[r] > 0);
+    return {
+      delta: [...rs.map((r) => [`items.${r}`, prev.kitch.out[r]]), ['xp', rs.reduce((s, r) => s + a.GOODS[r].xp * prev.kitch.out[r], 0)]],
+      out: Object.values(st.kitch.out).some((n) => n > 0) ? ['kitchen tray not emptied (could be collected twice)'] : [],
+    };
+  },
+  actPlaceDeco: ({ a, args: [k] }) => {
+    const d = a.decoOf(k);
+    return { delta: d.fest ? [[`festOwn.${k}`, -1], ['deco.length', 1]] : [['gold', -d.cost], ['lum.planks', -(d.pl || 0)], ['deco.length', 1]] };
+  },
+  actUpgrade: ({ a, prev, st, args: [k, o] }) => {
+    let path, T, x0;
+    if (k === 'deco') {
+      const i = st.deco.findIndex((x) => x.k === o.k && x.c === o.c && x.r === o.r);
+      path = `deco.${i}.lv`; x0 = prev.deco[i]; T = o.k === 'greenhouse' || o.k === 'gh' ? a.GH_UP : a.WS_UP;
+    } else { path = `${k}.lv`; x0 = prev[k]; T = { mill: a.MILL_UP, coop: a.COOP_UP, barn: a.BARN_UP, kitch: a.KITCH_UP }[k]; }
+    const nx = T[(x0.lv || 0) + 1];
+    const out = [];
+    if (k === 'coop' && st.coop.hens.length !== Math.max(prev.coop.hens.length, nx.hens)) out.push(`coop has ${st.coop.hens.length} hen spots, table says ${nx.hens}`);
+    if (k === 'barn' && st.barn.cows.length !== Math.max(prev.barn.cows.length, nx.cows)) out.push(`barn has ${st.barn.cows.length} cow spots, table says ${nx.cows}`);
+    return { delta: [['gold', -(nx.gold || 0)], ['lum.planks', -(nx.planks || 0)], ['nails', -(nx.nails || 0)], [path, 1]], out };
+  },
+  actUpgradeHome: ({ a, prev }) => {
+    const nx = a.HOME_TIERS[((prev.home && prev.home.tier) || 0) + 1];
+    return { delta: [['lum.planks', -(nx.pl || 0)], ['nails', -(nx.nl || 0)], ['gold', nx.gold], ['xp', nx.xp], ['home.tier', 1]] };
+  },
+  actBuyNail: ({ a, prev, st }) => {
+    const before = prev.shop.day === a.dayKey() ? prev.smith.bought : 0; // a new day resets the count first (shopDaily)
+    return { delta: [['gold', -a.NAIL_GOLD], ['nails', 1]], out: st.smith.bought === before + 1 && st.smith.bought <= a.NAIL_DAY ? [] : [`nails bought today ${st.smith.bought} (cap ${a.NAIL_DAY})`] };
+  },
+  actUpgradeTool: ({ a, prev, args: [k] }) => {
+    const nx = a.TOOL_COST[prev.smith.tools[k] || 0];
+    return { delta: [['gold', -nx.gold], ['lum.planks', -nx.planks], ['nails', -nx.nails], [`smith.tools.${k}`, 1]] };
+  },
+  actClaimQuest: ({ a, prev, st, args: [i] }) => {
+    const R = a.qReward();
+    return { delta: [['gold', R.gold], ['xp', R.xp]], out: !prev.quest.list[i].claimed && st.quest.list[i].claimed && prev.quest.list[i].p >= prev.quest.list[i].n ? [] : ['quest paid while unfinished or already claimed'] };
+  },
+  actClaimQuestChest: ({ a, prev, st }) => {
+    const C = a.qChest();
+    return { delta: [['gold', C.gold], ['xp', C.xp]], out: !prev.quest.chest && st.quest.chest && prev.quest.list.every((x) => x.claimed) ? [] : ['quest chest paid twice or before every quest was claimed'] };
+  },
+  actClaimAch: ({ a, prev, args: [id] }) => ({ delta: [['gold', a.ACH_GOLD[((prev.achC || {})[id]) || 0]], [`achC.${id}`, 1]] }),
+  actClaimAllAch: ({ a, prev }) => {
+    let gold = 0;
+    const d = [];
+    for (const x of a.ACH) { const c0 = ((prev.achC || {})[x.id]) || 0, t = a.achTier(x); for (let i = c0; i < t; i++) gold += a.ACH_GOLD[i]; if (t > c0) d.push([`achC.${x.id}`, t - c0]); }
+    return { delta: [['gold', gold], ...d] };
+  },
+  actClaimLogin: ({ a, prev, res }) => {
+    const n0 = (prev.login && prev.login.n) || 0, gift = a.loginGift(n0 % 7), r = res.gift || {};
+    const out = JSON.stringify(gift) === JSON.stringify(r) ? [] : [`daily gift ${JSON.stringify(r)}, table says ${JSON.stringify(gift)}`];
+    return { delta: [['gold', gift.gold], ['xp', gift.xp], ['login.n', 1], ...(gift.seed ? [[`seeds.${gift.seed[0]}`, gift.seed[1]]] : []), ['fish.bait', gift.bait]], out };
+  },
 };
 
 /* Returns problem strings for one successful rule call (empty when the ledger balances or the rule has no entry). */

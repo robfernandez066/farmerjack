@@ -1,0 +1,86 @@
+{
+ "case": "ach-claim",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 5, xp: 0 }); s.stats = { harvest: 60 }; s.achSeen = { harvest: 1 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openAch()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "+60"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 60
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "achC",
+     "after": {
+      "harvest": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 60
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "achC",
+     "after": {
+      "harvest": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 60
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "achC",
+     "after": {
+      "harvest": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

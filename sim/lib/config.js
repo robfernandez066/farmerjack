@@ -42,6 +42,9 @@ function targetsFor(t, profileId) {
   return { status: own ? own.status : 'none', note: own ? own.note : null, targets: [...t.allProfiles.targets, ...(own ? own.targets : [])] };
 }
 
+/* Spending targets a profile can order (lib/player.js targets()). */
+const SPEND_KINDS = ['mill', 'expansion', 'coop', 'barn', 'kitch', 'creamery', 'farmhouse', 'upgrades', 'tools'];
+
 function loadProfile(id) {
   const p = JSON.parse(fs.readFileSync(path.join(DIR, 'profiles', `${id}.json`), 'utf8'));
   const errs = [];
@@ -54,6 +57,12 @@ function loadProfile(id) {
     if (!(p.skill.knownFishSeconds > 0)) errs.push(`profile ${id}: skill.knownFishSeconds must be positive`);
   }
   if (!(p.decisions && p.decisions.mistakeRate >= 0 && p.decisions.mistakeRate <= 1)) errs.push(`profile ${id}: decisions.mistakeRate must be 0..1`);
+  const d = p.decisions || {};
+  for (const k of ['usesCoop', 'usesBarn', 'usesKitchen', 'usesCreamery', 'cooksForSale', 'claimsDailyGift', 'claimsQuests', 'claimsAchievements', 'buysNails', 'buysAxes', 'upgradesBuildings', 'upgradesTools', 'savesForMill', 'bakesBread', 'doesFishing', 'doesLumber']) if (typeof d[k] !== 'boolean') errs.push(`profile ${id}: decisions.${k} must be true or false`);
+  if (!(d.upgradeWhenAffordableChance >= 0 && d.upgradeWhenAffordableChance <= 1)) errs.push(`profile ${id}: decisions.upgradeWhenAffordableChance must be 0..1`);
+  if (!(d.goldBuffer >= 0)) errs.push(`profile ${id}: decisions.goldBuffer must be gold >= 0`);
+  if (!(Array.isArray(d.toolOrder) && d.toolOrder.every((x) => typeof x === 'string'))) errs.push(`profile ${id}: decisions.toolOrder must be a list of tool ids`);
+  if (!(Array.isArray(d.spendPriority) && d.spendPriority.every((x) => SPEND_KINDS.includes(x)))) errs.push(`profile ${id}: decisions.spendPriority must list only ${SPEND_KINDS.join(', ')}`);
   const ss = p.sessions || {};
   for (const k of ['tutorialMinutes', 'firstSessionMinutes', 'perDay', 'minutesEach', 'maxWaitSeconds']) if (!(ss[k] >= 0)) errs.push(`profile ${id}: sessions.${k} must be a number >= 0`);
   if (ss.firstSessionMinutes < ss.tutorialMinutes) errs.push(`profile ${id}: the first session must be at least as long as the tutorial`);

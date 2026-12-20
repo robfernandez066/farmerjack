@@ -25,17 +25,33 @@ const RAND = [0.001, 0.5, 0.999]; // constant rolls; a case with `seq` runs once
 
 const { CASES, pinStart } = require('./cases');
 
-/* Press a button by its label inside the open popup: runs the button's own onTap handler (what a tap triggers),
+/* Press a button by its label inside the open popup (the zero-width breaks the font needs inside 'ft' are ignored): runs the button's own onTap handler (what a tap triggers),
    skipping only the pointer plumbing, so captures do not depend on screen coordinates or tap timing. */
 async function clickLabel(page, label, nth = 0) {
   const ok = await page.evaluate(([label, nth]) => {
     const hits = [];
-    const walk = (o) => { if (!o || !o.list) return; o.list.forEach((ch) => { if (ch.label && ch.label.text === label && ch.visible !== false) hits.push(ch); walk(ch); }); };
+    const walk = (o) => { if (!o || !o.list) return; o.list.forEach((ch) => { if (ch.label && ch.label.text.replace(/\u200c/g, '') === label && ch.visible !== false) hits.push(ch); walk(ch); }); };
     walk(__G.ui.modal);
     const b = hits[nth]; if (!b || typeof b.onTap !== 'function') return false;
     b.onTap(); return true;
   }, [label, nth]);
   if (!ok) throw new Error(`no "${label}" button #${nth} in the open popup`);
+}
+
+/* Press the `label` button on the same row as the text containing `near` (e.g. the Cook button of one recipe). */
+async function clickNear(page, label, near) {
+  const ok = await page.evaluate(([label, near]) => {
+    const btns = [], texts = [];
+    const walk = (o) => { if (!o || !o.list) return; o.list.forEach((ch) => { if (ch.label && ch.label.text.replace(/\u200c/g, '') === label && ch.visible !== false) btns.push(ch); else if (typeof ch.text === 'string' && ch.text.toLowerCase().includes(near.toLowerCase())) texts.push(ch); walk(ch); }); };
+    walk(__G.ui.modal);
+    if (!btns.length || !texts.length) return false;
+    const y = (o) => o.getWorldTransformMatrix().ty;
+    const t = texts[0];
+    const b = btns.slice().sort((p, q) => Math.abs(y(p) - y(t)) - Math.abs(y(q) - y(t)))[0];
+    if (typeof b.onTap !== 'function') return false;
+    b.onTap(); return true;
+  }, [label, near]);
+  if (!ok) throw new Error(`no "${label}" button next to "${near}" in the open popup`);
 }
 
 async function travel(page, scene) {
@@ -56,6 +72,8 @@ async function capture(name, c, r) {
   try {
     await g.page.evaluate(`(()=>{const st=__G.st;if(__G.ui.modal)__G.ui.closeModal(true,true);${c.setup || ''};})()`);
     if (c.scene) await travel(g.page, c.scene);
+    // state the scene's own create() would reset (e.g. the bite on the line) is set once the scene is open
+    if (c.sceneSetup) await g.page.evaluate(`(()=>{const st=__G.st;${c.sceneSetup};})()`);
     await g.page.waitForTimeout(300);
     const before = await g.page.evaluate('JSON.stringify(__G.st)');
     const d0 = await g.page.evaluate('__fjDraws()');
@@ -67,6 +85,7 @@ async function capture(name, c, r) {
       // a step that throws is recorded as an error of this run (and fails the run), the capture still finishes
       if (s.eval) await g.page.evaluate(`(()=>{const st=__G.st;${s.eval};})()`).catch((e) => stepErrors.push(`step threw: ${String(e.message).split('\n')[0]}`));
       else if (s.click) await clickLabel(g.page, s.click, s.nth);
+      else if (s.clickNear) await clickNear(g.page, s.clickNear[0], s.clickNear[1]);
       else if (s.wait) await g.page.waitForTimeout(s.wait);
     }
     await g.page.waitForTimeout(2500); // level-up checks and coin flights run on timers (still under the constant)
@@ -95,18 +114,21 @@ async function capture(name, c, r) {
     if (only.length && !only.includes(name)) continue;
     const runs = [];
     for (const r of (c.seq ? [{ seq: c.seq }] : RAND)) runs.push(await capture(name, c, r));
-    const doc = { case: name, src: SRC.srcHash, pre: c.pre ? String(c.pre) : undefined, setup: c.setup, run: c.run, steps: c.steps, scene: c.scene, start: new Date(START).toISOString(), save: 'fixtures/saves/post-tutorial.json', runs: runs.map(({ rand, diff, result, errors }) => ({ rand, diff, result, errors })) };
+    const doc = { case: name, src: SRC.srcHash, pre: c.pre ? String(c.pre) : undefined, setup: c.setup, sceneSetup: c.sceneSetup, run: c.run, steps: c.steps, scene: c.scene, start: new Date(START).toISOString(), save: 'fixtures/saves/post-tutorial.json', runs: runs.map(({ rand, diff, result, errors }) => ({ rand, diff, result, errors })) };
     const file = path.join(OUT, `${name}.json`);
     const summary = runs.map((x) => `rand ${JSON.stringify(x.rand)}: ${x.diff.length} fields changed, ${x.mathRandomCalls} Math.random calls${x.errors.length ? ', ERRORS ' + x.errors.join(' | ') : ''}`).join('; ');
     if (check) {
       const want = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
-      const same = want && JSON.stringify(want.runs) === JSON.stringify(doc.runs);
+      /* `seen` is the game's wall-clock "last here" stamp, written by a 5-second real-time interval (12_boot.js). Whether one
+         tick lands inside a capture depends on machine load, not on the code, so it is left out of the comparison. */
+      const norm = (runs) => JSON.stringify(runs.map((r) => ({ ...r, diff: r.diff.filter((d) => d.path !== 'seen') })));
+      const same = want && norm(want.runs) === norm(doc.runs);
       if (!same) bad++;
       console.log(`${same ? 'SAME   ' : 'CHANGED'} ${name}  ${summary}`);
       if (!same && want) doc.runs.forEach((run, i) => {
         const w = new Map((want.runs[i] || { diff: [] }).diff.map((d) => [d.path, JSON.stringify(d.after)]));
         const n = new Map(run.diff.map((d) => [d.path, JSON.stringify(d.after)]));
-        const ch = [...new Set([...w.keys(), ...n.keys()])].filter((p) => w.get(p) !== n.get(p));
+        const ch = [...new Set([...w.keys(), ...n.keys()])].filter((p) => p !== 'seen' && w.get(p) !== n.get(p));
         console.log(`   rand ${JSON.stringify(run.rand)}: ${ch.map((p) => `${p} was ${w.has(p) ? w.get(p) : 'unchanged'}, now ${n.has(p) ? n.get(p) : 'unchanged'}`).join('; ')}`);
       });
     } else {

@@ -1,0 +1,113 @@
+{
+ "case": "coop-feed",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [0, 0, 0], out: 0, first: false }); s.items.wheat = 5; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openCoop()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Feed"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "items.wheat",
+     "before": 5,
+     "after": 2
+    },
+    {
+     "path": "coop.hens.0",
+     "before": 0,
+     "after": 1803909840000
+    },
+    {
+     "path": "coop.hens.1",
+     "before": 0,
+     "after": 1803909840000
+    },
+    {
+     "path": "coop.hens.2",
+     "before": 0,
+     "after": 1803909840000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "items.wheat",
+     "before": 5,
+     "after": 2
+    },
+    {
+     "path": "coop.hens.0",
+     "before": 0,
+     "after": 1803909840000
+    },
+    {
+     "path": "coop.hens.1",
+     "before": 0,
+     "after": 1803909840000
+    },
+    {
+     "path": "coop.hens.2",
+     "before": 0,
+     "after": 1803909840000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "items.wheat",
+     "before": 5,
+     "after": 2
+    },
+    {
+     "path": "coop.hens.0",
+     "before": 0,
+     "after": 1803909840000
+    },
+    {
+     "path": "coop.hens.1",
+     "before": 0,
+     "after": 1803909840000
+    },
+    {
+     "path": "coop.hens.2",
+     "before": 0,
+     "after": 1803909840000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

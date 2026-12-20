@@ -1,7 +1,19 @@
 {
-  "_about": "Standard balance batch: 100 seeds per profile over two weeks (the horizon covers the day 5-9 Level 19 target). Run by the manual/scheduled GitHub Actions batch job, never by the quick checks.",
+  "_about": "Standard balance batch: 100 seeds per profile over two weeks (the horizon covers the day 5-9 Level 19 target). Run by the manual/scheduled GitHub Actions batch job, never by the quick checks. safety: worst-case broke-farm probes (lib/safety.js), reported apart from the runs.",
   "name": "standard",
   "profiles": "all",
-  "seeds": { "from": 1, "count": 100 },
-  "days": 14
+  "seeds": {
+    "from": 1,
+    "count": 100
+  },
+  "days": 14,
+  "safety": {
+    "profile": "engaged-casual",
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "days": 3
+  }
 }

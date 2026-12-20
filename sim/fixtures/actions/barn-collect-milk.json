@@ -1,0 +1,124 @@
+{
+ "case": "barn-collect-milk",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 11, xp: 0 }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false }); }",
+ "run": "__G.farm.collectMilk()",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 4100,
+     "after": 4116
+    },
+    {
+     "path": "items.milk",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "barn.out",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "stats",
+     "after": {
+      "milk": 2
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 4100,
+     "after": 4116
+    },
+    {
+     "path": "items.milk",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "barn.out",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "stats",
+     "after": {
+      "milk": 2
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 4100,
+     "after": 4116
+    },
+    {
+     "path": "items.milk",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "barn.out",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "stats",
+     "after": {
+      "milk": 2
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

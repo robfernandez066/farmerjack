@@ -1,0 +1,188 @@
+{
+ "case": "creamery-collect",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'creamery', c: 3, r: 26, q: [{ k: 'cheese', s: 1, t: 2 }, { k: 'butter', s: 2, t: 9e15 }] }); }",
+ "steps": [
+  {
+   "eval": "__G.ui.openLoom(__G.st.deco.find(o=>o.k==='creamery'))"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Collect"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 5600,
+     "after": 5630
+    },
+    {
+     "path": "items.cheese",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "deco.0.q.0.k",
+     "before": "cheese",
+     "after": "butter"
+    },
+    {
+     "path": "deco.0.q.0.s",
+     "before": 1,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0.t",
+     "before": 2,
+     "after": 9000000000000000
+    },
+    {
+     "path": "deco.0.q.1",
+     "before": {
+      "k": "butter",
+      "s": 2,
+      "t": 9000000000000000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "stats",
+     "after": {
+      "jar": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 5600,
+     "after": 5630
+    },
+    {
+     "path": "items.cheese",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "deco.0.q.0.k",
+     "before": "cheese",
+     "after": "butter"
+    },
+    {
+     "path": "deco.0.q.0.s",
+     "before": 1,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0.t",
+     "before": 2,
+     "after": 9000000000000000
+    },
+    {
+     "path": "deco.0.q.1",
+     "before": {
+      "k": "butter",
+      "s": 2,
+      "t": 9000000000000000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "stats",
+     "after": {
+      "jar": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 5600,
+     "after": 5630
+    },
+    {
+     "path": "items.cheese",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "deco.0.q.0.k",
+     "before": "cheese",
+     "after": "butter"
+    },
+    {
+     "path": "deco.0.q.0.s",
+     "before": 1,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0.t",
+     "before": 2,
+     "after": 9000000000000000
+    },
+    {
+     "path": "deco.0.q.1",
+     "before": {
+      "k": "butter",
+      "s": 2,
+      "t": 9000000000000000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "stats",
+     "after": {
+      "jar": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

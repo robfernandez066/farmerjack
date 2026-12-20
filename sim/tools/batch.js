@@ -71,7 +71,9 @@ async function runBatch(cfg, { workers = os.availableParallelism ? os.availableP
   const list = jobs(cfg);
   const runs = await runJobs(list, workers);
   if (runs.length !== list.length) throw new Error(`expected ${list.length} runs, got ${runs.length}`);
-  return buildReport({ cfg, runs, runtime: { wallMs: Date.now() - t, workers: Math.max(1, Math.min(workers, list.length)), runs: list.length } });
+  // worst-case probes (lib/safety.js), apart from the runs: a separate question from detected deadlocks
+  const safety = cfg.safety ? require('../lib/safety').runSafety({ profile: require('../lib/config').loadProfile(cfg.safety.profile), seeds: cfg.safety.seeds, days: cfg.safety.days }) : null;
+  return buildReport({ cfg, runs, safety, runtime: { wallMs: Date.now() - t, workers: Math.max(1, Math.min(workers, list.length)), runs: list.length } });
 }
 
 async function main() {
@@ -91,6 +93,7 @@ async function main() {
   console.log(md);
   console.log(`Wrote ${path.join(out, cfg.name)}.json and .md`);
   const hard = Object.values(rep.summary).some((s) => s.deadlocks.length || s.invalid.length || s.reloadFailed.length);
+  // a probe that does not recover is a finding for review, not a failed batch (probes start from states players may never reach)
   const missed = Object.values(rep.summary).some((s) => s.targets.some((t) => t.result === 'fail'));
   if (hard) { console.error('FAIL: invalid states, deadlocks or save reload failures (see report).'); process.exitCode = 1; }
   else if (missed && o.strict) { console.error('FAIL (--strict): some targets missed.'); process.exitCode = 1; }

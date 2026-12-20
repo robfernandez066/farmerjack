@@ -1,0 +1,93 @@
+{
+ "case": "login-claim",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 5, xp: 0 }); s.login = { last: '', n: 2 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openLogin()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Open gift"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 200
+    },
+    {
+     "path": "login.last",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "login.n",
+     "before": 2,
+     "after": 3
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 200
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "login.last",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "login.n",
+     "before": 2,
+     "after": 3
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 200
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "login.last",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "login.n",
+     "before": 2,
+     "after": 3
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

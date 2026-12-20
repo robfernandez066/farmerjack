@@ -1,0 +1,93 @@
+{
+ "case": "creamery-make-cheese",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); Object.assign(s.barn, { built: true }); s.deco.push({ k: 'creamery', c: 3, r: 26 }); s.items.milk = 5; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openLoom(__G.st.deco.find(o=>o.k==='creamery'))"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Make",
+   "nth": 0
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "items.milk",
+     "before": 5,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0",
+     "after": {
+      "k": "cheese",
+      "s": 1803909600000,
+      "t": 1803910320000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "items.milk",
+     "before": 5,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0",
+     "after": {
+      "k": "cheese",
+      "s": 1803909600000,
+      "t": 1803910320000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "items.milk",
+     "before": 5,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0",
+     "after": {
+      "k": "cheese",
+      "s": 1803909600000,
+      "t": 1803910320000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

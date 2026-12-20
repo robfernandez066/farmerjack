@@ -50,3 +50,36 @@ test('the Phase 1 progression demo (used by browser:saves-roundtrip) still reads
   assert.ok(r.level > 2 && r.playedMin > 0 && r.playedMin < 1000, `level ${r.level}, played ${r.playedMin}`);
   assert.deepStrictEqual(r.violations, []);
 });
+
+/* Phase 2B: the player USES the new systems through the rules, and the books balance. */
+test('engaged casual, 4 days: builds and runs coop/barn, upgrades, claims gifts, quests and achievements; gold fully booked', () => {
+  const r = runPlayer({ seed: 7, profile: EC, days: 4 });
+  assert.deepStrictEqual(r.violations, []);
+  assert.deepStrictEqual(r.deadlock, []);
+  assert.strictEqual(r.reload, true);
+  for (const k of ['coopBuilt', 'barnBuilt', 'firstEgg', 'firstMilk', 'firstDailyGift', 'firstQuestClaim', 'firstAchievement', 'firstUpgrade']) assert.ok(r.milestones[k], `${k} reached`);
+  assert.ok(r.economy.earned['daily gift'] > 0 && r.economy.earned['daily quests'] > 0 && r.economy.earned.achievements > 0);
+  assert.ok(r.economy.spent['building upgrades'] > 0 && r.economy.spent.buildings > 0);
+  assert.strictEqual(r.economy.unbooked, 0, 'every gold change is booked to a source or a sink');
+  assert.ok(r.time.activeMinByArea.production > 0 && r.time.activeMinByArea.claims > 0);
+  // milestones carry active AND calendar time
+  assert.ok(r.milestones.millBuilt.activeMin > 0 && r.milestones.millBuilt.elapsedHours > 0);
+  // upgrades record when they became possible, affordable and bought (in that order)
+  const u = Object.values(r.upgrades).find((x) => x.bought);
+  assert.ok(u && u.eligible.activeMin <= u.affordable.activeMin && u.affordable.activeMin <= u.bought.activeMin);
+});
+
+test('session budget: actions start only within the budget; only finishing steps (reel, falling tree) may run over', () => {
+  const r = runPlayer({ seed: 11, profile: EC, days: 3 });
+  const reelMax = Math.max(...EC.skill.reelSecondsByRarity) + EC.actionCost.tapSeconds + EC.actionCost.treeFellSeconds;
+  assert.ok(r.sessions.maxOverrunSec <= reelMax, `overrun ${r.sessions.maxOverrunSec}s`);
+  assert.ok(r.sessions.usedMin <= r.sessions.budgetMin + (r.sessions.count * reelMax) / 60);
+});
+
+test('profiles that skip a system never touch it', () => {
+  const idle = loadProfile('idle-checker');
+  const r = runPlayer({ seed: 7, profile: idle, days: 4 });
+  assert.deepStrictEqual(r.violations, []);
+  assert.ok(!r.milestones.kitchBuilt && !r.milestones.creameryBuilt && !r.milestones.firstQuestClaim && !r.milestones.firstToolUpgrade);
+  assert.ok(!r.economy.spent.nails);
+});

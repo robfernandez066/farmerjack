@@ -13,7 +13,10 @@
     "skipChance": 0.05,
     "maxWaitSeconds": 120,
     "timezone": "America/New_York",
-    "activeHours": [8, 23]
+    "activeHours": [
+      8,
+      23
+    ]
   },
   "actionCost": {
     "_about": "Real seconds a person spends per action.",
@@ -27,18 +30,58 @@
     "adWatchSeconds": 30
   },
   "decisions": {
-    "_about": "mistakeRate: chance of a random choice instead of the planned one. plantHorizonMinutes: filler crops must ripen within this.",
+    "_about": "mistakeRate: chance of a random choice instead of the planned one. plantHorizonMinutes: filler crops must ripen within this. Phase 2B: uses* = which production buildings the player builds and runs; cooksForSale = fills free kitchen/Creamery slots with surplus; claims* = daily gift / quests / achievements; buysNails = Blacksmith nails for gold when nails are all that blocks a purchase; upgradeWhenAffordableChance = chance per pass to buy an affordable building/tool upgrade; spendPriority = order of spending targets (the player saves gold for the first one it cannot afford); goldBuffer = gold kept back before rods/axes.",
     "mistakeRate": 0.15,
     "plantHorizonMinutes": 180,
     "savesForMill": true,
     "bakesBread": true,
     "doesFishing": true,
-    "doesLumber": true
+    "doesLumber": true,
+    "usesCoop": true,
+    "usesBarn": true,
+    "usesKitchen": true,
+    "usesCreamery": true,
+    "cooksForSale": true,
+    "claimsDailyGift": true,
+    "claimsQuests": true,
+    "claimsAchievements": true,
+    "buysNails": true,
+    "buysAxes": false,
+    "goldBuffer": 0,
+    "upgradesBuildings": true,
+    "upgradesTools": true,
+    "upgradeWhenAffordableChance": 0.5,
+    "toolOrder": [
+      "can",
+      "scythe",
+      "dibber"
+    ],
+    "spendPriority": [
+      "mill",
+      "expansion",
+      "coop",
+      "farmhouse",
+      "barn",
+      "creamery",
+      "kitch",
+      "upgrades",
+      "tools"
+    ]
   },
   "skill": {
     "_about": "Fishing without the reel minigame: chance to land a new species and seconds per attempt, by rarity (0 common .. 3 legendary). Known species auto-land (game rule).",
-    "reelSuccessByRarity": [0.97, 0.9, 0.75, 0.6],
-    "reelSecondsByRarity": [6, 8, 12, 16],
+    "reelSuccessByRarity": [
+      0.97,
+      0.9,
+      0.75,
+      0.6
+    ],
+    "reelSecondsByRarity": [
+      6,
+      8,
+      12,
+      16
+    ],
     "knownFishSeconds": 1.5
   },
   "monetization": {

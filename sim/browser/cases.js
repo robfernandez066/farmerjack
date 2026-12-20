@@ -142,19 +142,19 @@ const CASES = {
   'fish-catch-new': {
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); },
     scene: 'fish',
-    setup: `__G.pend={bite:{sp:'perch',r:0},chest:0}`, // the bite actCast would have hooked
+    sceneSetup: `__G.pend={bite:{sp:'perch',r:0},chest:0}`, // the bite actCast would have hooked (set after travel: opening the pond clears any line in the water)
     run: `const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)`,
   },
   'fish-catch-repeat-rare': {
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.fish.log = { koi: 3, perch: 2 }; s.fish.bag = { koi: 1 }; },
     scene: 'fish',
-    setup: `__G.pend={bite:{sp:'koi',r:1},chest:0}`, // the bite actCast would have hooked
+    sceneSetup: `__G.pend={bite:{sp:'koi',r:1},chest:0}`, // the bite actCast would have hooked (set after travel: opening the pond clears any line in the water)
     run: `const u=__G.fui;u.cur={sp:'koi',r:1};u.rs={auto:false};u.reelEnd(true)`,
   },
   'fish-miss-refund': {
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 50, t: Date.parse('2027-03-01T14:00:00Z') }); },
     scene: 'fish',
-    setup: `__G.pend={bite:{sp:'carp',r:0},chest:0}`, // the bite actCast would have hooked
+    sceneSetup: `__G.pend={bite:{sp:'carp',r:0},chest:0}`, // the bite actCast would have hooked (set after travel: opening the pond clears any line in the water)
     run: `const u=__G.fui;u.cur={sp:'carp',r:0};u.rs={auto:false};u.reelEnd(false)`,
   },
   'fish-chest': {
@@ -233,7 +233,7 @@ Object.assign(CASES, {
   },
   'fish-catch-seq-pet-mat': { // no chest, pet material: the two rarest pet drops miss, the commonest hits
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.pet = Object.assign(s.pet || {}, { has: true, mats: {} }); },
-    scene: 'fish', setup: `__G.pend={bite:{sp:'perch',r:0},chest:0}`, seq: [0.99, 0.99, 0.99, 0.0], run: `const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)`,
+    scene: 'fish', sceneSetup: `__G.pend={bite:{sp:'perch',r:0},chest:0}`, seq: [0.99, 0.99, 0.99, 0.0], run: `const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)`,
   },
   'woods-fell-seq-max-logs-plank': { // most logs and a plank on the same tree, then no glow on the next
     pre: (s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, first: false, felled: 3, en: 100, woodsHint: true, hits: 2 }); },
@@ -242,6 +242,133 @@ Object.assign(CASES, {
   'plant-seq-golden-no-keep': { // the seed is used up but the crop comes up golden
     setup: `st.seeds.wheat=5;st.smith.tools.dibber=3;Object.assign(st.plots[0],{crop:null,w:false,t:0})`,
     seq: [0.99, 0.0], run: `__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'dibber','wheat')`,
+  },
+
+  /* ---- Phase 2B (captured on the game before the 2B extraction) ---- */
+  // production: coop, barn, Jam Kitchen, Creamery (Loom panel)
+  'coop-feed': {
+    pre: (s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [0, 0, 0], out: 0, first: false }); s.items.wheat = 5; },
+    steps: [{ eval: `__G.ui.openCoop()` }, { wait: 600 }, { click: 'Feed' }],
+  },
+  'coop-feed-first': {
+    pre: (s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [0, 0, 0], out: 0, first: true }); s.items.wheat = 2; },
+    steps: [{ eval: `__G.ui.openCoop()` }, { wait: 600 }, { click: 'Feed' }],
+  },
+  'coop-feed-refused-no-wheat': {
+    pre: (s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [0, 0, 0], out: 0, first: false }); s.items.wheat = 0; },
+    steps: [{ eval: `__G.ui.openCoop()` }, { wait: 600 }, { click: 'Feed' }],
+  },
+  'coop-collect-eggs': {
+    pre: (s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); },
+    run: `__G.farm.collectEggs()`,
+  },
+  'barn-feed': {
+    pre: (s) => { Object.assign(s, { level: 11, xp: 0 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.items.wheat = 9; },
+    steps: [{ eval: `__G.ui.openBarn()` }, { wait: 600 }, { click: 'Feed' }],
+  },
+  'barn-collect-milk': {
+    pre: (s) => { Object.assign(s, { level: 11, xp: 0 }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false }); },
+    run: `__G.farm.collectMilk()`,
+  },
+  'barn-collect-milk-wool': {
+    pre: (s) => { Object.assign(s, { level: 21, xp: 0 }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 2, first: false, sheep: [1, 0], wool: 1, sfirst: true }); },
+    run: `__G.farm.collectMilk()`,
+  },
+  'kitchen-cook-jam': {
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.kitch, { built: true, q: [], first: false }); s.items.strawberry = 7; },
+    steps: [{ eval: `__G.ui.openKitchen()` }, { wait: 600 }, { clickNear: ['Cook', 'Strawberry Jam'] }],
+  },
+  'kitchen-collect': {
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.kitch, { built: true, q: [{ r: 'jam', e: 1 }], first: false }); s.kitch.out.preserve = 2; },
+    run: `__G.farm.collectKitch()`,
+  },
+  'creamery-make-cheese': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); Object.assign(s.barn, { built: true }); s.deco.push({ k: 'creamery', c: 3, r: 26 }); s.items.milk = 5; },
+    setup: `const o=st.deco.find(o=>o.k==='creamery');o.q=o.q||[]`, // the farm scene gives a placed Loom/Creamery its empty queue
+    steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='creamery'))` }, { wait: 600 }, { click: 'Make', nth: 0 }],
+  },
+  'creamery-collect': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'creamery', c: 3, r: 26, q: [{ k: 'cheese', s: 1, t: 2 }, { k: 'butter', s: 2, t: 9e15 }] }); },
+    steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='creamery'))` }, { wait: 600 }, { click: 'Collect' }],
+  },
+  // building upgrades and the farmhouse
+  'upgrade-mill': {
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0, gold: 250, nails: 1 }); Object.assign(s.mill, { built: true, tut: 99, first: false, lv: 0 }); s.lum.planks = 3; },
+    steps: [{ eval: `__G.ui.openMillUp()` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
+  'upgrade-mill-refused-planks': {
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0, gold: 250, nails: 1 }); Object.assign(s.mill, { built: true, tut: 99, first: false, lv: 0 }); s.lum.planks = 1; },
+    steps: [{ eval: `__G.ui.openMillUp()` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
+  'upgrade-mill-refused-level': {
+    pre: (s) => { Object.assign(s, { level: 9, xp: 0, gold: 900, nails: 5 }); Object.assign(s.mill, { built: true, tut: 99, first: false, lv: 1 }); s.lum.planks = 9; },
+    steps: [{ eval: `__G.ui.openMillUp()` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
+  'upgrade-coop': {
+    pre: (s) => { Object.assign(s, { level: 10, xp: 0, gold: 400, nails: 2 }); Object.assign(s.coop, { built: true, hens: [0, 5, 0], out: 0, first: false }); s.lum.planks = 2; },
+    steps: [{ eval: `__G.ui.openCoopUp()` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
+  'upgrade-barn': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 700, nails: 2 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.lum.planks = 4; },
+    steps: [{ eval: `__G.ui.openBarnUp()` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
+  'upgrade-kitchen': {
+    pre: (s) => { Object.assign(s, { level: 14, xp: 0, gold: 600, nails: 2 }); Object.assign(s.kitch, { built: true, first: false }); s.lum.planks = 3; },
+    steps: [{ eval: `__G.ui.openKitchUp()` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
+  'upgrade-creamery': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 450, nails: 1 }); s.deco.push({ k: 'creamery', c: 3, r: 26 }); s.lum.planks = 2; },
+    steps: [{ eval: `__G.ui.openWsUp(__G.st.deco.find(o=>o.k==='creamery'))` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
+  'home-upgrade-cottage': {
+    pre: (s) => { Object.assign(s, { level: 7, xp: 0, gold: 10 }); Object.assign(s.mill, { built: true, tut: 99, first: false }); s.lum.planks = 4; },
+    run: `__G.ui.upgradeHome()`,
+  },
+  'home-upgrade-refused-goals': {
+    pre: (s) => { Object.assign(s, { level: 7, xp: 0, gold: 10 }); s.lum.planks = 4; },
+    run: `__G.ui.upgradeHome()`,
+  },
+  // Blacksmith: nails for gold, tool upgrades
+  'smith-buy-nail': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 300, nails: 0 }); s.smith.intro = true; },
+    steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 600 }, { eval: `__G.ui.buyNailGold()` }],
+  },
+  'smith-buy-nail-refused-daily-cap': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.smith.bought = 3; },
+    steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 600 }, { eval: `__G.ui.buyNailGold()` }],
+  },
+  'smith-upgrade-tool': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 800, nails: 2 }); s.smith.intro = true; },
+    steps: [{ eval: `__G.ui.openSmith('tools')` }, { wait: 600 }, { eval: `__G.ui.upgradeTool('can')` }],
+  },
+  'smith-upgrade-tool-refused-nails': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 800, nails: 0 }); s.smith.intro = true; },
+    steps: [{ eval: `__G.ui.openSmith('tools')` }, { wait: 600 }, { eval: `__G.ui.upgradeTool('scythe')` }],
+  },
+  // daily quests, achievements, daily gift
+  'quest-claim': {
+    pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); pinStart(s); s.quest.list[1].p = 3; },
+    steps: [{ eval: `__G.ui.openQuests()` }, { wait: 600 }, { clickNear: ['Claim', 'villager orders'] }],
+  },
+  'quest-claim-chest': {
+    pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); pinStart(s); s.quest.list.forEach((x) => { x.p = x.n; x.claimed = true; }); },
+    steps: [{ eval: `__G.ui.openQuests()` }, { wait: 600 }, { click: 'Claim' }],
+  },
+  'ach-claim': {
+    pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); s.stats = { harvest: 60 }; s.achSeen = { harvest: 1 }; },
+    steps: [{ eval: `__G.ui.openAch()` }, { wait: 600 }, { click: '+60' }],
+  },
+  'ach-claim-all': {
+    pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); s.stats = { harvest: 600, order: 12 }; s.achSeen = { harvest: 2, order: 1 }; s.achC = { harvest: 1 }; },
+    steps: [{ eval: `__G.ui.openAch()` }, { wait: 600 }, { click: 'Claim all +260' }],
+  },
+  'login-claim': {
+    pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); s.login = { last: '', n: 2 }; },
+    steps: [{ eval: `__G.ui.openLogin()` }, { wait: 600 }, { click: 'Open gift' }],
+  },
+  'login-claim-refused-today': {
+    pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); s.login = { last: '2027-03-01', n: 3 }; },
+    steps: [{ eval: `__G.ui.openLogin()` }, { wait: 600 }, { click: 'See you tomorrow' }],
   },
 });
 
@@ -295,6 +422,37 @@ const NODE = {
   'fish-catch-seq-pet-mat': (a) => [a.actLandFish({ sp: 'perch', r: 0 }), a.levelUps()],
   'woods-fell-seq-max-logs-plank': (a) => { const r = a.actChop(); return r.fell ? [r, a.actFell(), a.levelUps()] : r; },
   'plant-seq-golden-no-keep': (a, st) => a.actPlant(P0(st), 'wheat'),
+  // Phase 2B
+  'coop-feed': (a) => a.actFeedCoop(),
+  'coop-feed-first': (a) => a.actFeedCoop(),
+  'coop-feed-refused-no-wheat': (a) => a.actFeedCoop(),
+  'coop-collect-eggs': (a) => [a.actCollectEggs(), a.levelUps()],
+  'barn-feed': (a) => a.actFeedBarn(),
+  'barn-collect-milk': (a) => [a.actCollectMilk(), a.levelUps()],
+  'barn-collect-milk-wool': (a) => [a.actCollectMilk(), a.levelUps()],
+  'kitchen-cook-jam': (a) => a.actCook('jam'),
+  'kitchen-collect': (a) => [a.actCollectKitchen(), a.levelUps()],
+  'creamery-make-cheese': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'creamery'), 'cheese'),
+  'creamery-collect': (a, st) => [a.actWsCollect(st.deco.find((o) => o.k === 'creamery')), a.levelUps()],
+  'upgrade-mill': (a) => a.actUpgrade('mill'),
+  'upgrade-mill-refused-planks': (a) => a.actUpgrade('mill'),
+  'upgrade-mill-refused-level': (a) => a.actUpgrade('mill'),
+  'upgrade-coop': (a) => a.actUpgrade('coop'),
+  'upgrade-barn': (a) => a.actUpgrade('barn'),
+  'upgrade-kitchen': (a) => a.actUpgrade('kitch'),
+  'upgrade-creamery': (a, st) => a.actUpgrade('deco', st.deco.find((o) => o.k === 'creamery')),
+  'home-upgrade-cottage': (a) => [a.actUpgradeHome(), a.levelUps()],
+  'home-upgrade-refused-goals': (a) => a.actUpgradeHome(),
+  'smith-buy-nail': (a) => a.actBuyNail(),
+  'smith-buy-nail-refused-daily-cap': (a) => a.actBuyNail(),
+  'smith-upgrade-tool': (a) => a.actUpgradeTool('can'),
+  'smith-upgrade-tool-refused-nails': (a) => a.actUpgradeTool('scythe'),
+  'quest-claim': (a) => a.actClaimQuest(1),
+  'quest-claim-chest': (a) => a.actClaimQuestChest(),
+  'ach-claim': (a) => a.actClaimAch('harvest'),
+  'ach-claim-all': (a) => a.actClaimAllAch(),
+  'login-claim': (a) => a.actClaimLogin(),
+  'login-claim-refused-today': (a) => a.actClaimLogin(),
   // not compared headless: 'mill-build' (spot picked by the Build-mode preview)
 };
 for (const [k, f] of Object.entries(NODE)) { if (!CASES[k]) throw new Error(`cases.js: NODE entry ${k} has no browser case`); CASES[k].node = f; }
