@@ -38,6 +38,7 @@ function seasonGround(sc,si){const key=si===1?'ground':'ground_'+SEASONS[si];if(
   const src=sc.textures.get('ground').getSourceImage(),cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;const x=cv.getContext('2d');x.drawImage(src,0,0);const id=x.getImageData(0,0,cv.width,cv.height),D=id.data;
   const S=SEASON_PAL[SEASONS[si]],hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],map=new Map();
   ['g1','g2','g3','g4','g5'].forEach(g=>map.set(hex(PAL[g]).join(),hex(S[g])));SEASON_PAL.summer.flowers.forEach((f,i)=>map.set(hex(f).join(),hex(S.flowers[i%S.flowers.length])));
+  fjAddFarmGroundSeasonMap(map,hex,SEASONS[si]);
   for(let i=0;i<D.length;i+=4){const m=map.get(D[i]+','+D[i+1]+','+D[i+2]);if(m){D[i]=m[0];D[i+1]=m[1];D[i+2]=m[2]}}
   x.putImageData(id,0,0);sc.textures.addCanvas(key,cv);return key}
 /* ---- daily quest board (L3): 3 small goals a day, reset at midnight ET, gold+XP rewards [numbers are guesses] ---- */

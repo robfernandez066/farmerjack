@@ -281,6 +281,91 @@ function planDecor(){
   DECOR.push({k:'house',x:12.5*T,y:15*T});
   for(let c=14;c<=22;c++)DECOR.push({k:"fence",x:c*T+8,y:16*T+11}); /* Rob: up 4px so it clears the plots */
 }
+// FarmerJack: art-only farm ground treatment. Does not touch global PAL,
+// game RNG, tile coordinates, decor placement, gameplay or save state.
+const FJ_FARM_GROUND_PALETTES = {
+  // 0 meadow, 1 darker patch, 2 lighter patch, 3 blade, 4 tip, 5 contact shadow, 6 shadow rim
+  summer: ['#7fa75c','#79a155','#85ad62','#628748','#9abd73','#4e783e','#6c934e'],
+  spring: ['#8bb970','#85b36a','#91bf76','#709a53','#a7cd85','#598b48','#7ca760'],
+  fall:   ['#a8a05d','#a29a57','#aea663','#857a43','#c2b778','#75683b','#958b50'],
+  winter: ['#e6edf2','#dfe7ee','#eef3f7','#c9d7e3','#fbfcfd','#a7bacd','#d0dce6']
+};
+function fjRefineFarmGround(g, decor) {
+  const W=g.w,H=g.h,src=g.d.slice(),P=FJ_FARM_GROUND_PALETTES.summer;
+  const grass=new Set(['g1','g2','g3','g4','g5'].map(k=>PAL[k]));
+  const paths=new Set(['path','path2','path3','gr','gr2'].map(k=>PAL[k]));
+  const shadow=new PG(W,H);
+  for(const d of decor) {
+    if(d.k.startsWith('tree')) shadow.ell(d.x,d.y-1,10,3,'#ffffff');
+    else if(d.k==='house') shadow.ell(d.x,d.y-1,30,4,'#ffffff');
+    else if(d.k!=='fence') shadow.ell(d.x,d.y-1,6,2,'#ffffff');
+  }
+  const hash=(x,y,s)=>{let n=Math.imul(x+701,374761393)^Math.imul(y+983,668265263)^Math.imul(s,69069);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296};
+  // Precompute tiny lattice corner values once; cache full-resolution fields.
+  // No per-pixel trigonometry or repeated hash of the same lattice corners.
+  const field=(sx,sy,seed)=>{
+    const gw=Math.ceil(W/sx)+1,gh=Math.ceil(H/sy)+1;
+    const cells=new Float64Array(gw*gh),xs=new Int32Array(W),xf=new Float64Array(W),out=new Float64Array(W*H);
+    for(let j=0;j<gh;j++)for(let i=0;i<gw;i++)cells[j*gw+i]=hash(i,j,seed);
+    for(let x=0;x<W;x++){const u=x/sx,a=Math.floor(u),m=u-a;xs[x]=a;xf[x]=m*m*(3-2*m)}
+    for(let y=0;y<H;y++){const v=y/sy,b=Math.floor(v),n=v-b,h=n*n*(3-2*n),r0=b*gw,r1=r0+gw,offset=y*W;
+      for(let x=0;x<W;x++){const a=xs[x],f=xf[x],lo=cells[r0+a]+(cells[r0+a+1]-cells[r0+a])*f,hi=cells[r1+a]+(cells[r1+a+1]-cells[r1+a])*f;out[offset+x]=lo+(hi-lo)*h}}
+    return out;
+  };
+  const meadow=field(29,21,41),grain=field(9,7,73),dirt=field(12,7,17),tufts=field(34,23,90);
+  const water={ [PAL.wa1]:"#659da7",[PAL.wa2]:"#477f91",[PAL.wa3]:"#a5c9ca",[PAL.wa4]:"#3d6d83",[PAL.sand]:"#cab98b"};
+  const at=(x,y)=>x>=0&&x<W&&y>=0&&y<H?src[y*W+x]:null;
+  const isPath=(x,y)=>paths.has(at(x,y)),isGrass=(x,y)=>grass.has(at(x,y));
+  // No geometry changes: preserve all source grass/shadow/path/pond/soil/flower silhouettes.
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const i=y*W+x,c=src[i];
+    if(grass.has(c)){
+      if(shadow.d[i]&&(c===PAL.g4||c===PAL.g5)){
+        const edge=!shadow.get(x-1,y)||!shadow.get(x+1,y)||!shadow.get(x,y-1)||!shadow.get(x,y+1);
+        g.d[i]=P[edge?6:5];
+      } else {
+        const v=meadow[i]*.65+grain[i]*.35;
+        let p=v<.36?1:v>.66?2:0;
+        // low contrast clustered meadow grain, not speckling across every pixel.
+        if(hash(x,y,109)<.025)p=v<.48?1:2;
+        g.d[i]=P[p];
+      }
+    } else if(paths.has(c)){
+      const edge=!isPath(x,y-1)||!isPath(x,y+1)||!isPath(x-1,y)||!isPath(x+1,y);
+      const above=!isPath(x,y-1),below=!isPath(x,y+1);
+      if(c===PAL.gr)g.d[i]='#b2a189';
+      else if(c===PAL.gr2)g.d[i]='#91836f';
+      else if(edge)g.d[i]=below?'#ad8a5e':above?'#d4bb8f':'#bd9b6e';
+      else {
+        const v=dirt[i];
+        g.d[i]=c===PAL.path2?'#c0a072':c===PAL.path3?'#d6bc90':v<.3?'#c8a97c':v>.75?'#d0b38a':'#cdb084';
+      }
+    } else {
+      if(water[c])g.d[i]=water[c];
+    }
+  }
+  // Irregular small pixel clumps in the meadow, never crossing the original grass mask
+  // or contact shadows. Dedicated seeded visual RNG: independent of every game roll.
+  const R=rng(861),used=new Uint8Array(W*H);
+  for(let i=0;i<3900;i++){
+    const x=(R()*W)|0,y=(R()*H)|0,r=R(),shape=(R()*4)|0;
+    if(!isGrass(x,y)||shadow.get(x,y)||used[y*W+x])continue;
+    if(r>tufts[y*W+x]*.78)continue;
+    const marks=[
+      [[0,0,3],[-1,-1,3],[0,-2,4],[1,-1,1]],
+      [[0,0,3],[1,-1,3],[2,-2,4],[-1,-1,4]],
+      [[0,0,3],[0,-1,3],[-1,-2,4],[2,-1,4],[2,0,3]],
+      [[0,0,3],[-1,0,3],[-2,-1,4],[1,-1,4]]
+    ][shape];
+    if(marks.some(([a,b])=>!isGrass(x+a,y+b)||shadow.get(x+a,y+b)))continue;
+    for(const [a,b,c] of marks)g.set(x+a,y+b,P[c]);
+    for(let j=Math.max(0,y-3);j<=Math.min(H-1,y+3);j++)for(let k=Math.max(0,x-4);k<=Math.min(W-1,x+4);k++)used[j*W+k]=1;
+  }
+}
+function fjAddFarmGroundSeasonMap(map,hex,season){
+  const a=FJ_FARM_GROUND_PALETTES.summer,b=FJ_FARM_GROUND_PALETTES[season];
+  if(b) a.forEach((c,i)=>map.set(hex(c).join(),hex(b[i])));
+}
 function makeArt(sc){
   // ---- ground ----
   const R=rng(42),g=new PG(WW,WH);
@@ -302,6 +387,7 @@ function makeArt(sc){
   [[px-30,py-12],[px+24,py+8],[px+33,py-14],[px-10,py+18]].forEach(([x,y])=>{g.ell(x,y,4,2.5,'lf');g.set(x+3,y,'wa2').set(x+4,y,'wa2');g.set(x-2,y-1,'lf3')});
   // flowers
   for(let i=0;i<260;i++){const x=R()*WW|0,y=R()*WH|0;if(y>20*T&&y<24*T)continue;if(x>14*T&&x<22*T&&y>15*T&&y<22*T)continue;const pc=['wt','pink','go','#b7a6f2'][R()*4|0];g.set(x,y,pc).set(x-1,y,pc).set(x+1,y,pc).set(x,y-1,pc).set(x,y+1,pc).set(x,y,'go');if(pc==='go')g.set(x,y,'#e07a2c')}
+  fjRefineFarmGround(g,DECOR);
   g.tex(sc,'ground');
 
   // ---- soil ----
@@ -853,7 +939,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261220133629';
+const FJ_BUILD='20261220162545';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1088,6 +1174,7 @@ function seasonGround(sc,si){const key=si===1?'ground':'ground_'+SEASONS[si];if(
   const src=sc.textures.get('ground').getSourceImage(),cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;const x=cv.getContext('2d');x.drawImage(src,0,0);const id=x.getImageData(0,0,cv.width,cv.height),D=id.data;
   const S=SEASON_PAL[SEASONS[si]],hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],map=new Map();
   ['g1','g2','g3','g4','g5'].forEach(g=>map.set(hex(PAL[g]).join(),hex(S[g])));SEASON_PAL.summer.flowers.forEach((f,i)=>map.set(hex(f).join(),hex(S.flowers[i%S.flowers.length])));
+  fjAddFarmGroundSeasonMap(map,hex,SEASONS[si]);
   for(let i=0;i<D.length;i+=4){const m=map.get(D[i]+','+D[i+1]+','+D[i+2]);if(m){D[i]=m[0];D[i+1]=m[1];D[i+2]=m[2]}}
   x.putImageData(id,0,0);sc.textures.addCanvas(key,cv);return key}
 /* ---- daily quest board (L3): 3 small goals a day, reset at midnight ET, gold+XP rewards [numbers are guesses] ---- */
