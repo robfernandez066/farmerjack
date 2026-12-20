@@ -6,7 +6,7 @@
    NEVER sent anywhere and separate from any production telemetry. Export: Dev > "Dev: shop + late game" >
    "Playtest log: export", or __playlog.download() in the browser console. See sim/README.md "Calibration".
    It never changes gameplay: wrappers pass arguments and results straight through and draw no random numbers. */
-const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.data',MAX=40000;
+const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.data',MAX=40000,RESET_TUT=1;
   const get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},set=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(_){return false}};
   try{const q=new URLSearchParams(location.search).get('playlog');if(q==='1'||q==='new')set(ON,'1');if(q==='new')set(DATA,'[]');if(q==='0')set(ON,'0')}catch(_){}
   const on=get(ON)==='1';let ev=[],dirty=false;if(on){try{ev=JSON.parse(get(DATA)||'[]')}catch(_){ev=[]}}
@@ -17,17 +17,23 @@ const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.da
   /* Short, save-safe argument summary: plots by tile, fish bites by species/rarity, Sets by size. */
   const arg=a=>{if(a==null||typeof a!=='object')return a;if(a instanceof Set)return{set:a.size};if('c' in a&&'r' in a&&'crop' in a)return{plot:[a.c,a.r],crop:a.crop};if('sp' in a)return{sp:a.sp,r:a.r};return'obj'};
   const res=r=>{if(r==null||typeof r!=='object')return{ok:r!==false};const o={ok:r.ok!==false};['why','n','gold','xp','crop','plank','logs','fell','chest','bought'].forEach(k=>{if(r[k]!=null&&typeof r[k]!=='object')o[k]=r[k]});if(r.cur)o.cur={sp:r.cur.sp,r:r.cur.r};return o};
-  const wrap=(name,f)=>on&&typeof f==='function'?function(...a){const r=f.apply(this,a);add('act',{name,a:a.map(arg),...res(r)});return r}:f;
+  /* extra(r,a): fields read right after the call, e.g. whether a bite is a species already caught (it lands without the reel minigame) */
+  const wrap=(name,f,extra)=>on&&typeof f==='function'?function(...a){const r=f.apply(this,a);add('act',{name,a:a.map(arg),...res(r),...(extra?extra(r,a):{})});return r}:f;
+  let tutCheck=()=>{};
   if(on){
     add('boot',{build:FJ_BUILD,url:location.pathname,w:innerWidth,h:innerHeight,ua:navigator.userAgent.slice(0,120)});
-    let lastSc='',lastTut=null;
-    setInterval(()=>{const sc=scenes();if(sc!==lastSc){lastSc=sc;add('scene',{sc})}const t=st().tut;if(t!==lastTut){lastTut=t;add('tut',{v:t})}flush()},1000);
+    /* The tutorial going back to its first step (fresh() starts at 1) = the farm was reset (Settings > Start over,
+       which swaps G.st without a reload, or a cleared save before this load): logged as 'reset' so calibration starts
+       there and drops what came before. Reloading mid-tutorial rewinds only to step 12+ (loadState), not a reset. */
+    let lastSc='',lastTut=null;{for(let i=ev.length-1;i>=0;i--)if(ev[i].tut!=null){lastTut=ev[i].tut;break}}
+    tutCheck=()=>{const t=st().tut;if(t==null||t===lastTut)return;if(lastTut!=null&&t<lastTut&&t<=RESET_TUT)add('reset',{from:lastTut,to:t});lastTut=t;add('tut',{v:t})};
+    setInterval(()=>{const sc=scenes();if(sc!==lastSc){lastSc=sc;add('scene',{sc})}tutCheck();flush()},1000);
     window.addEventListener('pointerdown',e=>{const u=G.ui;add('tap',{x:+(e.clientX/innerWidth).toFixed(3),y:+(e.clientY/innerHeight).toFixed(3),sc:scenes(),modal:!!(u&&u.modal)})},{capture:true,passive:true});
     document.addEventListener('visibilitychange',()=>{add(document.hidden?'hide':'show',{});flush()});
     window.addEventListener('pagehide',flush);
   }
   const data=()=>({kind:'farmerjack-playlog',version:1,exported:new Date().toISOString(),build:FJ_BUILD,events:ev});
-  const api={on,wrap,add,flush,count:()=>ev.length,
+  const api={on,wrap,add,flush,count:()=>ev.length,tutCheck:()=>{if(on){try{tutCheck()}catch(_){}}},
     setOn(v){set(ON,v?'1':'0')},
     clear(){ev=[];set(DATA,'[]')},
     text:()=>JSON.stringify(data()),
@@ -42,7 +48,7 @@ if(PlayLog.on){
   actPlant=PlayLog.wrap('actPlant',actPlant);actWater=PlayLog.wrap('actWater',actWater);actHarvest=PlayLog.wrap('actHarvest',actHarvest);
   actFulfilOrder=PlayLog.wrap('actFulfilOrder',actFulfilOrder);actDeclineOrder=PlayLog.wrap('actDeclineOrder',actDeclineOrder);actSellBin=PlayLog.wrap('actSellBin',actSellBin);
   actBuyExpansion=PlayLog.wrap('actBuyExpansion',actBuyExpansion);actPlaceBuilding=PlayLog.wrap('actPlaceBuilding',actPlaceBuilding);actCollectBread=PlayLog.wrap('actCollectBread',actCollectBread);
-  actHazel=PlayLog.wrap('actHazel',actHazel);actCast=PlayLog.wrap('actCast',actCast);actCancelCast=PlayLog.wrap('actCancelCast',actCancelCast);actLandFish=PlayLog.wrap('actLandFish',actLandFish);
+  actHazel=PlayLog.wrap('actHazel',actHazel);actCast=PlayLog.wrap('actCast',actCast,r=>{const f=G.st.fish;return r&&r.cur?{known:f.tut>=2&&f.log[r.cur.sp]>0}:{}});actCancelCast=PlayLog.wrap('actCancelCast',actCancelCast);actLandFish=PlayLog.wrap('actLandFish',actLandFish);
   actFishMiss=PlayLog.wrap('actFishMiss',actFishMiss);actChest=PlayLog.wrap('actChest',actChest);actSellFish=PlayLog.wrap('actSellFish',actSellFish);actBuyRod=PlayLog.wrap('actBuyRod',actBuyRod);
   actChop=PlayLog.wrap('actChop',actChop);actFell=PlayLog.wrap('actFell',actFell);actTrade=PlayLog.wrap('actTrade',actTrade);actSellWood=PlayLog.wrap('actSellWood',actSellWood);actBuyAxe=PlayLog.wrap('actBuyAxe',actBuyAxe);
   millAdd=PlayLog.wrap('millAdd',millAdd);

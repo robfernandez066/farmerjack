@@ -86,7 +86,8 @@ function initScript({ start, rand }) {
   })();`;
 }
 
-async function openGame({ start, rand = { seed: 1 }, save = null, viewport = { width: 390, height: 760 } } = {}) {
+async function openGame({ start, rand = { seed: 1 }, save = null, viewport = { width: 390, height: 760 }, query = '' } = {}) {
+  if (typeof start === 'string') start = Date.parse(start); // the page clock needs ms (an ISO string froze Date at NaN)
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport });
   await ctx.addInitScript(initScript({ start, rand }));
@@ -102,7 +103,7 @@ async function openGame({ start, rand = { seed: 1 }, save = null, viewport = { w
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(URL);
+  await page.goto(URL + query); // query: e.g. '?playlog=new' (the route above matches on the path)
   await page.waitForFunction('window.__G && __G.ui && __G.farm', null, { timeout: 30000 });
   await page.waitForTimeout(800);
   await page.mouse.click(viewport.width / 2, viewport.height * 0.8); // tap to start (title screen builds the HUD)

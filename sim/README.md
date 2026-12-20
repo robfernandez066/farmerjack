@@ -174,11 +174,11 @@ The game has an opt-in action log (`src/js/11b_playlog.js`) for calibrating prof
 To record a natural first hour from a fresh save, on a computer:
 
 1. Open the game with `?playlog=new` at the end of the address, for example `https://robfernandez066.github.io/farmerjack/?playlog=new`. This clears any old recording and turns the log on (it stays on after reloads).
-2. Settings > **Start over...** to begin a fresh farm. The recording starts counting from the first tutorial step.
+2. Settings > **Start over...** to begin a fresh farm. The log marks the reset, and calibration starts there: everything recorded before it (your existing farm) is dropped. Reloading during the tutorial is not a reset.
 3. Play naturally for about an hour, the way a new player would. Do not open the Dev panel (its taps are recorded too). Breaks are fine: time while the tab is hidden does not count as active play, and pauses longer than a minute count as one minute.
 4. Export: Dev > **Dev: shop + late game** > **Playtest log: export** saves `farmerjack-playlog-<date>.json` (where downloads are blocked it copies the log to the clipboard instead). Or run `__playlog.download()` in the browser console.
 5. Turn it off with `?playlog=0` (or the **Playtest log** row, then reload).
-6. `npm run calibrate -- farmerjack-playlog-<date>.json` prints the tutorial length, active minutes to each level, fishing, the Mill and Hazel, session lengths, and measured action times (drag per plot, taps, cast-to-result seconds and landed share by rarity) next to the engaged-casual profile's guesses. A person decides what changes in a profile; one playtest is one data point.
+6. `npm run calibrate -- farmerjack-playlog-<date>.json` prints the tutorial length, active minutes to each level, fishing, the Mill and Hazel, session lengths, and measured action times next to the engaged-casual profile's guesses: drag per plot, taps, and for fishing, real reel attempts (cast-to-result seconds and landed share by rarity) kept apart from casts of already-caught species, which land by themselves without the minigame. A person decides what changes in a profile; one playtest is one data point.
 
 ## Continuous integration
 
