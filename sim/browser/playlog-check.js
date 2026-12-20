@@ -5,6 +5,7 @@
    Then the documented playtest workflow (README "Calibration") on the real scenes, with the harness's controlled clock:
    ?playlog=new on an existing farm, real fishing (a new species reeled in, then a known one that lands by itself),
    Settings > Start over, the tutorial; the calibration tool must start at the reset and drop the existing-farm part.
+   Storage-full failures: the old recording is never cleared when its backup fails, and failed saves warn.
    Needs the static server on the repo root (README) with a fresh index.html (python3 build.py). */
 const { chromium } = require('playwright');
 const path = require('path');
@@ -75,8 +76,73 @@ async function main() {
   ok(await page.evaluate(() => __playlog.on === false), '?playlog=0 turns it off');
   ok(errs.length === 0, `no page errors${errs.length ? ': ' + errs.join(' | ') : ''}`);
   await browser.close();
+  await quota(ok);
   await workflow(ok);
   console.log('Playtest log checks passed.');
+}
+
+/* Storage quota failures (Rob, Dec 20): a recording must never be cleared when its backup can't be written, a failed
+   save must keep the events and say so, and recording must recover once there is room again. localStorage.setItem is
+   made to throw QuotaExceededError for the keys listed in localStorage '__fjQuota' (set by the test). */
+async function quota(ok) {
+  console.log('-- storage full');
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 760 } });
+  await ctx.addInitScript(() => {
+    const real = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      const deny = (real && this.getItem('__fjQuota')) || '';
+      if (deny && deny.split(',').includes(k)) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      return real.call(this, k, v);
+    };
+  });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  const ready = () => page.waitForFunction('window.__G&&__G.ui&&window.__playlog', null, { timeout: 30000 });
+  const stored = (k) => page.evaluate((k) => { const v = localStorage.getItem(k); return v == null ? null : JSON.parse(v).length; }, k);
+  const marker = () => page.evaluate(() => document.getElementById('fj-rec').textContent);
+  try {
+    await page.goto(BASE + '?playlog=new'); await ready();
+    await page.mouse.click(210, 380); await page.waitForTimeout(1500);
+    await page.evaluate(() => __playlog.flush());
+    const n = await stored('farmerjack.playlog.data');
+    ok(n > 3, `a recording exists (${n} events)`);
+    ok(await stored('farmerjack.playlog.prev') === null, 'no previous recording yet');
+
+    // 1) the backup write fails: the recording must stay where it is
+    await page.evaluate(() => localStorage.setItem('__fjQuota', 'farmerjack.playlog.prev'));
+    await page.goto(BASE + '?playlog=new'); await ready(); await page.waitForTimeout(1300);
+    ok(await stored('farmerjack.playlog.prev') === null, 'backup write failed (simulated quota error)');
+    const kept = await stored('farmerjack.playlog.data');
+    ok(kept >= n, `recording NOT cleared when its backup fails (${n} -> ${kept} events)`);
+    ok(await page.evaluate(() => __playlog.warning()) === 'backup' && await page.evaluate(() => __playlog.count()) >= n, 'recording carries on in the kept recording, flagged as a backup failure');
+    ok(/\u26A0/.test(await marker()), `REC marker warns: "${await marker()}"`);
+    ok(await page.evaluate(() => JSON.parse(__playlog.text()).events.some((e) => e.k === 'boot' && e.warn === 'backup')), 'the log itself records the warning');
+    ok(new URL(page.url()).searchParams.get('playlog') === '1', 'address still rewritten to ?playlog=1');
+
+    // 2) the recording's own save fails: events stay in memory, the player is told, and it saves once there is room
+    await page.evaluate(() => { window.__toasts = []; const t = __G.ui.toast.bind(__G.ui); __G.ui.toast = (m, o) => { __toasts.push(m); return t(m, o); }; });
+    await page.goto(BASE + '?playlog=1'); await ready();
+    await page.evaluate(() => { window.__toasts = []; const t = __G.ui.toast.bind(__G.ui); __G.ui.toast = (m, o) => { __toasts.push(m); return t(m, o); }; });
+    await page.waitForTimeout(1200);
+    const before = await stored('farmerjack.playlog.data');
+    await page.evaluate(() => localStorage.setItem('__fjQuota', 'farmerjack.playlog.data'));
+    for (let i = 0; i < 4; i++) { await page.mouse.click(30 + i * 20, 700); await page.waitForTimeout(100); }
+    await page.waitForTimeout(1500);
+    ok(await page.evaluate(() => __playlog.flush()) === false && await page.evaluate(() => __playlog.warning()) === 'save', 'a failed save is detected');
+    ok(await stored('farmerjack.playlog.data') === before, 'the stored recording is left as it was (not truncated or cleared)');
+    const inMem = await page.evaluate(() => __playlog.count());
+    ok(inMem > before, `new events kept in memory (${before} stored, ${inMem} in memory)`);
+    ok(/NOT saved/.test(await marker()), `REC marker warns: "${await marker()}"`);
+    ok(await page.evaluate(() => __toasts.some((m) => /NOT saved/.test(m))), 'a toast tells the player the recording is not being saved');
+    await page.evaluate(() => localStorage.setItem('__fjQuota', ''));
+    await page.waitForTimeout(1500);
+    ok(await page.evaluate(() => __playlog.warning()) === '' && await stored('farmerjack.playlog.data') >= inMem, 'recording saves again once there is room, with nothing lost');
+    await page.waitForTimeout(1100); // the marker refreshes once a second
+    ok(!/\u26A0/.test(await marker()), 'warning clears');
+    ok(errs.length === 0, `no page errors${errs.length ? ': ' + errs.join(' | ') : ''}`);
+  } finally { await browser.close(); }
 }
 
 async function workflow(ok) {
