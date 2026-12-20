@@ -10,7 +10,8 @@ const POST_TUT = require('../fixtures/saves/post-tutorial.json');
 const EC = loadProfile('engaged-casual');
 
 test('engaged casual, day 1: Mill built and Hazel served through the rules, no violations, deterministic', () => {
-  const a = runPlayer({ seed: 3, profile: EC, days: 1 });
+  let paid = 0;
+  const a = runPlayer({ seed: 3, profile: EC, days: 1, onAction: (rule, r, am, s) => { if (rule === 'actHazel' && r.ok) paid = s.st.nails; } });
   const b = runPlayer({ seed: 3, profile: EC, days: 1 });
   assert.deepStrictEqual(a, b);
   assert.deepStrictEqual(a.violations, []);
@@ -18,7 +19,8 @@ test('engaged casual, day 1: Mill built and Hazel served through the rules, no v
   assert.strictEqual(a.reload, true);
   assert.ok(a.milestones.millBuilt, 'Mill built');
   assert.ok(a.milestones.hazelAvailable && a.milestones.hazelDone, 'first Hazel request planned for and handed in');
-  assert.ok(a.end.nails >= 2, 'Hazel paid nails');
+  // nails right after Hand in (the default played-tutorial start goes on to spend them the same day)
+  assert.ok(paid >= 2, 'Hazel paid nails');
   assert.ok(a.metrics.hazelWaitHours >= 0);
   // active minutes include the assumed tutorial
   assert.ok(a.metrics.millActiveMin > EC.sessions.tutorialMinutes);

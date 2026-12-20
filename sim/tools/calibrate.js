@@ -136,6 +136,15 @@ function summarize(log, opts = {}) {
     },
     milestones,
     actions,
+    /* Activity after the tutorial: the simulator starts where the tutorial ends, so comparisons use this window
+       (null when the log has no tutorial end, e.g. not from a fresh farm). */
+    postTutorial: (() => {
+      const end = ev.find((e) => (e.k === 'tut' && e.v >= 99) || (e.k !== 'tut' && e.tut >= 99));
+      if (!end || !fresh) return null;
+      const c = {};
+      for (const e of acts) if (e.ok && e.am > end.am) c[e.name] = (c[e.name] || 0) + 1;
+      return { fromActiveMin: +end.am.toFixed(2), minutes: +((ev.length ? ev[ev.length - 1].am : 0) - end.am).toFixed(2), okActions: Object.fromEntries(Object.entries(c).sort()) };
+    })(),
     okActions: Object.fromEntries(Object.entries(acts.filter((e) => e.ok).reduce((o, e) => { o[e.name] = (o[e.name] || 0) + 1; return o; }, {})).sort()),
     adOrders: acts.filter((e) => e.name === 'actFulfilOrder' && e.ok && e.a && e.a[0] > 1).length,
   };
@@ -144,7 +153,7 @@ function summarize(log, opts = {}) {
 /* Profile settings one recording measures (null = no data in it), for tools/calibration.js. Fishing: a known fish's
    cast-to-land time = cast + the profile's knownFishSeconds (the land after the bite can't be told apart from the cast
    in the log, so the base profile's value is kept); reel time = cast-to-result minus that cast. */
-function profileInputs(s, base) {
+function profileInputs(s, base) { // base: the profile being calibrated (only its knownFishSeconds is read)
   const m = s.measured, d = m.drag;
   const known = base.skill.knownFishSeconds;
   const cast = m.knownFishCastToLandSeconds != null ? +(m.knownFishCastToLandSeconds - known).toFixed(2) : null;
@@ -155,7 +164,8 @@ function profileInputs(s, base) {
     'actionCost.tapSeconds': m.tapSeconds,
     'sessions.tutorialMinutes': s.pacing.tutorialActiveMin,
     'actionCost.fishingCastSeconds': cast,
-    'skill.reelSecondsByRarity': cast == null ? null : m.reelCastToResultSecondsByRarity.map((v, r) => (v == null ? base.skill.reelSecondsByRarity[r] : +Math.max(0.5, v - cast).toFixed(2))),
+    // per rarity; null where this recording has no reel attempt of that rarity (the profile's value is kept)
+    'skill.reelSecondsByRarity': cast == null ? null : m.reelCastToResultSecondsByRarity.map((v) => (v == null ? null : +Math.max(0.5, v - cast).toFixed(2))),
     'monetization.watchesBonusAds': (s.okActions.actFulfilOrder || 0) >= 5 ? s.adOrders > 0 : null,
   };
 }

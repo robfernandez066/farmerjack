@@ -23,19 +23,19 @@ if (!isMainThread) {
   const { loadProfile } = require('../lib/config');
   if (Intl.DateTimeFormat().resolvedOptions().timeZone !== 'America/New_York') throw new Error('worker timezone is not America/New_York');
   const cache = {};
-  /* start: 'skip' (default: the Skip tutorial save, fixtures/saves/post-tutorial.json) or 'played' (the farm as the
-     real tutorial leaves it, fixtures/saves/post-tutorial-played.json; browser/export-tutorial-save.js). */
-  const START = { skip: undefined, played: require('../fixtures/saves/post-tutorial-played.json') };
+  /* start (lib/starts.js): 'played' (default: the farm as the real tutorial leaves it) or 'skip' (the Skip tutorial
+     save, for historical regression comparisons with the Phase 2A/2B reports). */
+  const { startSave } = require('../lib/starts');
   for (const j of workerData.jobs) {
     const profile = (cache[j.profile] = cache[j.profile] || loadProfile(j.profile));
-    if (!(j.start in START)) throw new Error(`unknown start ${j.start} (skip | played)`);
-    parentPort.postMessage(runPlayer({ seed: j.seed, profile, days: j.days, ...(START[j.start] ? { from: START[j.start] } : {}) }));
+    parentPort.postMessage(runPlayer({ seed: j.seed, profile, days: j.days, from: startSave(j.start) }));
   }
   return;
 }
 
 const { jobs, buildReport, markdown } = require('../lib/batch');
 const { listProfiles } = require('../lib/config');
+const { DEFAULT_START, startSave } = require('../lib/starts');
 
 function parseArgs(argv) {
   const o = {};
@@ -85,9 +85,11 @@ async function main() {
   const cfg = loadBatch(o.config || 'smoke');
   if (o.seeds) cfg.seeds = { from: 1, count: +o.seeds };
   if (o.days) cfg.days = +o.days;
-  if (o.start) { cfg.start = o.start; cfg.name = `${cfg.name}-${o.start}`; }
+  if (o.start && o.start !== (cfg.start || DEFAULT_START)) cfg.name = `${cfg.name}-${o.start}`;
+  cfg.start = o.start || cfg.start || DEFAULT_START; // recorded in the report's batch config
   if (o.profiles) cfg.profiles = o.profiles.split(',');
   if (!cfg.profiles || cfg.profiles === 'all') cfg.profiles = listProfiles();
+  startSave(cfg.start); // unknown names fail here, before any run
   const rep = await runBatch(cfg, { workers: o.workers ? +o.workers : undefined });
   if (process.stderr.isTTY) process.stderr.write('\n');
   const out = path.resolve(o.out || path.join(SIM, 'out'));

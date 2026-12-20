@@ -76,7 +76,7 @@ test('new player options are off by default: profile files unchanged, same resul
 });
 
 test('completed-tutorial start: the farm the real tutorial leaves, made by the game', () => {
-  const doc = JSON.parse(fs.readFileSync(path.join(ROOT, cal.start.save), 'utf8'));
+  const doc = require('../lib/starts').STARTS.played;
   const st = doc.save;
   assert.match(doc.note, /PLAYED/);
   assert.deepStrictEqual([st.tut, st.level, st.xp, st.gold, st.exp], [99, 2, 52, 48, 1]);
@@ -97,14 +97,91 @@ test('calibrated variant: valid profile, behaviour rules change what the player 
   assert.strictEqual(P.decisions.stockForOrders, true);
   assert.strictEqual(P.actionCost.tapSeconds, 0.82);
   assert.strictEqual(loadProfile('optimizer').actionCost.dragPerPlotSeconds, 0.25, 'profiles/optimizer.json itself unchanged');
-  const job = (factors) => C.runOne(cal, { factors, values, extra: {}, seed: 1, cutoffs: [40.12] });
+  const w = recs[0].window;
+  const job = (factors) => C.runOne(cal, { factors, values, extra: {}, seed: 1, cutoffs: [w] });
   const asIs = job([]), full = job(names);
   assert.strictEqual(full.violations, 0);
-  const c0 = asIs.counts[40.12], c1 = full.counts[40.12];
+  const c0 = asIs.counts[w], c1 = full.counts[w];
   assert.ok((c1.actSellBin || 0) < (c0.actSellBin || 0) / 10, 'bin only to finish a purchase');
   assert.ok(c1.actFulfilOrder > c0.actFulfilOrder, 'stock for orders fills more orders');
   assert.ok(c1.actPlant < c0.actPlant, 'longer crops for stock: fewer plantings');
-  const agg = C.aggregate([full], [40.12]);
+  const agg = C.aggregate([full], [w]);
   const sc = C.score(cal, agg, recs[0]);
   assert.ok(sc.milestones.n >= 15 && sc.activity.abs >= 0);
+});
+
+/* ---------- scoring corrections (Rob, Dec 20 review of PR 7) ---------- */
+const rec = (milestones, extra = {}) => ({ id: 'r', milestones, counts: null, window: null, ...extra });
+const run = (mile, limit = 90) => ({ mile, counts: {}, limit, violations: 0, deadlocks: 0 });
+
+test('scoring: runs that never reach a milestone count (one success out of four is not a perfect score)', () => {
+  const player = rec({ L5: 6.41 });
+  const oneOfFour = C.aggregate([run({ L5: 6.41 }), run({}), run({}), run({})], []);
+  assert.strictEqual(oneOfFour.mile.L5.reached, 1);
+  assert.strictEqual(oneOfFour.mile.L5.median, null, 'most runs missed it: no plain median');
+  assert.strictEqual(oneOfFour.mile.L5.censored, 90);
+  const sc = C.score(cal, oneOfFour, player);
+  assert.ok(sc.milestones.abs > 2, `score ${sc.milestones.abs} must be far from perfect`);
+  const allFour = C.aggregate([run({ L5: 6.41 }), run({ L5: 6.41 }), run({ L5: 6.41 }), run({ L5: 6.41 })], []);
+  assert.strictEqual(C.score(cal, allFour, player).milestones.abs, 0);
+  const threeOfFour = C.aggregate([run({ L5: 6 }), run({ L5: 7 }), run({ L5: 8 }), run({})], []);
+  assert.strictEqual(threeOfFour.mile.L5.censored, 7.5, 'the miss sorts last at the limit');
+});
+
+test('scoring: the miss limit is the profile\'s first session, not a fixed 90 minutes', () => {
+  const base = loadProfile(cal.profile);
+  const values = C.measuredValues(cal.recordings.map((r) => C.loadRecording(cal, r, base)));
+  const r = C.runOne(cal, { factors: [], values, extra: { 'sessions.firstSessionMinutes': 30 }, seed: 1, cutoffs: [] });
+  assert.strictEqual(r.limit, 30);
+  assert.ok(!('L19' in r.mile));
+  const agg = C.aggregate([r], []);
+  assert.strictEqual(agg.mile.L19 ? agg.mile.L19.censored : agg.limit, 30);
+  assert.strictEqual(C.aggregate([run({}, 45), run({}, 45)], []).mile.L9.censored, 45);
+});
+
+test('activity is compared over the same post-tutorial minutes', () => {
+  const base = loadProfile(cal.profile);
+  const r0 = C.loadRecording(cal, cal.recordings[0], base);
+  assert.strictEqual(r0.window, 38.92, 'minutes after the tutorial ended');
+  assert.strictEqual(r0.counts.actPlant, 427, 'the 12 tutorial plantings are left out');
+  // the model's window starts after its tutorial minutes: a long tutorial must not eat the window
+  const values = C.measuredValues([r0]);
+  const short = C.runOne(cal, { factors: [], values, extra: { 'sessions.tutorialMinutes': 1 }, seed: 1, cutoffs: [5] });
+  const long = C.runOne(cal, { factors: [], values, extra: { 'sessions.tutorialMinutes': 30 }, seed: 1, cutoffs: [5] });
+  assert.ok(long.counts[5].actPlant > 0 && long.counts[5].actPlant === short.counts[5].actPlant, 'same first 5 post-tutorial minutes');
+});
+
+test('pooling: a missing measurement never pulls a value toward a default', () => {
+  const m = C.measuredValues([
+    { inputs: { 'skill.reelSecondsByRarity': [5, null, null, null], 'actionCost.tapSeconds': null } },
+    { inputs: { 'skill.reelSecondsByRarity': [7, 9, null, null], 'actionCost.tapSeconds': 0.9 } },
+  ]);
+  assert.deepStrictEqual(m['skill.reelSecondsByRarity'], [6, 9, null, null]);
+  assert.strictEqual(m['actionCost.tapSeconds'], 0.9);
+  const P = C.profileFor(cal, ['fishing', 'taps'], m);
+  const base = loadProfile(cal.profile);
+  assert.deepStrictEqual(P.skill.reelSecondsByRarity, [6, 9, base.skill.reelSecondsByRarity[2], base.skill.reelSecondsByRarity[3]]);
+  assert.strictEqual(profileInputs(summarize(bench), base)['skill.reelSecondsByRarity'][2], null, 'no epic reel in the recording: not measured');
+});
+
+test('a recording with no comparable milestones or activity is handled safely', () => {
+  const agg = C.aggregate([run({ L5: 7 })], []);
+  const empty = C.score(cal, agg, rec({}));
+  assert.deepStrictEqual(empty, { milestones: null, activity: null });
+  const late = C.score(cal, agg, rec({ L5: 6 }), 10);
+  assert.strictEqual(late.milestones, null, 'nothing after the hold-out point');
+  const p = C.pooled([empty, C.score(cal, agg, rec({ L5: 7 }))]);
+  assert.strictEqual(p.milestones.abs, 0);
+  assert.strictEqual(p.milestones.recordings, 1);
+  assert.deepStrictEqual(C.pooled([empty]), { milestones: { abs: null, signed: null, recordings: 0 }, activity: { abs: null, recordings: 0 } });
+});
+
+test('the completed-tutorial save is the default start; the skipped-tutorial save stays available', () => {
+  const { STARTS, DEFAULT_START, startSave } = require('../lib/starts');
+  assert.strictEqual(DEFAULT_START, 'played');
+  const P = loadProfile('engaged-casual');
+  const a = runPlayer({ seed: 2, profile: P, days: 1 }), b = runPlayer({ seed: 2, profile: P, days: 1, from: STARTS.played });
+  assert.deepStrictEqual(a.metrics, b.metrics);
+  assert.strictEqual(startSave('skip').save.gold, 0);
+  assert.throws(() => startSave('nope'), /unknown start/);
 });

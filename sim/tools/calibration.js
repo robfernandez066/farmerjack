@@ -34,7 +34,6 @@ const ROOT = path.join(__dirname, '..');
 const DEF_CONFIG = path.join(ROOT, 'config', 'calibration', 'optimizer.json');
 const MILES = ['L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10', 'L11', 'L12', 'L13', 'expansion2', 'expansion3', 'expansion4', 'firstFish', 'hazelAvailable', 'millBuilt', 'firstPlank', 'hazelDone', 'farmhouseTier1', 'coopBuilt', 'firstEgg', 'barnBuilt', 'creameryBuilt'];
 const RENAME = { millAdd: 'actBake' }; // logger name -> simulator rule name
-const FIRST_SESSION_MIN = 90; // the profile's first session; a milestone not reached in it counts at this time (flagged)
 
 const med = (v) => { v = v.filter(Number.isFinite).sort((x, y) => x - y); if (!v.length) return null; const m = v.length >> 1; return +(v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2).toFixed(3); };
 const hash = (b) => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);
@@ -43,25 +42,31 @@ const setPath = (o, p, v) => { const ks = p.split('.'); let x = o; ks.slice(0, -
 const merge = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b || {})) o[k] = v && typeof v === 'object' && !Array.isArray(v) && a && typeof a[k] === 'object' ? merge(a[k], v) : v; return o; };
 
 function loadCal(file = DEF_CONFIG) { const c = JSON.parse(fs.readFileSync(file, 'utf8')); c._file = file; return c; }
-function factorNames(cal) { return [...Object.keys(cal.measured), 'start', 'behavior']; }
+/* Factors switched on and off together. The start is not one: every variant starts from the primary baseline
+   (lib/starts.js DEFAULT_START, the played tutorial) unless the config names another start. */
+function factorNames(cal) { return [...Object.keys(cal.measured), 'behavior']; }
 
 /* Recordings: summary, measured inputs, successful rule counts (simulator names). opts.untilActiveMin: only the start. */
 function loadRecording(cal, r, base, opts = {}) {
   const log = JSON.parse(fs.readFileSync(path.join(ROOT, r.file), 'utf8'));
   const s = summarize(log, opts);
-  const counts = {};
-  for (const [k, v] of Object.entries(s.okActions)) counts[RENAME[k] || k] = v;
-  return { ...r, summary: s, inputs: profileInputs(s, base), counts, minutes: s.activeMinutes, milestones: s.milestones, fileHash: hash(fs.readFileSync(path.join(ROOT, r.file))) };
+  /* Activity is compared over the same post-tutorial period: the player's rule calls after their tutorial ended, and
+     the model's in as many active minutes after its (simulated) start. null = not comparable (no tutorial end). */
+  const pt = s.postTutorial;
+  const counts = pt ? Object.fromEntries(Object.entries(pt.okActions).map(([k, v]) => [RENAME[k] || k, v])) : null;
+  return { ...r, summary: s, inputs: profileInputs(s, base), counts, window: pt ? pt.minutes : null, minutes: s.activeMinutes, milestones: s.milestones, fileHash: hash(fs.readFileSync(path.join(ROOT, r.file))) };
 }
 
-/* Measured setting values: median over the recordings that have each one (arrays element by element). */
+/* Measured setting values: median over ONLY the recordings that measured each one (arrays element by element: a
+   recording with no epic reel says nothing about epic reels). Unmeasured values stay null and the profile's own value
+   is used (profileFor), so a missing measurement never pulls the pooled value toward a default. */
 function measuredValues(recs) {
   const keys = new Set(recs.flatMap((r) => Object.keys(r.inputs)));
   const out = {};
   for (const k of keys) {
     const vs = recs.map((r) => r.inputs[k]).filter((v) => v != null);
     if (!vs.length) continue;
-    if (Array.isArray(vs[0])) out[k] = vs[0].map((_, i) => med(vs.map((v) => v[i])));
+    if (Array.isArray(vs[0])) { const a = vs[0].map((_, i) => med(vs.map((v) => v[i]).filter((x) => x != null))); if (a.some((x) => x != null)) out[k] = a; }
     else if (typeof vs[0] === 'boolean') out[k] = vs.filter(Boolean).length * 2 > vs.length;
     else out[k] = k.endsWith('plotsPerGesture') ? Math.round(med(vs)) : med(vs);
   }
@@ -71,11 +76,13 @@ function measuredValues(recs) {
 /* The profile with the chosen factors on; extra = {path: value} on top (robustness). */
 function profileFor(cal, factors, values, extra = {}) {
   let p = loadProfile(cal.profile);
+  // arrays: measured elements replace the profile's, unmeasured (null) elements keep it
+  const put = (k) => { const v = values[k]; if (v == null) return; setPath(p, k, Array.isArray(v) ? v.map((x, i) => (x == null ? getPath(p, k)[i] : x)) : v); };
   for (const f of factors) {
-    if (cal.measured[f]) for (const k of cal.measured[f]) if (values[k] != null) setPath(p, k, values[k]);
+    if (cal.measured[f]) cal.measured[f].forEach(put);
     if (f === 'behavior') {
       p = merge(p, cal.behavior.profile);
-      for (const k of cal.behavior.measured || []) if (values[k] != null) setPath(p, k, values[k]);
+      (cal.behavior.measured || []).forEach(put);
     }
   }
   for (const [k, v] of Object.entries(extra)) setPath(p, k, v);
@@ -84,58 +91,76 @@ function profileFor(cal, factors, values, extra = {}) {
   return checkProfile(p, `${cal.profile}+${factors.join('+') || 'none'}`);
 }
 
-function startFor(cal, factors) {
-  if (factors.includes('start')) return JSON.parse(fs.readFileSync(path.join(ROOT, cal.start.save), 'utf8'));
-  return require('../fixtures/saves/post-tutorial.json');
-}
+function startFor(cal) { return require('../lib/starts').startSave(cal.start || undefined); }
 
-/* One run: milestones (active min) and successful rule counts at each cutoff (active minutes). */
+/* One run: milestones (active min from the start of the tutorial, like the recordings) and successful rule counts in
+   each post-tutorial window (cutoffs = minutes after the tutorial; the model's active time includes the profile's
+   tutorialMinutes before its first action). limit = the profile's first session: a milestone the run never reached
+   counts at that time when scoring. */
 function runOne(cal, job) {
   const { runPlayer } = require('../lib/player');
   const P = profileFor(cal, job.factors, job.values, job.extra);
   const cut = job.cutoffs.slice().sort((x, y) => x - y);
   const counts = cut.map(() => ({}));
+  const tut = P.sessions.tutorialMinutes;
   const r = runPlayer({
-    seed: job.seed, profile: P, days: job.days || 1, from: startFor(cal, job.factors),
-    onAction: (rule, res, am) => { if (!res || res.ok === false || rule === 'levelUps') return; cut.forEach((c, i) => { if (am <= c) counts[i][rule] = (counts[i][rule] || 0) + 1; }); },
+    seed: job.seed, profile: P, days: job.days || 1, from: startFor(cal),
+    onAction: (rule, res, am) => { if (!res || res.ok === false || rule === 'levelUps') return; cut.forEach((c, i) => { if (am - tut <= c) counts[i][rule] = (counts[i][rule] || 0) + 1; }); },
   });
   return {
     mile: Object.fromEntries(Object.entries(r.milestones).map(([k, v]) => [k, v.activeMin])),
     counts: Object.fromEntries(cut.map((c, i) => [c, counts[i]])),
+    limit: P.sessions.firstSessionMinutes,
     violations: r.violations.length, deadlocks: r.deadlock.length, level: r.end.level,
     l19Day: r.metrics.level19Day, blacksmithDay: r.metrics.blacksmithDay, millMin: r.metrics.millActiveMin,
   };
 }
 
+/* Milestone medians over ALL runs: a run that never reached a milestone counts at its profile's first-session length
+   (censored), so one success out of four gives the session limit as the median, not that one run's time. */
 function aggregate(runs, cutoffs) {
   const mile = {};
-  for (const k of MILES) { const v = runs.map((r) => r.mile[k]); mile[k] = { median: med(v), reached: v.filter((x) => x != null).length }; }
+  const limit = Math.max(...runs.map((r) => r.limit));
+  for (const k of MILES) {
+    const v = runs.map((r) => r.mile[k]);
+    const reached = v.filter((x) => x != null).length;
+    const m = med(v.map((x, i) => (x == null ? runs[i].limit : x)));
+    mile[k] = { median: reached * 2 > runs.length ? m : null, censored: m, reached };
+  }
   const counts = {};
   for (const c of cutoffs) { counts[c] = {}; const rules = new Set(runs.flatMap((r) => Object.keys(r.counts[c] || {}))); for (const k of rules) counts[c][k] = med(runs.map((r) => (r.counts[c] || {})[k] || 0)); }
-  return { mile, counts, runs: runs.length, violations: runs.reduce((a, r) => a + r.violations, 0), deadlocks: runs.reduce((a, r) => a + r.deadlocks, 0) };
+  return { mile, counts, limit, runs: runs.length, violations: runs.reduce((a, r) => a + r.violations, 0), deadlocks: runs.reduce((a, r) => a + r.deadlocks, 0) };
 }
 
-/* Score one aggregated variant against one recording. after: only milestones the player reached after that minute. */
+/* Score one aggregated variant against one recording. after: only milestones the player reached after that minute.
+   Milestones use the censored median (runs that missed one count at the profile's session limit). A recording with no
+   comparable milestone (or no tutorial end, for activity) gets null for that part, never NaN. */
 function score(cal, agg, rec, after = null) {
   const per = {};
   let abs = 0, signed = 0, n = 0;
   for (const k of MILES) {
     const t = rec.milestones[k];
-    if (t == null || (after != null && t <= after)) continue;
-    const m = agg.mile[k].median ?? FIRST_SESSION_MIN;
-    const l = Math.log(m / t);
+    if (t == null || !(t > 0) || (after != null && t <= after)) continue;
+    const l = Math.log(agg.mile[k].censored / t);
     per[k] = +l.toFixed(3); abs += Math.abs(l); signed += l; n++;
   }
-  const act = {};
-  let aAbs = 0;
-  const cnt = agg.counts[rec.minutes] || {};
-  for (const k of cal.activity) { const l = Math.log(((cnt[k] || 0) + 1) / ((rec.counts[k] || 0) + 1)); act[k] = +l.toFixed(3); aAbs += Math.abs(l); }
-  return { milestones: { abs: +(abs / n).toFixed(3), signed: +(signed / n).toFixed(3), n, per }, activity: { abs: +(aAbs / cal.activity.length).toFixed(3), per: act } };
+  const milestones = n ? { abs: +(abs / n).toFixed(3), signed: +(signed / n).toFixed(3), n, per } : null;
+  let activity = null;
+  if (rec.counts && rec.window != null && agg.counts[rec.window]) {
+    const act = {};
+    let aAbs = 0;
+    const cnt = agg.counts[rec.window];
+    for (const k of cal.activity) { const l = Math.log(((cnt[k] || 0) + 1) / ((rec.counts[k] || 0) + 1)); act[k] = +l.toFixed(3); aAbs += Math.abs(l); }
+    activity = { abs: +(aAbs / cal.activity.length).toFixed(3), window: rec.window, per: act };
+  }
+  return { milestones, activity };
 }
-const pooled = (scores) => ({
-  milestones: { abs: +(scores.reduce((a, s) => a + s.milestones.abs, 0) / scores.length).toFixed(3), signed: +(scores.reduce((a, s) => a + s.milestones.signed, 0) / scores.length).toFixed(3) },
-  activity: { abs: +(scores.reduce((a, s) => a + s.activity.abs, 0) / scores.length).toFixed(3) },
-});
+/* Mean over the recordings that HAVE each score (null where none does). */
+function pooled(scores) {
+  const mean = (xs) => (xs.length ? +(xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(3) : null);
+  const ms = scores.map((s) => s.milestones).filter(Boolean), ac = scores.map((s) => s.activity).filter(Boolean);
+  return { milestones: { abs: mean(ms.map((m) => m.abs)), signed: mean(ms.map((m) => m.signed)), recordings: ms.length }, activity: { abs: mean(ac.map((a) => a.abs)), recordings: ac.length } };
+}
 
 async function runJobs(cal, jobs, workers) {
   const out = new Array(jobs.length);
@@ -190,7 +215,7 @@ async function main() {
   const seeds = Array.from({ length: +opt('--seeds', quick ? 6 : cal.seeds.count) }, (_, i) => cal.seeds.from + i);
   const workers = +opt('--workers', Math.max(1, os.cpus().length));
   const outDir = path.resolve(opt('--out', path.join(ROOT, 'out', 'calibration')));
-  const cutoffs = [...new Set(recs.map((r) => r.minutes))];
+  const cutoffs = [...new Set(recs.map((r) => r.window).filter((w) => w != null))];
   const t0 = Date.now();
   const sc = (agg) => recs.map((r) => score(cal, agg, r));
   const key = (c) => c.join('+');
@@ -235,7 +260,7 @@ async function main() {
 
   // 4. 14 days: the profile as is vs calibrated (sanity, not a target)
   const longSeeds = seeds.slice(0, quick ? 2 : 8);
-  const [asIs14, cal14] = await runVariants(cal, [{ factors: [], values }, { factors: names, values }], longSeeds, [FIRST_SESSION_MIN], workers, 14);
+  const [asIs14, cal14] = await runVariants(cal, [{ factors: [], values }, { factors: names, values }], longSeeds, [], workers, 14);
   const long = (runs) => ({ runs: runs.length, violations: runs.reduce((a, r) => a + r.violations, 0), deadlocks: runs.reduce((a, r) => a + r.deadlocks, 0), levelDay14: med(runs.map((r) => r.level)), l19Day: med(runs.map((r) => r.l19Day)), blacksmithDay: med(runs.map((r) => r.blacksmithDay)) });
 
   const report = {
@@ -261,10 +286,11 @@ function markdown(cal, r, recs) {
   const L = [];
   const x = (v) => (v == null ? 'not reached' : v);
   const times = (l) => `${Math.exp(Math.abs(l)).toFixed(2)}x`;
-  const label = (n) => (cal.measured[n] ? `Measured: ${n}` : n === 'start' ? cal.start.label : cal.behavior.label);
+  const label = (n) => (cal.measured[n] ? `Measured: ${n}` : cal.behavior.label);
+  const f = (v) => (v == null || Number.isNaN(v) ? 'n/a' : v);
   L.push(`# ${cal.profile} calibration against recorded playtests (EXPERIMENTAL)`, '');
   L.push(`Recordings: ${r.recordings.map((x) => `\`${x.id}\` (${x.player}, ${x.minutes} active min)`).join(', ')}. ${r.seeds.length} seeds per variant, first session only. Results hash ${r.resultsHash}. No game rule, economy value or profile file changed; the calibrated settings exist only in \`${r.config}\`.`, '');
-  L.push('Scores: **milestones** = mean |ln(model / player)| over the milestones the player reached (0 = same times; 0.2 is about 1.22x off either way); **activity** = mean |ln((model + 1) / (player + 1))| over the rule counts below, within the player\'s active minutes. Lower is better.', '');
+  L.push('Scores: **milestones** = mean |ln(model / player)| over the milestones the player reached (0 = same times; 0.2 is about 1.22x off either way). The model time is the median over ALL runs, a run that missed the milestone counting at the profile\'s first-session length. **Activity** = mean |ln((model + 1) / (player + 1))| over the rule counts below, over the same number of active minutes after the tutorial. Lower is better. Every variant starts from the completed-tutorial save.', '');
   L.push('| | Milestones (signed) | Milestones |gap| | Activity |gap| |', '|---|---|---|---|');
   L.push(`| ${cal.profile} as is | ${r.baseline.pooled.milestones.signed} (${times(r.baseline.pooled.milestones.signed)} ${r.baseline.pooled.milestones.signed > 0 ? 'slower' : 'faster'}) | ${r.baseline.pooled.milestones.abs} | ${r.baseline.pooled.activity.abs} |`);
   L.push(`| Calibrated | ${r.calibrated.pooled.milestones.signed} (${times(r.calibrated.pooled.milestones.signed)} ${r.calibrated.pooled.milestones.signed > 0 ? 'slower' : 'faster'}) | ${r.calibrated.pooled.milestones.abs} | ${r.calibrated.pooled.activity.abs} |`, '');
@@ -277,10 +303,13 @@ function markdown(cal, r, recs) {
   for (const rec of recs) {
     const b = r.baseline, c = r.calibrated;
     L.push(`## ${rec.id}: milestones (active minutes, median run)`, '', `| Milestone | ${rec.id} | As is | Calibrated | Calibrated / player |`, '|---|---|---|---|---|');
-    for (const k of MILES) { const t = rec.milestones[k]; if (t == null) continue; const cm = c.mile[k]; L.push(`| ${k} | ${t} | ${x(b.mile[k].median)} | ${x(cm.median)}${cm.reached < r.seeds.length ? ` (${cm.reached}/${r.seeds.length})` : ''} | ${cm.median == null ? '' : (cm.median / t).toFixed(2) + 'x'} |`); }
-    L.push('', `## ${rec.id}: activity in the first ${rec.minutes} active minutes (successful rule calls; model = median run)`, '', `| Rule | ${rec.id} | As is | Calibrated |`, '|---|---|---|---|');
-    for (const k of cal.activity) L.push(`| ${k} | ${rec.counts[k] || 0} | ${(b.counts[rec.minutes] || {})[k] || 0} | ${(c.counts[rec.minutes] || {})[k] || 0} |`);
-    L.push('', 'The player\'s counts include the tutorial; the model starts after it.', '');
+    const cell = (m) => `${m.median == null ? `not reached by most runs (scored at ${m.censored})` : m.median}${m.reached < r.seeds.length ? ` (${m.reached}/${r.seeds.length} runs)` : ''}`;
+    for (const k of MILES) { const t = rec.milestones[k]; if (t == null) continue; const cm = c.mile[k]; L.push(`| ${k} | ${t} | ${cell(b.mile[k])} | ${cell(cm)} | ${(cm.censored / t).toFixed(2)}x |`); }
+    if (rec.counts) {
+      L.push('', `## ${rec.id}: activity in the ${rec.window} active minutes after the tutorial (successful rule calls; model = median run over the same minutes after its start)`, '', `| Rule | ${rec.id} | As is | Calibrated |`, '|---|---|---|---|');
+      for (const k of cal.activity) L.push(`| ${k} | ${rec.counts[k] || 0} | ${(b.counts[rec.window] || {})[k] || 0} | ${(c.counts[rec.window] || {})[k] || 0} |`);
+      L.push('');
+    } else L.push('', `${rec.id}: no tutorial end in the log, so its activity is not compared.`, '');
   }
   L.push('## Overfitting checks', '');
   if (r.robustness.length) {
@@ -289,22 +318,31 @@ function markdown(cal, r, recs) {
     L.push('');
   }
   for (const h of r.holdOut) {
-    if (h.kind === 'split') L.push(`Hold-out (${h.recording}): settings measured from the first ${h.fitMinutes} active minutes only, scored on the ${h.scoreAfter.milestones.n} milestones reached after that: |gap| ${h.scoreAfter.milestones.abs} (signed ${h.scoreAfter.milestones.signed}), vs ${h.fullFitScoreAfter.milestones.abs} with settings measured from the whole recording.`);
-    else L.push(`Leave one out (${h.group}): ${h.recording} scored with settings from ${h.measuredFrom.join(', ')}: milestones |gap| ${h.score.milestones.abs}, activity |gap| ${h.score.activity.abs}.`);
+    if (h.kind === 'split') L.push(h.scoreAfter.milestones ? `Hold-out (${h.recording}): settings measured from the first ${h.fitMinutes} active minutes only, scored on the ${h.scoreAfter.milestones.n} milestones reached after that: |gap| ${h.scoreAfter.milestones.abs} (signed ${h.scoreAfter.milestones.signed}), vs ${h.fullFitScoreAfter.milestones.abs} with settings measured from the whole recording.` : `Hold-out (${h.recording}): no milestones after ${h.fitMinutes} minutes to score.`);
+    else L.push(`Leave one out (${h.group}): ${h.recording} scored with settings from ${h.measuredFrom.join(', ')}: milestones |gap| ${f(h.score.milestones && h.score.milestones.abs)}, activity |gap| ${f(h.score.activity && h.score.activity.abs)}.`);
   }
   const d = r.days14;
   L.push('', `14 days (${d.asIs.runs} seeds, sanity only): as is ends level ${d.asIs.levelDay14}, L19 day ${x(d.asIs.l19Day)}, Blacksmith day ${x(d.asIs.blacksmithDay)}; calibrated ends level ${d.calibrated.levelDay14}, L19 day ${x(d.calibrated.l19Day)}, Blacksmith day ${x(d.calibrated.blacksmithDay)}. Violations ${d.asIs.violations} / ${d.calibrated.violations}, deadlocks ${d.asIs.deadlocks} / ${d.calibrated.deadlocks}.`, '');
+  if (d.calibrated.l19Day != null && (d.asIs.l19Day == null || d.calibrated.l19Day < d.asIs.l19Day)) {
+    L.push('## Future balance investigation (not acted on)', '', `Level 19 comes much earlier with the calibrated behaviour (day ${d.calibrated.l19Day} vs ${x(d.asIs.l19Day)}; level ${d.calibrated.levelDay14} vs ${d.asIs.levelDay14} by day 14). Order-first play (stock every crop, fill every order) is far stronger than the XP curve assumes. Documented in sim/README.md "Future balance investigations"; no balance change until reviewed.`, '');
+  }
   L.push('## Settings used', '', '| Setting | Value | From |', '|---|---|---|');
   for (const [k, v] of Object.entries(r.values)) L.push(`| ${k} | ${JSON.stringify(v)} | measured (median of ${r.recordings.length} recording${r.recordings.length > 1 ? 's' : ''}) |`);
   for (const [k, v] of Object.entries(cal.behavior.profile.decisions || {})) L.push(`| decisions.${k} | ${JSON.stringify(v)} | behaviour rule (not fitted) |`);
-  L.push(`| start | \`${cal.start.save}\` | played tutorial |`, '');
+  L.push(`| start | ${cal.start || require('../lib/starts').DEFAULT_START} | primary baseline (lib/starts.js) for every variant |`, '');
   return L.join('\n') + '\n';
 }
 
 if (!isMainThread) {
   const cal = loadCal(workerData.calFile);
   parentPort.on('message', (m) => parentPort.postMessage({ i: m.i, r: runOne(cal, m.job) }));
+} else if (require.main === module && process.argv[2] === '--markdown') {
+  // re-render the .md from a saved .json report: node tools/calibration.js --markdown <report.json>
+  const rep = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+  const cal = loadCal(path.join(ROOT, rep.config));
+  const base = loadProfile(cal.profile);
+  process.stdout.write(markdown(cal, rep, cal.recordings.map((r) => loadRecording(cal, r, base))));
 } else if (require.main === module) {
   main().catch((e) => { console.error(e.stack || e); process.exitCode = 1; });
 }
-module.exports = { loadCal, loadRecording, measuredValues, profileFor, startFor, runOne, aggregate, score, factorNames, MILES };
+module.exports = { loadCal, loadRecording, measuredValues, profileFor, startFor, runOne, aggregate, score, pooled, factorNames, MILES };

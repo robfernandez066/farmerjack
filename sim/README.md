@@ -214,11 +214,18 @@ runs only as-is vs calibrated on 6 seeds.
   of every unlocked crop sized from the orders seen, `stockDefault` before the first, x `stockMultiplier`; plant toward
   it), `declineOrderWaitSeconds`, `binOnlyToBuy` + `cashFloor` (sell only to finish a purchase), `keepForOrders`.
 - **Drag cost** as gestures: `actionCost.dragGestureSeconds` per drag + `dragPerPlotSeconds` per plot, `plotsPerGesture`.
-- **Completed-tutorial start:** `fixtures/saves/post-tutorial-played.json` is made by playing the real tutorial
-  (`npm run browser:tutorial-save`, `--check` to verify). Batches can use it with `--start played` (default `skip`,
-  the Skip tutorial save).
-- **Scores:** milestones (mean |ln model/player|) and activity (rule counts within the player's active minutes).
-  Shapley shares of each factor (measured groups, start, behaviour); robustness grid; hold-out (one recording: measure
+- **Starting save (lib/starts.js):** the primary baseline for player simulations (runPlayer default, batches,
+  calibration) is `played`, `fixtures/saves/post-tutorial-played.json`: the farm the real tutorial leaves, made by
+  playing it in the game (`npm run browser:tutorial-save`; `--check` replays it and compares the farm, clock stamps
+  aside). `skip` (the Skip tutorial save, `post-tutorial.json`) is kept for historical regression comparisons
+  (`tools/batch.js --start skip` reproduces the Phase 2B reports) and stays under the rule-level fixtures (golden
+  traces, parity, browser cases) and the safety probes.
+- **Scores:** milestones (mean |ln model/player|; the model value is the median over ALL runs, a run that missed the
+  milestone counting at the profile's own first-session length) and activity (rule counts over the same number of
+  active minutes after the tutorial: the player's after their tutorial-end event, the model's after its start).
+  Recordings with no comparable milestone or no tutorial end get no score for that part and are left out of the pooled
+  mean. Measured values pool only the recordings that measured them (per rarity for reel times).
+  Shapley shares of each factor (measured groups, behaviour); robustness grid; hold-out (one recording: measure
   from its first minutes, score the rest; several of one player type: leave one out); 14-day sanity run.
 - **More recordings:** add `{id, file, player, note}` to `recordings` in the config; give player types (expert,
   engaged, ...) so hold-out compares like with like.
@@ -240,3 +247,13 @@ runs only as-is vs calibrated on 6 seeds.
 - Level-ups: the scene still checks them after its coin/level animation timers; headless runs call `levelUps()` right after the action (same rule, same result, no delay).
 - Browser captures take ~45 s per case (3 runs) and need a local server; they are a refactor gate, not a per-commit test. `test/parity.test.js` (fast) runs on every `npm test`.
 - Action times in profiles are uncalibrated guesses until a recorded playtest calibrates them (see "Calibration").
+
+## Future balance investigations (documented, not acted on)
+
+- **Accelerated Level 19 with order-first play (Dec 20).** The experimental calibrated Optimizer (measured speeds +
+  order-first decisions) reaches Level 19 on day 2 and about Level 51 by day 14, against day 4 and Level 34 for the
+  Optimizer as is. Orders pay about 6x a harvest's XP per crop and more gold than the bin, so a player who keeps
+  stock and fills every order levels far faster than the XP curve assumed. It also outpaced Rob's own recording after
+  Level 9 (about 0.8-0.9x his times). To look at once more recordings exist: order XP vs the level curve, order
+  frequency, and whether stocking every crop is too strong. No change made (Rob: no balance changes yet).
+- Excess gold and plank/nail shortages (Phase 2B findings) remain documented.

@@ -34,7 +34,7 @@
    fruit trees, friendship gifts. Orders for goods the player cannot make are declined. */
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
-const POST_TUT = require('../fixtures/saves/post-tutorial.json');
+const { startSave, etMidnight } = require('./starts');
 
 const SEC = 1000;
 const AREAS = ['farm', 'orders', 'production', 'selling', 'building', 'blacksmith', 'claims', 'fishing', 'woods', 'waiting'];
@@ -58,16 +58,17 @@ const SPEND = {
  * @param {object} o.profile        a loaded profile (lib/config loadProfile)
  * @param {number} [o.days=14]      calendar days to play (the horizon)
  * @param {boolean} [o.keepLog]     keep a per-session text log
- * @param {object}  [o.from]        start from another save {start, save} (default: the post-tutorial fixture, 8:00 ET)
+ * @param {object}  [o.from]        start from another save {start, save} (default: lib/starts.js DEFAULT_START, the
+ *                                  played-tutorial save; startSave('skip') = the Skip tutorial save)
  * @param {function} [o.onAction]   called after every rule the player runs: (rule, result, activeMin, simulation) (calibration counts)
  * @returns {object} plain JSON: metrics, milestones, economy, shortages, upgrades, time, end state, violations, deadlocks
  */
-function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_TUT, onAction = null }) {
+function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startSave(), onAction = null }) {
   const s = new Simulation({ seed, start: from.start, save: from.save });
   const a = s.api, cost = P.actionCost, dec = P.decisions, sk = P.skill;
   const st = () => s.st;
   const me = createStreams(`${seed}:player:${P.id}`).gameplay.random;
-  const dayStart = Date.parse(from.start) - 8 * HOUR; // saves start at 8:00 ET: midnight ET of day 1
+  const dayStart = etMidnight(Date.parse(from.start)); // midnight ET of day 1 (the played-tutorial save starts a few minutes after 8:00 ET)
   const tutMin = P.sessions.tutorialMinutes; // ASSUMED until calibrated: the tutorial is scene code, not simulated
   const t0 = Date.parse(from.start) - tutMin * MIN; // calendar time 0 = when the (assumed) tutorial began
   const log = [];
