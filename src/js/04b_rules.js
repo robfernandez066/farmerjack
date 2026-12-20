@@ -82,8 +82,10 @@ function actHazel(){const st=G.st,rq=st.carp.req;if(!rq||!rq.lines.every(l=>line
 
 /* ---- fishing (were FishWorld.tryCast, FishUI.reelEnd / showChest / sellFish / buyRod) ---- */
 /* Spend stamina and pick what bites: the fish that got away last time, else a fresh roll. */
-function actCast(){const st=G.st,f=st.fish;if(fishSta()<STA_COST)return{ok:false,why:'stamina'};fishDaily();f.sta-=STA_COST;let cur;
-  if(f.again){cur={...f.again};delete cur.go;f.again=null}else cur=rollFish();let tut1=false;if(f.tut===0){f.tut=1;tut1=true}pend().bite={sp:cur.sp,r:cur.r};return{ok:true,cur,tut1}}
+function actCast(){const st=G.st,f=st.fish;if(pend().bite)return{ok:false,why:'busy'};/* one line in the water at a time (Phase 2A) */if(fishSta()<STA_COST)return{ok:false,why:'stamina'};fishDaily();f.sta-=STA_COST;let cur;
+  if(f.again){cur={...f.again};delete cur.go;f.again=null}else cur=rollFish();let tut1=false;if(f.tut===0){f.tut=1;tut1=true}pend().bite={sp:cur.sp,r:cur.r,bait:!!cur.bait};return{ok:true,cur,tut1}}
+/* Reel the line back in before anything bites (leaving the pond while waiting): stamina and bait back, the fish is gone. */
+function actCancelCast(){const p=pend(),b=p.bite;if(!b)return{ok:false,why:'nobite'};p.bite=null;const f=G.st.fish;f.sta=Math.min(fishMax(),fishSta()+STA_COST);if(b.bait)f.bait=(f.bait||0)+1;return{ok:true,bait:!!b.bait}}
 /* The fish on the line must be the one actCast hooked; landing or losing it uses the bite up. */
 const takeBite=cur=>{const p=pend(),b=p.bite;if(!b||!cur||b.sp!==cur.sp||b.r!==cur.r)return false;p.bite=null;return true};
 /* A won reel: the fish goes in the bag and journal, XP, quest progress, chest and pet-material rolls. */

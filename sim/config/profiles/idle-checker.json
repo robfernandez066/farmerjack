@@ -1,0 +1,45 @@
+{
+  "_about": "Idle checker: opens the game a few times a day for a few minutes, harvests, replants long crops, sells. Rarely fishes or chops. UNCALIBRATED guesses.",
+  "id": "idle-checker",
+  "label": "Idle checker",
+  "calibrated": false,
+  "sessions": {
+    "tutorialMinutes": 6,
+    "firstSessionMinutes": 20,
+    "perDay": 3,
+    "minutesEach": 4,
+    "jitterMinutes": 30,
+    "skipChance": 0.15,
+    "maxWaitSeconds": 30,
+    "timezone": "America/New_York",
+    "activeHours": [7, 23]
+  },
+  "actionCost": {
+    "tapSeconds": 1,
+    "dragPerPlotSeconds": 0.45,
+    "menuOpenSeconds": 3,
+    "menuReadSeconds": 5,
+    "screenChangeSeconds": 4,
+    "fishingCastSeconds": 10,
+    "treeFellSeconds": 5,
+    "adWatchSeconds": 30
+  },
+  "decisions": {
+    "mistakeRate": 0.25,
+    "plantHorizonMinutes": 360,
+    "savesForMill": false,
+    "bakesBread": true,
+    "doesFishing": false,
+    "doesLumber": true
+  },
+  "skill": {
+    "reelSuccessByRarity": [0.9, 0.75, 0.55, 0.4],
+    "reelSecondsByRarity": [7, 10, 14, 18],
+    "knownFishSeconds": 2
+  },
+  "monetization": {
+    "watchesBonusAds": false,
+    "ownsAdSkip": false,
+    "ownsDoubleOffline": false
+  }
+}

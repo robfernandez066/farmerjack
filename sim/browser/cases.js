@@ -142,19 +142,19 @@ const CASES = {
   'fish-catch-new': {
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); },
     scene: 'fish',
-    setup: `__G.pend={bite:{sp:'perch',r:0},chest:0}`, // the bite actCast would have hooked
+    sceneSetup: `__G.pend={bite:{sp:'perch',r:0},chest:0}`, // the bite actCast would have hooked (set after travel: opening the pond clears any line in the water)
     run: `const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)`,
   },
   'fish-catch-repeat-rare': {
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.fish.log = { koi: 3, perch: 2 }; s.fish.bag = { koi: 1 }; },
     scene: 'fish',
-    setup: `__G.pend={bite:{sp:'koi',r:1},chest:0}`, // the bite actCast would have hooked
+    sceneSetup: `__G.pend={bite:{sp:'koi',r:1},chest:0}`, // the bite actCast would have hooked (set after travel: opening the pond clears any line in the water)
     run: `const u=__G.fui;u.cur={sp:'koi',r:1};u.rs={auto:false};u.reelEnd(true)`,
   },
   'fish-miss-refund': {
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 50, t: Date.parse('2027-03-01T14:00:00Z') }); },
     scene: 'fish',
-    setup: `__G.pend={bite:{sp:'carp',r:0},chest:0}`, // the bite actCast would have hooked
+    sceneSetup: `__G.pend={bite:{sp:'carp',r:0},chest:0}`, // the bite actCast would have hooked (set after travel: opening the pond clears any line in the water)
     run: `const u=__G.fui;u.cur={sp:'carp',r:0};u.rs={auto:false};u.reelEnd(false)`,
   },
   'fish-chest': {
@@ -233,7 +233,7 @@ Object.assign(CASES, {
   },
   'fish-catch-seq-pet-mat': { // no chest, pet material: the two rarest pet drops miss, the commonest hits
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 90 }); s.pet = Object.assign(s.pet || {}, { has: true, mats: {} }); },
-    scene: 'fish', setup: `__G.pend={bite:{sp:'perch',r:0},chest:0}`, seq: [0.99, 0.99, 0.99, 0.0], run: `const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)`,
+    scene: 'fish', sceneSetup: `__G.pend={bite:{sp:'perch',r:0},chest:0}`, seq: [0.99, 0.99, 0.99, 0.0], run: `const u=__G.fui;u.cur={sp:'perch',r:0};u.rs={auto:false};u.reelEnd(true)`,
   },
   'woods-fell-seq-max-logs-plank': { // most logs and a plank on the same tree, then no glow on the next
     pre: (s) => { Object.assign(s, { level: 7, xp: 0 }); Object.assign(s.lum, { tut: 5, first: false, felled: 3, en: 100, woodsHint: true, hits: 2 }); },

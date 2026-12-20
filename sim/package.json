@@ -3,7 +3,9 @@
   "private": true,
   "description": "Headless gameplay simulation and balance testing for FarmerJack. Runs the game's own rules from ../src/js; not part of the shipped game.",
   "license": "UNLICENSED",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "test": "node --test test/*.test.js",
     "example": "node examples/checkin-week.js",
@@ -14,6 +16,11 @@
     "browser:capture": "node browser/capture-actions.js",
     "browser:saves-roundtrip": "node browser/save-roundtrip.js",
     "browser:play-existing": "node browser/existing-save-play.js",
-    "browser:check": "node browser/capture-actions.js --check"
+    "browser:check": "node browser/capture-actions.js --check",
+    "batch": "node tools/batch.js",
+    "batch:smoke": "node tools/batch.js --config smoke",
+    "batch:standard": "node tools/batch.js --config standard",
+    "calibrate": "node tools/calibrate.js",
+    "browser:playlog": "node browser/playlog-check.js"
   }
 }

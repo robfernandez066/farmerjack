@@ -1,0 +1,54 @@
+# Simulation batch (Phase 2A): many seeded players per profile, with provenance and target checks.
+# Started by hand (Actions > "sim batch" > Run workflow), separate from the quick checks. The report
+# (JSON + Markdown) is uploaded as an artifact and shown in the run summary. Pacing targets are provisional and the
+# profiles are uncalibrated: the job fails only on invalid states, deadlocks or saves that do not reload.
+name: sim batch
+
+on:
+  workflow_dispatch:
+    inputs:
+      config:
+        description: Batch config in sim/config/batches (smoke or standard)
+        default: standard
+      seeds:
+        description: Seeds per profile (blank = the config's own)
+        default: ''
+      days:
+        description: Days per run (blank = the config's own)
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: sim
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run batch
+        env:
+          CONFIG: ${{ inputs.config }}
+          SEEDS: ${{ inputs.seeds }}
+          DAYS: ${{ inputs.days }}
+        run: |
+          set +e
+          case "${CONFIG:-standard}" in smoke|standard) ;; *) echo "unknown batch config: $CONFIG"; exit 2;; esac
+          case "$SEEDS$DAYS" in *[!0-9]*) echo "seeds and days must be whole numbers"; exit 2;; esac
+          args="--config ${CONFIG:-standard} --out out"
+          if [ -n "$SEEDS" ]; then args="$args --seeds $SEEDS"; fi
+          if [ -n "$DAYS" ]; then args="$args --days $DAYS"; fi
+          node tools/batch.js $args > out.log; status=$?
+          cat out/*.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-batch-report
+          path: sim/out/

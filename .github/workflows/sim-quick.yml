@@ -1,0 +1,33 @@
+# Quick simulator checks (Phase 2A): unit tests, rule lifecycle and parity tests, golden traces.
+# Runs on every pull request and push to main in about a minute. Large simulation batches are a separate,
+# manually started workflow (sim-batch.yml) and never run here.
+name: sim quick checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sim-quick-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: sim
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit, lifecycle, parity and batch-determinism tests
+        run: npm test
+      - name: Golden traces unchanged
+        run: npm run fixtures:check

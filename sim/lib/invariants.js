@@ -60,17 +60,26 @@ function nonNegCounts(obj, where, out, { integer = true } = {}) {
   }
 }
 
-function scanNumbers(v, p, out) {
-  if (typeof v === 'number') { if (!Number.isFinite(v)) out.push(`${p} is ${v} (would save as null)`); return; }
+function scanNumbers(v, p, out, path) {
+  /* Walks the whole state on every step, so the path string is only built when something is wrong. */
+  if (typeof v === 'number') { if (!Number.isFinite(v)) out.push(`${where(p, path)} is ${v} (would save as null)`); return; }
   if (v === null || typeof v !== 'object') {
-    if (typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint') out.push(`${p} holds a ${typeof v}, which cannot be saved`);
+    if (typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint') out.push(`${where(p, path)} holds a ${typeof v}, which cannot be saved`);
     return;
   }
-  if (Array.isArray(v)) { v.forEach((x, i) => scanNumbers(x, `${p}[${i}]`, out)); return; }
+  path = path || [];
+  if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) { path.push(`[${i}]`); scanNumbers(v[i], p, out, path); path.pop(); } return; }
   const proto = Object.getPrototypeOf(v);
-  if (proto !== null && proto !== Object.prototype && Object.getPrototypeOf(proto) !== null) out.push(`${p} is a ${v.constructor && v.constructor.name} object, not plain data`);
-  for (const [k, x] of Object.entries(v)) scanNumbers(x, `${p}.${k}`, out);
+  if (proto !== null && proto !== Object.prototype && Object.getPrototypeOf(proto) !== null) out.push(`${where(p, path)} is a ${v.constructor && v.constructor.name} object, not plain data`);
+  for (const k in v) {
+    if (!Object.prototype.hasOwnProperty.call(v, k)) continue;
+    const x = v[k];
+    if (typeof x === 'number') { if (!Number.isFinite(x)) out.push(`${where(p, path)}.${k} is ${x} (would save as null)`); continue; }
+    if (x === null || x === undefined || typeof x === 'string' || typeof x === 'boolean') continue;
+    path.push(`.${k}`); scanNumbers(x, p, out, path); path.pop();
+  }
 }
+const where = (p, path) => p + (path ? path.join('') : '');
 
 const STATE = [
   {
