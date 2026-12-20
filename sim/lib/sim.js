@@ -69,6 +69,12 @@ class Simulation {
 
   advanceTo(t) { return this.advance((typeof t === 'string' ? Date.parse(t) : t) - this.now); }
 
+  /* Player time inside a session (seconds spent tapping, reading, walking between screens): moves the clock without a
+     separate checked step. The game's catch-up runs at the start of the next action (do() syncs first), exactly as the
+     farm's tick does; idle waits and the gaps between sessions still go through advance(), which checks that time
+     passing alone takes nothing. */
+  spendTime(ms) { if (ms > 0) this.clock.advance(ms); return this; }
+
   sync() {
     const a = this.api, st = this.st;
     a.fishSta(); a.lumEn();
@@ -99,6 +105,9 @@ class Simulation {
   do(rule, ...args) {
     const f = this.api[rule];
     if (typeof f !== 'function') throw new Error(`sim.do: the game has no rule ${rule}`);
+    /* The farm runs these catch-up helpers on every tick, so in the game an action always starts from a synced state.
+       Doing the same here keeps finished eggs/milk/jars/bread out of the action's own ledger entry. */
+    this.sync();
     const prev = this.snapshot();
     const res = f(...args);
     const result = !(res && res.ok === false);

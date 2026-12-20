@@ -1,0 +1,105 @@
+{
+ "case": "upgrade-creamery",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold: 450, nails: 1 }); s.deco.push({ k: 'creamery', c: 3, r: 26 }); s.lum.planks = 2; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openWsUp(__G.st.deco.find(o=>o.k==='creamery'))"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Upgrade"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 450,
+     "after": 50
+    },
+    {
+     "path": "deco.0.lv",
+     "after": 1
+    },
+    {
+     "path": "nails",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 450,
+     "after": 50
+    },
+    {
+     "path": "deco.0.lv",
+     "after": 1
+    },
+    {
+     "path": "nails",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 450,
+     "after": 50
+    },
+    {
+     "path": "deco.0.lv",
+     "after": 1
+    },
+    {
+     "path": "nails",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "lum.planks",
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

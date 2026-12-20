@@ -1,0 +1,98 @@
+{
+ "case": "smith-upgrade-tool",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold: 800, nails: 2 }); s.smith.intro = true; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openSmith('tools')"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "__G.ui.upgradeTool('can')"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 800,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "smith.tools.can",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 800,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "smith.tools.can",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 800,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "smith.tools.can",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

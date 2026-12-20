@@ -1,0 +1,53 @@
+{
+ "case": "login-claim-refused-today",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 5, xp: 0 }); s.login = { last: '2027-03-01', n: 3 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openLogin()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "See you tomorrow"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

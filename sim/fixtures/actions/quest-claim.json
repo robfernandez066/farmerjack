@@ -1,0 +1,101 @@
+{
+ "case": "quest-claim",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 5, xp: 0 }); pinStart(s); s.quest.list[1].p = 3; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openQuests()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "clickNear": [
+    "Claim",
+    "villager orders"
+   ]
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 70
+    },
+    {
+     "path": "xp",
+     "before": 420,
+     "after": 450
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "quest.list.1.claimed",
+     "before": false,
+     "after": true
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 70
+    },
+    {
+     "path": "xp",
+     "before": 420,
+     "after": 450
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "quest.list.1.claimed",
+     "before": false,
+     "after": true
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 70
+    },
+    {
+     "path": "xp",
+     "before": 420,
+     "after": 450
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "quest.list.1.claimed",
+     "before": false,
+     "after": true
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

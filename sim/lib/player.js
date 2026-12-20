@@ -1,29 +1,55 @@
 'use strict';
-/* Phase 2A player model: one simulated person playing FarmerJack from the post-tutorial save.
+/* Player model (Phase 2B): one simulated person playing FarmerJack from the post-tutorial save.
 
    Every gameplay change goes through the game's own rules (src/js/04b_rules.js plus the 03/04 helpers) via
    Simulation#do, so the action ledger and every invariant check each step. The player only DECIDES: what to plant,
-   what to keep, what to sell, when to build, fish or chop. How a person plays comes from a profile
-   (config/profiles/*.json): session calendar, seconds per action, mistakes, fishing skill. Profiles never hold game
-   rules; costs, rewards and timers always come from src/js.
+   keep, make, sell, build, upgrade and claim. How a person plays comes from a profile (config/profiles/*.json):
+   session calendar, seconds per action, mistakes, fishing skill, which systems they use. Profiles never hold game
+   rules; costs, rewards, recipes and timers always come from src/js.
 
-   Order-aware resource management: before planting or selling, the player works out what the open villager order and
-   Hazel's request still need (bread counts as wheat for the Mill), keeps those items, plants the shortfall first and
-   only sells the surplus.
+   Phase 2B adds the systems the player now USES (not just exposes):
+   - production: feeds hens and cows, bakes, cooks in the Jam Kitchen, makes cheese/butter in the Creamery, collects
+     eggs, milk, jars and dairy, and sells surplus goods;
+   - building placement (Mill, Coop, Barn, Jam Kitchen through Build mode's autoSpot, Creamery as decor), building
+     upgrades, farmhouse tiers;
+   - Blacksmith: nails for gold when nails are what blocks the next purchase, tool upgrades;
+   - claims: daily quests + chest, achievements, the daily gift.
+
+   Planning: before planting, selling or cooking the player works out what the open villager order, Hazel's request
+   and the producers need (bread = wheat, eggs = wheat for hens, milk = wheat for cows, a recipe = its ingredients),
+   keeps those items, plants the shortfall first and sells only the surplus.
+
+   Time: every action costs the profile's seconds and is only started when the session budget still has that time
+   (refused with why 'time' otherwise, which ends the session). Steps that finish something already started (the reel
+   after a cast, a tree falling, a level-up) always complete; the time they run past the budget is reported as
+   overrun. Player time moves the game clock immediately (Simulation#spendTime); idle waits and the gaps between
+   sessions go through Simulation#advance (checked: time passing alone takes nothing).
 
    Determinism: a run depends only on (seed, profile, options). The game's gameplay/cosmetic streams come from the seed;
    the player's own choices use a third stream, `${seed}:player:${profile.id}`, so a profile change never moves the
    game's rolls. No wall-clock time, Math.random or worker state is read.
 
-   Not modelled yet (scene-only systems, see README "Phase 2A"): the tutorial itself (its length is the profile's
-   assumed tutorialMinutes until calibration), building upgrades, coop/barn/kitchen production, quests and
-   achievement claims, the mine, the town, festivals, the pet. Orders for goods the player cannot make are declined. */
+   Not modelled (scene-only or out of scope, README "Phase 2B"): the tutorial itself (assumed tutorialMinutes), the
+   mine, the town (shops, Town Board, wishing well), festivals, the pet, the greenhouse, the Loom/sheep, beehives and
+   fruit trees, friendship gifts. Orders for goods the player cannot make are declined. */
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
 const POST_TUT = require('../fixtures/saves/post-tutorial.json');
 
 const SEC = 1000;
+const AREAS = ['farm', 'orders', 'production', 'selling', 'building', 'blacksmith', 'claims', 'fishing', 'woods', 'waiting'];
 
+/* Gold booking: rule -> category. A few rules are split by what they were called with (see book()). */
+const EARN = {
+  actSellBin: 'bin: crops', actFulfilOrder: 'villager orders', actHazel: 'Hazel', actSellFish: 'fish sales',
+  actLandFish: 'fishing', actChest: 'fishing chests', actClaimQuest: 'daily quests', actClaimQuestChest: 'daily quests',
+  actClaimAch: 'achievements', actClaimAllAch: 'achievements', actClaimLogin: 'daily gift', actUpgradeHome: 'farmhouse rewards',
+  levelUps: 'level-up rewards', actFell: 'woods', actHarvest: 'golden harvests',
+};
+const SPEND = {
+  actPlant: 'seeds', actBuyExpansion: 'land', actPlaceBuilding: 'buildings', actPlaceDeco: 'buildings', actUpgrade: 'building upgrades',
+  actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
+};
 
 /**
  * Play one seeded player.
@@ -33,7 +59,7 @@ const SEC = 1000;
  * @param {number} [o.days=14]      calendar days to play (the horizon)
  * @param {boolean} [o.keepLog]     keep a per-session text log
  * @param {object}  [o.from]        start from another save {start, save} (default: the post-tutorial fixture, 8:00 ET)
- * @returns {object} plain JSON: metrics, milestones, end state, violations, deadlock info
+ * @returns {object} plain JSON: metrics, milestones, economy, shortages, upgrades, time, end state, violations, deadlocks
  */
 function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_TUT }) {
   const s = new Simulation({ seed, start: from.start, save: from.save });
@@ -42,57 +68,122 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
   const me = createStreams(`${seed}:player:${P.id}`).gameplay.random;
   const dayStart = Date.parse(from.start) - 8 * HOUR; // saves start at 8:00 ET: midnight ET of day 1
   const tutMin = P.sessions.tutorialMinutes; // ASSUMED until calibrated: the tutorial is scene code, not simulated
+  const t0 = Date.parse(from.start) - tutMin * MIN; // calendar time 0 = when the (assumed) tutorial began
   const log = [];
   const mile = {};
+  const upg = {}; // target -> {eligible, affordable, bought} stamps
+  const shortMin = {}, shortSessions = {}; // resource -> active minutes / sessions spent short for the next purchase
+  const earned = {}, spent = {}, timeBy = Object.fromEntries(AREAS.map((k) => [k, 0]));
+  const gold0 = s.st.gold;
   let played = tutMin * MIN; // active play including the (assumed) tutorial
-  let budget = 0, owed = 0;
+  let budget = 0, overrun = 0, out = false, area = 'farm';
+  const opened = new Set(); // menus open in this pass (the first action in a menu pays for opening it)
 
   const dayOf = (t) => Math.floor((t - dayStart) / DAY) + 1;
-  const mark = (k, extra) => { if (!(k in mile)) mile[k] = { activeMin: +(played / MIN).toFixed(2), day: dayOf(s.now), hour: +((s.now - dayStart) / HOUR).toFixed(2), ...extra }; };
-  /* Player time: counted at once, handed to the game clock lazily (fewer snapshots); flushed before any rule that
-     reads the clock. */
-  const spend = (secs) => { const ms = Math.round(secs * SEC); played += ms; budget -= ms; owed += ms; };
-  const flush = () => { if (owed > 0) { s.advance(owed); owed = 0; } };
-  const busy = () => budget <= 0;
-  const lvUp = () => { for (const L of s.do('levelUps')) mark(`L${L}`); };
+  const stamp = () => ({ activeMin: +(played / MIN).toFixed(2), elapsedHours: +((s.now - t0) / HOUR).toFixed(2), day: dayOf(s.now) });
+  const mark = (k, extra) => { if (!(k in mile)) mile[k] = { ...stamp(), ...extra }; };
   const chance = (p) => me() < p;
+  const spend = (secs) => { const ms = Math.round(secs * SEC); played += ms; budget -= ms; timeBy[area] += ms; s.spendTime(ms); };
+  const menu = (k) => (opened.has(k) ? 0 : (opened.add(k), cost.menuOpenSeconds));
+  const add = (o, k, n) => { if (n) o[k] = (o[k] || 0) + n; };
 
+  function book(rule, args, r, dg) {
+    if (!dg) return;
+    if (dg > 0) {
+      let k = EARN[rule] || `other: ${rule}`;
+      if (rule === 'actSellBin' && !a.CROPS[args[0]]) k = 'bin: goods';
+      if (rule === 'actFulfilOrder' && args[0] > 1) { const base = Math.round(dg / args[0]); add(earned, 'villager orders', base); add(earned, 'order ad bonus', dg - base); return; }
+      add(earned, k, dg);
+    } else add(spent, SPEND[rule] || `other: ${rule}`, -dg);
+  }
+  /* One player action: refused for lack of session time before anything happens; else run, pay the time, book gold. */
+  function go(rule, secs, ...args) {
+    if (secs * SEC > budget) { out = true; return { ok: false, why: 'time' }; }
+    return run(rule, secs, args);
+  }
+  /* Finishing something already started (reel, falling tree, level-up): always runs; time past the budget is overrun. */
+  function must(rule, secs, ...args) { return run(rule, secs, args); }
+  function run(rule, secs, args) {
+    const g = st().gold;
+    const r = s.do(rule, ...args);
+    spend(secs);
+    if (budget < 0) overrun = Math.max(overrun, -budget);
+    book(rule, args, r, st().gold - g);
+    return r;
+  }
+  const lvUp = () => { for (const L of must('levelUps', 0)) mark(`L${L}`); };
+  const has = () => budget > 0 && !out;
+
+  /* ---------- what the player can make, and what is already on its way ---------- */
   const unlocked = () => Object.keys(a.CROPS).filter((k) => a.CROPS[k].unlock <= st().level);
   const growing = (k) => st().plots.filter((p) => p.crop === k).length;
   const ripeAt = (p) => p.t + a.CROPS[p.crop].grow * SEC * a.growMul(p.crop);
-  const canMake = (k) => !!a.CROPS[k] || (k === 'bread' && st().mill.built);
-
-  /* What the open order and Hazel still need, in priority order (order first: it blocks the next order).
-     Bread is made from wheat, so a bread need also becomes a wheat need. */
-  function needs() {
-    const S = st(), need = {}, list = [];
-    const add = (k, n, why) => { need[k] = (need[k] || 0) + n; list.push({ k, n, why }); };
-    if (S.order && canMake(S.order.crop)) add(S.order.crop, S.order.qty, 'order');
-    if (S.carp.req) for (const l of S.carp.req.lines) if (l.k === 'item') add(l.id, l.n, 'hazel');
-    if (need.bread) {
-      const coming = (S.items.bread || 0) + (S.mill.out || 0) + S.mill.q.length;
-      const short = Math.max(0, need.bread - coming);
-      if (short) add('wheat', short * a.BREAD_WHEAT, 'bread');
-    }
-    return { need, list };
-  }
-  /* Items kept back from the bin: everything the order/Hazel need, plus wheat for empty Mill slots when the player bakes. */
-  function reserve() {
-    const { need } = needs(), keep = { ...need };
+  const built = (k) => !!(st()[k] && st()[k].built);
+  const cream = () => (st().deco || []).find((o) => o.k === 'creamery');
+  const uses = { coop: dec.usesCoop, barn: dec.usesBarn, kitch: dec.usesKitchen, creamery: dec.usesCreamery };
+  /* Which producer makes k: 'crop' | 'mill' | 'coop' | 'barn' | 'kitch' | 'cream' | null (cannot make it). */
+  function maker(k) {
     const S = st();
-    if (S.mill.built && dec.bakesBread) keep.wheat = (keep.wheat || 0) + a.BREAD_WHEAT * Math.max(0, a.millSlots() - S.mill.q.length);
+    if (a.CROPS[k]) return a.CROPS[k].unlock <= S.level ? 'crop' : null;
+    if (k === 'bread') return S.mill.built ? 'mill' : null;
+    if (k === 'egg') return built('coop') && uses.coop ? 'coop' : null;
+    if (k === 'milk') return built('barn') && uses.barn ? 'barn' : null;
+    if (a.CREAM_R[k]) return cream() && uses.creamery && maker('milk') ? 'cream' : null;
+    if (a.RECIPES[k]) return built('kitch') && uses.kitch && a.kitchShown(k) && Object.keys(a.RECIPES[k].need).every((i) => maker(i)) ? 'kitch' : null;
+    return null;
+  }
+  const canMake = (k) => !!maker(k);
+  const recipeOf = (k) => (maker(k) === 'cream' ? a.CREAM_R[k] : a.RECIPES[k]);
+  /* Units of k already in production (not yet in the inventory). */
+  function coming(k) {
+    const S = st();
+    switch (maker(k)) {
+      case 'mill': return (S.mill.out || 0) + S.mill.q.length;
+      case 'coop': return (S.coop.out || 0) + S.coop.hens.filter((t) => t > 0).length;
+      case 'barn': return (S.barn.out || 0) + S.barn.cows.filter((t) => t > 0).length;
+      case 'kitch': return (S.kitch.out[k] || 0) + S.kitch.q.filter((q) => q.r === k).length;
+      case 'cream': return ((cream().q) || []).filter((q) => q.k === k).length;
+      default: return 0;
+    }
+  }
+  /* What the open order, Hazel and the producers still need, expanded down to crops (bread -> wheat, egg -> wheat for a
+     hen, milk -> wheat for a cow, a recipe -> its ingredients). need = gross per item (kept back from the bin). */
+  function needs() {
+    const S = st(), need = {};
+    const want = (k, n, depth = 0) => {
+      if (n <= 0 || depth > 4) return;
+      need[k] = (need[k] || 0) + n;
+      const m = maker(k);
+      if (!m || m === 'crop') return;
+      const short = Math.max(0, need[k] - (S.items[k] || 0) - coming(k));
+      if (!short) return;
+      if (m === 'mill') want('wheat', short * a.BREAD_WHEAT, depth + 1);
+      else if (m === 'coop') want('wheat', short, depth + 1);
+      else if (m === 'barn') want('wheat', short * a.BARN_FEED, depth + 1);
+      else for (const [i, q] of Object.entries(recipeOf(k).need)) want(i, short * q, depth + 1);
+    };
+    if (S.order && canMake(S.order.crop)) want(S.order.crop, S.order.qty);
+    if (S.carp.req) for (const l of S.carp.req.lines) if (l.k === 'item') want(l.id, l.n);
+    return need;
+  }
+  /* Items kept back from the bin: the needs, plus feed for idle hens/cows and wheat for empty Mill slots. */
+  function reserve() {
+    const keep = { ...needs() }, S = st();
+    const w = (n) => { keep.wheat = (keep.wheat || 0) + n; };
+    if (S.mill.built && dec.bakesBread) w(a.BREAD_WHEAT * Math.max(0, a.millSlots() - S.mill.q.length));
+    if (maker('egg')) w(S.coop.hens.filter((t) => t === 0).length);
+    if (maker('milk')) w(a.BARN_FEED * S.barn.cows.filter((t) => t === 0).length);
     return keep;
   }
-  /* Crops still to plant for the needs: need minus stock minus what is already in the ground. */
+  /* Crops still to plant: need minus stock minus what is in the ground. */
   function shortfalls() {
-    const { need } = needs();
-    const out = [];
+    const need = reserve(), outl = [];
     for (const k of Object.keys(need)) {
-      if (!a.CROPS[k] || a.CROPS[k].unlock > st().level) continue;
+      if (maker(k) !== 'crop') continue;
       const n = need[k] - (st().items[k] || 0) - growing(k);
-      if (n > 0) out.push([k, n]);
+      if (n > 0) outl.push([k, n]);
     }
-    return out;
+    return outl;
   }
   /* Filler crop when nothing is needed: best gold per minute that ripens before the player is likely back. */
   function filler() {
@@ -103,123 +194,281 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     return fit.sort((x, y) => a.CROPS[y].sell / a.CROPS[y].grow - a.CROPS[x].sell / a.CROPS[x].grow)[0] || 'wheat';
   }
 
+  /* ---------- the phases of one pass over the farm ---------- */
   function farm() {
-    flush();
+    area = 'farm';
     const S = st();
-    for (const p of S.plots) if (a.plotStage(p) === 3) { s.do('actHarvest', p); spend(cost.dragPerPlotSeconds); }
+    for (const p of S.plots) if (a.plotStage(p) === 3) { if (!go('actHarvest', cost.dragPerPlotSeconds, p).ok && out) return; }
     lvUp();
     const want = shortfalls();
     const touched = new Set();
     for (const p of S.plots) {
-      if (busy()) break;
+      if (!has()) return;
       if (!p.crop) {
         let k;
         if (want.length && !chance(dec.mistakeRate)) { k = want[0][0]; if (--want[0][1] <= 0) want.shift(); }
         else k = filler();
-        const r = s.do('actPlant', p, k);
-        spend(cost.dragPerPlotSeconds);
-        if (!r.ok) continue;
+        if (!go('actPlant', cost.dragPerPlotSeconds, p, k).ok) continue;
       }
-      if (p.crop && !p.w) { s.do('actWater', p, touched); spend(cost.dragPerPlotSeconds); }
+      if (p.crop && !p.w) go('actWater', cost.dragPerPlotSeconds, p, touched);
+    }
+  }
+
+  function produce() {
+    area = 'production';
+    const S = st();
+    // collect: tapping a building with goods waiting collects them on the farm (05_farm tap handlers)
+    if (S.mill.built && S.mill.out > 0) { go('actCollectBread', cost.tapSeconds); lvUp(); }
+    if (built('coop') && S.coop.out > 0) { if (go('actCollectEggs', cost.tapSeconds).ok) mark('firstEgg'); lvUp(); }
+    if (built('barn') && (S.barn.out > 0 || S.barn.wool > 0)) { if (go('actCollectMilk', cost.tapSeconds).ok) mark('firstMilk'); lvUp(); }
+    if (built('kitch') && a.kitchOut() > 0) { if (go('actCollectKitchen', cost.tapSeconds).ok) mark('firstJar'); lvUp(); }
+    const o = cream();
+    if (o && (o.q || []).some((q) => q.t <= s.now)) { if (go('actWsCollect', cost.tapSeconds, o).ok) mark('firstDairy'); lvUp(); }
+    if (!has()) return;
+    // feed: hens and cows eat wheat (kept back in reserve())
+    if (maker('egg') && S.coop.hens.some((t) => t === 0) && (S.items.wheat || 0) >= 1) go('actFeedCoop', menu('coop') + cost.tapSeconds);
+    if (maker('milk') && S.barn.cows.some((t) => t === 0) && (S.items.wheat || 0) >= a.BARN_FEED) go('actFeedBarn', menu('barn') + cost.tapSeconds);
+    // bake
+    if (S.mill.built && (dec.bakesBread || needs().bread)) {
+      while (has() && S.mill.q.length < a.millSlots() && (S.items.wheat || 0) >= a.BREAD_WHEAT) { if (!go('actBake', menu('mill') + cost.tapSeconds).ok) break; }
+    }
+    // cook / make what the order and Hazel need first, then (cooksForSale) the best-selling recipe from surplus
+    const need = needs();
+    const cookFor = (k, i, keep) => {
+      const m = maker(k), r = recipeOf(k);
+      const ok = Object.entries(r.need).every(([x, q]) => (S.items[x] || 0) - (keep[x] || 0) >= q);
+      if (!ok) return false;
+      if (m === 'kitch') return go('actCook', menu('kitch') + cost.menuReadSeconds + cost.tapSeconds, k).ok;
+      return go('actWsMake', menu('cream') + cost.menuReadSeconds + cost.tapSeconds, cream(), k).ok;
+    };
+    for (const k of Object.keys(need)) {
+      const m = maker(k);
+      if (m !== 'kitch' && m !== 'cream') continue;
+      let short = need[k] - (S.items[k] || 0) - coming(k);
+      while (short-- > 0 && has() && cookFor(k, 0, {})) { /* one jar per cook */ }
+    }
+    if (!dec.cooksForSale || !has()) return;
+    const keep = reserve();
+    for (const m of ['kitch', 'cream']) {
+      const cands = [...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R)].filter((k, i, l) => l.indexOf(k) === i && maker(k) === m);
+      cands.sort((x, y) => a.GOODS[y].sell - a.GOODS[x].sell);
+      for (const k of cands) {
+        let guard = 8;
+        while (guard-- > 0 && has()) {
+          const free = m === 'kitch' ? S.kitch.q.length < a.kitchSlots() : (cream().q || []).length < a.wsUp(cream()).slots;
+          if (!free || !cookFor(k, 0, keep)) break;
+        }
+      }
     }
   }
 
   function orders() {
-    flush();
+    area = 'orders';
     const S = st();
     s.do('orderTick');
     if (S.order && (S.items[S.order.crop] || 0) >= S.order.qty) {
       const ad = P.monetization.watchesBonusAds && a.adsLeft() > 0;
-      s.do('actFulfilOrder', ad ? a.AD_ORDER_MUL : 1);
-      spend(cost.menuOpenSeconds + cost.tapSeconds + (ad ? cost.adWatchSeconds : 0));
-      lvUp(); mark('firstOrder');
-    } else if (S.order && !canMake(S.order.crop)) { s.do('actDeclineOrder'); spend(cost.menuOpenSeconds + cost.tapSeconds); }
+      if (go('actFulfilOrder', cost.menuOpenSeconds + cost.tapSeconds + (ad ? cost.adWatchSeconds : 0), ad ? a.AD_ORDER_MUL : 1).ok) { lvUp(); mark('firstOrder'); }
+    } else if (S.order && !canMake(S.order.crop)) go('actDeclineOrder', cost.menuOpenSeconds + cost.tapSeconds);
     const fresh = s.do('carpTick');
     if (fresh && !mile.hazelAvailable) mark('hazelAvailable', { t: s.now });
     if (S.carp.req && S.carp.req.lines.every((l) => a.lineHave(l) >= l.n)) {
-      const r = s.do('actHazel');
-      spend(cost.menuOpenSeconds + cost.menuReadSeconds);
+      const r = go('actHazel', cost.menuOpenSeconds + cost.menuReadSeconds);
       if (r.ok) { lvUp(); if (mile.hazelAvailable) mark('hazelDone', { waitHours: +((s.now - mile.hazelAvailable.t) / HOUR).toFixed(2) }); }
     }
   }
 
-  function sell() {
-    flush();
-    const keep = reserve();
-    for (const k of [...unlocked(), 'bread']) {
-      const n = (st().items[k] || 0) - (keep[k] || 0);
-      if (n > 0) { s.do('actSellBin', k, n); spend(cost.tapSeconds); }
+  function claims() {
+    area = 'claims';
+    const S = st();
+    if (dec.claimsDailyGift && a.loginReady()) { if (go('actClaimLogin', cost.menuOpenSeconds + cost.tapSeconds).ok) mark('firstDailyGift'); lvUp(); }
+    if (dec.claimsQuests && S.tut >= 99 && S.level >= a.QUEST_UNLOCK) {
+      // the board is opened (actOpenQuests: rolls today's quests if the day changed) when it is stale or has a reward waiting
+      const q0 = S.quest, stale = !q0 || q0.day !== a.dayKey() || !q0.list.length;
+      const waiting = !stale && (q0.list.some((x) => !x.claimed && x.p >= x.n) || (!q0.chest && q0.list.every((x) => x.claimed)));
+      if (!(stale || waiting) || !go('actOpenQuests', menu('quests')).ok) { lvUp(); return claimAch(); }
+      const q = S.quest;
+      q.list.forEach((x, i) => { if (has() && !x.claimed && x.p >= x.n && go('actClaimQuest', menu('quests') + cost.tapSeconds, i).ok) mark('firstQuestClaim'); });
+      if (has() && !q.chest && q.list.length && q.list.every((x) => x.claimed)) { if (go('actClaimQuestChest', menu('quests') + cost.tapSeconds).ok) mark('firstQuestChest'); }
+      lvUp();
+    }
+    claimAch();
+  }
+  function claimAch() {
+    const S = st();
+    if (dec.claimsAchievements && has()) {
+      const ready = a.ACH.filter((x) => ((S.achC || {})[x.id] || 0) < a.achTier(x));
+      if (ready.length > 1) go('actClaimAllAch', menu('ach') + cost.tapSeconds);
+      else if (ready.length === 1) go('actClaimAch', menu('ach') + cost.tapSeconds, ready[0].id);
+      if (ready.length) mark('firstAchievement');
     }
   }
 
-  function build() {
-    flush();
+  function sell() {
+    area = 'selling';
+    const keep = reserve();
+    const goods = ['bread', 'egg', 'milk', ...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R)].filter((k, i, l) => l.indexOf(k) === i);
+    for (const k of [...unlocked(), ...goods]) {
+      if (!has()) return;
+      const n = (st().items[k] || 0) - (keep[k] || 0);
+      if (n > 0) go('actSellBin', cost.tapSeconds, k, n);
+    }
+  }
+
+  /* ---------- spending: buildings, land, upgrades, farmhouse, tools (dec.spendPriority) ---------- */
+  const spotFor = (k) => { const [x, y] = a.BDEF[k], sp = a.autoSpot(k, Math.floor(x / a.T), Math.floor(y / a.T)); return sp && [(sp[0] + 0.5) * a.T, (sp[1] + 0.6) * a.T]; };
+  const decoSpot = (k) => { const d = a.decoOf(k), [x, y] = a.BDEF.mill, sp = a.autoSpot(k, Math.floor(x / a.T), Math.floor(y / a.T)); return sp && [sp[0] - (d.w ? Math.round((d.w - 1) / 2) : 0), sp[1]]; };
+  const BUILD_SECS = () => cost.menuOpenSeconds * 2 + cost.menuReadSeconds + cost.tapSeconds; // Build mode, pick, preview, confirm
+  const UPG_SECS = () => cost.menuOpenSeconds * 2 + cost.menuReadSeconds + cost.tapSeconds;   // building panel, upgrade popup
+  const homeTier = () => (st().home && st().home.tier) || 0;
+  const upTable = { mill: () => a.MILL_UP, coop: () => a.COOP_UP, barn: () => a.BARN_UP, kitch: () => a.KITCH_UP, creamery: () => a.WS_UP };
+  const lvOf = (k) => (k === 'creamery' ? (cream() && cream().lv) || 0 : st()[k].lv || 0);
+  const isBuilt = (k) => (k === 'creamery' ? !!cream() : k === 'mill' ? !!st().mill.built : built(k));
+
+  /* The targets the player could spend on now, in the profile's priority order. Each: id, eligible (unlocked and its
+     prerequisites met: the game's own gates), cost {gold, planks, nails}, buy(). */
+  function targets() {
+    const S = st(), list = [];
+    const nextHome = a.homeNext();
+    const homeWants = new Set(nextHome ? nextHome.goals.filter((g) => g.k && g.v() < g.n).map((g) => g.k) : []);
+    for (const kind of dec.spendPriority) {
+      if (kind === 'expansion') {
+        const e = a.EXPANSIONS[S.exp];
+        if (e) list.push({ id: `expansion${S.exp + 1}`, kind, eligible: S.level >= e.lvl, cost: { gold: e.cost, planks: e.pl || 0, nails: 0 },
+          buy: () => { const i = S.exp; const r = go('actBuyExpansion', cost.menuOpenSeconds + cost.menuReadSeconds, i); if (r.ok) mark(`expansion${i + 1}`); return r; } });
+      } else if (['mill', 'coop', 'barn', 'kitch'].includes(kind)) {
+        if (kind !== 'mill' && !uses[kind]) continue;
+        if (isBuilt(kind)) continue;
+        const it = a.bItem(kind);
+        list.push({ id: `${kind}Built`, kind, eligible: S.level >= it.lv, cost: { gold: it.cost, planks: 0, nails: 0 },
+          buy: () => { const sp = spotFor(kind); if (!sp) return { ok: false, why: 'blocked' }; const r = go('actPlaceBuilding', BUILD_SECS(), kind, sp[0], sp[1]); if (r.ok) mark(kind === 'mill' ? 'millBuilt' : `${kind}Built`); return r; } });
+      } else if (kind === 'creamery') {
+        if (!uses.creamery || cream() || !built('barn')) continue;
+        const d = a.decoOf('creamery');
+        list.push({ id: 'creameryBuilt', kind, eligible: S.level >= d.lv, cost: { gold: d.cost, planks: d.pl || 0, nails: 0 },
+          buy: () => { const sp = decoSpot('creamery'); if (!sp) return { ok: false, why: 'blocked' }; const r = go('actPlaceDeco', BUILD_SECS(), 'creamery', sp[0], sp[1]); if (r.ok) mark('creameryBuilt'); return r; } });
+      } else if (kind === 'farmhouse') {
+        if (!nextHome) continue;
+        const goals = S.tut >= 99 && S.level >= a.HOME_UNLOCK && nextHome.goals.every((g) => g.v() >= g.n);
+        list.push({ id: `farmhouse${homeTier() + 1}`, kind, eligible: goals, cost: { gold: 0, planks: nextHome.pl || 0, nails: nextHome.nl || 0 },
+          buy: () => { const r = go('actUpgradeHome', cost.menuOpenSeconds + cost.menuReadSeconds + cost.tapSeconds); if (r.ok) { mark(`farmhouseTier${r.tier}`); lvUp(); } return r; } });
+      } else if (kind === 'upgrades') {
+        if (!dec.upgradesBuildings) continue;
+        // buildings the next farmhouse tier asks for first, then the rest in a fixed order
+        const order = ['mill', 'coop', 'barn', 'kitch', 'creamery'].sort((x, y) => (homeWants.has(y) ? 1 : 0) - (homeWants.has(x) ? 1 : 0));
+        for (const k of order) {
+          if (!isBuilt(k) || (k !== 'mill' && !uses[k])) continue;
+          const nx = upTable[k]()[lvOf(k) + 1];
+          if (!nx) continue;
+          list.push({ id: `${k}Lv${lvOf(k) + 2}`, kind, // the game shows a built building as Lv 1 (bTier)
+            eligible: S.level >= (nx.lvl || 0), cost: { gold: nx.gold || 0, planks: nx.planks || 0, nails: nx.nails || 0 },
+            buy: () => { const r = k === 'creamery' ? go('actUpgrade', UPG_SECS(), 'deco', cream()) : go('actUpgrade', UPG_SECS(), k); if (r.ok) mark(`firstUpgrade`); return r; } });
+        }
+      } else if (kind === 'tools') {
+        if (!dec.upgradesTools) continue;
+        for (const k of dec.toolOrder) {
+          const lv = a.toolLv(k), nx = a.TOOL_COST[lv];
+          if (!nx) continue;
+          list.push({ id: `${k}Lv${lv + 1}`, kind, eligible: S.level >= a.SMITH_UNLOCK, cost: { gold: nx.gold, planks: nx.planks || 0, nails: nx.nails || 0 },
+            buy: () => { const r = go('actUpgradeTool', cost.screenChangeSeconds + cost.menuOpenSeconds + cost.menuReadSeconds + cost.tapSeconds, k); if (r.ok) mark('firstToolUpgrade'); return r; } });
+        }
+      }
+    }
+    return list;
+  }
+  const missing = (c) => {
     const S = st();
-    const millDue = !S.mill.built && S.level >= a.MILL_UNLOCK;
-    if (millDue && S.gold >= a.bItem('mill').cost) {
-      const [x, y] = a.BDEF.mill;
-      if (s.do('actPlaceBuilding', 'mill', x, y).ok) { spend(cost.menuOpenSeconds * 2 + cost.menuReadSeconds); mark('millBuilt'); }
+    return { gold: Math.max(0, c.gold - S.gold), planks: Math.max(0, c.planks - S.lum.planks), nails: Math.max(0, c.nails - S.nails) };
+  };
+  let blockedBy = null; // what the first eligible but unaffordable target lacked in this session
+
+  function spendGold() {
+    area = 'building';
+    const S = st();
+    for (const t of targets()) {
+      if (!has()) return;
+      if (!t.eligible) continue;
+      const u = (upg[t.id] = upg[t.id] || {});
+      if (!u.eligible) u.eligible = stamp();
+      // planks: trade logs at the axe's rate when logs cover what is missing
+      let miss = missing(t.cost);
+      if (miss.planks > 0 && S.lum.logs >= a.AXES[S.lum.axe].rate) { go('actTrade', cost.menuOpenSeconds + cost.tapSeconds, miss.planks); miss = missing(t.cost); }
+      // nails: from the Blacksmith for gold, when nails are all that is missing (gold left for the target)
+      while (dec.buysNails && miss.nails > 0 && !miss.planks && S.level >= a.SMITH_UNLOCK && a.nailsLeft() > 0 && S.gold - a.NAIL_GOLD >= t.cost.gold && has()) {
+        area = 'blacksmith';
+        if (!go('actBuyNail', menu('smith') + cost.tapSeconds).ok) break;
+        miss = missing(t.cost);
+      }
+      area = 'building';
+      if (!miss.gold && !miss.planks && !miss.nails) {
+        if (!u.affordable) u.affordable = stamp();
+        // upgrades and tools wait for a moment the player feels like it (chance per pass); buildings, land, farmhouse at once
+        if ((t.kind === 'upgrades' || t.kind === 'tools') && !chance(dec.upgradeWhenAffordableChance)) continue;
+        if (t.kind === 'tools') area = 'blacksmith';
+        const r = t.buy();
+        area = 'building';
+        if (r.ok) { u.bought = stamp(); lvUp(); continue; }
+        if (out) return;
+        continue;
+      }
+      if (!blockedBy) blockedBy = { id: t.id, miss };
+      // saving: gold is what lacks for a target the player saves for, so nothing further down the list is bought
+      if (miss.gold > 0 && (t.kind !== 'mill' || dec.savesForMill)) return;
     }
-    // saving up for the Mill comes before land when the profile does that
-    const saveMill = millDue && !S.mill.built && dec.savesForMill ? a.bItem('mill').cost : 0;
-    const e = a.EXPANSIONS[S.exp];
-    if (e && S.level >= e.lvl && S.gold - saveMill >= e.cost) {
-      if (S.lum.planks < (e.pl || 0) && S.lum.logs >= a.AXES[S.lum.axe].rate) s.do('actTrade', (e.pl || 0) - S.lum.planks);
-      if (S.lum.planks >= (e.pl || 0)) { const i = S.exp; if (s.do('actBuyExpansion', i).ok) { spend(cost.menuOpenSeconds + cost.menuReadSeconds); mark(`expansion${i + 1}`); } }
-    }
-    if (S.mill.built) {
-      if (S.mill.out > 0) { s.do('actCollectBread'); spend(cost.tapSeconds); lvUp(); }
-      if (dec.bakesBread || needs().need.bread) while (s.act('mill: bake bread', (x) => x.millAdd())) spend(cost.tapSeconds);
-    }
+    // the axe (gold only): only when nothing above is waiting for gold
+    if (dec.buysAxes && a.AXES[S.lum.axe + 1] && S.gold - a.AXES[S.lum.axe + 1].cost >= dec.goldBuffer) go('actBuyAxe', cost.screenChangeSeconds + cost.menuOpenSeconds + cost.tapSeconds);
   }
 
   function fish() {
     const S = st();
     if (S.level < a.FISH_UNLOCK || !dec.doesFishing) return;
     if (S.fish.tut < 5) S.fish.tut = 5; // fishing guide (scene code) assumed done
-    flush();
     if (a.fishSta() < a.STA_COST) return;
+    area = 'fishing';
+    if (cost.screenChangeSeconds * 2 + cost.fishingCastSeconds > budget) return;
     spend(cost.screenChangeSeconds);
-    while (!busy()) {
-      flush();
-      const c = s.do('actCast');
+    for (;;) {
+      const c = go('actCast', cost.fishingCastSeconds);
       if (!c.ok) break;
-      spend(cost.fishingCastSeconds);
       const r = c.cur.r, known = S.fish.tut >= 2 && S.fish.log[c.cur.sp] > 0;
       // a known species lands without the reel minigame (10_fishing reelStart); others: the profile's skill
       const ok = known || chance(sk.reelSuccessByRarity[r]);
-      spend(known ? sk.knownFishSeconds : sk.reelSecondsByRarity[r]);
-      flush();
+      const secs = known ? sk.knownFishSeconds : sk.reelSecondsByRarity[r];
       if (ok) {
-        const l = s.do('actLandFish', c.cur);
-        if (l.chest) { s.do('actChest'); spend(cost.tapSeconds); }
+        const l = must('actLandFish', secs, c.cur);
+        if (l.chest) must('actChest', cost.tapSeconds);
         mark('firstFish');
-      } else s.do('actFishMiss', c.cur);
+      } else must('actFishMiss', secs, c.cur);
       lvUp();
+      if (budget < cost.fishingCastSeconds + cost.screenChangeSeconds) break;
     }
-    s.do('actSellFish', Object.keys(S.fish.bag).filter((k) => S.fish.bag[k] > 0));
-    if (!(dec.savesForMill && !S.mill.built && S.level >= a.MILL_UNLOCK) && s.do('actBuyRod').ok) mark(`rod${S.fish.rod}`);
-    spend(cost.menuOpenSeconds + cost.screenChangeSeconds);
+    const bag = Object.keys(S.fish.bag).filter((k) => S.fish.bag[k] > 0);
+    if (bag.length) must('actSellFish', cost.menuOpenSeconds, bag);
+    // the next rod when the shop has it and gold allows (the rule refuses otherwise), unless saving for the Mill
+    if (!(dec.savesForMill && !S.mill.built && S.level >= a.MILL_UNLOCK) && budget > cost.menuOpenSeconds * SEC && S.gold >= dec.goldBuffer) {
+      if (must('actBuyRod', 0).ok) mark(`rod${S.fish.rod}`);
+    }
+    spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
   }
 
   function woods() {
     const S = st();
     if (S.level < a.LUM_UNLOCK || !dec.doesLumber) return;
     if (S.lum.tut < 5) S.lum.tut = 5; // woods guide (scene code) assumed done
-    flush();
     if (a.lumEn() < a.EN_COST && !(S.lum.hits > 0)) return;
+    area = 'woods';
+    if (cost.screenChangeSeconds * 2 + cost.tapSeconds > budget) return;
     spend(cost.screenChangeSeconds);
-    while (!busy()) {
-      flush();
-      const c = s.do('actChop');
+    for (;;) {
+      const c = go('actChop', cost.tapSeconds);
       if (!c.ok) break;
-      spend(cost.tapSeconds);
-      if (c.fell) { flush(); const f = s.do('actFell'); spend(cost.treeFellSeconds); if (f.plank) mark('firstPlank'); lvUp(); }
+      if (c.fell) { const f = must('actFell', cost.treeFellSeconds); if (f.plank) mark('firstPlank'); lvUp(); }
+      if (budget < cost.tapSeconds * SEC + cost.screenChangeSeconds * SEC) break;
     }
-    spend(cost.screenChangeSeconds);
+    spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
   }
 
-  /* Session calendar (ET): first session at the save's start time, then check-ins spread over the active hours. */
+  /* ---------- session calendar (ET): first session at the save's start time, then check-ins over the active hours ---------- */
   const slots = [];
   for (let d = 0; d < days; d++) {
     const n = d === 0 ? 1 : P.sessions.perDay;
@@ -234,36 +483,45 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
   }
 
   const daily = {}; // day -> {xp, gold, playedMin}: deadlock detection
+  const sessions = [];
   for (const sl of slots) {
-    flush();
     if (sl.t > s.now) s.advanceTo(sl.t);
-    budget = sl.min * MIN;
+    budget = sl.min * MIN; overrun = 0; out = false; blockedBy = null;
     const d = dayOf(s.now);
     const S = st(), g0 = S.gold, x0 = S.xp, l0 = S.level, p0 = played;
-    while (!busy()) {
-      const t0 = budget;
-      farm(); orders(); sell(); build(); fish(); woods();
-      if (budget !== t0) continue;
-      // nothing to do: wait for the next crop if it ripens soon enough for this person, else end the session early
-      const next = Math.min(...S.plots.filter((p) => p.crop && p.w).map(ripeAt));
-      const wait = next - (s.now + owed);
+    while (has()) {
+      const before = budget;
+      opened.clear();
+      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) sell(); if (has()) spendGold(); if (has()) fish(); if (has()) woods();
+      if (out || budget <= 0) break;
+      if (budget !== before) continue;
+      // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
+      const ready = [...S.plots.filter((p) => p.crop && p.w).map(ripeAt), ...(S.mill.built ? S.mill.q.map((q) => q.e || q.t || Infinity) : []),
+        ...(built('coop') ? S.coop.hens.filter((t) => t > 0) : []), ...(built('barn') ? S.barn.cows.filter((t) => t > 0) : []),
+        ...(built('kitch') ? S.kitch.q.map((q) => q.e) : []), ...(cream() ? (cream().q || []).map((q) => q.t) : [])].filter(Number.isFinite);
+      const next = Math.min(...ready);
+      const wait = next - s.now;
       if (!Number.isFinite(next) || wait > P.sessions.maxWaitSeconds * SEC) break;
-      spend(Math.min(budget, Math.max(5 * SEC, wait)) / SEC);
+      const ms = Math.min(budget, Math.max(5 * SEC, wait));
+      played += ms; budget -= ms; timeBy.waiting += ms; s.advance(ms);
     }
-    flush();
+    const usedMin = (played - p0) / MIN;
+    sessions.push({ budgetMin: sl.min, usedMin: +usedMin.toFixed(2), overrunSec: +(overrun / SEC).toFixed(1) });
+    if (blockedBy) for (const [res, n] of Object.entries(blockedBy.miss)) if (n > 0) { add(shortSessions, res, 1); add(shortMin, res, usedMin); }
     const D = (daily[d] = daily[d] || { xp: 0, gold: 0, playedMin: 0 });
-    D.xp += S.xp - x0; D.gold += Math.max(0, S.gold - g0); D.playedMin += (played - p0) / MIN;
-    if (keepLog) log.push(`day ${d} ${new Date(sl.t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })} ET  ${sl.min} min: level ${l0}->${S.level}, gold ${g0}->${S.gold}, plots ${S.plots.length}, planks ${S.lum.planks}, nails ${S.nails}`);
+    D.xp += S.xp - x0; D.gold += Math.max(0, S.gold - g0); D.playedMin += usedMin;
+    if (keepLog) log.push(`day ${d} ${new Date(sl.t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })} ET  ${sl.min} min (used ${usedMin.toFixed(1)}): level ${l0}->${S.level}, gold ${g0}->${S.gold}, plots ${S.plots.length}, planks ${S.lum.planks}, nails ${S.nails}${blockedBy ? `, next ${blockedBy.id} short ${Object.entries(blockedBy.miss).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(', ')}` : ''}`);
   }
-  flush();
 
-  /* Deadlocks. Hard: no crop in the ground, no seeds, nothing to sell and too little gold for the cheapest seed.
-     Soft: two played days in a row with no XP and no gold earned. */
+  /* Detected deadlocks (this run only; see lib/safety.js for the worst-case probes, which are a separate question).
+     Hard: no crop in the ground, no seeds, nothing to sell or make, too little gold for the cheapest seed, and no daily
+     gift to wait for. Soft: two played days in a row with no XP and no gold earned. */
   const S = st();
   const reasons = [];
   const minSeed = Math.min(...unlocked().map((k) => a.CROPS[k].seedCost));
-  const sellable = [...unlocked(), 'bread'].some((k) => (S.items[k] || 0) > 0) || Object.values(S.fish.bag).some((n) => n > 0);
-  if (!S.plots.some((p) => p.crop) && !unlocked().some((k) => S.seeds[k] > 0) && !sellable && S.gold < minSeed) reasons.push('hard: no crops, seeds, goods or gold for a seed');
+  const sellable = Object.keys(S.items).some((k) => (S.items[k] || 0) > 0 && (a.CROPS[k] || a.GOODS[k])) || Object.values(S.fish.bag).some((n) => n > 0);
+  const inProd = (S.mill.out || 0) + S.mill.q.length + (built('coop') ? S.coop.out + S.coop.hens.filter((t) => t > 0).length : 0) + (built('kitch') ? a.kitchOut() + S.kitch.q.length : 0);
+  if (!S.plots.some((p) => p.crop) && !unlocked().some((k) => S.seeds[k] > 0) && !sellable && !inProd && S.gold < minSeed && S.level < a.LOGIN_UNLOCK) reasons.push('hard: no crops, seeds, goods or gold for a seed');
   const dk = Object.keys(daily).map(Number).sort((x, y) => x - y);
   for (let i = 1; i < dk.length; i++) {
     const A = daily[dk[i - 1]], B = daily[dk[i]];
@@ -272,7 +530,11 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
 
   const reload = s.checkReload();
   const m = (k, f = 'activeMin') => (mile[k] ? mile[k][f] : null);
+  const sum = (o) => Object.values(o).reduce((x, y) => x + y, 0);
+  const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([x], [y]) => (x < y ? -1 : 1)));
+  const earnedT = sum(earned), spentT = sum(spent);
   const metrics = {
+    // Phase 2A metrics (same ids and meaning, so 2A and 2B reports compare)
     tutorialActiveMin: tutMin, // assumed, not simulated
     fishingActiveMin: S.level >= a.FISH_UNLOCK ? (m('L4') ?? 0) : null,
     millActiveMin: m('millBuilt'),
@@ -284,16 +546,43 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     playedMinutes: +(played / MIN).toFixed(2),
     deadlocks: reasons.length ? 1 : 0,
     invalidStates: s.violations.length,
+    // Phase 2B: active play AND calendar time to milestones, new systems, economy, sessions
+    millElapsedHours: m('millBuilt', 'elapsedHours'),
+    blacksmithActiveMin: m(`L${a.SMITH_UNLOCK}`),
+    blacksmithElapsedHours: m(`L${a.SMITH_UNLOCK}`, 'elapsedHours'),
+    level19ActiveMin: m('L19'),
+    level19ElapsedHours: m('L19', 'elapsedHours'),
+    coopDay: m('coopBuilt', 'day'),
+    barnDay: m('barnBuilt', 'day'),
+    kitchenDay: m('kitchBuilt', 'day'),
+    creameryDay: m('creameryBuilt', 'day'),
+    firstUpgradeDay: m('firstUpgrade', 'day'),
+    firstToolUpgradeDay: m('firstToolUpgrade', 'day'),
+    farmhouseTier2Day: m('farmhouseTier2', 'day'),
+    farmhouseTierAtEnd: homeTier(),
+    goldEarned: earnedT,
+    goldSpent: spentT,
+    goldAtEnd: S.gold,
+    shortGoldMin: +(shortMin.gold || 0).toFixed(2),
+    shortPlanksMin: +(shortMin.planks || 0).toFixed(2),
+    shortNailsMin: +(shortMin.nails || 0).toFixed(2),
+    sessionOverrunMaxSec: Math.max(0, ...sessions.map((x) => x.overrunSec)),
   };
   for (const v of Object.values(mile)) delete v.t;
+  const round = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +(v / MIN).toFixed(2)]));
   return {
     profile: P.id, seed, days, metrics, milestones: mile, deadlock: reasons,
     violations: s.violations.map((v) => ({ id: v.id, where: v.where, msg: v.msg })),
     reload,
-    end: { level: S.level, xp: S.xp, gold: S.gold, plots: S.plots.length, mill: !!S.mill.built, nails: S.nails, planks: S.lum.planks, fishCaught: Object.values(S.fish.log).reduce((x, y) => x + y, 0) },
+    economy: { earned: sorted(earned), spent: sorted(spent), earnedTotal: earnedT, spentTotal: spentT, unbooked: S.gold - gold0 - (earnedT - spentT) },
+    shortages: { minutes: sorted(Object.fromEntries(Object.entries(shortMin).map(([k, v]) => [k, +v.toFixed(2)]))), sessions: sorted(shortSessions) },
+    upgrades: upg,
+    time: { activeMinByArea: round(timeBy) },
+    sessions: { count: sessions.length, budgetMin: +sessions.reduce((x, y) => x + y.budgetMin, 0).toFixed(2), usedMin: +sessions.reduce((x, y) => x + y.usedMin, 0).toFixed(2), maxOverrunSec: metrics.sessionOverrunMaxSec },
+    end: { level: S.level, xp: S.xp, gold: S.gold, plots: S.plots.length, mill: !!S.mill.built, coop: built('coop'), barn: built('barn'), kitchen: built('kitch'), creamery: !!cream(), farmhouseTier: homeTier(), nails: S.nails, planks: S.lum.planks, fishCaught: Object.values(S.fish.log).reduce((x, y) => x + y, 0) },
     draws: s.rng.gameplay.draws,
     log,
   };
 }
 
-module.exports = { runPlayer };
+module.exports = { runPlayer, AREAS };

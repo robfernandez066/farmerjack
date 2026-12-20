@@ -12,7 +12,10 @@
     "skipChance": 0,
     "maxWaitSeconds": 300,
     "timezone": "America/New_York",
-    "activeHours": [7, 24]
+    "activeHours": [
+      7,
+      24
+    ]
   },
   "actionCost": {
     "tapSeconds": 0.5,
@@ -30,11 +33,52 @@
     "savesForMill": true,
     "bakesBread": true,
     "doesFishing": true,
-    "doesLumber": true
+    "doesLumber": true,
+    "_about": "undefined Phase 2B: uses* = which production buildings the player builds and runs; cooksForSale = fills free kitchen/Creamery slots with surplus; claims* = daily gift / quests / achievements; buysNails = Blacksmith nails for gold when nails are all that blocks a purchase; upgradeWhenAffordableChance = chance per pass to buy an affordable building/tool upgrade; spendPriority = order of spending targets (the player saves gold for the first one it cannot afford); goldBuffer = gold kept back before rods/axes.",
+    "usesCoop": true,
+    "usesBarn": true,
+    "usesKitchen": true,
+    "usesCreamery": true,
+    "cooksForSale": true,
+    "claimsDailyGift": true,
+    "claimsQuests": true,
+    "claimsAchievements": true,
+    "buysNails": true,
+    "buysAxes": true,
+    "goldBuffer": 2000,
+    "upgradesBuildings": true,
+    "upgradesTools": true,
+    "upgradeWhenAffordableChance": 1,
+    "toolOrder": [
+      "can",
+      "scythe",
+      "dibber"
+    ],
+    "spendPriority": [
+      "mill",
+      "coop",
+      "expansion",
+      "farmhouse",
+      "barn",
+      "kitch",
+      "creamery",
+      "upgrades",
+      "tools"
+    ]
   },
   "skill": {
-    "reelSuccessByRarity": [0.99, 0.97, 0.9, 0.8],
-    "reelSecondsByRarity": [5, 7, 10, 13],
+    "reelSuccessByRarity": [
+      0.99,
+      0.97,
+      0.9,
+      0.8
+    ],
+    "reelSecondsByRarity": [
+      5,
+      7,
+      10,
+      13
+    ],
     "knownFishSeconds": 1.2
   },
   "monetization": {

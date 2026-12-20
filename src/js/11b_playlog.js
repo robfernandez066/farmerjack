@@ -15,7 +15,7 @@ const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.da
   const add=(k,o)=>{if(!on||ev.length>=MAX)return;const s=st();ev.push({k,rt:Date.now(),gt:gt(),lv:s.level,xp:s.xp,gold:s.gold,tut:s.tut,...o});dirty=true};
   const flush=()=>{if(on&&dirty){dirty=false;set(DATA,JSON.stringify(ev))}};
   /* Short, save-safe argument summary: plots by tile, fish bites by species/rarity, Sets by size. */
-  const arg=a=>{if(a==null||typeof a!=='object')return a;if(a instanceof Set)return{set:a.size};if('c' in a&&'r' in a&&'crop' in a)return{plot:[a.c,a.r],crop:a.crop};if('sp' in a)return{sp:a.sp,r:a.r};return'obj'};
+  const arg=a=>{if(a==null||typeof a!=='object')return a;if(a instanceof Set)return{set:a.size};if('c' in a&&'r' in a&&'crop' in a)return{plot:[a.c,a.r],crop:a.crop};if('sp' in a)return{sp:a.sp,r:a.r};if('k' in a&&'c' in a)return{deco:a.k};return'obj'};
   const res=r=>{if(r==null||typeof r!=='object')return{ok:r!==false};const o={ok:r.ok!==false};['why','n','gold','xp','crop','plank','logs','fell','chest','bought'].forEach(k=>{if(r[k]!=null&&typeof r[k]!=='object')o[k]=r[k]});if(r.cur)o.cur={sp:r.cur.sp,r:r.cur.r};return o};
   /* extra(r,a): fields read right after the call, e.g. whether a bite is a species already caught (it lands without the reel minigame) */
   const wrap=(name,f,extra)=>on&&typeof f==='function'?function(...a){const r=f.apply(this,a);add('act',{name,a:a.map(arg),...res(r),...(extra?extra(r,a):{})});return r}:f;
@@ -52,6 +52,12 @@ if(PlayLog.on){
   actFishMiss=PlayLog.wrap('actFishMiss',actFishMiss);actChest=PlayLog.wrap('actChest',actChest);actSellFish=PlayLog.wrap('actSellFish',actSellFish);actBuyRod=PlayLog.wrap('actBuyRod',actBuyRod);
   actChop=PlayLog.wrap('actChop',actChop);actFell=PlayLog.wrap('actFell',actFell);actTrade=PlayLog.wrap('actTrade',actTrade);actSellWood=PlayLog.wrap('actSellWood',actSellWood);actBuyAxe=PlayLog.wrap('actBuyAxe',actBuyAxe);
   millAdd=PlayLog.wrap('millAdd',millAdd);
+  /* Phase 2B rules */
+  actFeedCoop=PlayLog.wrap('actFeedCoop',actFeedCoop);actFeedBarn=PlayLog.wrap('actFeedBarn',actFeedBarn);actBake=PlayLog.wrap('actBake',actBake);actCook=PlayLog.wrap('actCook',actCook);
+  actWsMake=PlayLog.wrap('actWsMake',actWsMake);actWsCollect=PlayLog.wrap('actWsCollect',actWsCollect);actCollectEggs=PlayLog.wrap('actCollectEggs',actCollectEggs);actCollectMilk=PlayLog.wrap('actCollectMilk',actCollectMilk);
+  actCollectKitchen=PlayLog.wrap('actCollectKitchen',actCollectKitchen);actPlaceDeco=PlayLog.wrap('actPlaceDeco',actPlaceDeco);actUpgrade=PlayLog.wrap('actUpgrade',actUpgrade);actUpgradeHome=PlayLog.wrap('actUpgradeHome',actUpgradeHome);
+  actBuyNail=PlayLog.wrap('actBuyNail',actBuyNail);actUpgradeTool=PlayLog.wrap('actUpgradeTool',actUpgradeTool);actClaimQuest=PlayLog.wrap('actClaimQuest',actClaimQuest);actClaimQuestChest=PlayLog.wrap('actClaimQuestChest',actClaimQuestChest);
+  actClaimAch=PlayLog.wrap('actClaimAch',actClaimAch);actClaimAllAch=PlayLog.wrap('actClaimAllAch',actClaimAllAch);actClaimLogin=PlayLog.wrap('actClaimLogin',actClaimLogin);
   {const lu=levelUps;levelUps=function(){const ups=lu();ups.forEach(L=>PlayLog.add('level',{to:L}));return ups}}
   {const ot=orderTick;orderTick=function(...a){const o=ot(...a);if(o)PlayLog.add('order',{crop:o.crop,qty:o.qty,who:o.who});return o}}
   {const ct=carpTick;carpTick=function(){const r=ct();if(r)PlayLog.add('hazel',{lines:r.lines.map(l=>[l.id||l.k,l.n])});return r}}

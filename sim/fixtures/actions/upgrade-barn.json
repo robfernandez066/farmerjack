@@ -1,0 +1,117 @@
+{
+ "case": "upgrade-barn",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold: 700, nails: 2 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.lum.planks = 4; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openBarnUp()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Upgrade"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 700,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "lum.planks",
+     "before": 4,
+     "after": 1
+    },
+    {
+     "path": "barn.cows.2",
+     "after": 0
+    },
+    {
+     "path": "barn.lv",
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 700,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 4,
+     "after": 1
+    },
+    {
+     "path": "barn.cows.2",
+     "after": 0
+    },
+    {
+     "path": "barn.lv",
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 700,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 4,
+     "after": 1
+    },
+    {
+     "path": "barn.cows.2",
+     "after": 0
+    },
+    {
+     "path": "barn.lv",
+     "after": 1
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

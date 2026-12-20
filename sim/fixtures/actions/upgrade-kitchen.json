@@ -1,0 +1,110 @@
+{
+ "case": "upgrade-kitchen",
+ "src": "7b9f6e6ac6fc",
+ "pre": "(s) => { Object.assign(s, { level: 14, xp: 0, gold: 600, nails: 2 }); Object.assign(s.kitch, { built: true, first: false }); s.lum.planks = 3; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openKitchUp()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Upgrade"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 600,
+     "after": 0
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "kitch.lv",
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 3,
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 600,
+     "after": 0
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "kitch.lv",
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 3,
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 600,
+     "after": 0
+    },
+    {
+     "path": "nails",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "kitch.lv",
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 3,
+     "after": 0
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
