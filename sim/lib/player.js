@@ -283,11 +283,19 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     const S = st();
     if (dec.claimsDailyGift && a.loginReady()) { if (go('actClaimLogin', cost.menuOpenSeconds + cost.tapSeconds).ok) mark('firstDailyGift'); lvUp(); }
     if (dec.claimsQuests && S.tut >= 99 && S.level >= a.QUEST_UNLOCK) {
-      const q = a.questDaily();
+      // the board is opened (actOpenQuests: rolls today's quests if the day changed) when it is stale or has a reward waiting
+      const q0 = S.quest, stale = !q0 || q0.day !== a.dayKey() || !q0.list.length;
+      const waiting = !stale && (q0.list.some((x) => !x.claimed && x.p >= x.n) || (!q0.chest && q0.list.every((x) => x.claimed)));
+      if (!(stale || waiting) || !go('actOpenQuests', menu('quests')).ok) { lvUp(); return claimAch(); }
+      const q = S.quest;
       q.list.forEach((x, i) => { if (has() && !x.claimed && x.p >= x.n && go('actClaimQuest', menu('quests') + cost.tapSeconds, i).ok) mark('firstQuestClaim'); });
       if (has() && !q.chest && q.list.length && q.list.every((x) => x.claimed)) { if (go('actClaimQuestChest', menu('quests') + cost.tapSeconds).ok) mark('firstQuestChest'); }
       lvUp();
     }
+    claimAch();
+  }
+  function claimAch() {
+    const S = st();
     if (dec.claimsAchievements && has()) {
       const ready = a.ACH.filter((x) => ((S.achC || {})[x.id] || 0) < a.achTier(x));
       if (ready.length > 1) go('actClaimAllAch', menu('ach') + cost.tapSeconds);

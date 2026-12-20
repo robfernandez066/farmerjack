@@ -125,8 +125,8 @@ function actBake(){const st=G.st;if(!st.mill.built)return{ok:false,why:'unbuilt'
 function kitchShown(r){const st=G.st;return !!RECIPES[r]&&(!EXO_R.includes(r)||hasGH()||Object.keys(RECIPES[r].need).some(i=>EXO[i]&&st.items[i]>0))&&(r!=='custard'||st.coop.built||st.items.egg>0)&&r!=='cheese'&&r!=='butter'&&(r!=='honeycake'||(st.deco||[]).some(o=>o.k==='beehive')||st.items.honey>0)&&learned(r)}
 function actCook(r){const st=G.st;if(!st.kitch||!st.kitch.built)return{ok:false,why:'unbuilt'};if(!RECIPES[r])return{ok:false,why:'unknown'};if(!kitchShown(r))return{ok:false,why:'locked'};return kitchAdd(r)?{ok:true,r}:{ok:false,why:'cant'}}
 /* Loom / Creamery (placed decor with loom:1): o is the placed object in st.deco. */
-function actWsMake(o,k){const st=G.st;if(!o||!(st.deco||[]).includes(o)||!decoOf(o.k)||!decoOf(o.k).loom)return{ok:false,why:'unbuilt'};return wsAdd(o,k)?{ok:true,k}:{ok:false,why:'cant'}}
-function actWsCollect(o){const st=G.st;if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};const got=loomCollect(o);return got.length?{ok:true,got,n:got.length}:{ok:false,why:'none'}}
+function actWsMake(o,k){const st=G.st;if(!o||!(st.deco||[]).includes(o)||!decoOf(o.k)||!decoOf(o.k).loom)return{ok:false,why:'unbuilt'};const had='q' in o;if(wsAdd(o,k))return{ok:true,k};if(!had)delete o.q;return{ok:false,why:'cant'}}
+function actWsCollect(o){const st=G.st;if(!o||!(st.deco||[]).includes(o)||!decoOf(o.k)||!decoOf(o.k).loom)return{ok:false,why:'unbuilt'};if(!(o.q||[]).some(x=>x.t<=now()))return{ok:false,why:'none'};const got=loomCollect(o);return{ok:true,got,n:got.length}}
 function actCollectEggs(){const st=G.st,c=st.coop;if(!c||!c.built)return{ok:false,why:'unbuilt'};coopSync();const n=c.out;if(n<=0)return{ok:false,why:'none'};c.out=0;st.items.egg=(st.items.egg||0)+n;st.xp+=GOODS.egg.xp*n;qProg('egg',{n});return{ok:true,n,xp:GOODS.egg.xp*n}}
 /* Milk and wool come out together; a wool-only collect does not count as milk for quests. */
 function actCollectMilk(){const st=G.st,b=st.barn;if(!b||!b.built)return{ok:false,why:'unbuilt'};barnSync();const n=b.out,wn=b.wool||0;if(n<=0&&wn<=0)return{ok:false,why:'none'};let xp=0;
@@ -138,7 +138,7 @@ function actCollectKitchen(){const st=G.st,k=st.kitch;if(!k||!k.built)return{ok:
   RK().forEach(r=>{const m=k.out[r];if(!m)return;k.out[r]=0;qProg('jar',{n:m});st.items[r]+=m;st.xp+=GOODS[r].xp*m;xp+=GOODS[r].xp*m;got.push([r,m])});return{ok:true,got,xp}}
 
 /* ---- Build-mode decor (was the state half of UI.placeDecoAt): Creamery, Loom, sprinklers, hives, trees, decor. ---- */
-function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!decoFree(c,r,d))return{ok:false,why:'blocked'};
+function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!decoFree(c,r,d))return{ok:false,why:'blocked'};
   if(st.gold<d.cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
   if(d.fest)st.festOwn[d.k]--;else{st.gold-=d.cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};st.deco.push(o);if(d.sprk){const pp=st.plots.find(p=>p.c===c&&p.r===r);if(pp){pp.sk=1;pp.last=null}}
   return{ok:true,o,d,cost:d.fest?0:d.cost,planks:d.fest?0:(d.pl||0)}}
@@ -147,9 +147,10 @@ function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why
 const UPG={mill:{t:MILL_UP,s:()=>G.st.mill},kitch:{t:KITCH_UP,s:()=>G.st.kitch},
   coop:{t:COOP_UP,s:()=>G.st.coop,grow:(x,nx)=>{while(x.hens.length<nx.hens)x.hens.push(0)}},
   barn:{t:BARN_UP,s:()=>G.st.barn,grow:(x,nx)=>{while(x.cows.length<nx.cows)x.cows.push(0)}}};
-/* k = mill | coop | barn | kitch, or 'deco' with o = a placed Loom / Creamery / Greenhouse. */
+/* k = mill | coop | barn | kitch, or 'deco' with o = a placed Loom / Creamery / Greenhouse (only those have upgrade tables:
+   any other placed decor is refused). */
 function actUpgrade(k,o){const st=G.st;let x,T_;
-  if(k==='deco'){if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};x=o;T_=o.k==='greenhouse'||o.k==='gh'?GH_UP:WS_UP}
+  if(k==='deco'){if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};const d=decoOf(o.k);if(!d||!(d.loom||d.gh))return{ok:false,why:'unknown'};x=o;T_=d.gh?GH_UP:WS_UP}
   else{const u=UPG[k];if(!u)return{ok:false,why:'unknown'};x=u.s();T_=u.t;if(!x||!x.built)return{ok:false,why:'unbuilt'}}
   const lv=x.lv||0,nx=T_[lv+1];if(!nx)return{ok:false,why:'max'};if(!canPay(nx))return{ok:false,why:st.level<(nx.lvl||0)?'level':'cost'};
   pay(nx);x.lv=lv+1;if(UPG[k]&&UPG[k].grow)UPG[k].grow(x,nx);return{ok:true,lv:lv+1,gold:nx.gold||0,planks:nx.planks||0,nails:nx.nails||0}}
@@ -158,20 +159,24 @@ function actUpgradeHome(){const st=G.st,nx=homeNext();if(!nx)return{ok:false,why
   st.lum.planks-=nx.pl||0;st.nails-=nx.nl||0;st.home=st.home||{tier:0};st.home.tier++;st.gold+=nx.gold;st.xp+=nx.xp;return{ok:true,tier:st.home.tier,gold:nx.gold,xp:nx.xp,planks:nx.pl||0,nails:nx.nl||0}}
 
 /* ---- Blacksmith (was UI.buyNailGold / UI.upgradeTool) ---- */
-function actBuyNail(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};if(nailsLeft()<=0)return{ok:false,why:'today'};if(st.gold<NAIL_GOLD)return{ok:false,why:'gold'};
+function actBuyNail(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const left=st.shop.day!==dayKey()?NAIL_DAY:Math.max(0,NAIL_DAY-st.smith.bought);if(left<=0)return{ok:false,why:'today'};if(st.gold<NAIL_GOLD)return{ok:false,why:'gold'};shopDaily();
   st.gold-=NAIL_GOLD;st.nails++;st.smith.bought++;return{ok:true,gold:NAIL_GOLD}}
 function actUpgradeTool(k){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};if(!TOOLS_UP[k])return{ok:false,why:'unknown'};const lv=toolLv(k),nx=TOOL_COST[lv];if(!nx)return{ok:false,why:'max'};
   if(st.gold<nx.gold||st.lum.planks<nx.planks||st.nails<nx.nails)return{ok:false,why:'cost'};st.gold-=nx.gold;st.lum.planks-=nx.planks;st.nails-=nx.nails;st.smith.tools[k]=lv+1;return{ok:true,lv:lv+1,gold:nx.gold,planks:nx.planks,nails:nx.nails}}
 
 /* ---- daily quests, achievements, daily gift (were the Claim buttons in openQuests / openAch / openLogin) ---- */
-function actClaimQuest(i){const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return{ok:false,why:'locked'};const q=questDaily(),x=q.list[i];if(!x)return{ok:false,why:'none'};if(x.claimed)return{ok:false,why:'claimed'};if(x.p<x.n)return{ok:false,why:'unfinished'};
+/* Opening the quest board (UI.openQuests): rolls today's board if the day changed. Claims refuse a stale board ('stale')
+   instead of rolling one, so a refused claim changes nothing. */
+const questOpen=()=>{const q=G.st.quest;return !!(q&&q.day===dayKey()&&q.list.length)};
+function actOpenQuests(){const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return{ok:false,why:'locked'};const q=questDaily();return{ok:true,day:q.day,n:q.list.length}}
+function actClaimQuest(i){const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return{ok:false,why:'locked'};if(!questOpen())return{ok:false,why:'stale'};const q=st.quest,x=q.list[i];if(!x)return{ok:false,why:'none'};if(x.claimed)return{ok:false,why:'claimed'};if(x.p<x.n)return{ok:false,why:'unfinished'};
   const R=qReward();x.claimed=true;st.gold+=R.gold;st.xp+=R.xp;return{ok:true,id:x.id,gold:R.gold,xp:R.xp}}
-function actClaimQuestChest(){const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return{ok:false,why:'locked'};const q=questDaily();if(q.chest)return{ok:false,why:'claimed'};if(!q.list.every(x=>x.claimed))return{ok:false,why:'unfinished'};
+function actClaimQuestChest(){const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return{ok:false,why:'locked'};if(!questOpen())return{ok:false,why:'stale'};const q=st.quest;if(q.chest)return{ok:false,why:'claimed'};if(!q.list.every(x=>x.claimed))return{ok:false,why:'unfinished'};
   const C=qChest();q.chest=true;st.gold+=C.gold;st.xp+=C.xp;return{ok:true,gold:C.gold,xp:C.xp}}
 /* One finished achievement tier (the oldest unclaimed). */
-function actClaimAch(id){const st=G.st,a=ACH.find(x=>x.id===id);if(!a)return{ok:false,why:'unknown'};st.achC=st.achC||{};const cl=st.achC[id]||0;if(cl>=achTier(a))return{ok:false,why:'none'};
-  const g=ACH_GOLD[cl];st.achC[id]=cl+1;st.gold+=g;return{ok:true,id,tier:cl+1,gold:g}}
-function actClaimAllAch(){const st=G.st;st.achC=st.achC||{};let g=0,n=0;ACH.forEach(a=>{const t=achTier(a);while((st.achC[a.id]||0)<t){g+=ACH_GOLD[st.achC[a.id]||0];st.achC[a.id]=(st.achC[a.id]||0)+1;n++}});if(!g)return{ok:false,why:'none'};st.gold+=g;return{ok:true,gold:g,n}}
+function actClaimAch(id){const st=G.st,a=ACH.find(x=>x.id===id);if(!a)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};const cl=(st.achC||{})[id]||0;if(cl>=achTier(a))return{ok:false,why:'none'};
+  const g=ACH_GOLD[cl];st.achC=st.achC||{};st.achC[id]=cl+1;st.gold+=g;return{ok:true,id,tier:cl+1,gold:g}}
+function actClaimAllAch(){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!ACH.some(a=>((st.achC||{})[a.id]||0)<achTier(a)))return{ok:false,why:'none'};st.achC=st.achC||{};let g=0,n=0;ACH.forEach(a=>{const t=achTier(a);while((st.achC[a.id]||0)<t){g+=ACH_GOLD[st.achC[a.id]||0];st.achC[a.id]=(st.achC[a.id]||0)+1;n++}});if(!g)return{ok:false,why:'none'};st.gold+=g;return{ok:true,gold:g,n}}
 function actClaimLogin(){if(!loginReady())return{ok:false,why:G.st.tut<99||G.st.level<LOGIN_UNLOCK?'locked':'today'};const lg=loginSt(),gift=loginGift(lg.n%7);giveLogin(gift);lg.last=dayKey();lg.n++;return{ok:true,day:lg.n,gift,gold:gift.gold||0,xp:gift.xp||0}}
 
 /* Nearest free Build-mode tile to (c0,r0), searched in growing rings (was inside Farm.pvAuto). Buildings are placed at

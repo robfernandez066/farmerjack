@@ -35,7 +35,7 @@ function brokeSave(level, keep = {}) {
 }
 
 const PROBES = [
-  { id: 'broke-L2', level: 2, why: 'below the daily gift (L4) and fishing (L4): only the starter income' },
+  { id: 'broke-L2', level: 2, why: 'below the daily gift (L4) and fishing (L4): no income source left. Not reachable through legitimate play (tools/bankrupt.js: every L2 gold sink returns seeds)' },
   { id: 'broke-L4', level: 4, why: 'daily gift and fishing just unlocked' },
   { id: 'broke-L7-mill', level: 7, keep: { mill: true }, why: 'Mill built, nothing to bake' },
   { id: 'broke-L12', level: 12, keep: { mill: true }, why: 'Blacksmith level, no nails or planks' },

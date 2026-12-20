@@ -127,6 +127,8 @@ const LEDGER = {
     const nx = a.TOOL_COST[prev.smith.tools[k] || 0];
     return { delta: [['gold', -nx.gold], ['lum.planks', -nx.planks], ['nails', -nx.nails], [`smith.tools.${k}`, 1]] };
   },
+  // opening the board only rolls today's quests: no resource may move
+  actOpenQuests: () => ({ delta: [] }),
   actClaimQuest: ({ a, prev, st, args: [i] }) => {
     const R = a.qReward();
     return { delta: [['gold', R.gold], ['xp', R.xp]], out: !prev.quest.list[i].claimed && st.quest.list[i].claimed && prev.quest.list[i].p >= prev.quest.list[i].n ? [] : ['quest paid while unfinished or already claimed'] };
