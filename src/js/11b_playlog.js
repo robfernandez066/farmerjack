@@ -20,7 +20,8 @@ const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.da
   const flush=()=>{if(on&&dirty){dirty=false;set(DATA,JSON.stringify(ev))}};
   /* Short, save-safe argument summary: plots by tile, fish bites by species/rarity, Sets by size. */
   const arg=a=>{if(a==null||typeof a!=='object')return a;if(a instanceof Set)return{set:a.size};if('c' in a&&'r' in a&&'crop' in a)return{plot:[a.c,a.r],crop:a.crop};if('sp' in a)return{sp:a.sp,r:a.r};if('k' in a&&'c' in a)return{deco:a.k};return'obj'};
-  const res=r=>{if(r==null||typeof r!=='object')return{ok:r!==false};const o={ok:r.ok!==false};['why','n','gold','xp','crop','plank','logs','fell','chest','bought'].forEach(k=>{if(r[k]!=null&&typeof r[k]!=='object')o[k]=r[k]});if(r.cur)o.cur={sp:r.cur.sp,r:r.cur.r};return o};
+  /* The rule's own gold/xp amounts are stored as goldGain/xpGain: 'gold' and 'xp' on every event are the farm's totals. */
+  const res=r=>{if(r==null||typeof r!=='object')return{ok:r!==false};const o={ok:r.ok!==false};['why','n','gold','xp','crop','plank','logs','fell','chest','bought'].forEach(k=>{if(r[k]!=null&&typeof r[k]!=='object')o[k==='gold'?'goldGain':k==='xp'?'xpGain':k]=r[k]});if(r.cur)o.cur={sp:r.cur.sp,r:r.cur.r};return o};
   /* extra(r,a): fields read right after the call, e.g. whether a bite is a species already caught (it lands without the reel minigame) */
   const wrap=(name,f,extra)=>on&&typeof f==='function'?function(...a){const r=f.apply(this,a);add('act',{name,a:a.map(arg),...res(r),...(extra?extra(r,a):{})});return r}:f;
   let tutCheck=()=>{};

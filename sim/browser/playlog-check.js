@@ -44,6 +44,9 @@ async function main() {
   for (const k of ['boot', 'tap', 'scene', 'tut']) ok(kinds.has(k), `records ${k} events`);
   ok(ev.some((e) => e.k === 'act' && e.name === 'actPlant' && e.ok && e.a[1] === 'wheat'), 'records actPlant with its result');
   ok(ev.some((e) => e.k === 'act' && e.name === 'actWater' && e.ok), 'records actWater');
+  // a rule's own gold/xp amounts must not overwrite the farm's totals on the event (they did in Rob's first log)
+  const sale = await page.evaluate(() => { const f = __playlog.wrap('actTest', () => ({ ok: true, gold: 5, xp: 2 })); f(); const e = JSON.parse(__playlog.text()).events.filter((x) => x.k === 'act').pop(); return { g: __G.st.gold, x: __G.st.xp, e }; });
+  ok(sale.e.name === 'actTest' && sale.e.gold === sale.g && sale.e.xp === sale.x && sale.e.goldGain === 5 && sale.e.xpGain === 2, `act events keep the farm's gold/xp totals; the rule's own amounts are goldGain/xpGain`);
   ok(ev.some((e) => e.k === 'tut' && e.v === 99), 'records the tutorial reaching step 99');
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem('farmerjack.playlog.data')).length > 0), 'stored under its own localStorage key');
   ok(await page.evaluate(() => !JSON.stringify(JSON.parse(localStorage.getItem('farmerjack.v2'))).includes('playlog')), 'the game save holds nothing from the log');
