@@ -81,6 +81,28 @@ function summarize(log) {
     reel[r].push(secs);
     if (end.name === 'actLandFish') won[r]++; else lost[r]++;
   }
+  /* Milestones under the simulator's names (lib/player.js mark()), for comparing a playtest with a profile's runs. */
+  const milestones = {};
+  const ms = (k, e) => { if (!(k in milestones)) milestones[k] = +(e.am - from).toFixed(2); };
+  let exp = 0, home = 0;
+  for (const e of ev) {
+    if (e.k === 'level') ms(`L${e.to}`, e);
+    if (e.k === 'hazel') ms('hazelAvailable', e);
+    if (e.k !== 'act' || !e.ok) continue;
+    if (e.name === 'actPlaceBuilding') ms(`${e.a[0]}Built`, e);
+    if (e.name === 'actPlaceDeco' && e.a[0] === 'creamery') ms('creameryBuilt', e);
+    if (e.name === 'actBuyExpansion') ms(`expansion${++exp}`, e);
+    if (e.name === 'actUpgradeHome') ms(`farmhouseTier${++home}`, e);
+    if (e.name === 'actHazel') ms('hazelDone', e);
+    if (e.name === 'actLandFish') ms('firstFish', e);
+    if (e.name === 'actFell' && e.plank) ms('firstPlank', e);
+    if (e.name === 'actCollectEggs') ms('firstEgg', e);
+    if (e.name === 'actCollectMilk') ms('firstMilk', e);
+    if (e.name === 'actFulfilOrder') ms('firstOrder', e);
+    if (e.name === 'actUpgrade') ms('firstUpgrade', e);
+    if (e.name === 'actBuyAxe') ms('firstAxe', e);
+  }
+  const drag = gestures(ev);
   // sessions: split at hide/show or a pause longer than 5 minutes
   const sessions = [];
   let cur = null;
@@ -107,9 +129,56 @@ function summarize(log) {
       reelCastToResultSecondsByRarity: reel.map(med),
       reelLandedShareByRarity: won.map((w, r) => (w + lost[r] ? +(w / (w + lost[r])).toFixed(2) : null)),
       knownFishCastToLandSeconds: med(auto),
+      drag,
       samples: { plotGaps: plotGaps.length, tapGaps: tapGaps.length, reelAttempts: reel.map((x) => x.length), knownFishAutoLands: auto.length },
     },
+    milestones,
     actions,
+  };
+}
+
+/* Drag farming as whole gestures (Rob, Dec 20: the 0.03 s between plots inside one drag is not the whole cost).
+   A gesture = a finger down (tap event) and the plant/water/harvest calls it makes before the next finger down.
+   A farming run = farm-screen taps with no popup open, no other rule called and no pause over RUN_GAP; its time runs
+   from its first finger down to its last plot call, so tool/seed switches and finger travel between drags count.
+   Fit over runs: time = gestureSeconds x drags + perPlotSeconds x plots (least squares, no intercept). */
+const RUN_GAP = 5e3, PLOT_RULES = ['actPlant', 'actWater', 'actHarvest'];
+function gestures(ev) {
+  const g = [];
+  let cur = null;
+  for (const e of ev) {
+    if (e.k === 'tap') { cur = { t: e.rt, sc: e.sc || '', modal: !!e.modal, acts: [] }; g.push(cur); } else if (e.k === 'act' && cur) cur.acts.push(e);
+  }
+  const isPlot = (x) => x.acts.length > 0 && x.acts.every((a) => PLOT_RULES.includes(a.name));
+  const plots = g.filter(isPlot).map((x) => x.acts.length).sort((a, b) => a - b);
+  const runs = [];
+  let run = null, last = 0;
+  for (const x of g) {
+    const farmTap = !x.modal && /^farm/.test(x.sc) && x.acts.every((a) => PLOT_RULES.includes(a.name));
+    const end = x.acts.length ? x.acts[x.acts.length - 1].rt : x.t;
+    if (run && (x.t - last > RUN_GAP || !farmTap)) { runs.push(run); run = null; }
+    if (!farmTap) continue;
+    if (!run) run = { t0: x.t, t1: x.t, plots: 0, drags: 0, taps: 0 };
+    run.taps++;
+    if (isPlot(x)) { run.plots += x.acts.length; run.drags++; run.t1 = Math.max(run.t1, end); }
+    last = Math.max(x.t, end);
+  }
+  if (run) runs.push(run);
+  const fr = runs.filter((r) => r.plots > 0);
+  let gg = 0, pp = 0, gp = 0, gt = 0, pt = 0, T = 0, N = 0, D = 0, taps = 0;
+  for (const r of fr) { const t = (r.t1 - r.t0) / 1000; gg += r.drags ** 2; pp += r.plots ** 2; gp += r.drags * r.plots; gt += r.drags * t; pt += r.plots * t; T += t; N += r.plots; D += r.drags; taps += r.taps; }
+  const det = gg * pp - gp * gp;
+  const r3 = (v) => (Number.isFinite(v) ? +v.toFixed(3) : null);
+  return {
+    drags: plots.length,
+    plotsPerDragMedian: plots.length ? plots[(plots.length - 1) >> 1] : null,
+    plotsPerDragMean: plots.length ? r3(plots.reduce((a, b) => a + b, 0) / plots.length) : null,
+    runs: fr.length,
+    runSeconds: r3(T),
+    effectivePerPlotSeconds: N ? r3(T / N) : null,
+    otherTapsPerDrag: D ? r3((taps - D) / D) : null,
+    gestureSeconds: det ? r3((gt * pp - pt * gp) / det) : null,
+    perPlotSeconds: det ? r3((pt * gg - gt * gp) / det) : null,
   };
 }
 
@@ -133,8 +202,11 @@ function main() {
   console.log(`  reel attempts: cast -> result s ${s.measured.reelCastToResultSecondsByRarity.map(show).join(' / ')}  vs cast ${P.actionCost.fishingCastSeconds} + reel ${P.skill.reelSecondsByRarity.join(' / ')}  (${s.measured.samples.reelAttempts.join('/')} attempts)`);
   console.log(`  reel attempts: landed share     ${s.measured.reelLandedShareByRarity.map(show).join(' / ')}  vs ${P.skill.reelSuccessByRarity.join(' / ')}`);
   console.log(`  known fish (no minigame): cast -> land s ${show(s.measured.knownFishCastToLandSeconds)}  vs cast ${P.actionCost.fishingCastSeconds} + ${P.skill.knownFishSeconds}  (${s.measured.samples.knownFishAutoLands} casts)`);
+  const d = s.measured.drag;
+  console.log(`  drag gestures: ${d.drags} drags, ${d.plotsPerDragMedian} plots each (median); farming runs ${d.effectivePerPlotSeconds} s per plot overall = ${d.gestureSeconds} s per drag + ${d.perPlotSeconds} s per plot  vs ${P.actionCost.dragGestureSeconds || 0} s per drag + ${P.actionCost.dragPerPlotSeconds} s per plot`);
+  console.log('\nMilestones (active min):', Object.entries(s.milestones).map(([k, v]) => `${k} ${v}`).join(', '));
   console.log('\nRule calls:', JSON.stringify(s.actions));
 }
 
 if (require.main === module) main();
-module.exports = { summarize };
+module.exports = { summarize, gestures };

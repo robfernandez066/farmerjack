@@ -59,9 +59,10 @@ const SPEND = {
  * @param {number} [o.days=14]      calendar days to play (the horizon)
  * @param {boolean} [o.keepLog]     keep a per-session text log
  * @param {object}  [o.from]        start from another save {start, save} (default: the post-tutorial fixture, 8:00 ET)
+ * @param {function} [o.onAction]   called after every rule the player runs: (rule, result, activeMin, simulation) (calibration counts)
  * @returns {object} plain JSON: metrics, milestones, economy, shortages, upgrades, time, end state, violations, deadlocks
  */
-function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_TUT }) {
+function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_TUT, onAction = null }) {
   const s = new Simulation({ seed, start: from.start, save: from.save });
   const a = s.api, cost = P.actionCost, dec = P.decisions, sk = P.skill;
   const st = () => s.st;
@@ -109,6 +110,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     spend(secs);
     if (budget < 0) overrun = Math.max(overrun, -budget);
     book(rule, args, r, st().gold - g);
+    if (onAction) onAction(rule, r, played / MIN, s);
     return r;
   }
   const lvUp = () => { for (const L of must('levelUps', 0)) mark(`L${L}`); };
@@ -195,10 +197,18 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
   }
 
   /* ---------- the phases of one pass over the farm ---------- */
+  /* Drag farming = gestures: each drag (one tool, one seed) costs dragGestureSeconds once (finger down, tool or seed
+     switch, finger up) plus dragPerPlotSeconds per plot, and covers at most plotsPerGesture plots. Both are optional
+     (default 0 and unlimited = the Phase 2A/2B cost, a flat dragPerPlotSeconds per plot). Counted per kind within one
+     pass, so the order of actions (and every random draw) is unchanged. */
+  const GEST = cost.dragGestureSeconds || 0, PER = cost.plotsPerGesture || Infinity;
+  let gest = {};
+  const plotSecs = (kind) => { const n = gest[kind] || 0; gest[kind] = n + 1; return cost.dragPerPlotSeconds + (n % PER === 0 ? GEST : 0); };
   function farm() {
     area = 'farm';
+    gest = {};
     const S = st();
-    for (const p of S.plots) if (a.plotStage(p) === 3) { if (!go('actHarvest', cost.dragPerPlotSeconds, p).ok && out) return; }
+    for (const p of S.plots) if (a.plotStage(p) === 3) { if (!go('actHarvest', plotSecs('harvest'), p).ok && out) return; }
     lvUp();
     const want = shortfalls();
     const touched = new Set();
@@ -208,9 +218,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
         let k;
         if (want.length && !chance(dec.mistakeRate)) { k = want[0][0]; if (--want[0][1] <= 0) want.shift(); }
         else k = filler();
-        if (!go('actPlant', cost.dragPerPlotSeconds, p, k).ok) continue;
+        if (!go('actPlant', plotSecs(`plant:${k}`), p, k).ok) continue;
       }
-      if (p.crop && !p.w) go('actWater', cost.dragPerPlotSeconds, p, touched);
+      if (p.crop && !p.w) go('actWater', plotSecs('water'), p, touched);
     }
   }
 
@@ -262,6 +272,18 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     }
   }
 
+  /* decisions.declineOrderWaitSeconds (optional; unset = keep every order it can make, the Phase 2A/2B behaviour):
+     keep an order only if stock plus watered crops ripening within that many seconds covers it, else decline it for a
+     new one. Goods count from stock only. */
+  function fillsSoon(o) {
+    const W = dec.declineOrderWaitSeconds;
+    if (W == null) return true;
+    const S = st();
+    let n = S.items[o.crop] || 0;
+    if (a.CROPS[o.crop]) n += S.plots.filter((p) => p.crop === o.crop && p.w && ripeAt(p) <= s.now + W * SEC).length;
+    return n >= o.qty;
+  }
+
   function orders() {
     area = 'orders';
     const S = st();
@@ -269,7 +291,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     if (S.order && (S.items[S.order.crop] || 0) >= S.order.qty) {
       const ad = P.monetization.watchesBonusAds && a.adsLeft() > 0;
       if (go('actFulfilOrder', cost.menuOpenSeconds + cost.tapSeconds + (ad ? cost.adWatchSeconds : 0), ad ? a.AD_ORDER_MUL : 1).ok) { lvUp(); mark('firstOrder'); }
-    } else if (S.order && !canMake(S.order.crop)) go('actDeclineOrder', cost.menuOpenSeconds + cost.tapSeconds);
+    } else if (S.order && (!canMake(S.order.crop) || !fillsSoon(S.order))) go('actDeclineOrder', cost.menuOpenSeconds + cost.tapSeconds);
     const fresh = s.do('carpTick');
     if (fresh && !mile.hazelAvailable) mark('hazelAvailable', { t: s.now });
     if (S.carp.req && S.carp.req.lines.every((l) => a.lineHave(l) >= l.n)) {
@@ -310,7 +332,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     const goods = ['bread', 'egg', 'milk', ...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R)].filter((k, i, l) => l.indexOf(k) === i);
     for (const k of [...unlocked(), ...goods]) {
       if (!has()) return;
-      const n = (st().items[k] || 0) - (keep[k] || 0);
+      // decisions.keepForOrders (optional, default 0): crops kept in stock for orders instead of going to the bin
+      const n = (st().items[k] || 0) - Math.max(keep[k] || 0, a.CROPS[k] ? dec.keepForOrders || 0 : 0);
       if (n > 0) go('actSellBin', cost.tapSeconds, k, n);
     }
   }

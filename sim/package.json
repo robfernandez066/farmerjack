@@ -21,6 +21,7 @@
     "batch:smoke": "node tools/batch.js --config smoke",
     "batch:standard": "node tools/batch.js --config standard",
     "calibrate": "node tools/calibrate.js",
-    "browser:playlog": "node browser/playlog-check.js"
+    "browser:playlog": "node browser/playlog-check.js",
+    "calibrate:optimizer": "node tools/optimizer-calibration.js"
   }
 }

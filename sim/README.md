@@ -200,6 +200,24 @@ To record a natural first hour from a fresh save, on a computer:
 5. Turn it off with `?playlog=0` (or the **Playtest log** row, then reload).
 6. `npm run calibrate -- farmerjack-playlog-<date>.json` prints the tutorial length, active minutes to each level, fishing, the Mill and Hazel, session lengths, and measured action times next to the engaged-casual profile's guesses: drag per plot, taps, and for fishing, real reel attempts (cast-to-result seconds and landed share by rarity) kept apart from casts of already-caught species, which land by themselves without the minigame. A person decides what changes in a profile; one playtest is one data point.
 
+## Optimizer calibration against the expert benchmark (experimental)
+
+Rob's first-hour recording (Dec 20, 40 active minutes from Start over) is kept unchanged as the expert benchmark:
+`fixtures/playtests/rob-2026-12-20-expert.json` (a test pins its hash). `npm run calibrate:optimizer` applies the
+factor overrides in `config/calibration/optimizer-expert.json` (drag gestures, tap speed, tutorial length, tutorial
+end state, fishing speed, decisions; each measured from the recording) on top of `profiles/optimizer.json`, runs every
+combination of them on the same seeds (first session only), and writes `out/calibration/optimizer-calibration.md|json`:
+each factor's Shapley share of the pace gap, one-at-a-time and leave-one-out gaps, milestones and rule-call counts vs
+the recording. About 17 minutes on 4 cores (`--seeds N` for fewer).
+
+- Drag farming is measured as whole gestures (`calibrate.js` `measured.drag`): finger down, tool/seed switches and
+  travel between drags count, not only the gap between plots inside one drag. The player model can charge it with the
+  optional `actionCost.dragGestureSeconds` + `plotsPerGesture`.
+- Optional decisions `declineOrderWaitSeconds` (decline orders that can't be filled soon) and `keepForOrders` (crops
+  kept from the bin for orders).
+- All of these are off unless a profile sets them: Engaged Casual, Idle Checker and the Optimizer file are unchanged
+  (same batch results hash). The calibrated values live only in the calibration file until Rob approves them.
+
 ## Continuous integration
 
 - `.github/workflows/sim-quick.yml` (every pull request and push to main, about a minute): `npm test` and `npm run fixtures:check`. No browser and no batches.
