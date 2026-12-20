@@ -219,7 +219,7 @@ class LumUI extends BaseUI{
   noEnergy(){const l=G.st.lum;this.tweens.add({targets:[this.enBg,this.enFill],x:'+='+this.u(4),duration:40,yoyo:true,repeat:2});
     this.toast('Not enough energy.');
     if(this.adBtn.visible)this.tweens.add({targets:this.adBtn,scale:1.15,duration:150,yoyo:true,repeat:2})}
-  bump(o){if(o.baseS==null)o.baseS=o.scale;this.tweens.killTweensOf(o);o.setScale(o.baseS*1.35);this.tweens.add({targets:o,scale:o.baseS,duration:160,ease:'Back.Out'})}
+  bump(o){if(!o||typeof o.setScale!=='function'||!o.scene)return;if(o.baseS==null)o.baseS=o.scale;this.tweens.killTweensOf(o);o.setScale(o.baseS*1.35);this.tweens.add({targets:o,scale:o.baseS,duration:160,ease:'Back.Out'})}
   flyIn(list,done){let left=list.length;if(!left){done&&done();return}
     list.forEach((it,i)=>{const pl=it.k==='iplank',tgt=pl?this.plIc:this.logIc,m=tgt.getWorldTransformMatrix(),c=this.img(it.x,it.y,it.k,pl?.95:.75).setDepth(95);
       this.tweens.chain({targets:c,tweens:[{y:it.y-this.u(26),duration:180,delay:i*40,ease:'Quad.Out'},{x:m.tx,y:m.ty,duration:420,ease:'Quad.In',onComplete:()=>{c.destroy();const l=G.st.lum;

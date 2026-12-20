@@ -939,7 +939,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261220162545';
+const FJ_BUILD='20261220173307';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2359,7 +2359,7 @@ class UI extends BaseUI{
     this.tweens.killTweensOf(this.coinIc);this.coinIc.setScale(this.coinIc.base);this.tweens.add({targets:this.coinIc,angle:{from:-12,to:12},duration:60,yoyo:true,repeat:1,onComplete:()=>this.coinIc.setAngle(0)});
     if(name&&!G.st.seedBuyTip){G.st.seedBuyTip=true;save();this.toast(`Buying ${name.toLowerCase()} seeds.`)}}
   // overlapping yoyo tweens left chips stuck enlarged (Rob: boxes not uniform); always bounce from the chip's own base size
-  bump(c,k,d,rep=0){const b=c.base||1;this.tweens.killTweensOf(c);c.setScale(b);this.tweens.add({targets:c,scale:b*k,duration:d,yoyo:true,repeat:rep,onComplete:()=>c.setScale(c.base||1)})}
+  bump(c,k,d,rep=0){/* fallback fly targets (goods without a HUD chip) are plain objects */if(!c||typeof c.setScale!=='function'||!c.scene)return;const b=c.base||1;this.tweens.killTweensOf(c);c.setScale(b);this.tweens.add({targets:c,scale:b*k,duration:d,yoyo:true,repeat:rep,onComplete:()=>{if(c.scene)c.setScale(c.base||1)}})}
   refreshXp(){const st=G.st,a=xpFor(st.level),b=xpFor(st.level+1);this.xpTxt.setText(`${Math.min(st.xp,b)-a}/${b-a} XP`);this.tweens.add({targets:this.xpFill,width:Math.max(1,this.xpW*Phaser.Math.Clamp((st.xp-a)/(b-a),0,1)),duration:300})}
   flyCoins(n,sx,sy,done){this.lastFly=Date.now();const tx=this.coinIc.x,ty=this.coinIc.y,count=Math.min(12,n);let arrived=0;const per=n/count;
     for(let i=0;i<count;i++){const c=this.img(sx,sy,'coin',.55).setDepth(90);const ox=(Math.random()-.5)*this.u(90),oy=(Math.random()-.5)*this.u(60);
@@ -2983,7 +2983,7 @@ class UI extends BaseUI{
       ['+9 berry, pumpkin',()=>{st.items.strawberry+=9;st.items.pumpkin+=9;Object.values(this.basket).forEach(c=>c.shown=null);save();this.refreshHud()}],['Finish cooking',()=>{st.kitch.q.forEach(e=>e.e=now()-1);G.farm.tick();save();this.toast('All jars are done.')}],
       ['Away 2 hours',()=>{const s=now();st.toff=(st.toff||0)+7200000;this.closeModal(true);G.farm.tick();const r=makeRecap(s);r?this.showRecap(r):this.toast('Nothing to report.')}],['Away 9 hours',()=>{const s=now();st.toff=(st.toff||0)+32400000;this.closeModal(true);G.farm.tick();const r=makeRecap(s);r?this.showRecap(r):this.toast('Nothing to report.')}],
       /* Phase 2A: opt-in playtest log for simulator calibration (11b_playlog.js); local only, never sent */
-      [()=>lab('Playtest log',PlayLog.on),b=>{const v=!PlayLog.on;PlayLog.setOn(v);this.toast(v?'Reload the page to start recording.':'Recording stops after a reload.')}],['Playtest log: export',()=>{const r=PlayLog.download();this.toast(r==='download'?`Saved ${PlayLog.count()} events.`:r==='clipboard'?'Log copied to the clipboard.':'Export failed.')}],
+      [()=>lab('Playtest log',PlayLog.on),b=>{const v=!PlayLog.on;PlayLog.setOn(v);this.toast(v?'Reload the page to start recording.':'Recording stops after a reload.')}],['Playtest log: export',()=>{const r=PlayLog.download();this.toast(r==='download'?`Saved ${PlayLog.count()} events.`:r==='clipboard'?'Log copied to the clipboard.':'Export failed.')}],['Playtest log: export previous',()=>{if(!PlayLog.prevCount()){this.toast('No previous recording.');return}const r=PlayLog.download('prev');this.toast(r==='download'?`Saved ${PlayLog.prevCount()} events.`:r==='clipboard'?'Log copied to the clipboard.':'Export failed.')}],
       ['Back',()=>{this.closeModal(true);this.devPanel()}]];
     const h=Math.min(this.H-u(16),u(110)+Math.ceil(items.length/2)*u(42));
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(24),'Dev: shop + late game',20,'#4a2f22',{bold:true}));const bw=(w-u(36))/2;
@@ -3803,7 +3803,7 @@ class LumUI extends BaseUI{
   noEnergy(){const l=G.st.lum;this.tweens.add({targets:[this.enBg,this.enFill],x:'+='+this.u(4),duration:40,yoyo:true,repeat:2});
     this.toast('Not enough energy.');
     if(this.adBtn.visible)this.tweens.add({targets:this.adBtn,scale:1.15,duration:150,yoyo:true,repeat:2})}
-  bump(o){if(o.baseS==null)o.baseS=o.scale;this.tweens.killTweensOf(o);o.setScale(o.baseS*1.35);this.tweens.add({targets:o,scale:o.baseS,duration:160,ease:'Back.Out'})}
+  bump(o){if(!o||typeof o.setScale!=='function'||!o.scene)return;if(o.baseS==null)o.baseS=o.scale;this.tweens.killTweensOf(o);o.setScale(o.baseS*1.35);this.tweens.add({targets:o,scale:o.baseS,duration:160,ease:'Back.Out'})}
   flyIn(list,done){let left=list.length;if(!left){done&&done();return}
     list.forEach((it,i)=>{const pl=it.k==='iplank',tgt=pl?this.plIc:this.logIc,m=tgt.getWorldTransformMatrix(),c=this.img(it.x,it.y,it.k,pl?.95:.75).setDepth(95);
       this.tweens.chain({targets:c,tweens:[{y:it.y-this.u(26),duration:180,delay:i*40,ease:'Quad.Out'},{x:m.tx,y:m.ty,duration:420,ease:'Quad.In',onComplete:()=>{c.destroy();const l=G.st.lum;
@@ -3911,22 +3911,38 @@ class LumUI extends BaseUI{
    NEVER sent anywhere and separate from any production telemetry. Export: Dev > "Dev: shop + late game" >
    "Playtest log: export", or __playlog.download() in the browser console. See sim/README.md "Calibration".
    It never changes gameplay: wrappers pass arguments and results straight through and draw no random numbers. */
-const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.data',MAX=40000,RESET_TUT=1;
+const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.data',PREV='farmerjack.playlog.prev',MAX=40000,RESET_TUT=1;
   const get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},set=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(_){return false}};
-  try{const q=new URLSearchParams(location.search).get('playlog');if(q==='1'||q==='new')set(ON,'1');if(q==='new')set(DATA,'[]');if(q==='0')set(ON,'0')}catch(_){}
+  /* ?playlog=new starts a fresh recording ONCE: the address is rewritten to ?playlog=1 straight away, so a reload (Dev mode
+     reloads the page) keeps recording instead of wiping it (Rob, Dec 20). The recording it replaces is kept as the
+     previous one (Dev: "Playtest log: export previous"), never deleted. The recording is cleared ONLY after that backup is
+     written and read back: if the backup fails (storage full), the current recording is kept and recording carries on
+     in it, with a warning (Rob, Dec 20). */
+  let q0=null,warn='';try{const q=new URLSearchParams(location.search).get('playlog');q0=q;if(q==='1'||q==='new')set(ON,'1');if(q==='0')set(ON,'0');
+    if(q==='new'){const old=get(DATA);const kept=!old||old==='[]'||(set(PREV,old)&&get(PREV)===old);if(kept)set(DATA,'[]');else warn='backup';try{const u=new URL(location.href);u.searchParams.set('playlog','1');history.replaceState(history.state,'',u.href)}catch(_){}}}catch(_){}
   const on=get(ON)==='1';let ev=[],dirty=false;if(on){try{ev=JSON.parse(get(DATA)||'[]')}catch(_){ev=[]}}
   const st=()=>G.st||{},scenes=()=>{try{return G.game?G.game.scene.getScenes(true).map(s=>s.sys.settings.key).join(','):''}catch(_){return''}};
   const gt=()=>{try{return now()}catch(_){return Date.now()}};
-  const add=(k,o)=>{if(!on||ev.length>=MAX)return;const s=st();ev.push({k,rt:Date.now(),gt:gt(),lv:s.level,xp:s.xp,gold:s.gold,tut:s.tut,...o});dirty=true};
-  const flush=()=>{if(on&&dirty){dirty=false;set(DATA,JSON.stringify(ev))}};
+  const add=(k,o)=>{if(!on)return;if(ev.length>=MAX){if(!warn)warn='full';return}const s=st();ev.push({k,rt:Date.now(),gt:gt(),lv:s.level,xp:s.xp,gold:s.gold,tut:s.tut,...o});dirty=true};
+  /* A failed write (storage full) keeps the events in memory, retries every second and shows a warning; nothing is dropped. */
+  let saveFail=false;
+  const flush=()=>{if(on&&dirty){if(set(DATA,JSON.stringify(ev))){dirty=false;saveFail=false}else saveFail=true}return!saveFail};
   /* Short, save-safe argument summary: plots by tile, fish bites by species/rarity, Sets by size. */
   const arg=a=>{if(a==null||typeof a!=='object')return a;if(a instanceof Set)return{set:a.size};if('c' in a&&'r' in a&&'crop' in a)return{plot:[a.c,a.r],crop:a.crop};if('sp' in a)return{sp:a.sp,r:a.r};if('k' in a&&'c' in a)return{deco:a.k};return'obj'};
-  const res=r=>{if(r==null||typeof r!=='object')return{ok:r!==false};const o={ok:r.ok!==false};['why','n','gold','xp','crop','plank','logs','fell','chest','bought'].forEach(k=>{if(r[k]!=null&&typeof r[k]!=='object')o[k]=r[k]});if(r.cur)o.cur={sp:r.cur.sp,r:r.cur.r};return o};
+  /* The rule's own gold/xp amounts are stored as goldGain/xpGain: 'gold' and 'xp' on every event are the farm's totals. */
+  const res=r=>{if(r==null||typeof r!=='object')return{ok:r!==false};const o={ok:r.ok!==false};['why','n','gold','xp','crop','plank','logs','fell','chest','bought'].forEach(k=>{if(r[k]!=null&&typeof r[k]!=='object')o[k==='gold'?'goldGain':k==='xp'?'xpGain':k]=r[k]});if(r.cur)o.cur={sp:r.cur.sp,r:r.cur.r};return o};
   /* extra(r,a): fields read right after the call, e.g. whether a bite is a species already caught (it lands without the reel minigame) */
   const wrap=(name,f,extra)=>on&&typeof f==='function'?function(...a){const r=f.apply(this,a);add('act',{name,a:a.map(arg),...res(r),...(extra?extra(r,a):{})});return r}:f;
   let tutCheck=()=>{};
   if(on){
-    add('boot',{build:FJ_BUILD,url:location.pathname,w:innerWidth,h:innerHeight,ua:navigator.userAgent.slice(0,120)});
+    add('boot',{build:FJ_BUILD,url:location.pathname,q:q0,w:innerWidth,h:innerHeight,ua:navigator.userAgent.slice(0,120),...(warn?{warn}:{})});
+    /* a tiny REC marker (with the event count) so the tester can see the recording is on; it ignores taps */
+    try{const m=document.createElement('div');m.id='fj-rec';m.style.cssText='position:fixed;left:4px;bottom:4px;z-index:9999;pointer-events:none;font:11px monospace;color:#fff;background:rgba(170,30,30,.75);padding:1px 5px;border-radius:6px';
+      /* Problems show on the marker (orange) and once as a toast: the backup of the old recording failed (it was kept),
+         a save failed (storage full), or the log reached its size limit. */
+      const MSG={backup:'Recording kept: no room to start a new one',save:'Recording NOT saved: storage full',full:'Recording full: export it'};let told='';
+      const upd=()=>{const w=saveFail?'save':warn;m.textContent='\u25CF REC '+ev.length+(w?' \u26A0 '+MSG[w]:'');m.style.background=w?'rgba(205,110,0,.9)':'rgba(170,30,30,.75)';
+        if(w&&told!==w&&G.ui&&G.ui.toast){told=w;try{G.ui.toast(MSG[w]+'.')}catch(_){}}};upd();setInterval(upd,1000);(document.body?Promise.resolve():new Promise(r=>addEventListener('DOMContentLoaded',r))).then(()=>document.body.appendChild(m))}catch(_){}
     /* The tutorial going back to its first step (fresh() starts at 1) = the farm was reset (Settings > Start over,
        which swaps G.st without a reload, or a cleared save before this load): logged as 'reset' so calibration starts
        there and drops what came before. Reloading mid-tutorial rewinds only to step 12+ (loadState), not a reset. */
@@ -3937,13 +3953,15 @@ const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.da
     document.addEventListener('visibilitychange',()=>{add(document.hidden?'hide':'show',{});flush()});
     window.addEventListener('pagehide',flush);
   }
-  const data=()=>({kind:'farmerjack-playlog',version:1,exported:new Date().toISOString(),build:FJ_BUILD,events:ev});
-  const api={on,wrap,add,flush,count:()=>ev.length,tutCheck:()=>{if(on){try{tutCheck()}catch(_){}}},
+  const data=(e=ev)=>({kind:'farmerjack-playlog',version:1,exported:new Date().toISOString(),build:FJ_BUILD,events:e});
+  const prev=()=>{try{return JSON.parse(get(PREV)||'[]')}catch(_){return[]}};
+  const api={on,wrap,add,flush,count:()=>ev.length,warning:()=>saveFail?'save':warn,tutCheck:()=>{if(on){try{tutCheck()}catch(_){}}},
     setOn(v){set(ON,v?'1':'0')},
     clear(){ev=[];set(DATA,'[]')},
     text:()=>JSON.stringify(data()),
     /* Download as a .json file; where downloads are blocked (some phone web views) copy it to the clipboard instead. */
-    download(){flush();const txt=api.text(),name='farmerjack-playlog-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';
+    prevCount:()=>prev().length,
+    download(which){flush();const txt=which==='prev'?JSON.stringify(data(prev())):api.text(),name='farmerjack-playlog-'+(which==='prev'?'previous-':'')+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';
       try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return'download'}catch(_){}
       try{navigator.clipboard.writeText(txt);return'clipboard'}catch(_){return'failed'}}};
   window.__playlog=api;return api})();

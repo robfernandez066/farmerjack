@@ -205,7 +205,7 @@ class UI extends BaseUI{
     this.tweens.killTweensOf(this.coinIc);this.coinIc.setScale(this.coinIc.base);this.tweens.add({targets:this.coinIc,angle:{from:-12,to:12},duration:60,yoyo:true,repeat:1,onComplete:()=>this.coinIc.setAngle(0)});
     if(name&&!G.st.seedBuyTip){G.st.seedBuyTip=true;save();this.toast(`Buying ${name.toLowerCase()} seeds.`)}}
   // overlapping yoyo tweens left chips stuck enlarged (Rob: boxes not uniform); always bounce from the chip's own base size
-  bump(c,k,d,rep=0){const b=c.base||1;this.tweens.killTweensOf(c);c.setScale(b);this.tweens.add({targets:c,scale:b*k,duration:d,yoyo:true,repeat:rep,onComplete:()=>c.setScale(c.base||1)})}
+  bump(c,k,d,rep=0){/* fallback fly targets (goods without a HUD chip) are plain objects */if(!c||typeof c.setScale!=='function'||!c.scene)return;const b=c.base||1;this.tweens.killTweensOf(c);c.setScale(b);this.tweens.add({targets:c,scale:b*k,duration:d,yoyo:true,repeat:rep,onComplete:()=>{if(c.scene)c.setScale(c.base||1)}})}
   refreshXp(){const st=G.st,a=xpFor(st.level),b=xpFor(st.level+1);this.xpTxt.setText(`${Math.min(st.xp,b)-a}/${b-a} XP`);this.tweens.add({targets:this.xpFill,width:Math.max(1,this.xpW*Phaser.Math.Clamp((st.xp-a)/(b-a),0,1)),duration:300})}
   flyCoins(n,sx,sy,done){this.lastFly=Date.now();const tx=this.coinIc.x,ty=this.coinIc.y,count=Math.min(12,n);let arrived=0;const per=n/count;
     for(let i=0;i<count;i++){const c=this.img(sx,sy,'coin',.55).setDepth(90);const ox=(Math.random()-.5)*this.u(90),oy=(Math.random()-.5)*this.u(60);
