@@ -73,6 +73,10 @@ function checkProfile(p, id = p.id) {
   for (const k of ['tapSeconds', 'dragPerPlotSeconds', 'menuOpenSeconds', 'menuReadSeconds', 'screenChangeSeconds', 'fishingCastSeconds', 'treeFellSeconds', 'adWatchSeconds']) if (!(p.actionCost && p.actionCost[k] >= 0)) errs.push(`profile ${id}: actionCost.${k} must be seconds >= 0`);
   const ac = p.actionCost || {};
   if ('dragGestureSeconds' in ac && !(ac.dragGestureSeconds >= 0)) errs.push(`profile ${id}: actionCost.dragGestureSeconds must be seconds >= 0`);
+  if ('stockForOrders' in d && typeof d.stockForOrders !== 'boolean') errs.push(`profile ${id}: decisions.stockForOrders must be true or false`);
+  for (const k of ['stockDefault', 'stockMultiplier']) if (k in d && !(d[k] >= 0)) errs.push(`profile ${id}: decisions.${k} must be >= 0`);
+  if ('binOnlyToBuy' in d && typeof d.binOnlyToBuy !== 'boolean') errs.push(`profile ${id}: decisions.binOnlyToBuy must be true or false`);
+  if ('cashFloor' in d && !(d.cashFloor >= 0)) errs.push(`profile ${id}: decisions.cashFloor must be gold >= 0`);
   if ('keepForOrders' in d && !(d.keepForOrders >= 0)) errs.push(`profile ${id}: decisions.keepForOrders must be a count >= 0`);
   if ('declineOrderWaitSeconds' in d && !(d.declineOrderWaitSeconds >= 0)) errs.push(`profile ${id}: decisions.declineOrderWaitSeconds must be seconds >= 0`);
   if ('plotsPerGesture' in ac && !(ac.plotsPerGesture >= 1)) errs.push(`profile ${id}: actionCost.plotsPerGesture must be >= 1`);

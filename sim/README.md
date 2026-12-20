@@ -200,23 +200,36 @@ To record a natural first hour from a fresh save, on a computer:
 5. Turn it off with `?playlog=0` (or the **Playtest log** row, then reload).
 6. `npm run calibrate -- farmerjack-playlog-<date>.json` prints the tutorial length, active minutes to each level, fishing, the Mill and Hazel, session lengths, and measured action times next to the engaged-casual profile's guesses: drag per plot, taps, and for fishing, real reel attempts (cast-to-result seconds and landed share by rarity) kept apart from casts of already-caught species, which land by themselves without the minigame. A person decides what changes in a profile; one playtest is one data point.
 
-## Optimizer calibration against the expert benchmark (experimental)
+## Calibrating a profile against recorded playtests (experimental)
 
-Rob's first-hour recording (Dec 20, 40 active minutes from Start over) is kept unchanged as the expert benchmark:
-`fixtures/playtests/rob-2026-12-20-expert.json` (a test pins its hash). `npm run calibrate:optimizer` applies the
-factor overrides in `config/calibration/optimizer-expert.json` (drag gestures, tap speed, tutorial length, tutorial
-end state, fishing speed, decisions; each measured from the recording) on top of `profiles/optimizer.json`, runs every
-combination of them on the same seeds (first session only), and writes `out/calibration/optimizer-calibration.md|json`:
-each factor's Shapley share of the pace gap, one-at-a-time and leave-one-out gaps, milestones and rule-call counts vs
-the recording. About 17 minutes on 4 cores (`--seeds N` for fewer).
+`npm run calibrate:optimizer` (`tools/calibration.js --config config/calibration/optimizer.json`) compares a profile
+with one or more recordings (`fixtures/playtests/`; Rob's Dec 20 expert run is the first, kept unchanged with its hash
+pinned by a test) and writes `out/calibration/calibration-<profile>.md|json`. About 25 minutes on 4 cores; `--quick`
+runs only as-is vs calibrated on 6 seeds.
 
-- Drag farming is measured as whole gestures (`calibrate.js` `measured.drag`): finger down, tool/seed switches and
-  travel between drags count, not only the gap between plots inside one drag. The player model can charge it with the
-  optional `actionCost.dragGestureSeconds` + `plotsPerGesture`.
-- Optional decisions `declineOrderWaitSeconds` (decline orders that can't be filled soon) and `keepForOrders` (crops
-  kept from the bin for orders).
-- All of these are off unless a profile sets them: Engaged Casual, Idle Checker and the Optimizer file are unchanged
-  (same batch results hash). The calibrated values live only in the calibration file until Rob approves them.
+- **Measured, not fitted.** Each recording's measurable settings (`calibrate.js` `profileInputs`: drag gestures, taps,
+  tutorial length, fishing times, bonus ads) are taken as the median over the listed recordings. Nothing is tuned to
+  make milestones match.
+- **Behaviour rules** (optional decisions, off unless a profile or calibration sets them): `stockForOrders` (keep a stock
+  of every unlocked crop sized from the orders seen, `stockDefault` before the first, x `stockMultiplier`; plant toward
+  it), `declineOrderWaitSeconds`, `binOnlyToBuy` + `cashFloor` (sell only to finish a purchase), `keepForOrders`.
+- **Drag cost** as gestures: `actionCost.dragGestureSeconds` per drag + `dragPerPlotSeconds` per plot, `plotsPerGesture`.
+- **Starting save (lib/starts.js):** the primary baseline for player simulations (runPlayer default, batches,
+  calibration) is `played`, `fixtures/saves/post-tutorial-played.json`: the farm the real tutorial leaves, made by
+  playing it in the game (`npm run browser:tutorial-save`; `--check` replays it and compares the farm, clock stamps
+  aside). `skip` (the Skip tutorial save, `post-tutorial.json`) is kept for historical regression comparisons
+  (`tools/batch.js --start skip` reproduces the Phase 2B reports) and stays under the rule-level fixtures (golden
+  traces, parity, browser cases) and the safety probes.
+- **Scores:** milestones (mean |ln model/player|; the model value is the median over ALL runs, a run that missed the
+  milestone counting at the profile's own first-session length) and activity (rule counts over the same number of
+  active minutes after the tutorial: the player's after their tutorial-end event, the model's after its start).
+  Recordings with no comparable milestone or no tutorial end get no score for that part and are left out of the pooled
+  mean. Measured values pool only the recordings that measured them (per rarity for reel times).
+  Shapley shares of each factor (measured groups, behaviour); robustness grid; hold-out (one recording: measure
+  from its first minutes, score the rest; several of one player type: leave one out); 14-day sanity run.
+- **More recordings:** add `{id, file, player, note}` to `recordings` in the config; give player types (expert,
+  engaged, ...) so hold-out compares like with like.
+- Engaged Casual, Idle Checker and the profile files are unchanged (same batch results hash).
 
 ## Continuous integration
 
@@ -234,3 +247,13 @@ the recording. About 17 minutes on 4 cores (`--seeds N` for fewer).
 - Level-ups: the scene still checks them after its coin/level animation timers; headless runs call `levelUps()` right after the action (same rule, same result, no delay).
 - Browser captures take ~45 s per case (3 runs) and need a local server; they are a refactor gate, not a per-commit test. `test/parity.test.js` (fast) runs on every `npm test`.
 - Action times in profiles are uncalibrated guesses until a recorded playtest calibrates them (see "Calibration").
+
+## Future balance investigations (documented, not acted on)
+
+- **Accelerated Level 19 with order-first play (Dec 20).** The experimental calibrated Optimizer (measured speeds +
+  order-first decisions) reaches Level 19 on day 2 and about Level 51 by day 14, against day 4 and Level 34 for the
+  Optimizer as is. Orders pay about 6x a harvest's XP per crop and more gold than the bin, so a player who keeps
+  stock and fills every order levels far faster than the XP curve assumed. It also outpaced Rob's own recording after
+  Level 9 (about 0.8-0.9x his times). To look at once more recordings exist: order XP vs the level curve, order
+  frequency, and whether stocking every crop is too strong. No change made (Rob: no balance changes yet).
+- Excess gold and plank/nail shortages (Phase 2B findings) remain documented.

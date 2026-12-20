@@ -34,7 +34,7 @@
    fruit trees, friendship gifts. Orders for goods the player cannot make are declined. */
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
-const POST_TUT = require('../fixtures/saves/post-tutorial.json');
+const { startSave, etMidnight } = require('./starts');
 
 const SEC = 1000;
 const AREAS = ['farm', 'orders', 'production', 'selling', 'building', 'blacksmith', 'claims', 'fishing', 'woods', 'waiting'];
@@ -58,16 +58,17 @@ const SPEND = {
  * @param {object} o.profile        a loaded profile (lib/config loadProfile)
  * @param {number} [o.days=14]      calendar days to play (the horizon)
  * @param {boolean} [o.keepLog]     keep a per-session text log
- * @param {object}  [o.from]        start from another save {start, save} (default: the post-tutorial fixture, 8:00 ET)
+ * @param {object}  [o.from]        start from another save {start, save} (default: lib/starts.js DEFAULT_START, the
+ *                                  played-tutorial save; startSave('skip') = the Skip tutorial save)
  * @param {function} [o.onAction]   called after every rule the player runs: (rule, result, activeMin, simulation) (calibration counts)
  * @returns {object} plain JSON: metrics, milestones, economy, shortages, upgrades, time, end state, violations, deadlocks
  */
-function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_TUT, onAction = null }) {
+function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startSave(), onAction = null }) {
   const s = new Simulation({ seed, start: from.start, save: from.save });
   const a = s.api, cost = P.actionCost, dec = P.decisions, sk = P.skill;
   const st = () => s.st;
   const me = createStreams(`${seed}:player:${P.id}`).gameplay.random;
-  const dayStart = Date.parse(from.start) - 8 * HOUR; // saves start at 8:00 ET: midnight ET of day 1
+  const dayStart = etMidnight(Date.parse(from.start)); // midnight ET of day 1 (the played-tutorial save starts a few minutes after 8:00 ET)
   const tutMin = P.sessions.tutorialMinutes; // ASSUMED until calibrated: the tutorial is scene code, not simulated
   const t0 = Date.parse(from.start) - tutMin * MIN; // calendar time 0 = when the (assumed) tutorial began
   const log = [];
@@ -175,15 +176,28 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     if (S.mill.built && dec.bakesBread) w(a.BREAD_WHEAT * Math.max(0, a.millSlots() - S.mill.q.length));
     if (maker('egg')) w(S.coop.hens.filter((t) => t === 0).length);
     if (maker('milk')) w(a.BARN_FEED * S.barn.cows.filter((t) => t === 0).length);
+    if (dec.stockForOrders) for (const k of unlocked()) keep[k] = Math.max(keep[k] || 0, stockTarget(k));
     return keep;
   }
-  /* Crops still to plant: need minus stock minus what is in the ground. */
+  /* decisions.stockForOrders (optional; off = the Phase 2A/2B player): keep a stock of every unlocked crop ready for
+     the next villager order instead of planting one filler crop and selling the rest. The player learns order sizes
+     from the orders it sees (largest per item so far; stockDefault before the first one), so nothing here copies the
+     game's order formula. Target = that size x stockMultiplier. Stock is kept from the bin and topped up by planting. */
+  const seenQty = {};
+  const stockTarget = (k) => Math.round((seenQty[k] || dec.stockDefault || 0) * (dec.stockMultiplier || 1));
+  /* Crops still to plant: need minus stock minus what is in the ground. With stockForOrders, the open order and Hazel
+     come first, then the crops furthest below their stock target. */
   function shortfalls() {
     const need = reserve(), outl = [];
+    const urgent = new Set(Object.keys(needs()));
     for (const k of Object.keys(need)) {
       if (maker(k) !== 'crop') continue;
       const n = need[k] - (st().items[k] || 0) - growing(k);
       if (n > 0) outl.push([k, n]);
+    }
+    if (dec.stockForOrders) {
+      const gap = ([k, n]) => (urgent.has(k) ? 2 : n / Math.max(1, need[k]));
+      outl.sort((x, y) => gap(y) - gap(x));
     }
     return outl;
   }
@@ -193,6 +207,11 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     if (chance(dec.mistakeRate)) return ks[(me() * ks.length) | 0];
     const horizon = dec.plantHorizonMinutes * 60;
     const fit = ks.filter((k) => a.CROPS[k].grow * a.growMul(k) <= horizon);
+    // stockForOrders: top up the crop with the least stock for its target, so spare plots spread over every crop
+    if (dec.stockForOrders && fit.length) {
+      const fill = (k) => ((st().items[k] || 0) + growing(k)) / Math.max(1, stockTarget(k));
+      return fit.slice().sort((x, y) => fill(x) - fill(y))[0];
+    }
     return fit.sort((x, y) => a.CROPS[y].sell / a.CROPS[y].grow - a.CROPS[x].sell / a.CROPS[x].grow)[0] || 'wheat';
   }
 
@@ -288,6 +307,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     area = 'orders';
     const S = st();
     s.do('orderTick');
+    if (S.order) seenQty[S.order.crop] = Math.max(seenQty[S.order.crop] || 0, S.order.qty);
     if (S.order && (S.items[S.order.crop] || 0) >= S.order.qty) {
       const ad = P.monetization.watchesBonusAds && a.adsLeft() > 0;
       if (go('actFulfilOrder', cost.menuOpenSeconds + cost.tapSeconds + (ad ? cost.adWatchSeconds : 0), ad ? a.AD_ORDER_MUL : 1).ok) { lvUp(); mark('firstOrder'); }
@@ -330,10 +350,20 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     area = 'selling';
     const keep = reserve();
     const goods = ['bread', 'egg', 'milk', ...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R)].filter((k, i, l) => l.indexOf(k) === i);
-    for (const k of [...unlocked(), ...goods]) {
+    // decisions.keepForOrders (optional, default 0): crops kept in stock for orders instead of going to the bin
+    const spare = (k) => (st().items[k] || 0) - Math.max(keep[k] || 0, a.CROPS[k] ? dec.keepForOrders || 0 : 0);
+    const list = [...unlocked(), ...goods];
+    /* decisions.binOnlyToBuy (optional): the bin is a way to finish a purchase, not the main income. Sell spare stock
+       only when it covers the gold the next purchase lacks (goldShort, from the last spending pass), or when gold is
+       below dec.cashFloor (seed money). Prices come from the game's own tables. */
+    if (dec.binOnlyToBuy) {
+      const price = (k) => (a.CROPS[k] ? a.CROPS[k].sell : a.GOODS[k] ? a.GOODS[k].sell : 0);
+      const worth = list.reduce((v, k) => v + Math.max(0, spare(k)) * price(k), 0);
+      if (!(st().gold < (dec.cashFloor || 0) || (goldShort > 0 && worth >= goldShort))) return;
+    }
+    for (const k of list) {
       if (!has()) return;
-      // decisions.keepForOrders (optional, default 0): crops kept in stock for orders instead of going to the bin
-      const n = (st().items[k] || 0) - Math.max(keep[k] || 0, a.CROPS[k] ? dec.keepForOrders || 0 : 0);
+      const n = spare(k);
       if (n > 0) go('actSellBin', cost.tapSeconds, k, n);
     }
   }
@@ -404,10 +434,12 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
     return { gold: Math.max(0, c.gold - S.gold), planks: Math.max(0, c.planks - S.lum.planks), nails: Math.max(0, c.nails - S.nails) };
   };
   let blockedBy = null; // what the first eligible but unaffordable target lacked in this session
+  let goldShort = 0; // gold the first gold-blocked target lacked in the last spending pass (binOnlyToBuy)
 
   function spendGold() {
     area = 'building';
     const S = st();
+    goldShort = 0;
     for (const t of targets()) {
       if (!has()) return;
       if (!t.eligible) continue;
@@ -435,6 +467,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = POST_T
         continue;
       }
       if (!blockedBy) blockedBy = { id: t.id, miss };
+      if (!goldShort && miss.gold > 0 && !miss.planks && !miss.nails) goldShort = miss.gold;
       // saving: gold is what lacks for a target the player saves for, so nothing further down the list is bought
       if (miss.gold > 0 && (t.kind !== 'mill' || dec.savesForMill)) return;
     }

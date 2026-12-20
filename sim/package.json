@@ -22,6 +22,7 @@
     "batch:standard": "node tools/batch.js --config standard",
     "calibrate": "node tools/calibrate.js",
     "browser:playlog": "node browser/playlog-check.js",
-    "calibrate:optimizer": "node tools/optimizer-calibration.js"
+    "calibrate:optimizer": "node tools/calibration.js --config config/calibration/optimizer.json",
+    "browser:tutorial-save": "node browser/export-tutorial-save.js"
   }
 }

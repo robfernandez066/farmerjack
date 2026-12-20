@@ -82,7 +82,7 @@ function seedList(cfg) {
 function jobs(cfg) {
   if (!Array.isArray(cfg.profiles)) throw new Error('batch config: profiles must be resolved to a list first');
   const seeds = seedList(cfg);
-  return cfg.profiles.flatMap((profile) => seeds.map((seed) => ({ profile, seed, days: cfg.days })));
+  return cfg.profiles.flatMap((profile) => seeds.map((seed) => ({ profile, seed, days: cfg.days, start: cfg.start || require('./starts').DEFAULT_START })));
 }
 
 /* Nearest-rank quantile; runs that never got there sort last (Infinity) and are never dropped. */
