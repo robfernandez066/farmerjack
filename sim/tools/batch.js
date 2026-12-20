@@ -2,7 +2,7 @@
 /* Configurable batch runner.
 
    node tools/batch.js [--config smoke|standard|<file.json>] [--workers N] [--seeds N] [--days N]
-                       [--profiles a,b] [--out DIR] [--strict]
+                       [--profiles a,b] [--start skip|played] [--out DIR] [--strict]
 
    Runs every (profile, seed) pair of the batch config through lib/player.js on N worker threads and writes
    <out>/<name>.json (everything: provenance, config, profiles, seeds, per-run results) and <name>.md (summary).
@@ -23,9 +23,13 @@ if (!isMainThread) {
   const { loadProfile } = require('../lib/config');
   if (Intl.DateTimeFormat().resolvedOptions().timeZone !== 'America/New_York') throw new Error('worker timezone is not America/New_York');
   const cache = {};
+  /* start: 'skip' (default: the Skip tutorial save, fixtures/saves/post-tutorial.json) or 'played' (the farm as the
+     real tutorial leaves it, fixtures/saves/post-tutorial-played.json; browser/export-tutorial-save.js). */
+  const START = { skip: undefined, played: require('../fixtures/saves/post-tutorial-played.json') };
   for (const j of workerData.jobs) {
     const profile = (cache[j.profile] = cache[j.profile] || loadProfile(j.profile));
-    parentPort.postMessage(runPlayer({ seed: j.seed, profile, days: j.days }));
+    if (!(j.start in START)) throw new Error(`unknown start ${j.start} (skip | played)`);
+    parentPort.postMessage(runPlayer({ seed: j.seed, profile, days: j.days, ...(START[j.start] ? { from: START[j.start] } : {}) }));
   }
   return;
 }
@@ -81,6 +85,7 @@ async function main() {
   const cfg = loadBatch(o.config || 'smoke');
   if (o.seeds) cfg.seeds = { from: 1, count: +o.seeds };
   if (o.days) cfg.days = +o.days;
+  if (o.start) { cfg.start = o.start; cfg.name = `${cfg.name}-${o.start}`; }
   if (o.profiles) cfg.profiles = o.profiles.split(',');
   if (!cfg.profiles || cfg.profiles === 'all') cfg.profiles = listProfiles();
   const rep = await runBatch(cfg, { workers: o.workers ? +o.workers : undefined });

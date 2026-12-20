@@ -200,23 +200,29 @@ To record a natural first hour from a fresh save, on a computer:
 5. Turn it off with `?playlog=0` (or the **Playtest log** row, then reload).
 6. `npm run calibrate -- farmerjack-playlog-<date>.json` prints the tutorial length, active minutes to each level, fishing, the Mill and Hazel, session lengths, and measured action times next to the engaged-casual profile's guesses: drag per plot, taps, and for fishing, real reel attempts (cast-to-result seconds and landed share by rarity) kept apart from casts of already-caught species, which land by themselves without the minigame. A person decides what changes in a profile; one playtest is one data point.
 
-## Optimizer calibration against the expert benchmark (experimental)
+## Calibrating a profile against recorded playtests (experimental)
 
-Rob's first-hour recording (Dec 20, 40 active minutes from Start over) is kept unchanged as the expert benchmark:
-`fixtures/playtests/rob-2026-12-20-expert.json` (a test pins its hash). `npm run calibrate:optimizer` applies the
-factor overrides in `config/calibration/optimizer-expert.json` (drag gestures, tap speed, tutorial length, tutorial
-end state, fishing speed, decisions; each measured from the recording) on top of `profiles/optimizer.json`, runs every
-combination of them on the same seeds (first session only), and writes `out/calibration/optimizer-calibration.md|json`:
-each factor's Shapley share of the pace gap, one-at-a-time and leave-one-out gaps, milestones and rule-call counts vs
-the recording. About 17 minutes on 4 cores (`--seeds N` for fewer).
+`npm run calibrate:optimizer` (`tools/calibration.js --config config/calibration/optimizer.json`) compares a profile
+with one or more recordings (`fixtures/playtests/`; Rob's Dec 20 expert run is the first, kept unchanged with its hash
+pinned by a test) and writes `out/calibration/calibration-<profile>.md|json`. About 25 minutes on 4 cores; `--quick`
+runs only as-is vs calibrated on 6 seeds.
 
-- Drag farming is measured as whole gestures (`calibrate.js` `measured.drag`): finger down, tool/seed switches and
-  travel between drags count, not only the gap between plots inside one drag. The player model can charge it with the
-  optional `actionCost.dragGestureSeconds` + `plotsPerGesture`.
-- Optional decisions `declineOrderWaitSeconds` (decline orders that can't be filled soon) and `keepForOrders` (crops
-  kept from the bin for orders).
-- All of these are off unless a profile sets them: Engaged Casual, Idle Checker and the Optimizer file are unchanged
-  (same batch results hash). The calibrated values live only in the calibration file until Rob approves them.
+- **Measured, not fitted.** Each recording's measurable settings (`calibrate.js` `profileInputs`: drag gestures, taps,
+  tutorial length, fishing times, bonus ads) are taken as the median over the listed recordings. Nothing is tuned to
+  make milestones match.
+- **Behaviour rules** (optional decisions, off unless a profile or calibration sets them): `stockForOrders` (keep a stock
+  of every unlocked crop sized from the orders seen, `stockDefault` before the first, x `stockMultiplier`; plant toward
+  it), `declineOrderWaitSeconds`, `binOnlyToBuy` + `cashFloor` (sell only to finish a purchase), `keepForOrders`.
+- **Drag cost** as gestures: `actionCost.dragGestureSeconds` per drag + `dragPerPlotSeconds` per plot, `plotsPerGesture`.
+- **Completed-tutorial start:** `fixtures/saves/post-tutorial-played.json` is made by playing the real tutorial
+  (`npm run browser:tutorial-save`, `--check` to verify). Batches can use it with `--start played` (default `skip`,
+  the Skip tutorial save).
+- **Scores:** milestones (mean |ln model/player|) and activity (rule counts within the player's active minutes).
+  Shapley shares of each factor (measured groups, start, behaviour); robustness grid; hold-out (one recording: measure
+  from its first minutes, score the rest; several of one player type: leave one out); 14-day sanity run.
+- **More recordings:** add `{id, file, player, note}` to `recordings` in the config; give player types (expert,
+  engaged, ...) so hold-out compares like with like.
+- Engaged Casual, Idle Checker and the profile files are unchanged (same batch results hash).
 
 ## Continuous integration
 

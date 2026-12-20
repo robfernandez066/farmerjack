@@ -1,0 +1,37 @@
+{
+  "_about": "EXPERIMENTAL calibration of the Optimizer profile (tools/calibration.js). profiles/optimizer.json stays unchanged: these settings are applied on top of it only inside the calibration tool, until Rob reviews them. Engaged Casual and Idle Checker are not touched.",
+  "profile": "optimizer",
+  "recordings": [
+    { "id": "rob-2026-12-20", "file": "fixtures/playtests/rob-2026-12-20-expert.json", "player": "expert", "note": "Rob (built the game), Dec 20, first 40 active minutes from Start over" }
+  ],
+  "seeds": { "from": 1, "count": 24 },
+  "_measured": "Profile settings measured from the recordings (median over the recordings that have the data; tools/calibrate.js profileInputs), grouped into the factors the sensitivity test switches on and off.",
+  "measured": {
+    "drag": ["actionCost.dragPerPlotSeconds", "actionCost.dragGestureSeconds", "actionCost.plotsPerGesture"],
+    "taps": ["actionCost.tapSeconds"],
+    "tutorial": ["sessions.tutorialMinutes"],
+    "fishing": ["actionCost.fishingCastSeconds", "skill.reelSecondsByRarity"]
+  },
+  "start": {
+    "label": "Completed-tutorial start",
+    "save": "fixtures/saves/post-tutorial-played.json",
+    "_why": "the farm as the real tutorial leaves it (browser/export-tutorial-save.js), instead of the Skip tutorial save"
+  },
+  "behavior": {
+    "label": "Order-first decisions",
+    "_why": "Generic rules from how the game pays (an order pays 6x a harvest's XP and more gold per crop than the bin), not fitted to one player's numbers: keep a stock of every unlocked crop sized from the orders seen, plant toward it, decline orders it cannot fill soon, use the bin only to finish a purchase. Whether bonus-order ads are watched is measured from the recordings.",
+    "profile": {
+      "decisions": { "stockForOrders": true, "stockDefault": 6, "stockMultiplier": 1, "declineOrderWaitSeconds": 60, "binOnlyToBuy": true, "cashFloor": 20 }
+    },
+    "measured": ["monetization.watchesBonusAds"]
+  },
+  "_robustness": "Each behavior setting moved alone to the listed values with everything else calibrated: shows whether the result hangs on one exact value (a sign of overfitting).",
+  "robustness": {
+    "decisions.stockMultiplier": [0.5, 1, 1.5, 2],
+    "decisions.stockDefault": [3, 6, 10],
+    "decisions.declineOrderWaitSeconds": [30, 60, 120]
+  },
+  "_holdOut": "With one recording: settings measured from its first fitMinutes only, scored on the milestones after that. With two or more recordings of the same player type: each one is scored with settings measured from the others.",
+  "holdOut": { "fitMinutes": 20 },
+  "activity": ["actPlant", "actHarvest", "actFulfilOrder", "actDeclineOrder", "actSellBin", "actCast", "actChop", "actBake", "actCollectEggs", "actPlaceBuilding"]
+}

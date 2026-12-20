@@ -15,7 +15,8 @@ const IDLE_GAP = 60e3;
 const RESET_TUT = 1; // fresh() in src/js/03_state.js starts the tutorial at step 1
 const med = (v) => { v = v.filter(Number.isFinite).sort((a, b) => a - b); return v.length ? +v[(v.length - 1) >> 1].toFixed(2) : null; };
 
-function summarize(log) {
+/* opts.untilActiveMin: only the part of the playtest up to that many active minutes (split-half / hold-out checks). */
+function summarize(log, opts = {}) {
   if (!log || log.kind !== 'farmerjack-playlog') throw new Error('not a FarmerJack playtest log');
   const all = log.events.slice().sort((a, b) => a.rt - b.rt);
   /* Where the playtest starts. The documented workflow turns the log on with ?playlog=new (often on an existing farm)
@@ -34,7 +35,7 @@ function summarize(log) {
   }
   const firstTut = all.find((e) => e.k === 'tut' || e.tut != null);
   const startTut = firstTut ? (firstTut.k === 'tut' ? firstTut.v : firstTut.tut) : null;
-  const ev = resetAt >= 0 ? all.slice(resetAt) : all;
+  let ev = resetAt >= 0 ? all.slice(resetAt) : all;
   const fresh = resetAt >= 0 || (startTut != null && startTut < 5);
   const dropped = all.length - ev.length;
   // active time before each event
@@ -45,6 +46,7 @@ function summarize(log) {
     if (ev[i].k === 'hide') hidden = true;
     if (ev[i].k === 'show' || ev[i].k === 'boot') hidden = false;
   }
+  if (opts.untilActiveMin != null) ev = ev.filter((e) => e.am <= opts.untilActiveMin);
   const from = 0;
   const at = (pred) => { const e = ev.find(pred); return e ? +(e.am - from).toFixed(2) : null; };
   const levels = {};
@@ -134,6 +136,27 @@ function summarize(log) {
     },
     milestones,
     actions,
+    okActions: Object.fromEntries(Object.entries(acts.filter((e) => e.ok).reduce((o, e) => { o[e.name] = (o[e.name] || 0) + 1; return o; }, {})).sort()),
+    adOrders: acts.filter((e) => e.name === 'actFulfilOrder' && e.ok && e.a && e.a[0] > 1).length,
+  };
+}
+
+/* Profile settings one recording measures (null = no data in it), for tools/calibration.js. Fishing: a known fish's
+   cast-to-land time = cast + the profile's knownFishSeconds (the land after the bite can't be told apart from the cast
+   in the log, so the base profile's value is kept); reel time = cast-to-result minus that cast. */
+function profileInputs(s, base) {
+  const m = s.measured, d = m.drag;
+  const known = base.skill.knownFishSeconds;
+  const cast = m.knownFishCastToLandSeconds != null ? +(m.knownFishCastToLandSeconds - known).toFixed(2) : null;
+  return {
+    'actionCost.dragPerPlotSeconds': d.perPlotSeconds,
+    'actionCost.dragGestureSeconds': d.gestureSeconds,
+    'actionCost.plotsPerGesture': d.plotsPerDragMean != null ? Math.round(d.plotsPerDragMean) : null,
+    'actionCost.tapSeconds': m.tapSeconds,
+    'sessions.tutorialMinutes': s.pacing.tutorialActiveMin,
+    'actionCost.fishingCastSeconds': cast,
+    'skill.reelSecondsByRarity': cast == null ? null : m.reelCastToResultSecondsByRarity.map((v, r) => (v == null ? base.skill.reelSecondsByRarity[r] : +Math.max(0.5, v - cast).toFixed(2))),
+    'monetization.watchesBonusAds': (s.okActions.actFulfilOrder || 0) >= 5 ? s.adOrders > 0 : null,
   };
 }
 
@@ -209,4 +232,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { summarize, gestures };
+module.exports = { summarize, gestures, profileInputs };
