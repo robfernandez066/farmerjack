@@ -6,9 +6,13 @@
    NEVER sent anywhere and separate from any production telemetry. Export: Dev > "Dev: shop + late game" >
    "Playtest log: export", or __playlog.download() in the browser console. See sim/README.md "Calibration".
    It never changes gameplay: wrappers pass arguments and results straight through and draw no random numbers. */
-const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.data',MAX=40000,RESET_TUT=1;
+const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.data',PREV='farmerjack.playlog.prev',MAX=40000,RESET_TUT=1;
   const get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},set=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(_){return false}};
-  try{const q=new URLSearchParams(location.search).get('playlog');if(q==='1'||q==='new')set(ON,'1');if(q==='new')set(DATA,'[]');if(q==='0')set(ON,'0')}catch(_){}
+  /* ?playlog=new starts a fresh recording ONCE: the address is rewritten to ?playlog=1 straight away, so a reload (Dev mode
+     reloads the page) keeps recording instead of wiping it (Rob, Dec 20). The recording it replaces is kept as the
+     previous one (Dev: "Playtest log: export previous"), never deleted. */
+  let q0=null;try{const q=new URLSearchParams(location.search).get('playlog');q0=q;if(q==='1'||q==='new')set(ON,'1');if(q==='0')set(ON,'0');
+    if(q==='new'){const old=get(DATA);if(old&&old!=='[]')set(PREV,old);set(DATA,'[]');try{const u=new URL(location.href);u.searchParams.set('playlog','1');history.replaceState(history.state,'',u.href)}catch(_){}}}catch(_){}
   const on=get(ON)==='1';let ev=[],dirty=false;if(on){try{ev=JSON.parse(get(DATA)||'[]')}catch(_){ev=[]}}
   const st=()=>G.st||{},scenes=()=>{try{return G.game?G.game.scene.getScenes(true).map(s=>s.sys.settings.key).join(','):''}catch(_){return''}};
   const gt=()=>{try{return now()}catch(_){return Date.now()}};
@@ -21,7 +25,10 @@ const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.da
   const wrap=(name,f,extra)=>on&&typeof f==='function'?function(...a){const r=f.apply(this,a);add('act',{name,a:a.map(arg),...res(r),...(extra?extra(r,a):{})});return r}:f;
   let tutCheck=()=>{};
   if(on){
-    add('boot',{build:FJ_BUILD,url:location.pathname,w:innerWidth,h:innerHeight,ua:navigator.userAgent.slice(0,120)});
+    add('boot',{build:FJ_BUILD,url:location.pathname,q:q0,w:innerWidth,h:innerHeight,ua:navigator.userAgent.slice(0,120)});
+    /* a tiny REC marker (with the event count) so the tester can see the recording is on; it ignores taps */
+    try{const m=document.createElement('div');m.id='fj-rec';m.style.cssText='position:fixed;left:4px;bottom:4px;z-index:9999;pointer-events:none;font:11px monospace;color:#fff;background:rgba(170,30,30,.75);padding:1px 5px;border-radius:6px';
+      const upd=()=>{m.textContent='\u25CF REC '+ev.length};upd();setInterval(upd,2000);(document.body?Promise.resolve():new Promise(r=>addEventListener('DOMContentLoaded',r))).then(()=>document.body.appendChild(m))}catch(_){}
     /* The tutorial going back to its first step (fresh() starts at 1) = the farm was reset (Settings > Start over,
        which swaps G.st without a reload, or a cleared save before this load): logged as 'reset' so calibration starts
        there and drops what came before. Reloading mid-tutorial rewinds only to step 12+ (loadState), not a reset. */
@@ -32,13 +39,15 @@ const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.da
     document.addEventListener('visibilitychange',()=>{add(document.hidden?'hide':'show',{});flush()});
     window.addEventListener('pagehide',flush);
   }
-  const data=()=>({kind:'farmerjack-playlog',version:1,exported:new Date().toISOString(),build:FJ_BUILD,events:ev});
+  const data=(e=ev)=>({kind:'farmerjack-playlog',version:1,exported:new Date().toISOString(),build:FJ_BUILD,events:e});
+  const prev=()=>{try{return JSON.parse(get(PREV)||'[]')}catch(_){return[]}};
   const api={on,wrap,add,flush,count:()=>ev.length,tutCheck:()=>{if(on){try{tutCheck()}catch(_){}}},
     setOn(v){set(ON,v?'1':'0')},
     clear(){ev=[];set(DATA,'[]')},
     text:()=>JSON.stringify(data()),
     /* Download as a .json file; where downloads are blocked (some phone web views) copy it to the clipboard instead. */
-    download(){flush();const txt=api.text(),name='farmerjack-playlog-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';
+    prevCount:()=>prev().length,
+    download(which){flush();const txt=which==='prev'?JSON.stringify(data(prev())):api.text(),name='farmerjack-playlog-'+(which==='prev'?'previous-':'')+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';
       try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return'download'}catch(_){}
       try{navigator.clipboard.writeText(txt);return'clipboard'}catch(_){return'failed'}}};
   window.__playlog=api;return api})();

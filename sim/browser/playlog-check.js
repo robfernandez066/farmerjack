@@ -56,6 +56,18 @@ async function main() {
   const sum = summarize(exp);
   ok(sum.actions.actPlant >= 1, 'calibration tool reads the export');
 
+  // Rob, Dec 20: entering Dev mode reloads the page; a reload must keep the recording (it used to wipe it)
+  ok(new URL(page.url()).searchParams.get('playlog') === '1', '?playlog=new is rewritten to ?playlog=1 at once');
+  ok(await page.evaluate(() => { const m = document.getElementById('fj-rec'); return !!m && /REC \d+/.test(m.textContent) && getComputedStyle(m).pointerEvents === 'none'; }), 'a REC marker shows the recording is on and ignores taps');
+  const n0 = await page.evaluate(() => __playlog.count());
+  await page.reload(); await ready(); await page.waitForTimeout(1200);
+  const n1 = await page.evaluate(() => __playlog.count());
+  ok(n1 > n0, `a reload keeps recording (${n0} -> ${n1} events)`);
+  await page.goto(BASE + '?playlog=new'); await ready(); await page.waitForTimeout(1200);
+  ok(await page.evaluate(() => __playlog.prevCount()) >= n1, 'starting a new recording keeps the old one as the previous recording');
+  const [dlp] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => __playlog.download('prev'))]);
+  ok(/previous/.test(dlp.suggestedFilename()), 'the previous recording exports on its own');
+
   await page.goto(BASE + '?playlog=0'); await ready();
   ok(await page.evaluate(() => __playlog.on === false), '?playlog=0 turns it off');
   ok(errs.length === 0, `no page errors${errs.length ? ': ' + errs.join(' | ') : ''}`);
