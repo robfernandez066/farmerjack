@@ -46,7 +46,11 @@ function targetsFor(t, profileId) {
 const SPEND_KINDS = ['mill', 'expansion', 'coop', 'barn', 'kitch', 'creamery', 'farmhouse', 'upgrades', 'tools'];
 
 function loadProfile(id) {
-  const p = JSON.parse(fs.readFileSync(path.join(DIR, 'profiles', `${id}.json`), 'utf8'));
+  return checkProfile(JSON.parse(fs.readFileSync(path.join(DIR, 'profiles', `${id}.json`), 'utf8')), id);
+}
+
+/* Validates a profile object (a file, or a base profile with calibration overrides applied). */
+function checkProfile(p, id = p.id) {
   const errs = [];
   for (const k of ['id', 'sessions', 'actionCost', 'decisions', 'skill']) if (!(k in p)) errs.push(`profile ${id} is missing ${k}`);
   const chances = (v) => Array.isArray(v) && v.length === 4 && v.every((x) => x >= 0 && x <= 1);
@@ -67,6 +71,11 @@ function loadProfile(id) {
   for (const k of ['tutorialMinutes', 'firstSessionMinutes', 'perDay', 'minutesEach', 'maxWaitSeconds']) if (!(ss[k] >= 0)) errs.push(`profile ${id}: sessions.${k} must be a number >= 0`);
   if (ss.firstSessionMinutes < ss.tutorialMinutes) errs.push(`profile ${id}: the first session must be at least as long as the tutorial`);
   for (const k of ['tapSeconds', 'dragPerPlotSeconds', 'menuOpenSeconds', 'menuReadSeconds', 'screenChangeSeconds', 'fishingCastSeconds', 'treeFellSeconds', 'adWatchSeconds']) if (!(p.actionCost && p.actionCost[k] >= 0)) errs.push(`profile ${id}: actionCost.${k} must be seconds >= 0`);
+  const ac = p.actionCost || {};
+  if ('dragGestureSeconds' in ac && !(ac.dragGestureSeconds >= 0)) errs.push(`profile ${id}: actionCost.dragGestureSeconds must be seconds >= 0`);
+  if ('keepForOrders' in d && !(d.keepForOrders >= 0)) errs.push(`profile ${id}: decisions.keepForOrders must be a count >= 0`);
+  if ('declineOrderWaitSeconds' in d && !(d.declineOrderWaitSeconds >= 0)) errs.push(`profile ${id}: decisions.declineOrderWaitSeconds must be seconds >= 0`);
+  if ('plotsPerGesture' in ac && !(ac.plotsPerGesture >= 1)) errs.push(`profile ${id}: actionCost.plotsPerGesture must be >= 1`);
   scanForRules(p, `profile ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));
   return p;
@@ -74,4 +83,4 @@ function loadProfile(id) {
 
 function listProfiles() { return fs.readdirSync(path.join(DIR, 'profiles')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort(); }
 
-module.exports = { loadTargets, targetsFor, loadProfile, listProfiles };
+module.exports = { loadTargets, targetsFor, loadProfile, checkProfile, listProfiles };
