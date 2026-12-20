@@ -318,7 +318,7 @@ class Farm extends Phaser.Scene{
     if(n<=0&&this.kitchBub){this.kitchBub.destroy();this.kitchBub=null}}
   tapKitch(){kitchSync();const k=G.st.kitch;if(kitchOut()>0)this.collectKitch();else G.ui.openKitchen()}
   collectKitch(){const st=G.st,res=actCollectKitchen();if(!res.ok)return;const s=this.toScreen(KITCH_X,KITCH_Y-24);let d=0;
-    res.got.forEach(([r,m])=>{const fly=Math.min(m,4),chip=G.ui.chipOf(r);chip.shown=st.items[r]-fly;for(let i=0;i<fly;i++){this.time.delayedCall(d,()=>G.ui.flyItem(r,s.x,s.y));d+=120}});
+    res.got.forEach(([r,m])=>{const fly=Math.min(m,4),chip=G.ui.chipOf(r);if(chip)chip.shown=st.items[r]-fly;for(let i=0;i<fly;i++){this.time.delayedCall(d,()=>G.ui.flyItem(r,s.x,s.y));d+=120}});
     save();this.kitchFx();Snd.collect();haptic(8);this.emSpark.explode(8,KITCH_X,KITCH_Y-30);G.ui.time.delayedCall(d+800,()=>{if(!G.ui.modal)G.ui.checkLevel()})}
   constructLate(x,y,spr){this.buildLate();const s=spr();this.kitchBuilding=true;s.setFrame(V6F.build);s.setScale(.5,.1);this.tweens.add({targets:s,scaleY:.5,duration:900,ease:'Back.Out'});this.time.delayedCall(1300,()=>{this.kitchBuilding=false;if(s.active)s.setFrame(V6F.idle)});
     for(let i=0;i<8;i++)this.time.delayedCall(i*150,()=>{Snd.build(i);this.emDirt.explode(5,x-18+Math.random()*36,y-2)});this.time.delayedCall(1200,()=>{this.emSpark.explode(12,x,y-30);Snd.level()});
