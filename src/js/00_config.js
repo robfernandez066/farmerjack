@@ -166,7 +166,7 @@ const EXPANSIONS=[
   {c0:19,c1:21,r0:24,r1:25,cost:1000,pl:8,lvl:10}]; /* late expansions also take planks (plank sink, Dec 14) */
 // mill upgrades (nail sink) [guess]
 /* Rob (Dec 15): unlocking a building is a small gold fee; every upgrade tier costs progressively more planks + nails [numbers are guesses] */
-const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:2,nails:1,gold:200,lvl:8},{slots:5,mul:.75,planks:5,nails:3,gold:500,lvl:10},{slots:6,mul:.6,planks:10,nails:6,gold:1200,lvl:14}];
+const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:2,nails:1,gold:200,lvl:8},{slots:5,mul:1,planks:5,nails:3,gold:500,lvl:10},{slots:6,mul:1,planks:10,nails:6,gold:1200,lvl:14}]/* Rob (Dec 20): Mill levels only add slots (speed-ups .75/.6 removed) */;
 const CAM0={x:17.5*T,y:19.4*T};
 let MILL_X=25.5*T,MILL_Y=19.6*T;const CARP_X=16*T;
 /* ---- shop + ads (Rob: opt-in small buttons only, never popups; ad-skip keeps every daily cap) [prices are guesses] ---- */

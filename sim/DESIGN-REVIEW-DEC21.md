@@ -10,7 +10,7 @@ No gold, plank or nail value was changed beyond what Rob decided (listed below).
 |---|---|---|
 | Every building is free in gold (Mill, Coop, Barn, Jam Kitchen, Creamery, Museum, Greenhouse, Loom, Bakery) | fees 150 / 300 / 600 / 800 / 600 / 1500 / 2000 / 1500 -> 0 | No hint can sit unfinishable waiting for gold. Removes 1,050-2,450 gold of early spending in the sim; upgrade tiers unchanged |
 | Clearing trees, bushes, rocks, stumps is free | tree 60 -> 0 (all clearing 0) | Small early gold saving |
-| Mill grinds flour, flat 3 per batch | 3 wheat -> 3 flour, 5 min a batch (same wheat and time as the old 3 wheat -> 1 bread) | Mill becomes an ingredient step |
+| Mill grinds flour, flat 3 per batch; Mill levels only add slots (speed-ups removed) | 3 wheat -> 3 flour, 5 min a batch (same wheat and time as the old 3 wheat -> 1 bread) | Mill becomes an ingredient step |
 | New Bakery (free, 3 slots, no tiers) bakes bread and, by level, pie / honey cake / cornbread / blueberry pie / muffin / cocoa cake (moved from the Jam Kitchen) | recipes that used wheat use the same amount of flour | Second production chain at the old wheat cost |
 | Bruno orders only flour, small amounts | 2-4 flour | Ties Bruno to the Mill |
 | Villager orders can ask for anything the player can make; crop amounts follow grow time and level | wheat at L5 about 8-16, turnips 4-7 | Orders track what the player has unlocked |
@@ -26,7 +26,7 @@ No gold, plank or nail value was changed beyond what Rob decided (listed below).
 - Bread: 3 flour, 4 min in the Bakery (first loaf 15 s). Together that keeps the old 3 wheat per loaf.
 - Baked goods: flour replaces wheat one for one (pie 3, honey cake 3, cornbread 2, blueberry pie 2, muffin 2, cocoa cake 2).
 - Bruno's flour orders: 2-4 flour. At 3 gold a flour these pay little, so a flour price above wheat may be wanted.
-- Mill upgrades still make batches faster as before (0.75x, 0.6x). Rob said "levels only add slots": say if the speed bonus should go.
+- Mill upgrades no longer speed up batches (the 0.75x / 0.6x tiers are gone; Rob: levels only add slots). The level 10 upgrade (5 slots -> 5) now adds nothing: its slot count is Rob's call.
 
 ## Simulator coverage
 

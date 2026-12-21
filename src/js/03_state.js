@@ -77,7 +77,7 @@ function pedDepart(tn){const p=pedSt();if(!(tn<p.t1))return false;p.next=tn+Math
 function pedBuy(i,n,d){const st=G.st,p=pedSt(),it=p.items[i];if(!it||!pedHere())return false;const q=Math.min(n,PED_CAP-it.n);if(q<n)return false;const c=pedCost(it.k,n,d);if(st.gold<c)return false;st.gold-=c;it.n+=n;st.items[it.k]=(st.items[it.k]||0)+n;save();return true}
 function freshCarp(){return{req:null,doneDay:'',first:true,intro:false}}
 function millSync(){const m=G.st.mill,tn=now();let n=0;while(m.q.length&&m.q[0]<=tn){n+=offX(m.q.shift())*FLOUR_N;m.first0=millMs()}if(n){m.out+=n;save()}return n}/* m.out = flour ready */
-const millSlots=()=>MILL_UP[G.st.mill.lv||0].slots,millMs=()=>Math.round(FLOUR_MS*MILL_UP[G.st.mill.lv||0].mul*(1-jb('moonfin')-pb('prod')));
+const millSlots=()=>MILL_UP[G.st.mill.lv||0].slots,millMs=()=>Math.round(FLOUR_MS*(1-jb('moonfin')-pb('prod')));
 function millAdd(){const st=G.st,m=st.mill;millSync();if((st.items.wheat||0)<FLOUR_WHEAT||m.q.length>=millSlots())return false;st.items.wheat-=FLOUR_WHEAT;
   const tn=now(),last=m.q.length?m.q[m.q.length-1]:tn;const dur=m.first?FLOUR_FIRST_MS:millMs();m.q.push(Math.max(tn,last)+dur);if(m.q.length===1)m.first0=dur;m.first=false;save();return true}
 const carpDue=()=>{const st=G.st;return st.level>=CARP_UNLOCK&&st.tut>=99&&st.carp.doneDay!==dayKey()};
