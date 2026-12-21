@@ -7,7 +7,7 @@ and the development workflow below on Dec 21, 2026.
 
 - `src/` holds the game's source. `index.html` is generated from it by `python3 build.py`, and `main` is the live
   GitHub Pages build. Never hand-edit `index.html`. Never push to `main` or deploy without Rob's go-ahead,
-  except coordinator-reviewed bug fixes (see "Git and merging" for how a PR reaches `main`).
+  except bug fixes and new features that went through the steps in "Git and merging".
 - `sim/` is the headless gameplay simulator (Node, no Phaser). It runs the game's own code from `src/js`.
   Its README explains everything below in detail.
 
@@ -36,21 +36,26 @@ while simulator work continues in parallel.
 - Developers manage their own branches, commits, pull requests, merges and syncing with `main`.
 - Always sync with the latest `main` before starting new work: `git fetch origin main` and branch from it, or merge
   it into your branch.
-- Every change reaches `main` through a PR that Rob reviews. Nothing merges without his approval, except bug fixes
+- Every change reaches `main` through a PR. Nothing merges without Rob's approval, except new features and bug fixes
   as described next.
+- **New features (Rob, Dec 21, 2026).** A feature Rob asked for goes coordinator review -> QA -> merge and deploy, with
+  no separate approval from Rob: he tests it in the game once it is live. The QA Tester plays the PR's build before it
+  merges. The developer fixes what QA finds, and QA checks the fix. Once QA has nothing left to fix, the PR counts as
+  approved, and the developer merges and deploys it on the coordinator's go. This covers what Rob asked for: a design
+  choice, price or balance change he did not ask for still goes to him first.
 - **Bug fixes (Rob, Dec 21, 2026).** A PR that only fixes something broken, and does not change gameplay or balance,
   does not need Rob's approval. It still needs the coordinator's review and passing checks; then the developer merges
   and deploys it. If a fix would change gameplay, balance or a design decision, it goes to Rob as usual.
 - **Coordinator review first.** When a PR is finished, the developer reports it to the coordinator, not to Rob. The
-  coordinator reviews the diff against Rob's ask (and these rules) before Rob sees it. The developer fixes anything
-  the review finds, and only then does the PR go to Rob.
-- Once Rob approves a PR, the developer merges it (Rob does not touch GitHub): merge the latest `main` into the
+  coordinator reviews the diff against Rob's ask (and these rules) before anyone else sees it. The developer fixes anything
+  the review finds, and only then does the PR go on: to QA for a new feature, to Rob for anything that needs his approval.
+- Once a PR is approved, the developer merges it (Rob does not touch GitHub): merge the latest `main` into the
   branch, rerun the checks that apply to the change, then merge the PR. If syncing with `main` materially changes
   the approved implementation (not just a clean, unrelated merge), it needs another review before it merges.
 - Resolve technical merge conflicts yourself. Escalate any conflict that involves a gameplay or design decision.
 - Never overwrite, revert or discard another developer's work without Rob's approval. No force-pushes to shared
   branches or `main`.
-- Never deploy unapproved changes (a bug fix counts as approved after the coordinator's review, see above).
+- Never deploy unapproved changes (a bug fix counts as approved after the coordinator's review, a new feature after QA, see above).
   A simulator-only PR does not deploy; its rule changes ship with the game's next approved deploy.
 
 ## Simulator maintenance (required for every gameplay or economy change)
