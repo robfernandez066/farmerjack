@@ -3,7 +3,7 @@ class BaseUI extends Phaser.Scene{
   /* guide box + hand for the current step, in whichever scene the step belongs to */
   gTick(){const st=G.st;if(!st||!this.W)return;const s=gStep(),g=st.gd,key=this.sys.settings.key,u=v=>this.u(v);
     if(!this.gC){this.gC=this.add.container(0,0).setDepth(52).setVisible(false);this.gH=this.img(0,0,'hand',1).setVisible(false).setDepth(96).setOrigin(.4,0);this.gBob=0}
-    let on=!!(s&&(s.sc||'ui')===key&&st.tut>=99&&!this.modal&&!this.leaving&&Date.now()-(G.gdT||0)>=(s.dl||0));
+    let on=!!(s&&(s.sc||'ui')===key&&st.tut>=99&&(!this.modal||s.inm)&&!this.leaving&&Date.now()-(G.gdT||0)>=(s.dl||0));
     if(on&&key==='ui'&&(this.tutBox.visible||this.pointerTarget||(G.deco&&!s.deco)))on=false;
     if(on&&s.ok&&s.ok()){gEv(s.ev,this);return}
     if(!on){this.gC.setVisible(false);this.gH.setVisible(false);return}
@@ -97,6 +97,15 @@ class BaseUI extends Phaser.Scene{
     build(c,w,h);this.autoFit(c);
     if(!lock){const x=this.button(w/2-u(8),-h/2+u(8),u(34),u(34),{icon:'icX',style:'btnR',iconScale:.7,pitch:.9,onTap:close});x.tutKey='any';c.add(x);c.xBtn=x;dim.on('pointerdown',p=>{if(this.modal!==c)return;if(Math.abs(p.x-W/2)<=w/2&&Math.abs(p.y-H/2)<=h/2)return;close()})}c.setScale(.6).setAlpha(0);dim.setAlpha(0);
     this.tweens.add({targets:c,scale:1,alpha:1,duration:260,ease:'Back.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}
+  /* Dec 21 (design review): reusable speech bubble over a farm character. pos() returns a world point (or null once its owner is gone); one bubble per key */
+  say(key,pos,msg,ms=2200){const u=v=>this.u(v),F=G.farm;this.says=this.says||{};if(this.says[key])this.says[key].kill();if(!F||!F.scene||!pos())return;const c=this.add.container(-999,-999).setDepth(84);
+    const t=this.txt(0,0,msg,12,'#4a2f22',{wrap:Math.min(this.W-u(40),u(220))}),k=u(1),w=Math.max(u(24),Math.ceil((t.width+u(16))/k)*k),h=Math.max(u(24),Math.ceil((t.height+u(12))/k)*k);
+    /* Dec 21 art pack: 9-slice body (6px insets) + separate tail that never stretches, overlapping the bottom border by 2px */
+    const body=this.add.nineslice(0,0,'bubble30',0,w/k,h/k,6,6,6,6).setScale(k),g=this.add.image(0,h/2-u(2),'bubble30',1).setOrigin(.5,0).setScale(k);c.add([body,g,t]);
+    const place=()=>{const p=F.scene&&F.scene.isVisible()&&!(this.modal&&this.modal.active)&&!G.deco?pos():null;if(!p){c.setVisible(false);return}const s=F.toScreen(p.x,p.y);c.setVisible(true);const tx=s.x+u(3);c.x=Phaser.Math.Clamp(tx,w/2+u(6),this.W-w/2-u(6));c.y=Math.max(h/2+u(6),s.y-h/2-u(12));g.x=Math.round(Phaser.Math.Clamp(s.x-c.x,-w/2+u(12),w/2-u(12)))};
+    const ev=()=>{if(!c.scene)return;place()};this.events.on('update',ev);place();c.setScale(0);this.tweens.add({targets:c,scale:1,duration:220,ease:'Back.Out'});
+    const kill=()=>{this.events.off('update',ev);if(this.says[key]===c)delete this.says[key];if(c.scene)c.destroy()};c.kill=kill;this.says[key]=c;
+    this.time.delayedCall(ms,()=>{if(!c.scene)return;this.tweens.add({targets:c,alpha:0,duration:300,onComplete:kill})});return c}
   closeModal(silent,force){if(!this.modal)return;if(this.modal.keep&&!force){let q=this.inBtn;while(q&&q!==this.modal)q=q.parentContainer;if(q!==this.modal)return}const c=this.modal,d=this.dim,kept=c.keep;this.modal=null;this.dim=null;if(!silent)Snd.whoosh(false);this.tweens.add({targets:c,scale:.7,alpha:0,duration:150,onComplete:()=>c.destroy()});this.tweens.add({targets:d,alpha:0,duration:150,onComplete:()=>d&&d.destroy()});
     if(kept&&this.modalQ&&this.modalQ.length)this.time.delayedCall(260,()=>{if(this.modal||!this.modalQ||!this.modalQ.length)return;const q=this.modalQ.shift();this.openModal(...q)})}
   ptOf(o){if(!o)return null;const m=o.getWorldTransformMatrix();return{x:m.tx,y:m.ty-this.u(4)}}

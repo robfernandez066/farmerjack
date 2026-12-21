@@ -139,12 +139,15 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const ripeAt = (p) => p.t + a.CROPS[p.crop].grow * SEC * a.growMul(p.crop);
   const built = (k) => !!(st()[k] && st()[k].built);
   const cream = () => (st().deco || []).find((o) => o.k === 'creamery');
+  const bakery = () => (st().deco || []).find((o) => o.k === 'bakery');
   const uses = { coop: dec.usesCoop, barn: dec.usesBarn, kitch: dec.usesKitchen, creamery: dec.usesCreamery };
-  /* Which producer makes k: 'crop' | 'mill' | 'coop' | 'barn' | 'kitch' | 'cream' | null (cannot make it). */
+  /* Which producer makes k: 'crop' | 'mill' | 'bake' | 'coop' | 'barn' | 'kitch' | 'cream' | null (cannot make it).
+     Dec 21 design build: the Mill grinds flour; bread and the other bake recipes come from the Bakery. */
   function maker(k) {
     const S = st();
     if (a.CROPS[k]) return a.CROPS[k].unlock <= S.level ? 'crop' : null;
-    if (k === 'bread') return S.mill.built ? 'mill' : null;
+    if (k === 'flour') return S.mill.built ? 'mill' : null;
+    if (a.RECIPES[k] && a.RECIPES[k].bake) return bakery() && a.bakeKnown(k) && Object.keys(a.RECIPES[k].need).every((i) => maker(i)) ? 'bake' : null;
     if (k === 'egg') return built('coop') && uses.coop ? 'coop' : null;
     if (k === 'milk') return built('barn') && uses.barn ? 'barn' : null;
     if (a.CREAM_R[k]) return cream() && uses.creamery && maker('milk') ? 'cream' : null;
@@ -152,12 +155,15 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     return null;
   }
   const canMake = (k) => !!maker(k);
+  /* An order's lines: multi-item orders carry o.lines (all-or-nothing); single orders are {crop, qty}. */
+  const lines = (o) => a.orderLines(o).map((l) => ({ k: l.crop, n: l.qty }));
   const recipeOf = (k) => (maker(k) === 'cream' ? a.CREAM_R[k] : a.RECIPES[k]);
   /* Units of k already in production (not yet in the inventory). */
   function coming(k) {
     const S = st();
     switch (maker(k)) {
-      case 'mill': return (S.mill.out || 0) + S.mill.q.length;
+      case 'mill': return (S.mill.out || 0) + S.mill.q.length * a.FLOUR_N;
+      case 'bake': return ((bakery().q) || []).filter((q) => q.k === k).length;
       case 'coop': return (S.coop.out || 0) + S.coop.hens.filter((t) => t > 0).length;
       case 'barn': return (S.barn.out || 0) + S.barn.cows.filter((t) => t > 0).length;
       case 'kitch': return (S.kitch.out[k] || 0) + S.kitch.q.filter((q) => q.r === k).length;
@@ -176,12 +182,12 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       if (!m || m === 'crop') return;
       const short = Math.max(0, need[k] - (S.items[k] || 0) - coming(k));
       if (!short) return;
-      if (m === 'mill') want('wheat', short * a.BREAD_WHEAT, depth + 1);
+      if (m === 'mill') want('wheat', Math.ceil(short / a.FLOUR_N) * a.FLOUR_WHEAT, depth + 1);
       else if (m === 'coop') want('wheat', short, depth + 1);
       else if (m === 'barn') want('wheat', short * a.BARN_FEED, depth + 1);
       else for (const [i, q] of Object.entries(recipeOf(k).need)) want(i, short * q, depth + 1);
     };
-    if (S.order && canMake(S.order.crop)) want(S.order.crop, S.order.qty);
+    if (S.order && lines(S.order).every((l) => canMake(l.k))) for (const l of lines(S.order)) want(l.k, l.n);
     if (S.carp.req) for (const l of S.carp.req.lines) if (l.k === 'item') want(l.id, l.n);
     // Phase 3A board.plansForRequest: a Town Board request the player has seen is planted for like an order
     const b = !noBoard && sys.board && sys.board.plansForRequest && S.town && S.town.board;
@@ -193,7 +199,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   function reserve(noBoard = false, noTargets = false) {
     const keep = { ...needs(noBoard) }, S = st();
     const w = (n) => { keep.wheat = (keep.wheat || 0) + n; };
-    if (S.mill.built && dec.bakesBread) w(a.BREAD_WHEAT * Math.max(0, a.millSlots() - S.mill.q.length));
+    if (S.mill.built && dec.bakesBread) w(a.FLOUR_WHEAT * Math.max(0, a.millSlots() - S.mill.q.length));
     if (maker('egg')) w(S.coop.hens.filter((t) => t === 0).length);
     if (maker('milk')) w(a.BARN_FEED * S.barn.cows.filter((t) => t === 0).length);
     if (dec.stockForOrders && !noTargets) for (const k of unlocked()) keep[k] = Math.max(keep[k] || 0, stockTarget(k));
@@ -267,7 +273,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     area = 'production';
     const S = st();
     // collect: tapping a building with goods waiting collects them on the farm (05_farm tap handlers)
-    if (S.mill.built && S.mill.out > 0) { go('actCollectBread', cost.tapSeconds); lvUp(); }
+    if (S.mill.built && S.mill.out > 0) { go('actCollectFlour', cost.tapSeconds); lvUp(); }
+    const bk = bakery();
+    if (bk && (bk.q || []).some((q) => q.t <= s.now)) { if (go('actWsCollect', cost.tapSeconds, bk).ok) mark('firstBread'); lvUp(); }
     if (built('coop') && S.coop.out > 0) { if (go('actCollectEggs', cost.tapSeconds).ok) mark('firstEgg'); lvUp(); }
     if (built('barn') && (S.barn.out > 0 || S.barn.wool > 0)) { if (go('actCollectMilk', cost.tapSeconds).ok) mark('firstMilk'); lvUp(); }
     if (built('kitch') && a.kitchOut() > 0) { if (go('actCollectKitchen', cost.tapSeconds).ok) mark('firstJar'); lvUp(); }
@@ -277,9 +285,14 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     // feed: hens and cows eat wheat (kept back in reserve())
     if (maker('egg') && S.coop.hens.some((t) => t === 0) && (S.items.wheat || 0) >= 1) go('actFeedCoop', menu('coop') + cost.tapSeconds);
     if (maker('milk') && S.barn.cows.some((t) => t === 0) && (S.items.wheat || 0) >= a.BARN_FEED) go('actFeedBarn', menu('barn') + cost.tapSeconds);
-    // bake
-    if (S.mill.built && (dec.bakesBread || needs().bread)) {
-      while (has() && S.mill.q.length < a.millSlots() && (S.items.wheat || 0) >= a.BREAD_WHEAT) { if (!go('actBake', menu('mill') + cost.tapSeconds).ok) break; }
+    // grind: the Mill turns wheat into flour (rule still named actBake)
+    if (S.mill.built && (dec.bakesBread || needs().flour || needs().bread)) {
+      while (has() && S.mill.q.length < a.millSlots() && (S.items.wheat || 0) >= a.FLOUR_WHEAT) { if (!go('actBake', menu('mill') + cost.tapSeconds).ok) break; }
+    }
+    // the Bakery is free and the game's guide has the player place it once the Mill has made flour
+    if (!bakery() && S.mill.built && a.madeOnce('flour') && S.tut >= 99) {
+      const sp = decoSpot('bakery');
+      if (sp && go('actPlaceDeco', BUILD_SECS(), 'bakery', sp[0], sp[1]).ok) mark('bakeryBuilt');
     }
     // cook / make what the order and Hazel need first, then (cooksForSale) the best-selling recipe from surplus
     const need = needs();
@@ -288,23 +301,32 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       const ok = Object.entries(r.need).every(([x, q]) => (S.items[x] || 0) - (keep[x] || 0) >= q);
       if (!ok) return false;
       if (m === 'kitch') return go('actCook', menu('kitch') + cost.menuReadSeconds + cost.tapSeconds, k).ok;
+      if (m === 'bake') return go('actWsMake', menu('bake') + cost.menuReadSeconds + cost.tapSeconds, bakery(), k).ok;
       return go('actWsMake', menu('cream') + cost.menuReadSeconds + cost.tapSeconds, cream(), k).ok;
     };
     for (const k of Object.keys(need)) {
       const m = maker(k);
-      if (m !== 'kitch' && m !== 'cream') continue;
+      if (m !== 'kitch' && m !== 'cream' && m !== 'bake') continue;
       let short = need[k] - (S.items[k] || 0) - coming(k);
       while (short-- > 0 && has() && cookFor(k, 0, {})) { /* one jar per cook */ }
     }
+    // (bakesBread) keep the Bakery's free slots busy with bread, after what the order and Hazel need
+    if (bakery() && maker('bread') && dec.bakesBread) {
+      let guard = a.BAKE_SLOTS;
+      while (guard-- > 0 && has() && (bakery().q || []).length < a.BAKE_SLOTS && (S.items.flour || 0) >= a.RECIPES.bread.need.flour) {
+        if (!go('actWsMake', menu('bake') + cost.tapSeconds, bakery(), 'bread').ok) break;
+      }
+    }
     if (!dec.cooksForSale || !has()) return;
     const keep = reserve();
-    for (const m of ['kitch', 'cream']) {
+    for (const m of ['kitch', 'cream', 'bake']) {
       const cands = [...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R)].filter((k, i, l) => l.indexOf(k) === i && maker(k) === m);
       cands.sort((x, y) => a.GOODS[y].sell - a.GOODS[x].sell);
       for (const k of cands) {
         let guard = 8;
         while (guard-- > 0 && has()) {
-          const free = m === 'kitch' ? S.kitch.q.length < a.kitchSlots() : (cream().q || []).length < a.wsUp(cream()).slots;
+          const o = m === 'cream' ? cream() : bakery();
+          const free = m === 'kitch' ? S.kitch.q.length < a.kitchSlots() : (o.q || []).length < a.wsUp(o).slots;
           if (!free || !cookFor(k, 0, keep)) break;
         }
       }
@@ -318,20 +340,22 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     const W = dec.declineOrderWaitSeconds;
     if (W == null) return true;
     const S = st();
-    let n = S.items[o.crop] || 0;
-    if (a.CROPS[o.crop]) n += S.plots.filter((p) => p.crop === o.crop && p.w && ripeAt(p) <= s.now + W * SEC).length;
-    return n >= o.qty;
+    return lines(o).every((l) => {
+      let n = S.items[l.k] || 0;
+      if (a.CROPS[l.k]) n += S.plots.filter((p) => p.crop === l.k && p.w && ripeAt(p) <= s.now + W * SEC).length;
+      return n >= l.n;
+    });
   }
 
   function orders() {
     area = 'orders';
     const S = st();
     s.do('orderTick');
-    if (S.order) seenQty[S.order.crop] = Math.max(seenQty[S.order.crop] || 0, S.order.qty);
-    if (S.order && (S.items[S.order.crop] || 0) >= S.order.qty) {
+    if (S.order) for (const l of lines(S.order)) seenQty[l.k] = Math.max(seenQty[l.k] || 0, l.n);
+    if (S.order && lines(S.order).every((l) => (S.items[l.k] || 0) >= l.n)) {
       const ad = P.monetization.watchesBonusAds && a.adsLeft() > 0;
       if (go('actFulfilOrder', cost.menuOpenSeconds + cost.tapSeconds + (ad ? cost.adWatchSeconds : 0), ad ? a.AD_ORDER_MUL : 1).ok) { lvUp(); mark('firstOrder'); }
-    } else if (S.order && (!canMake(S.order.crop) || !fillsSoon(S.order))) go('actDeclineOrder', cost.menuOpenSeconds + cost.tapSeconds);
+    } else if (S.order && (!lines(S.order).every((l) => canMake(l.k)) || !fillsSoon(S.order))) go('actDeclineOrder', cost.menuOpenSeconds + cost.tapSeconds);
     const fresh = s.do('carpTick');
     if (fresh && !mile.hazelAvailable) mark('hazelAvailable', { t: s.now });
     if (S.carp.req && S.carp.req.lines.every((l) => a.lineHave(l) >= l.n)) {
@@ -369,7 +393,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   function sell() {
     area = 'selling';
     const keep = reserve();
-    const goods = ['bread', 'egg', 'milk', ...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R)].filter((k, i, l) => l.indexOf(k) === i);
+    const goods = ['flour', 'bread', 'egg', 'milk', ...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R)].filter((k, i, l) => l.indexOf(k) === i);
     // decisions.keepForOrders (optional, default 0): crops kept in stock for orders instead of going to the bin
     const spare = (k) => (st().items[k] || 0) - Math.max(keep[k] || 0, a.CROPS[k] ? dec.keepForOrders || 0 : 0);
     const list = [...unlocked(), ...goods];

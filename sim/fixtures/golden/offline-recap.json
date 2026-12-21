@@ -8,9 +8,9 @@
     "t": "4 crops are ripe"
    },
    {
-    "ico": "item_bread",
-    "n": 2,
-    "t": "2 breads ready at the Mill"
+    "ico": "item_flour",
+    "n": 6,
+    "t": "6 bags of flour ready at the Mill"
    }
   ],
   "ripe": 4

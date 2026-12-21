@@ -65,7 +65,7 @@ const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.da
 if(PlayLog.on){
   actPlant=PlayLog.wrap('actPlant',actPlant);actWater=PlayLog.wrap('actWater',actWater);actHarvest=PlayLog.wrap('actHarvest',actHarvest);
   actFulfilOrder=PlayLog.wrap('actFulfilOrder',actFulfilOrder);actDeclineOrder=PlayLog.wrap('actDeclineOrder',actDeclineOrder);actSellBin=PlayLog.wrap('actSellBin',actSellBin);
-  actBuyExpansion=PlayLog.wrap('actBuyExpansion',actBuyExpansion);actPlaceBuilding=PlayLog.wrap('actPlaceBuilding',actPlaceBuilding);actCollectBread=PlayLog.wrap('actCollectBread',actCollectBread);
+  actBuyExpansion=PlayLog.wrap('actBuyExpansion',actBuyExpansion);actPlaceBuilding=PlayLog.wrap('actPlaceBuilding',actPlaceBuilding);actCollectFlour=PlayLog.wrap('actCollectFlour',actCollectFlour);actPedDone=PlayLog.wrap('actPedDone',actPedDone);
   actHazel=PlayLog.wrap('actHazel',actHazel);actCast=PlayLog.wrap('actCast',actCast,r=>{const f=G.st.fish;return r&&r.cur?{known:f.tut>=2&&f.log[r.cur.sp]>0}:{}});actCancelCast=PlayLog.wrap('actCancelCast',actCancelCast);actLandFish=PlayLog.wrap('actLandFish',actLandFish);
   actFishMiss=PlayLog.wrap('actFishMiss',actFishMiss);actChest=PlayLog.wrap('actChest',actChest);actSellFish=PlayLog.wrap('actSellFish',actSellFish);actBuyRod=PlayLog.wrap('actBuyRod',actBuyRod);
   actChop=PlayLog.wrap('actChop',actChop);actFell=PlayLog.wrap('actFell',actFell);actTrade=PlayLog.wrap('actTrade',actTrade);actSellWood=PlayLog.wrap('actSellWood',actSellWood);actBuyAxe=PlayLog.wrap('actBuyAxe',actBuyAxe);

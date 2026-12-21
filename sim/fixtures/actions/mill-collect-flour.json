@@ -1,7 +1,7 @@
 {
- "case": "mill-collect-bread",
- "src": "73ece50fe4f8",
- "pre": "(s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, out: 3, tut: 99, first: false }); }",
+ "case": "mill-collect-flour",
+ "src": "c3eedc8bf8bd",
+ "pre": "(s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, out: 3, tut: 99, first: false, v2: 1 }); }",
  "run": "__G.farm.collectBread()",
  "start": "2027-03-01T14:00:00.000Z",
  "save": "fixtures/saves/post-tutorial.json",
@@ -12,11 +12,10 @@
     {
      "path": "xp",
      "before": 1350,
-     "after": 1386
+     "after": 1353
     },
     {
-     "path": "items.bread",
-     "before": 0,
+     "path": "items.flour",
      "after": 3
     },
     {
@@ -30,14 +29,8 @@
      "after": 1803909600000
     },
     {
-     "path": "stats",
-     "after": {
-      "bread": 3
-     }
-    },
-    {
-     "path": "achSeen",
-     "after": {}
+     "path": "made.flour",
+     "after": 3
     }
    ],
    "errors": []
@@ -48,11 +41,10 @@
     {
      "path": "xp",
      "before": 1350,
-     "after": 1386
+     "after": 1353
     },
     {
-     "path": "items.bread",
-     "before": 0,
+     "path": "items.flour",
      "after": 3
     },
     {
@@ -66,14 +58,8 @@
      "after": 1803909600000
     },
     {
-     "path": "stats",
-     "after": {
-      "bread": 3
-     }
-    },
-    {
-     "path": "achSeen",
-     "after": {}
+     "path": "made.flour",
+     "after": 3
     }
    ],
    "errors": []
@@ -84,11 +70,10 @@
     {
      "path": "xp",
      "before": 1350,
-     "after": 1386
+     "after": 1353
     },
     {
-     "path": "items.bread",
-     "before": 0,
+     "path": "items.flour",
      "after": 3
     },
     {
@@ -102,14 +87,8 @@
      "after": 1803909600000
     },
     {
-     "path": "stats",
-     "after": {
-      "bread": 3
-     }
-    },
-    {
-     "path": "achSeen",
-     "after": {}
+     "path": "made.flour",
+     "after": 3
     }
    ],
    "errors": []

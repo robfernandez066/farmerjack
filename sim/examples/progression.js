@@ -56,7 +56,7 @@ function play(seed, keepLog) {
   function orders() {
     s.do('orderTick');
     if (st.order && (st.items[st.order.crop] || 0) >= st.order.qty) { s.do('actFulfilOrder'); spend(cost.menuOpenSeconds + cost.tapSeconds); lvUp(); mark('firstOrder'); }
-    else if (st.order && !a.CROPS[st.order.crop] && !(st.mill.built && st.order.crop === 'bread')) { s.do('actDeclineOrder'); spend(cost.menuOpenSeconds); }
+    else if (st.order && !a.CROPS[st.order.crop] && !(st.mill.built && st.order.crop === 'flour')) { s.do('actDeclineOrder'); spend(cost.menuOpenSeconds); }
     s.do('carpTick');
     if (st.carp.req && s.do('actHazel').ok) { spend(cost.menuOpenSeconds + cost.menuReadSeconds); lvUp(); mark('firstNails'); }
   }
@@ -75,8 +75,8 @@ function play(seed, keepLog) {
       if (s.do('actPlaceBuilding', 'mill', x, y).ok) { spend(cost.menuOpenSeconds * 2 + cost.menuReadSeconds); mark('millBuilt'); }
     }
     if (st.mill.built) {
-      if (st.mill.out > 0) { s.do('actCollectBread'); spend(cost.tapSeconds); lvUp(); }
-      while (s.act('mill: bake bread', (x) => x.millAdd())) spend(cost.tapSeconds);
+      if (st.mill.out > 0) { s.do('actCollectFlour'); spend(cost.tapSeconds); lvUp(); }
+      while (s.act('mill: grind flour', (x) => x.millAdd())) spend(cost.tapSeconds);
     }
   }
   function fish() {

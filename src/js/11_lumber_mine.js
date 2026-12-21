@@ -47,7 +47,7 @@ class LumWorld extends Phaser.Scene{
     if(!pigSt().met){pigSt().met=1;pigSt().n=1;save();this.time.delayedCall(1200,()=>G.lui&&G.lui.toast('A truffle pig wandered in!'))}}
   pigFx(){if(!this.pig)return;const n=pigSync().n;this.pigBub.setVisible(n>0);this.pigBub.x=this.pig.x}
   tapPig(){const st=G.st,p=pigSync(),pg=this.pig;Snd.oink();haptic(8);this.tweens.add({targets:pg,scaleY:.44,scaleX:.56,duration:80,yoyo:true});
-    if(p.n>0){const n=p.n;p.n=0;p.t=now();st.items.truffle=(st.items.truffle||0)+n;st.xp+=GOODS.truffle.xp*n;qProg('truffle',{n});save();Snd.chime();this.emSpark.explode(8,pg.x,pg.y-10);G.lui&&G.lui.toast(n>1?`${n} truffles!`:'A truffle!');this.pigFx();G.lui&&G.lui.refresh();return}
+    if(p.n>0){const n=p.n;p.n=0;p.t=now();st.items.truffle=(st.items.truffle||0)+n;noteMade('truffle',n);st.xp+=GOODS.truffle.xp*n;qProg('truffle',{n});save();Snd.chime();this.emSpark.explode(8,pg.x,pg.y-10);G.lui&&G.lui.toast(n>1?`${n} truffles!`:'A truffle!');this.pigFx();G.lui&&G.lui.refresh();return}
     const left=Math.max(1,Math.ceil((TRUF_MS-(now()-p.t))/60000));G.lui&&G.lui.toast(`Next truffle in ${left} min.`)}
   setPose(k){this.pose=k;this.pl.setFrame(AXES[G.st.lum.axe].row*5+FC[k])}
   tintTree(){const g=G.st.lum.glow;if(g)this.tree.setTint(0xfff6c8,0xfff6c8,0xffe27a,0xffe27a);else this.tree.clearTint()}

@@ -1,6 +1,6 @@
 {
  "case": "coop-collect-eggs",
- "src": "7b9f6e6ac6fc",
+ "src": "c3eedc8bf8bd",
  "pre": "(s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); }",
  "run": "__G.farm.collectEggs()",
  "start": "2027-03-01T14:00:00.000Z",
@@ -28,6 +28,11 @@
      "path": "seen",
      "before": 0,
      "after": 1803909600000
+    },
+    {
+     "path": "made.egg",
+     "before": 1,
+     "after": 4
     },
     {
      "path": "stats",
@@ -66,6 +71,11 @@
      "after": 1803909600000
     },
     {
+     "path": "made.egg",
+     "before": 1,
+     "after": 4
+    },
+    {
      "path": "stats",
      "after": {
       "egg": 3
@@ -100,6 +110,11 @@
      "path": "seen",
      "before": 0,
      "after": 1803909600000
+    },
+    {
+     "path": "made.egg",
+     "before": 1,
+     "after": 4
     },
     {
      "path": "stats",
