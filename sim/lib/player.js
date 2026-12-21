@@ -312,8 +312,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
     // (bakesBread) keep the Bakery's free slots busy with bread, after what the order and Hazel need
     if (bakery() && maker('bread') && dec.bakesBread) {
-      let guard = a.BAKE_SLOTS;
-      while (guard-- > 0 && has() && (bakery().q || []).length < a.BAKE_SLOTS && (S.items.flour || 0) >= a.RECIPES.bread.need.flour) {
+      let guard = a.bakeSlots();
+      while (guard-- > 0 && has() && (bakery().q || []).length < a.bakeSlots() && (S.items.flour || 0) >= a.RECIPES.bread.need.flour) {
         if (!go('actWsMake', menu('bake') + cost.tapSeconds, bakery(), 'bread').ok) break;
       }
     }

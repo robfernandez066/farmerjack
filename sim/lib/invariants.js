@@ -120,7 +120,7 @@ const STATE = [
       const bk = (st.deco || []).filter((o) => o.k === 'bakery');
       if (bk.length > 1) out.push(`${bk.length} Bakeries (max 1)`);
       if (bk.length && !(st.mill && st.mill.built)) out.push('Bakery without a Mill');
-      for (const o of bk) if ((o.q || []).length > api.BAKE_SLOTS) out.push(`Bakery queue ${o.q.length} (max ${api.BAKE_SLOTS})`);
+      for (const o of bk) if ((o.q || []).length > api.bakeSlots()) out.push(`Bakery queue ${o.q.length} (max ${api.bakeSlots()})`);
       const o = st.order;
       if (o && o.lines) {
         if (o.lines.length < 2) out.push(`multi-item order with ${o.lines.length} line(s)`);

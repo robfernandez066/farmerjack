@@ -77,8 +77,8 @@ const TF={idle:0,chop1:1,chop2:2,chop3:3,shake_l:4,shake_r:5,stump:6,sap1:7,sap2
 // forest layout in world px: tree base TRX,TRY; farmer stands at LPX; Oakley's stall at LSX,LSY; camera focus LFX,LFY
 const LW=480,LH=380,TRX=262,TRY=182,LPX=243,LSX=168,LSY=150,LFX=230,LFY=152;
 /* ---- carpenter + mill (numbers from the economy doc; all [guess]) ---- */
-/* Rob (Dec 20): the Mill grinds flour, a flat 3 per batch. 3 wheat -> 3 flour and bread = 3 flour keep the old 3 wheat per loaf; recipes that used wheat use the same amount of flour (values for Rob to confirm). Bread moved to the Bakery. First flour and first loaf are quick (forced tutorial steps) */
-const FLOUR_WHEAT=3,FLOUR_N=3,FLOUR_MS=300000,FLOUR_FIRST_MS=15000,BAKE_FIRST_MS=15000,BAKE_SLOTS=3;
+/* Rob (Dec 20): the Mill grinds flour (Dec 21 option B: 6 wheat -> 6 flour per slot). Bread = 3 flour keeps the old 3 wheat per loaf; recipes that used wheat use the same amount of flour. Bread moved to the Bakery. First flour and first loaf are quick (forced tutorial steps) */
+const FLOUR_WHEAT=6,FLOUR_N=6,FLOUR_MS=300000,FLOUR_FIRST_MS=15000,BAKE_FIRST_MS=15000,FLOUR_ORDER_PAY=15;/* Dec 21 (Rob, option B): each Mill slot grinds 6 wheat into 6 flour; the Bakery has as many slots as the Mill */
 const CARP_UNLOCK=6,MILL_UNLOCK=7,MILL_COST={gold:0}/* Rob (Dec 20): every building is free (was 150) */,BREAD_ORDER_CHANCE=1/3,BREAD_ORDER_MUL=1.5;
 // villagers: who visits, from what level, what they like (3x weight), and their quirks [guess]
 const VILLS=[
@@ -103,7 +103,7 @@ function giveGift(g){const st=G.st;if(g.gold)st.gold+=g.gold;if(g.xp)st.xp+=g.xp
 const giftText=g=>[g.recipe&&'Recipe: '+RECIPES[g.recipe].name,g.gold&&g.gold+' gold',g.xp&&g.xp+' XP'].concat(Object.entries(g.seeds||{}).map(([k,n])=>`${n} ${CROPS[k].name} seeds`),Object.entries(g.items||{}).map(([k,n])=>`${n} ${ITEM(k).name}`)).filter(Boolean).join(', ');
 // returns the hearts newly reached (gifts are given right away)
 function frGain(id,crop){const st=G.st;if(!st.friend)st.friend={};const h0=hearts(id),add=Math.round((vill(id).likes.includes(crop)?FR_LIKED:FR_ORDER)*(1+pb('fr')+jb('catfish')));st.friend[id]=frPts(id)+add;const ups=[];for(let h=h0+1;h<=hearts(id);h++){giveGift(FR_GIFTS[id][h-1]);ups.push(h)}if(ups.length)achCheck();return{add,ups}}
-const GOODS={bread:{name:'Bread',pl:'fresh bread',sell:90,xp:12,seedCost:0},flour:{name:'Flour',pl:'flour',sell:3,xp:1,seedCost:0}/* Dec 20 design review: flour sells for about 8 [to tune in the simulator] */};
+const GOODS={bread:{name:'Bread',pl:'fresh bread',sell:90,xp:12,seedCost:0},flour:{name:'Flour',pl:'flour',sell:3,xp:1,seedCost:0}/* Dec 21 (Rob, option B): flour sells for 3 in the bin (same as wheat); Bruno pays FLOUR_ORDER_PAY a flour */};
 const ITEM=k=>CROPS[k]||GOODS[k];
 /* ---- fish journal bonuses (Rob's idea, Dec 13): each species unlocks a small permanent bonus; tiers at 1/3/5/10/20 caught [amounts are guesses] ---- */
 const JT=[1,3,5,10,20];
@@ -166,7 +166,7 @@ const EXPANSIONS=[
   {c0:19,c1:21,r0:24,r1:25,cost:1000,pl:8,lvl:10}]; /* late expansions also take planks (plank sink, Dec 14) */
 // mill upgrades (nail sink) [guess]
 /* Rob (Dec 15): unlocking a building is a small gold fee; every upgrade tier costs progressively more planks + nails [numbers are guesses] */
-const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:2,nails:1,gold:200,lvl:8},{slots:5,mul:1,planks:5,nails:3,gold:500,lvl:10},{slots:6,mul:1,planks:10,nails:6,gold:1200,lvl:14}]/* Rob (Dec 20): Mill levels only add slots (speed-ups .75/.6 removed) */;
+const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:2,nails:1,gold:200,lvl:8},{slots:6,mul:1,planks:5,nails:3,gold:500,lvl:10},{slots:7,mul:1,planks:10,nails:6,gold:1200,lvl:14}]/* Rob: Mill levels only add slots (Dec 20; speed-ups .75/.6 removed), 3/5/6/7 (Dec 21) */;
 const CAM0={x:17.5*T,y:19.4*T};
 let MILL_X=25.5*T,MILL_Y=19.6*T;const CARP_X=16*T;
 /* ---- shop + ads (Rob: opt-in small buttons only, never popups; ad-skip keeps every daily cap) [prices are guesses] ---- */

@@ -121,7 +121,7 @@ function bookInfo(e){if(e.b==='cream')return creamInfo(e);if(e.b==='bake')return
   return{name:R.name,need:R.need,ms,bld:mill?'Mill':'Jam Kitchen',known:!hint,hint,can,full:!hint&&(mill?st.mill.q.length>=millSlots():st.kitch.q.length>=kitchSlots()),likes:VILLS.filter(v=>v.likes.includes(e.r)).map(v=>v.name.includes(' the ')?v.name.split(' ')[0]:v.name.split(' ').pop())}}
 function bakeInfo(e){const st=G.st,o=bakeryObj(),R=RECIPES[e.r],ms=e.r==='bread'&&o&&!o.f1?BAKE_FIRST_MS:Math.round(R.ms*(1-pb('prod')));let hint=null;
   if(!st.mill.built)hint=`Build the Mill (level ${MILL_UNLOCK})`;else if(!o)hint='Build the Bakery';else if(R.lv&&st.level<R.lv)hint=`Reach level ${R.lv}`;else if(R.learn&&!learned(e.r))hint=`${vill(R.learn).name} teaches this at 3 hearts`;else if(R.first&&!madeOnce(R.first))hint=`Collect your first ${GOODS[R.first].name.toLowerCase()}`;
-  const full=!!o&&(o.q||[]).length>=BAKE_SLOTS,can=!hint&&!full&&Object.entries(R.need).every(([n,q])=>(st.items[n]||0)>=q);
+  const full=!!o&&(o.q||[]).length>=bakeSlots(),can=!hint&&!full&&Object.entries(R.need).every(([n,q])=>(st.items[n]||0)>=q);
   return{name:R.name,need:R.need,ms,bld:'Bakery',known:!hint,hint,can,full:!hint&&full,likes:VILLS.filter(v=>v.likes.includes(e.r)).map(v=>v.name.includes(' the ')?v.name.split(' ')[0]:v.name.split(' ').pop())}}
 function creamInfo(e){const st=G.st,o=creamObj(),R=CREAM_R[e.r],ms=Math.round(R.ms*(o?wsUp(o).mul:1)*(1-pb('prod')));let hint=null;
   if(!st.barn.built)hint=`Build the dairy barn (level ${BARN_UNLOCK})`;else if(!o)hint=`Place a Creamery (Build, level ${decoOf('creamery').lv})`;
@@ -164,7 +164,7 @@ const CREAM_R={cheese:{need:{milk:3},ms:720000},butter:{need:{milk:2},ms:360000}
 /* Bakery (Rob, Dec 20): free, 3 slots, no tiers. Recipes are the RECIPES flagged bake:1; each unlocks as listed in the design review */
 const bakeKnown=r=>{const R=RECIPES[r],st=G.st;if(!R||!R.bake)return false;if(R.first&&!madeOnce(R.first))return false;if(EXO_R.includes(r)&&!hasGH())return false;return learned(r)};
 const bakeR=()=>{const o={};Object.keys(RECIPES).forEach(r=>{if(bakeKnown(r))o[r]=RECIPES[r]});return o},bakeryObj=()=>(G.st.deco||[]).find(o=>o.k==='bakery'),hasBakery=()=>!!bakeryObj();
-const coopUp=()=>COOP_UP[G.st.coop.lv||0],barnUp=()=>BARN_UP[G.st.barn.lv||0],wsR=o=>o.k==='creamery'?CREAM_R:o.k==='bakery'?bakeR():LOOM_R,wsUp=o=>o.k==='bakery'?{slots:BAKE_SLOTS,mul:1}:WS_UP[o.lv||0],ghUp=o=>GH_UP[o.lv||0];
+const coopUp=()=>COOP_UP[G.st.coop.lv||0],barnUp=()=>BARN_UP[G.st.barn.lv||0],wsR=o=>o.k==='creamery'?CREAM_R:o.k==='bakery'?bakeR():LOOM_R,bakeSlots=()=>millSlots(),wsUp=o=>o.k==='bakery'?{slots:bakeSlots(),mul:1}:WS_UP[o.lv||0],ghUp=o=>GH_UP[o.lv||0];
 const hasCream=()=>(G.st.deco||[]).some(o=>o.k==='creamery'),creamObj=()=>(G.st.deco||[]).find(o=>o.k==='creamery');
 function canPay(c){const st=G.st;return st.lum.planks>=(c.planks||0)&&st.nails>=(c.nails||0)&&st.gold>=(c.gold||0)&&st.level>=(c.lvl||0)}
 function pay(c){const st=G.st;if(!canPay(c))return false;st.lum.planks-=c.planks||0;st.nails-=c.nails||0;st.gold-=c.gold||0;return true}

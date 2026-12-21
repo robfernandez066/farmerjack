@@ -48,12 +48,12 @@ function canMake(k,d=0){const st=G.st,D=st.deco||[];if(d>4)return false;
   const ok=need=>Object.keys(need).every(i=>canMake(i,d+1));
   if(RECIPES[k]){const R=RECIPES[k];if(R.bake)return hasBakery()&&bakeKnown(k)&&ok(R.need);return !!(st.kitch&&st.kitch.built)&&learned(k)&&(!EXO_R.includes(k)||hasGH())&&ok(R.need)}
   if(CREAM_R[k])return hasCream()&&ok(CREAM_R[k].need);if(LOOM_R[k])return D.some(o=>o.k==='loom')&&ok(LOOM_R[k].need);return false}
-const ORD_MULTI_LV=5,ORD_MULTI=1/4,ORD_BONUS=1.15,ORD_FLOUR=[2,4];
+const ORD_MULTI_LV=5,ORD_MULTI=1/4,ORD_BONUS=1.15,ORD_FLOUR=[6,9];/* Bruno asks for 6 or 9 flour (Rob, Dec 21) */
 /* One order line: amount and reward for item k from villager v (scale = the multi-item share). Amounts follow grow time
    (fast crops more, slow crops fewer) with a narrower spread than before; at level 5 with 12 plots roughly 8-16 wheat,
    6-12 carrots, 4-7 turnips before the villager's own size. [curve to tune in the simulator] */
 function orderLine(k,v,fG,fX,scale=1){const st=G.st,vg=v.gold||1,tap=1-Math.exp(-Math.max(0,st.level-1)/12);
-  if(k==='flour'){const qty=Math.max(1,Math.round((ORD_FLOUR[0]+Math.floor(grand()*(ORD_FLOUR[1]-ORD_FLOUR[0]+1)))*scale));return line(k,qty,GOODS[k].sell*BREAD_ORDER_MUL,GOODS[k].xp*2.5,1)}
+  if(k==='flour'){const qty=Math.max(1,Math.round(ORD_FLOUR[grand()*ORD_FLOUR.length|0]*scale));return line(k,qty,FLOUR_ORDER_PAY,GOODS[k].xp*2.5,1)}
   /* Rob (Dec 18): goods orders grow a little with level and level off (x1.6 at most) */
   if(GOODS[k]){const qty=Math.max(1,Math.round((1+Math.floor(grand()*2))*(v.qty||1)*(1+.6*tap)*scale));return line(k,qty,GOODS[k].sell*BREAD_ORDER_MUL,GOODS[k].xp*2.5,1)}
   const g=CROPS[k].grow,sp=g<=120?Math.pow(120/g,.45):Math.pow(120/g,.55),L=Math.min(st.level,8);
