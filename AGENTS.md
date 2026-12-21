@@ -1,18 +1,59 @@
 # AGENTS.md — FarmerJack
 
-Instructions for anyone (person or AI agent) changing this repository. Rob set these as permanent rules on Dec 20, 2026.
+Instructions for anyone (person or AI agent) changing this repository. Rob set these as permanent rules on Dec 20, 2026,
+and the development workflow below on Dec 21, 2026.
 
 ## The repository
 
 - `src/` holds the game's source. `index.html` is generated from it by `python3 build.py`, and `main` is the live
-  GitHub Pages build. Never hand-edit `index.html`. Never push to `main` or deploy without Rob's go-ahead.
+  GitHub Pages build. Never hand-edit `index.html`. Never push to `main` or deploy without Rob's go-ahead
+  (see "Git and merging" for how an approved PR reaches `main`).
 - `sim/` is the headless gameplay simulator (Node, no Phaser). It runs the game's own code from `src/js`.
   Its README explains everything below in detail.
 
+## Parallel development
+
+FarmerJack has two permanent workstreams, each in its own thread with its own developer:
+
+- **Game development:** features, art, audio, UI and gameplay in `src/` (and its deploys).
+- **Simulator development:** `sim/` and moving scene-only rules into the shared rules so the simulator can run them.
+
+The simulator supports the game; it never holds game work up. Game features, art, UI and other changes go ahead
+while simulator work continues in parallel.
+
+- Each developer works on its own dedicated branch (`claude/<topic>-...`), never on the other's branch.
+- **Shared files** are the gameplay rule files both workstreams touch: `src/js/00_config.js`, `03_state.js`,
+  `04_systems.js`, `04b_rules.js`, `11b_playlog.js`, and any scene file a simulator phase is moving rules out of.
+  Before changing a shared file, tell the coordinator (who keeps track of active work, dependencies and possible
+  conflicts and tells the other developer). Keep such edits small and merge them promptly to limit conflicts.
+- When both developers need to change the same gameplay system, agree the order through the coordinator first:
+  usually the game change lands and the simulator follows it.
+- Each developer reads what changed on `main` (`git log` of the other's merged PRs) when it syncs, so it knows
+  about the other's relevant changes.
+
+## Git and merging
+
+- Developers manage their own branches, commits, pull requests, merges and syncing with `main`.
+- Always sync with the latest `main` before starting new work: `git fetch origin main` and branch from it, or merge
+  it into your branch.
+- Every change reaches `main` through a PR that Rob reviews. Nothing merges without his approval.
+- Once Rob approves a PR, the developer merges it (Rob does not touch GitHub): merge the latest `main` into the
+  branch, rerun the checks that apply to the change, then merge the PR.
+- Resolve technical merge conflicts yourself. Escalate any conflict that involves a gameplay or design decision.
+- Never overwrite, revert or discard another developer's work without Rob's approval. No force-pushes to shared
+  branches or `main`.
+- Never deploy unapproved changes. A simulator-only PR does not deploy; its rule changes ship with the game's next
+  approved deploy.
+
 ## Simulator maintenance (required for every gameplay or economy change)
 
-The simulator only stays trustworthy if it moves together with the game. Any change to gameplay, rewards, costs,
-timers, unlocks, chances or progression must include the following, in the same PR where it applies.
+The simulator is a permanent part of FarmerJack's development infrastructure, and it only stays trustworthy if it
+moves together with the game. Any change to gameplay, rewards, costs, timers, unlocks, chances or progression must
+include the following, in the same PR where it applies.
+
+- **Coverage list.** Gameplay systems the simulator does not cover yet are listed in `sim/README.md`
+  ("Limitations"). A game PR that adds a system the simulator cannot run yet adds it to that list (and keeps its
+  rules in shared code where practical); the simulator thread covers it later. That keeps game work unblocked.
 
 1. **One source of truth.** Gameplay rules live in `src/js/04b_rules.js` as `act*` functions, with the tables in
    `src/js/00_config.js`, `03_state.js` and `04_systems.js`. Scenes and the simulator call the same functions.
@@ -55,16 +96,31 @@ timers, unlocks, chances or progression must include the following, in the same 
      run `--systems approved` (the list in `sim/lib/systems.js` `APPROVED`) as the before and
      `--systems approved,<new>` as the after, and report the new system alone too. Add a system to `APPROVED`
      only after Rob approves its phase.
+   - When an intentional gameplay change moves existing results, set a new baseline after approval and keep the
+     old reports for comparison (never delete or overwrite stored historical reports).
 4. **Balance comparison.** For an economy or progression change, run the standard batch at the tier that fits
    (regression for review; full analysis for a significant economy change) before and after, on the same seeds and profiles, and attach the comparison
    (`node tools/compare.js BEFORE.json AFTER.json`). Report gold, XP, planks and nails by source, milestone
    timing (active and calendar), shortages and deadlocks.
-5. **No silent rebalancing.** Profiles describe players, never game rules. Do not change costs, rewards, timers or
+5. **Testing efficiency.**
+   - Use the 5-seed smoke tier during development and the 20-seed regression tier for final validation.
+     The 100-seed full analysis is only for significant economy changes, major milestones or a specific balance
+     investigation. Never rerun multi-hour batches for minor changes or corrections.
+   - Purely visual, audio or cosmetic changes (art, sounds, music, UI layout and text) need no economy batches,
+     as long as they do not change gameplay behaviour. `npm test` (and the CI quick check) still applies when
+     `src/js` changes.
+   - Where possible, make the simulator faster without losing accuracy or determinism (same seeds must keep
+     giving the same results hash).
+6. **No silent rebalancing.** Profiles describe players, never game rules. Do not change costs, rewards, timers or
    profile values to make a target pass. Balance changes need Rob's explicit approval, and the PR lists every
    value that changed.
 
 ## Working rules
 
 - Work on a branch and open a PR. Phases of simulator work stop for Rob's review before the next phase starts.
+- Simulation findings are reported, never acted on silently. Separate **confirmed bugs**, **possible balance
+  concerns** and **uncalibrated simulation findings** (results that depend on guessed player behaviour). Economy
+  values and player profiles change only after Rob approves the evidence and recommendation.
+- Avoid needless pauses, repeated testing and manual steps for Rob that a developer can safely do itself.
 - Keep player-facing text short; follow Rob's UI rules in the project notes.
 - Never commit secrets, `index.html` rebuilt from a work branch, or generated `sim/out/` files.
