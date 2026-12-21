@@ -1,0 +1,72 @@
+{
+ "case": "town-wish-pet",
+ "src": "fabc9f0fdeaa",
+ "pre": "(s) => { TOWN_PRE(s); s.pet.has = 1; }",
+ "setup": "st.town={day:'2027-03-01',bought:{},sold:0,hello:{},wish:'',board:{k:'wheat',n:30,got:0,done:0,day:'2027-03-01'}}",
+ "run": "__G.tu.wish()",
+ "scene": "town",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "pet.mats.scale",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "town.wish",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "town.wishN",
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seeds.turnip",
+     "before": 0,
+     "after": 5
+    },
+    {
+     "path": "town.wish",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "town.wishN",
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 2900,
+     "after": 2925
+    },
+    {
+     "path": "town.wish",
+     "before": "",
+     "after": "2027-03-01"
+    },
+    {
+     "path": "town.wishN",
+     "after": 1
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

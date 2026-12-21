@@ -29,6 +29,7 @@ npm run browser:saves                # re-make fixtures/saves/post-tutorial.json
 npm run browser:capture              # re-capture fixtures/actions/*.json (only before a refactor!)
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
 npm run browser:saves-roundtrip      # headless saves after 3 days of play load in the real game unchanged, and back
+npm run browser:saves-roundtrip-3a   # saves with Phase 3A progress (boosts, journal claims, half-done board, shop buys/sales, today's wish) load both ways, repeats stay refused, next day rolls over the same
 npm run browser:play-existing        # plays an existing save through the real scenes (farm, order, Mill, real fishing, woods)
 npm run browser:playlog              # the opt-in playtest log: off by default, records, exports (uses the disk index.html: run build.py)
 ```
@@ -79,6 +80,16 @@ sim.checkReload();                       // save loads back unchanged in a fresh
 ```
 
 `new Simulation()` without `save` starts a brand-new farm (mid-tutorial). Options: `seed`, `start` (ms or ISO), `save` (object or JSON string), `strict` (throw on first violation), `tz` (default `America/New_York`).
+
+## Validation tiers
+
+Batches come in three sizes (standard config, completed-tutorial start, 14 days, all profiles):
+
+- **Smoke**, 5 seeds per profile, during development: `node tools/batch.js --config standard --seeds 5 --systems ...`
+- **Regression**, 20 seeds per profile, before a phase is returned for approval: `--seeds 20`.
+- **Full analysis**, 100 seeds per profile, for major milestones, significant economy changes, or when Rob asks: `npm run batch:standard`.
+
+Unit tests (`npm test`), browser parity (`npm run browser:check`), determinism (same results hash for any `--workers`) and save compatibility (`browser:saves-roundtrip`, `browser:saves-roundtrip-3a`) are required at every review whatever the tier. Compare smaller runs with a stored full report using `node tools/legacy-check.js OLD.json NEW.json --subset`. New phases compare against the approved systems (`--systems approved`), not against a fresh full historical rerun.
 
 ## How it stays accurate
 
@@ -183,9 +194,35 @@ Workflow per system: (a) add cases to `browser/cases.js` and capture **before** 
 
 **Comparing reports.** `node tools/compare.js <baseline.json> <new.json> --out DIR --name NAME` refuses reports with different seeds, horizon or profiles, lists every profile parameter that was added/changed/removed, and puts each shared milestone and target side by side with its change.
 
-**Still not modelled:** mine, town (shops, Town Board, wishing well), festivals, pet, greenhouse, Loom/sheep, beehives, fruit trees, friendship gifts and recipes learned from them, the Produce Peddler and wagon. Orders for goods the player cannot make are declined.
+**Still not modelled** (after 2B; Phase 3A adds the Fish Monger boosts, journal claims, Town Board, town shop and wishing well): mine, town restoration, festivals, pet, greenhouse, Loom/sheep, beehives, fruit trees, friendship gifts and recipes learned from them, the Produce Peddler and wagon. Orders for goods the player cannot make are declined.
 
 **Do not change the economy from these numbers** until the profiles are calibrated (Rob, Dec 19).
+
+## Phase 3A: Fish Monger boosts, journal, Town Board, town shop, wishing well
+
+Approved by Rob on Dec 20 as the first step of the coverage plan (plan doc: https://claude.ai/artifact/U8X8Vup8Gn8Z1f9ppA3Nin).
+
+**Shared rules** (`src/js/04b_rules.js`, moved from `FishUI.buyBoost`, the journal's Claim button and `TownUI.openBoard` / `openMarket` / `wish`, behaviour unchanged):
+`actBuyBoost(k)`, `actClaimJournal(k)`, `actBoardGive()`, `actTownBuy(id)`, `actTownSell()`, `actWish()`, plus `townOpen()`.
+They don't know where the board, shop or well stand, so they keep working when the town redesign moves them onto the farm.
+Town restoration and the wishing fountain stay in the town scene until the Grange Hall design is final.
+The well now rolls on `grand()` instead of `Math.random()`. The chances are the same (tested over 4,000 seeded wishes).
+Browser cases `monger-*`, `journal-claim` and `town-*` were captured on the game before the move. `browser:check` and the parity test compare them.
+
+**Per-profile settings** (`config/systems/<profile>.json`): how often (`visitChance` per session) and how well each kind of player uses each system.
+- Boost order and ranks per visit.
+- Whether the player plants for a board request (`plansForRequest`) or only gives spare stock.
+- Which shop offers they buy, and whether they sell the wanted item.
+
+The profile files themselves are unchanged. All values are uncalibrated guesses. The Idle Checker doesn't fish (`doesFishing: false`), so boosts and the journal never apply to it.
+
+**Switching systems on:** `node tools/batch.js --config standard --systems none|all|approved|boosts,journal,board,shop,well` (`all` and `approved` can be mixed into a list, e.g. `approved,mine`). The default is `none`: the historical player, with no extra time, rules or random draws. The report records the systems and their settings.
+
+Runs now also book XP, planks and nails by the rule that moved them (`resources`, and `xpEarned` / `planksEarned` / `nailsEarned` in metrics). This changes results hashes even with no system on. `tools/legacy-check.js` proves the historical runs are otherwise identical: every value a previous report recorded must be unchanged.
+
+**Baselines:** `none` stays the historical baseline forever (legacy-check against the PR 7 report). Later phases compare against the systems Rob already approved: `--systems approved` (the `APPROVED` list in `lib/systems.js`) as the before, `--systems approved,<new>` as the after. A system joins `APPROVED` only after its phase is approved.
+
+**Impact report:** `node tools/systems-impact.js none.json boosts.json ... all.json` compares the historical player with each system alone and all together, on the same seeds. It covers milestones, gold, XP, planks, nails, shortages, and planks/nails/XP/gold by source.
 
 ## Calibration: recording a playtest
 
@@ -237,10 +274,10 @@ runs only as-is vs calibrated on 6 seeds.
 - `.github/workflows/sim-batch.yml` (started by hand: Actions > "sim batch" > Run workflow, choose `smoke` or `standard`, optional seeds/days): runs the batch, puts the Markdown report in the run summary and uploads `sim/out/` as the `sim-batch-report` artifact. Fails only on invalid states, deadlocks or save reload failures.
 - The browser checks (`browser:*`) need a server and Chromium; they stay a manual gate before refactors.
 
-## Limitations (after Phase 2B)
+## Limitations (after Phase 3A)
 
-- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), festival gifts and prizes, wagon, peddler, pet adopt/level/reroll, greenhouse planting, decor moves/removal, town (shops, board, restoration, jeweler, wishing well), guides.
-- **Gameplay rolls still on `Math.random` in scenes:** the town wishing well reward (`09_town.js` `wish`), fishing bite delay and reel fish movement (`10_fishing.js`; they shape the minigame, which profiles model as a success chance), shooting-star timing (`08_ui.js` `starTick`). Everything else left on `Math.random` in scenes is visual.
+- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), festival gifts and prizes, wagon, peddler, pet adopt/level/reroll, greenhouse planting, decor moves/removal, town restoration, the wishing fountain's build, Commissions, jeweler, guides. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules.)
+- **Gameplay rolls still on `Math.random` in scenes:** fishing bite delay and reel fish movement (`10_fishing.js`; they shape the minigame, which profiles model as a success chance), shooting-star timing (`08_ui.js` `starTick`). Everything else left on `Math.random` in scenes is visual.
 - **Guides and tutorials** (Mill guide steps, woods/fishing intro flags, hint queue) are scene state; headless runs set the end-of-guide flags directly.
 - `questDaily` still shuffles with `sort(() => grand() - .5)`; the number of rolls depends on the JS engine's sort (V8 vs Safari). Tracked as a separate gameplay fix, unchanged on purpose.
 - Iron Axe plank chance (.06) is below Sharp Copper (.07). Tracked as a separate gameplay fix, unchanged on purpose.
@@ -257,3 +294,5 @@ runs only as-is vs calibrated on 6 seeds.
   Level 9 (about 0.8-0.9x his times). To look at once more recordings exist: order XP vs the level curve, order
   frequency, and whether stocking every crop is too strong. No change made (Rob: no balance changes yet).
 - Excess gold and plank/nail shortages (Phase 2B findings) remain documented.
+
+- **Phase 3A (Dec 20):** with all five systems on, the extra plank supply moves the bottleneck from planks to nails. The Town Board pays about 24 planks over 14 days for Engaged Casual, and plank-short active time drops from 534 to 345 minutes. Nail-short time rises from 360 to 420 minutes, because the Blacksmith's daily nail cap and Hazel are unchanged. Unspent gold also grows: Engaged Casual ends with about 185,000 gold and the Optimizer with about 492,000, from more boost-driven harvests and order gold. Not acted on.

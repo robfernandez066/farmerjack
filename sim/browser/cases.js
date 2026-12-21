@@ -216,6 +216,64 @@ const CASES = {
 };
 
 
+/* Phase 3A (Dec 20): Fish Monger boosts, journal claims and the town's board, shop and wishing well. Captured on the game
+   BEFORE these moved into 04b_rules.js. Town cases start from a fixed town state (board, shop day) for the capture day. */
+const TOWN0 = (extra = '') => `st.town={day:'${DAY}',bought:{},sold:0,hello:{},wish:'',board:{k:'wheat',n:30,got:0,done:0,day:'${DAY}'}${extra}}`;
+/* Press the first button in the open town popup whose label matches `re` (shop prices and "Sell N for X" are computed). */
+const TAP = (re) => `{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(c.label&&${re}.test(c.label.text.replace(/\\u200c/g,''))&&c.visible!==false)h.push(c);w(c)})};w(__G.tu.modal);if(!h[0])throw new Error('no button ${re}');h[0].onTap()}`;
+const TOWN_PRE = (s) => { Object.assign(s, { level: 10, xp: 0, gold: 1000 }); };
+const TOWN_ITEMS = `Object.assign(st.items,{wheat:40,carrot:40,turnip:40,pumpkin:40,strawberry:40})`;
+Object.assign(CASES, {
+  'monger-buy-boost': {
+    pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); s.fish.tut = 5; s.fish.tok = 300; s.fish.boost.green = 1; },
+    scene: 'fish',
+    steps: [{ eval: `__G.fui.openMonger('boost')` }, { wait: 300 }, { eval: `__G.fui.buyBoost('green')` }],
+  },
+  'monger-buy-boost-refused': {
+    pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); s.fish.tut = 5; s.fish.tok = 5; },
+    scene: 'fish',
+    run: `__G.fui.buyBoost('friendly')`,
+  },
+  'journal-claim': {
+    pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); s.fish.tut = 5; s.fish.log = { perch: 3 }; s.fish.jc = { perch: 0 }; s.fish.jHint = 1; },
+    scene: 'fish',
+    steps: [{ eval: `__G.fui.openMonger('log')` }, { wait: 400 }, { click: 'Claim', nth: 0 }],
+  },
+  'town-board-give-complete': {
+    pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=40`, scene: 'town',
+    steps: [{ eval: `__G.tu.openBoard()` }, { wait: 300 }, { click: 'Give 30', nth: 0 }],
+  },
+  'town-board-give-partial': {
+    pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=12`, scene: 'town',
+    steps: [{ eval: `__G.tu.openBoard()` }, { wait: 300 }, { click: 'Give 12', nth: 0 }],
+  },
+  'town-shop-buy': {
+    pre: TOWN_PRE, setup: TOWN0(), scene: 'town',
+    steps: [{ eval: `__G.tu.openMarket()` }, { wait: 300 }, { eval: TAP('/^\\d+$/') }],
+  },
+  'town-shop-buy-refused-gold': {
+    pre: (s) => { TOWN_PRE(s); s.gold = 0; }, setup: TOWN0(), scene: 'town',
+    steps: [{ eval: `__G.tu.openMarket()` }, { wait: 300 }, { eval: TAP('/^\\d+$/') }],
+  },
+  'town-sell-wanted': {
+    pre: TOWN_PRE, setup: `${TOWN0()};${TOWN_ITEMS}`, scene: 'town',
+    steps: [{ eval: `__G.tu.openMarket()` }, { wait: 300 }, { eval: TAP('/^Sell \\d+ for/') }],
+  },
+  'town-wish': {
+    pre: TOWN_PRE, setup: TOWN0(), scene: 'town',
+    run: `__G.tu.wish()`,
+  },
+  'town-wish-pet': {
+    pre: (s) => { TOWN_PRE(s); s.pet.has = 1; }, setup: TOWN0(), scene: 'town',
+    run: `__G.tu.wish()`,
+  },
+  'town-wish-refused-today': {
+    pre: TOWN_PRE, setup: TOWN0(`,wishN:1`).replace(`wish:''`, `wish:'${DAY}'`), scene: 'town',
+    run: `__G.tu.wish()`,
+  },
+});
+
+
 /* Scripted gameplay sequences (`seq`): outcomes a single constant cannot produce. Captured on the refactored game only,
    since they script G.rng, which the pre-Phase-1 game did not have. Each value is one gameplay roll, in order. */
 Object.assign(CASES, {
@@ -453,6 +511,18 @@ const NODE = {
   'ach-claim-all': (a) => a.actClaimAllAch(),
   'login-claim': (a) => a.actClaimLogin(),
   'login-claim-refused-today': (a) => a.actClaimLogin(),
+  // Phase 3A
+  'monger-buy-boost': (a) => a.actBuyBoost('green'),
+  'monger-buy-boost-refused': (a) => a.actBuyBoost('friendly'),
+  'journal-claim': (a) => a.actClaimJournal('perch'),
+  'town-board-give-complete': (a) => a.actBoardGive(),
+  'town-board-give-partial': (a) => a.actBoardGive(),
+  'town-shop-buy': (a) => a.actTownBuy(a.townStock()[0].id),
+  'town-shop-buy-refused-gold': (a) => a.actTownBuy(a.townStock()[0].id),
+  'town-sell-wanted': (a) => a.actTownSell(),
+  'town-wish': (a) => a.actWish(),
+  'town-wish-pet': (a) => a.actWish(),
+  'town-wish-refused-today': (a) => a.actWish(),
   // not compared headless: 'mill-build' (spot picked by the Build-mode preview)
 };
 for (const [k, f] of Object.entries(NODE)) { if (!CASES[k]) throw new Error(`cases.js: NODE entry ${k} has no browser case`); CASES[k].node = f; }

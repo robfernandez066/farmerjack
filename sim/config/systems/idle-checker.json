@@ -1,0 +1,41 @@
+{
+  "_about": "Phase 3A systems for one player profile (Rob, Dec 20): how OFTEN this kind of player uses each system and how WELL. Kept apart from the profile file so the profile stays unchanged; a batch turns systems on with --systems (default: none = the historical player). visitChance = chance per session that the player goes to it. All numbers are UNCALIBRATED guesses until playtests measure them; never game rules (costs and rewards come from src/js).",
+  "profile": "idle-checker",
+  "_systems": {
+    "boosts": "Fish Monger boosts, bought with fishing tokens after selling the catch (after rods). order = which boost the player buys first; ranksPerVisit = most ranks bought in one visit; tokenReserve = tokens kept back.",
+    "journal": "Fish journal tier claims at the Monger. visitChance = chance per session the player opens the journal and claims every ready tier.",
+    "board": "Town Board request (one a day, pays planks). plansForRequest = plants for it like an order (else gives only stock no order needs); minGive = smallest partial delivery worth a trip.",
+    "shop": "Mabel's shop. sellsWanted = sells today's wanted item when none of it is needed; buysSeedDeals = buys the 10-seed offers; buysBait = buys bait.",
+    "well": "Wishing well, one wish a day."
+  },
+  "systems": {
+    "boosts": {
+      "visitChance": 0.25,
+      "order": [
+        "friendly",
+        "green",
+        "lucky",
+        "quick"
+      ],
+      "ranksPerVisit": 1,
+      "tokenReserve": 0
+    },
+    "journal": {
+      "visitChance": 0.3
+    },
+    "board": {
+      "visitChance": 0.15,
+      "plansForRequest": false,
+      "minGive": 30
+    },
+    "shop": {
+      "visitChance": 0.1,
+      "sellsWanted": true,
+      "buysSeedDeals": false,
+      "buysBait": false
+    },
+    "well": {
+      "visitChance": 0.3
+    }
+  }
+}

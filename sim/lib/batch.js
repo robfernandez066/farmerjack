@@ -82,7 +82,7 @@ function seedList(cfg) {
 function jobs(cfg) {
   if (!Array.isArray(cfg.profiles)) throw new Error('batch config: profiles must be resolved to a list first');
   const seeds = seedList(cfg);
-  return cfg.profiles.flatMap((profile) => seeds.map((seed) => ({ profile, seed, days: cfg.days, start: cfg.start || require('./starts').DEFAULT_START })));
+  return cfg.profiles.flatMap((profile) => seeds.map((seed) => ({ profile, seed, days: cfg.days, start: cfg.start || require('./starts').DEFAULT_START, systems: cfg.systems || [] })));
 }
 
 /* Nearest-rank quantile; runs that never got there sort last (Infinity) and are never dropped. */
@@ -186,11 +186,12 @@ function buildReport({ cfg, runs, runtime, safety = null }) {
     seeds: seedList(cfg),
     provenance: provenance(),
     profiles: Object.fromEntries(cfg.profiles.map((id) => [id, loadProfile(id)])),
+    systems: Object.fromEntries(cfg.profiles.map((id) => [id, require('./systems').systemsFor(id, cfg.systems)])), // Phase 3A settings used (empty = none)
     targets,
     caveats: [
       'Pacing targets are PROVISIONAL and the profiles are UNCALIBRATED (Rob, Dec 19). Do not change the economy from these numbers.',
       'The tutorial is scene code and is not simulated: tutorialActiveMin is the profile\'s assumed value, shown as "assumed".',
-      'Phase 2B models production (coop, barn, Mill, Jam Kitchen, Creamery), building and farmhouse upgrades, the Blacksmith (nails, tools) and quest/achievement/daily-gift claims. Not modelled yet: mine, town, festivals, pet, greenhouse, Loom/sheep, hives and fruit trees. Orders for goods the player cannot make are declined.',
+      'Phase 2B models production (coop, barn, Mill, Jam Kitchen, Creamery), building and farmhouse upgrades, the Blacksmith (nails, tools) and quest/achievement/daily-gift claims. Phase 3A adds, only when the batch lists them (batch.systems), Fish Monger boosts, journal claims, the Town Board, the town shop and the wishing well. Not modelled yet: mine, town restoration, Commissions, festivals, pet, Peddler, greenhouse, Loom/sheep, hives and fruit trees. Orders for goods the player cannot make are declined.',
       'Deadlocks: "detected" = a simulated run got stuck. Safety probes (lib/safety.js) start from chosen broke states; they are evidence, not a proof that progression can never deadlock.',
       'Runs that never reach a milestone stay in every statistic (counted as later than any value) and are listed by seed.',
     ],

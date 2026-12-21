@@ -1,0 +1,85 @@
+{
+ "case": "town-sell-wanted",
+ "src": "fabc9f0fdeaa",
+ "pre": "(s) => { Object.assign(s, { level: 10, xp: 0, gold: 1000 }); }",
+ "setup": "st.town={day:'2027-03-01',bought:{},sold:0,hello:{},wish:'',board:{k:'wheat',n:30,got:0,done:0,day:'2027-03-01'}};Object.assign(st.items,{wheat:40,carrot:40,turnip:40,pumpkin:40,strawberry:40})",
+ "steps": [
+  {
+   "eval": "__G.tu.openMarket()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(c.label&&/^Sell \\d+ for/.test(c.label.text.replace(/\\u200c/g,''))&&c.visible!==false)h.push(c);w(c)})};w(__G.tu.modal);if(!h[0])throw new Error('no button /^Sell \\d+ for/');h[0].onTap()}"
+  }
+ ],
+ "scene": "town",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 1090
+    },
+    {
+     "path": "items.carrot",
+     "before": 40,
+     "after": 30
+    },
+    {
+     "path": "town.sold",
+     "before": 0,
+     "after": 10
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 1090
+    },
+    {
+     "path": "items.carrot",
+     "before": 40,
+     "after": 30
+    },
+    {
+     "path": "town.sold",
+     "before": 0,
+     "after": 10
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 1090
+    },
+    {
+     "path": "items.carrot",
+     "before": 40,
+     "after": 30
+    },
+    {
+     "path": "town.sold",
+     "before": 0,
+     "after": 10
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -144,6 +144,45 @@ const LEDGER = {
     for (const x of a.ACH) { const c0 = ((prev.achC || {})[x.id]) || 0, t = a.achTier(x); for (let i = c0; i < t; i++) gold += a.ACH_GOLD[i]; if (t > c0) d.push([`achC.${x.id}`, t - c0]); }
     return { delta: [['gold', gold], ...d] };
   },
+  /* Phase 3A: Fish Monger boosts, journal claims, Town Board, town shop, wishing well */
+  actBuyBoost: ({ a, prev, args: [k], res }) => {
+    const c = Math.round(a.BOOSTS[k].costs[prev.fish.boost[k]] * (prev.fish.deal === k ? a.DEAL : 1));
+    return { delta: [['fish.tok', -c], [`fish.boost.${k}`, 1]], out: res.tok === c ? [] : [`boost paid ${res.tok} tokens, table says ${c}`] };
+  },
+  actClaimJournal: ({ a, prev, st, args: [k] }) => {
+    const tier = a.JT.filter((t) => num(prev, `fish.log.${k}`) >= t).length;
+    return { delta: [[`fish.jc.${k}`, tier - num(prev, `fish.jc.${k}`)]], out: tier > num(prev, `fish.jc.${k}`) || !(prev.fish.jc) ? [] : ['journal tier claimed twice'] };
+  },
+  /* The town rules open the day first (townSt / boardSt): a finished request from an earlier day is replaced by a new one
+     and the shop's daily counters restart at 0. That reset is the day starting, not this action: on a fresh request or
+     day the counter is checked as an absolute value (it must equal what this action added), otherwise as a delta. */
+  actBoardGive: ({ a, prev, st, res }) => {
+    const b = st.town.board, R = a.boardPay(b), p = prev.town && prev.town.board;
+    const fresh = !p || !!p.done; // a done request cannot take crops, so a successful give means it rolled over first
+    const out = res.done && !b.done ? ['Town Board request still open after it was paid (could be paid twice)'] : [];
+    if (fresh && b.got !== res.n) out.push(`new Town Board request shows ${b.got} given, the action gave ${res.n}`);
+    if (fresh && p && b.day === p.day && b.k === p.k && b.n === p.n && p.done) out.push('finished Town Board request taken again on the same day');
+    return { delta: [[`items.${b.k}`, -res.n], ...(fresh ? [] : [['town.board.got', res.n]]), ...(res.done ? [['gold', R.gold], ['xp', R.xp], ['lum.planks', R.planks]] : [])], out };
+  },
+  actTownBuy: ({ a, st, args: [id] }) => {
+    const o = a.townStock().find((x) => x.id === id);
+    const got = id === 'bait' ? [['fish.bait', 3]] : id === 'scale' ? [['pet.mats.scale', 1]] : [[`seeds.${id.slice(5)}`, 10]];
+    return { delta: [['gold', -o.cost], ...got], out: st.town.bought[id] ? [] : [`shop offer ${id} paid for but not marked bought (could be bought twice)`] };
+  },
+  actTownSell: ({ a, prev, st, res }) => {
+    const fresh = !prev.town || prev.town.day !== st.town.day; // a new day: today's sales restart at 0 before this sale
+    const out = fresh && st.town.sold !== res.n ? [`first sale of the day shows ${st.town.sold} sold, the action sold ${res.n}`] : [];
+    return { delta: [[`items.${res.k}`, -res.n], ['gold', res.n * Math.round(a.ITEM(res.k).sell * a.T_WANT)], ...(fresh ? [] : [['town.sold', res.n]])], out };
+  },
+  actWish: ({ prev, st, res }) => {
+    const out = (st.town.wishN || 0) > (res.fo ? 2 : 1) ? ['more wishes than the well allows today'] : [];
+    const fresh = !prev.town || prev.town.wish !== st.town.wish; // first wish of a new day: the count restarts
+    const want = fresh ? 1 : ((prev.town.wishN || 0) + 1);
+    if ((st.town.wishN || 0) !== want) out.push(`wish count ${st.town.wishN}, expected ${want}`);
+    if (res.kind === 'gold' && !(res.gold >= 50 * (res.fo ? 2 : 1) && res.gold <= 150 * (res.fo ? 2 : 1))) out.push(`wish gold ${res.gold} outside 50-150`);
+    const d = res.kind === 'gold' ? [['gold', res.gold]] : res.kind === 'seeds' ? [[`seeds.${res.k}`, res.n]] : res.kind === 'xp' ? [['xp', res.xp]] : [['pet.mats.scale', 1]];
+    return { delta: d, out };
+  },
   actClaimLogin: ({ a, prev, res }) => {
     const n0 = (prev.login && prev.login.n) || 0, gift = a.loginGift(n0 % 7), r = res.gift || {};
     const out = JSON.stringify(gift) === JSON.stringify(r) ? [] : [`daily gift ${JSON.stringify(r)}, table says ${JSON.stringify(gift)}`];

@@ -34,6 +34,10 @@ const DAILY_ROLLOVER = {
   'shop.day': ['shop.ads', 'shop.spd', 'smith.bought'],
   'fish.day': ['fish.adUsed'],
   'lum.day': ['lum.adUsed'],
+  // Phase 3A: the town's day (townSt) clears today's shop purchases and sales; the well and the board roll their own day
+  'town.day': ['town.bought', 'town.sold'],
+  'town.wish': ['town.wishN'],
+  'town.board.day': ['town.board'],
 };
 /* Lazy initialisation: a missing map/list created empty the first time code reads it (e.g. jb() creating fish.jc).
    It holds nothing yet, so it is not a gameplay change. */
@@ -42,7 +46,7 @@ const isLazyInit = (d) => d.before === undefined && d.after !== null && typeof d
 function gameplayChanges(diff) {
   const days = diff.filter((d) => DAILY_ROLLOVER[d.path] && typeof d.after === 'string').map((d) => d.path);
   const allowed = new Set(days.flatMap((k) => [k, ...DAILY_ROLLOVER[k]]));
-  return diff.filter((d) => !isMetadata(d.path) && !isLazyInit(d) && !allowed.has(d.path));
+  return diff.filter((d) => !isMetadata(d.path) && !isLazyInit(d) && ![...allowed].some((k) => d.path === k || d.path.startsWith(k + '.')));
 }
 const isInt = (n) => Number.isInteger(n);
 
@@ -82,6 +86,31 @@ function scanNumbers(v, p, out, path) {
 const where = (p, path) => p + (path ? path.join('') : '');
 
 const STATE = [
+  {
+    id: 'phase3a-limits', desc: 'Boost ranks, journal claims, Town Board progress and the town\'s daily counters stay within their limits',
+    check: ({ api, st }) => {
+      const out = [];
+      const f = st.fish || {};
+      for (const [k, v] of Object.entries(f.boost || {})) if (api.BOOSTS[k] && !(isInt(v) && v >= 0 && v <= api.BOOSTS[k].costs.length)) out.push(`boost ${k} rank ${v} (max ${api.BOOSTS[k].costs.length})`);
+      for (const [k, v] of Object.entries(f.jc || {})) {
+        const earned = api.JT.filter((t) => ((f.log || {})[k] || 0) >= t).length;
+        if (!(isInt(v) && v >= 0 && v <= earned)) out.push(`journal ${k} claimed tier ${v}, earned ${earned}`);
+      }
+      const t = st.town;
+      if (t) {
+        const b = t.board;
+        if (b) {
+          if (!(isInt(b.got) && b.got >= 0 && b.got <= b.n)) out.push(`Town Board ${b.got}/${b.n} given`);
+          if (b.done && b.got < b.n) out.push(`Town Board marked done at ${b.got}/${b.n}`);
+          if (!b.done && b.got >= b.n) out.push(`Town Board full (${b.got}/${b.n}) but not done (reward unpaid or payable again)`);
+        }
+        if (t.sold != null && !(isInt(t.sold) && t.sold >= 0 && t.sold <= api.T_WANT_MAX)) out.push(`town sold ${t.sold} today (cap ${api.T_WANT_MAX})`);
+        if (t.wishN != null && !(isInt(t.wishN) && t.wishN >= 0 && t.wishN <= (t.fount ? 2 : 1))) out.push(`${t.wishN} wishes today (max ${t.fount ? 2 : 1})`);
+        for (const [k, v] of Object.entries(t.bought || {})) if (v !== 1) out.push(`shop offer ${k} bought ${v} times today`);
+      }
+      return out;
+    },
+  },
   {
     id: 'gold-nonneg', desc: 'Gold is a whole number and never negative',
     check: ({ st }) => (!Number.isFinite(st.gold) || st.gold < 0 || !isInt(st.gold) ? [`gold is ${st.gold}`] : []),
