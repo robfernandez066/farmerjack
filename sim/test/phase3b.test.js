@@ -140,10 +140,12 @@ test('invariants catch an unpaid festival prize, a slot locked before it opens a
 test('Phase 3B systems: off = no 3B rule runs and Phase 3A runs keep their exact shape; on = used, no violations', () => {
   const P = loadProfile('optimizer');
   const used = new Set();
-  const r = runPlayer({ seed: 4, profile: P, days: 4, systems: systemsFor('optimizer', 'approved'), onAction: (rule) => used.add(rule) });
+  // Phase 3A alone (3B is now part of 'approved'): no 3B rule runs and the run keeps its Phase 3A shape
+  const r = runPlayer({ seed: 4, profile: P, days: 4, systems: systemsFor('optimizer', 'boosts,journal,board,shop,well'), onAction: (rule) => used.add(rule) });
   for (const k of ['actFestGive', 'actPetAdopt', 'actPetDig', 'actPetLevel', 'actPetLock', 'actPetReroll', 'actCommission', 'festState', 'digSt', 'pedTick', 'actPedBuy', 'actPedDone']) assert.ok(!used.has(k), k);
   assert.ok(!('petRerolls' in r.metrics) && !('pedBuys' in r.metrics) && !('pet' in r.time.activeMinByArea) && !('festival' in r.time.activeMinByArea) && !('peddler' in r.time.activeMinByArea));
-  assert.deepStrictEqual(r.systems, APPROVED.slice().sort());
+  assert.deepStrictEqual(r.systems, ['board', 'boosts', 'journal', 'shop', 'well']);
+  assert.deepStrictEqual(APPROVED.slice().sort(), ['board', 'boosts', 'comm', 'fest', 'journal', 'ped', 'pet', 'shop', 'well'], 'Phase 3A + 3B approved');
   const sys = systemsFor('optimizer', 'approved,fest,pet,comm');
   const a = runPlayer({ seed: 4, profile: P, days: 10, systems: sys });
   const b = runPlayer({ seed: 4, profile: P, days: 10, systems: sys });
