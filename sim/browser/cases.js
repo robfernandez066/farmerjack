@@ -315,11 +315,11 @@ Object.assign(CASES, {
   },
   'pet-lock': {
     pre: PET(3),
-    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: FTAP('/lock/') }],
+    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: FTAP('/lock/i') }],
   },
   'pet-lock-refused-last-open': {
     pre: PET(2, { lock: [true, false] }),
-    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: FTAP('/lock/').replaceAll('h[0]', 'h[1]') }],
+    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: FTAP('/lock/i').replaceAll('h[0]', 'h[1]') }],
   },
   'pet-reroll': {
     pre: PET(3, { lock: [true, false, false] }),

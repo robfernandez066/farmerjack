@@ -1,5 +1,5 @@
 'use strict';
-/* Phase 3A impact report: the historical player (no system) against each system alone and all systems together, on the
+/* Systems impact report (Phase 3A on): a baseline (the historical player, or the approved systems) against each new system alone and all together, on the
    same seeds, horizon, start and profiles. Medians over every run (a run that never reaches a milestone counts as
    later than any run that did; the share that reached it is shown).
 
@@ -25,9 +25,19 @@ const METRICS = [
   ['shortPlanksMin', 'Active min short of planks', 'lower'], ['shortNailsMin', 'Active min short of nails', 'lower'], ['shortGoldMin', 'Active min short of gold', 'lower'],
   ['boostRanksAtEnd', 'Boost ranks bought', 'info'], ['journalTiersClaimed', 'Journal tiers claimed', 'info'], ['boardsDone', 'Board requests done', 'info'],
   ['wishes', 'Wishes', 'info'], ['townShopBuys', 'Shop offers bought', 'info'], ['townShopSales', 'Wanted-item sales', 'info'],
+  ['festPrizes', 'Festival prizes won', 'info'], ['petAdoptDay', 'Pet adopted (day)', 'info'], ['petLevelAtEnd', 'Pet level at the end', 'info'],
+  ['petRerolls', 'Pet rerolls', 'info'], ['petBestTier', 'Best pet passive tier (0 = F, 9 = SSS+)', 'info'], ['petDigs', 'Pet digs', 'info'], ['commissions', 'Commissions delivered', 'info'],
   ['deadlocks', 'Runs with a deadlock', 'sum'], ['invalidStates', 'Invalid states', 'sum'],
 ];
-const label = (rep) => (rep.batch.systems && rep.batch.systems.length ? (rep.batch.systems.length === 5 ? 'all' : rep.batch.systems.join('+')) : 'none');
+const { APPROVED } = require('../lib/systems');
+/* Column name: 'none', 'approved' (Rob's approved systems, lib/systems.js APPROVED), 'approved+<new>' or the plain list. */
+const label = (rep) => {
+  const s = rep.batch.systems || [];
+  if (!s.length) return 'none';
+  if (!APPROVED.every((k) => s.includes(k))) return s.join('+');
+  const extra = s.filter((k) => !APPROVED.includes(k));
+  return extra.length ? `approved+${extra.join('+')}` : 'approved';
+};
 
 function summarize(rep) {
   const out = {};
@@ -66,8 +76,8 @@ function fmt(c) {
 }
 function markdown(R) {
   const L = [];
-  L.push('# Phase 3A systems impact', '');
-  L.push(`Same ${R.seeds.length} seeds per profile, ${R.days} days, ${R.start || 'played'} start, game source ${R.gameSource}. "none" is the historical player (Phase 2B / PR 7 behaviour). Each other column turns on one system (or all five) with that profile's settings from \`config/systems/\`. Medians over all runs; "(n/N)" = runs that reached it. Uncalibrated profiles: read the direction and size of a change, not the exact values. No economy value changed.`, '');
+  L.push('# Simulator systems impact', '');
+  L.push(`Same ${R.seeds.length} seeds per profile, ${R.days} days, ${R.start || 'played'} start, game source ${R.gameSource}. The first column is the baseline: "none" is the historical player (Phase 2B / PR 7 behaviour), "approved" the systems Rob has approved (${APPROVED.join(', ')}). Each other column adds systems, with that profile's settings from \`config/systems/\`. Medians over all runs; "(n/N)" = runs that reached it. Uncalibrated profiles: read the direction and size of a change, not the exact values. No economy value changed.`, '');
   L.push('| Column | Results hash |', '|---|---|', ...R.cols.map((c) => `| ${c.label} | ${c.resultsHash} |`), '');
   const profiles = Object.keys(R.cols[0].sum);
   for (const id of profiles) {

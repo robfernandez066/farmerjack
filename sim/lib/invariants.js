@@ -126,7 +126,8 @@ const STATE = [
           if (!(isInt(p.lv) && p.lv >= 1 && p.lv <= api.PET_MAX)) out.push(`pet level ${p.lv}`);
           for (let i = 0; i < p.lv; i++) {
             const x = p.slots[i];
-            if (!x || !api.PASSIVES[x.k] || !(isInt(x.t) && x.t >= 0 && x.t < api.PTIERS.length)) out.push(`pet slot ${i} is ${JSON.stringify(x)}`);
+            if (x == null) continue; // an open slot with nothing rolled yet: the pet panel shows it empty (openPet), e.g. a pet set up by hand
+            if (!api.PASSIVES[x.k] || !(isInt(x.t) && x.t >= 0 && x.t < api.PTIERS.length)) out.push(`pet slot ${i} is ${JSON.stringify(x)}`);
           }
           if ((p.lock || []).some((l, i) => l && i >= p.lv)) out.push('a pet slot is locked before it opened');
           if ((p.lock || []).filter((l, i) => l && i < p.lv && p.slots[i]).length >= p.lv) out.push('every pet slot is locked (one must stay open)');
