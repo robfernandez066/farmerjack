@@ -26,7 +26,7 @@ const METRICS = [
   ['boostRanksAtEnd', 'Boost ranks bought', 'info'], ['journalTiersClaimed', 'Journal tiers claimed', 'info'], ['boardsDone', 'Board requests done', 'info'],
   ['wishes', 'Wishes', 'info'], ['townShopBuys', 'Shop offers bought', 'info'], ['townShopSales', 'Wanted-item sales', 'info'],
   ['festPrizes', 'Festival prizes won', 'info'], ['petAdoptDay', 'Pet adopted (day)', 'info'], ['petLevelAtEnd', 'Pet level at the end', 'info'],
-  ['petRerolls', 'Pet rerolls', 'info'], ['petBestTier', 'Best pet passive tier (0 = F, 9 = SSS+)', 'info'], ['petDigs', 'Pet digs', 'info'], ['commissions', 'Commissions delivered', 'info'],
+  ['petRerolls', 'Pet rerolls', 'info'], ['petBestTier', 'Best pet passive tier (0 = F, 9 = SSS+)', 'info'], ['petDigs', 'Pet digs', 'info'], ['commissions', 'Commissions delivered', 'info'], ['pedVisits', 'Peddler visits opened', 'info'], ['pedBuys', 'Peddler bundles bought', 'info'], ['pedUnits', 'Crops bought from the Peddler', 'info'],
   ['deadlocks', 'Runs with a deadlock', 'sum'], ['invalidStates', 'Invalid states', 'sum'],
 ];
 const { APPROVED } = require('../lib/systems');

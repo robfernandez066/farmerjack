@@ -4,7 +4,8 @@
      - a festival half given (fest.n between two prize tiers, the first prize paid)
      - an adopted pet with levels, a locked slot and rerolls (pet.*)
      - today's dig done (pet.dig.done) and today's commission delivered (town.comm)
-   Each save comes from the Optimizer playing 3 days with the approved systems plus fest, pet and comm (the batch
+     - the Produce Peddler mid-visit with 50 of his first crop already bought (ped)
+   Each save comes from the Optimizer playing 3 days with the approved systems plus fest, pet, comm and ped (the batch
    player), then today's actions through the same shared rules. Missing items are added and listed (a compatibility
    test, not balance data).
 
@@ -12,7 +13,7 @@
    A. headless save -> real game: boots with no page errors, no gameplay field changes, and fest / pet / town.comm do
       not change at all. The game's own rules then honour the loaded progress exactly as headless does: today's dig and
       commission are refused, the festival takes the rest and pays only the prizes not yet won, a reroll costs the same
-      and leaves the locked slot alone.
+      and leaves the locked slot alone, and Pete sells only the 50 left of that crop (the per-visit cap holds).
    B. game save -> headless: the game's own save loads headless unchanged, and the repeats stay refused.
    C. next day, in both: a new dig spot and a new commission are open.
    Usage: node browser/save-roundtrip-3b.js [seeds=3]   (needs the static server, see README) */
@@ -27,14 +28,14 @@ const { etMidnight } = require('../lib/starts');
 
 const BOOT = ['camX', 'camY', 'zoom', 'login', 'ped.next'];
 const isBoot = (p) => BOOT.some((k) => p === k || p.startsWith(k + '.'));
-const P3B = ['fest', 'pet', 'town.comm'];
+const P3B = ['fest', 'pet', 'town.comm', 'ped'];
 const is3B = (p) => P3B.some((k) => p === k || p.startsWith(k + '.'));
 const strict = (diff) => diff.filter((d) => !isMetadata(d.path) && !isLazyInit(d) && !isBoot(d.path));
 const J = (x) => JSON.stringify(x);
 
 function build(seed) {
   let s = null;
-  const r = runPlayer({ seed, profile: loadProfile('optimizer'), days: 3, systems: systemsFor('optimizer', 'approved,fest,pet,comm'), onAction: (rule, res, m, sim) => { s = sim; } });
+  const r = runPlayer({ seed, profile: loadProfile('optimizer'), days: 3, systems: systemsFor('optimizer', 'approved,fest,pet,comm,ped'), onAction: (rule, res, m, sim) => { s = sim; } });
   if (!s) throw new Error('runPlayer made no actions');
   const st = s.st, a = s.api, topups = [];
   s.advanceTo(etMidnight(s.now) + seed * DAY + 9 * 3600000);
@@ -59,8 +60,12 @@ function build(seed) {
   s.do('townSt');
   for (const { k, n } of a.commList()) if ((st.items[k] || 0) < n) { topups.push(`${k} +${n - (st.items[k] || 0)}`); st.items[k] = n; }
   const comm = s.do('actCommission');
+  // Peddler: he arrives now (his return time has passed) and the player buys a 50 bundle of his first crop
+  const pd = s.do('pedSt'); pd.t1 = 0; pd.next = s.now - 1;
+  s.do('pedTick');
+  const ped = s.do('actPedBuy', 0, 50, 0.1);
   s.sync();
-  return { seed, s, save: s.exportSave(), now: s.now, topups, did: { dig: dig.ok, comm: comm.ok }, run: r };
+  return { seed, s, save: s.exportSave(), now: s.now, topups, did: { dig: dig.ok, comm: comm.ok, ped: ped.ok }, run: r };
 }
 
 const PROBE = `(() => {
@@ -70,7 +75,8 @@ const PROBE = `(() => {
   const g0 = st.gold; out.reroll = actPetReroll(); out.rerollPaid = g0 - st.gold;
   out.lockedKept = JSON.stringify(st.pet.slots.filter((x, i) => st.pet.lock[i])) === lockedBefore;
   st.items.wheat = 1000; const f = actFestGive('wheat'); out.fest = { ok: f.ok, n: f.n, prizes: f.prizes }; out.festAgain = actFestGive('wheat').why;
-  out.state = { fest: st.fest, comm: townSt().comm, dig: st.pet.dig.done, lv: st.pet.lv, lock: st.pet.lock, rolls: st.pet.rolls, mats: st.pet.mats };
+  const pd = pedSt(), tn = Date.now() + (st.toff || 0); out.pedHere = tn >= pd.t0 && tn < pd.t1 && pd.items.length > 0; /* pedHere is a const, not reachable here */ out.ped = actPedBuy(0, 50, 0.1); out.pedAgain = actPedBuy(0, 10, 0).why;
+  out.state = { fest: st.fest, comm: townSt().comm, ped: st.ped, dig: st.pet.dig.done, lv: st.pet.lv, lock: st.pet.lock, rolls: st.pet.rolls, mats: st.pet.mats };
   delete out.reroll.out;
   return JSON.parse(JSON.stringify(out));
 })()`;
@@ -81,7 +87,8 @@ function probeHeadless(s) {
   const g0 = st.gold; out.reroll = s.do('actPetReroll'); out.rerollPaid = g0 - st.gold;
   out.lockedKept = J(st.pet.slots.filter((x, i) => st.pet.lock[i])) === lockedBefore;
   st.items.wheat = 1000; const f = s.do('actFestGive', 'wheat'); out.fest = { ok: f.ok, n: f.n, prizes: f.prizes }; out.festAgain = s.do('actFestGive', 'wheat').why;
-  out.state = { fest: st.fest, comm: s.do('townSt').comm, dig: st.pet.dig.done, lv: st.pet.lv, lock: st.pet.lock, rolls: st.pet.rolls, mats: st.pet.mats };
+  out.pedHere = s.api.pedHere(); out.ped = s.do('actPedBuy', 0, 50, 0.1); out.pedAgain = s.do('actPedBuy', 0, 10, 0).why;
+  out.state = { fest: st.fest, comm: s.do('townSt').comm, ped: st.ped, dig: st.pet.dig.done, lv: st.pet.lv, lock: st.pet.lock, rolls: st.pet.rolls, mats: st.pet.mats };
   delete out.reroll.out;
   return JSON.parse(J(out));
 }
@@ -95,7 +102,7 @@ function probeHeadless(s) {
     const need = (ok, msg) => { if (!ok) fails.push(msg); };
     const st0 = JSON.parse(B0.save);
     need(!B0.s.violations.length, `headless invariant violations: ${B0.s.violations.slice(0, 3).map((v) => v.id).join(', ')}`);
-    need(st0.fest.got === 1 && st0.pet.has && st0.pet.lock.some(Boolean) && st0.pet.dig.done === 1 && B0.did.comm, `save lacks Phase 3B progress: ${J({ fest: st0.fest, dig: st0.pet.dig, comm: B0.did.comm })}`);
+    need(st0.fest.got === 1 && st0.pet.has && st0.pet.lock.some(Boolean) && st0.pet.dig.done === 1 && B0.did.comm && B0.did.ped && st0.ped.items[0].n === 50, `save lacks Phase 3B progress: ${J({ fest: st0.fest, dig: st0.pet.dig, comm: B0.did.comm })}`);
     const g = await openGame({ start: B0.now, rand: { seed }, save: B0.save });
     try {
       await g.page.waitForTimeout(1500);
@@ -109,6 +116,7 @@ function probeHeadless(s) {
       need(!inGame.dig.ok && inGame.dig.why === 'done', `game let today's dig happen twice (${J(inGame.dig)})`);
       need(!inGame.comm.ok && inGame.comm.why === 'done', `game paid today's commission twice (${J(inGame.comm)})`);
       need(inGame.reroll.ok && inGame.lockedKept, `reroll after load changed a locked slot or failed (${J(inGame.reroll)})`);
+      need(inGame.pedHere && inGame.ped.ok && inGame.pedAgain === 'cap', `Peddler after load: here ${inGame.pedHere}, second 50 ${J(inGame.ped)}, then ${inGame.pedAgain} (want cap)`);
       need(inGame.fest.ok && inGame.fest.prizes.length === 2 && inGame.festAgain === 'none', `festival did not pay exactly the two prizes left (${J(inGame.fest)})`);
       // rolled passives differ (each side rolls its own stream); everything else must match
       const pd = leafDiff(headless, inGame).filter((d) => !d.path.startsWith('reroll.slot'));
@@ -118,7 +126,7 @@ function probeHeadless(s) {
       const h2 = new Simulation({ seed, start: B0.now, save: gameSave });
       const back = gameplayChanges(leafDiff(JSON.parse(gameSave), h2.snapshot()));
       need(!back.length, `game save changed when loaded headless: ${back.slice(0, 5).map((d) => d.path).join(', ')}`);
-      const rep = [h2.do('actPetDig'), h2.do('actCommission'), h2.do('actFestGive', 'wheat')].filter((x) => x.ok);
+      const rep = [h2.do('actPetDig'), h2.do('actCommission'), h2.do('actFestGive', 'wheat'), h2.do('actPedBuy', 0, 10, 0)].filter((x) => x.ok);
       need(!rep.length && !h2.violations.length, `headless paid again after loading the game's save: ${J(rep)} ${h2.violations.slice(0, 2).map((v) => v.msg).join('; ')}`);
       // C. next day
       const tomorrow = etMidnight(B0.now) + DAY + 9 * 3600000;
@@ -136,7 +144,7 @@ function probeHeadless(s) {
       need(!g.errors.length, `page errors: ${g.errors.slice(0, 2).join(' | ')}`);
     } finally { await g.close(); }
     if (fails.length) bad++;
-    console.log(`${fails.length ? 'FAIL' : 'OK  '} seed ${seed}: L${st0.level}, pet lv ${st0.pet.lv} (locks ${st0.pet.lock.filter(Boolean).length}, rolls ${st0.pet.rolls}), festival ${st0.fest.n} points / ${st0.fest.got} prize${B0.topups.length ? `; added for the test: ${B0.topups.join(', ')}` : ''}`);
+    console.log(`${fails.length ? 'FAIL' : 'OK  '} seed ${seed}: L${st0.level}, pet lv ${st0.pet.lv} (locks ${st0.pet.lock.filter(Boolean).length}, rolls ${st0.pet.rolls}), Pete ${st0.ped.items[0].k} ${st0.ped.items[0].n}/100, festival ${st0.fest.n} points / ${st0.fest.got} prize${B0.topups.length ? `; added for the test: ${B0.topups.join(', ')}` : ''}`);
     fails.forEach((f) => console.log(`     - ${f}`));
   }
   if (bad) process.exitCode = 1;
