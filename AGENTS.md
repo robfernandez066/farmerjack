@@ -37,6 +37,9 @@ while simulator work continues in parallel.
 - Always sync with the latest `main` before starting new work: `git fetch origin main` and branch from it, or merge
   it into your branch.
 - Every change reaches `main` through a PR that Rob reviews. Nothing merges without his approval.
+- **Coordinator review first.** When a PR is finished, the developer reports it to the coordinator, not to Rob. The
+  coordinator reviews the diff against Rob's ask (and these rules) before Rob sees it. The developer fixes anything
+  the review finds, and only then does the PR go to Rob.
 - Once Rob approves a PR, the developer merges it (Rob does not touch GitHub): merge the latest `main` into the
   branch, rerun the checks that apply to the change, then merge the PR.
 - Resolve technical merge conflicts yourself. Escalate any conflict that involves a gameplay or design decision.
