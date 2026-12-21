@@ -37,17 +37,26 @@ timers, unlocks, chances or progression must include the following, in the same 
    - `npm test` (unit, golden traces, parity, invariants, refusals) passes. Golden traces change only when the
      change is meant to change them, and the PR says why.
    - `npm run browser:check` reports SAME for every case the change does not mean to change.
-   - The historical configuration still reproduces its results: run the standard batch with the new feature off
-     and compare it with the previous report (`node tools/legacy-check.js OLD.json NEW.json`). Any baseline
-     value that moved must be explained.
+   - **Batch validation tiers** (standard config: completed-tutorial start, 14 days, all three profiles):
+     | Tier | Seeds per profile | When | Command |
+     |---|---|---|---|
+     | Smoke | 5 | during development, after each correction | `node tools/batch.js --config standard --seeds 5 ...` |
+     | Regression | 20 | before a phase or PR goes to Rob for approval | `node tools/batch.js --config standard --seeds 20 ...` |
+     | Full analysis | 100 | major milestones, significant economy changes, or when Rob asks | `npm run batch:standard` (no `--seeds`) |
+     The tier changes only the batch size. Unit tests, browser parity checks, determinism checks and save
+     compatibility checks are required at every review whatever the tier.
+   - The historical configuration still reproduces its results: run the batch with the new feature off and
+     compare it with a stored report on the same seeds (`node tools/legacy-check.js OLD.json NEW.json --subset`
+     when the new run has fewer seeds). Any value that moved must be explained. Do not rerun historical
+     full-scale comparisons that an earlier approved phase already covered.
    - Results are deterministic: the same seeds give the same results hash for any worker count.
    - **Two baselines.** `--systems none` is the permanent historical baseline: it must always reproduce the
      pre-Phase 3A player. Every later phase also compares against the systems Rob has already approved:
      run `--systems approved` (the list in `sim/lib/systems.js` `APPROVED`) as the before and
      `--systems approved,<new>` as the after, and report the new system alone too. Add a system to `APPROVED`
      only after Rob approves its phase.
-4. **Balance comparison.** For an economy or progression change, run the standard batch (`npm run batch:standard`,
-   completed-tutorial start) before and after, on the same seeds and profiles, and attach the comparison
+4. **Balance comparison.** For an economy or progression change, run the standard batch at the tier that fits
+   (regression for review; full analysis for a significant economy change) before and after, on the same seeds and profiles, and attach the comparison
    (`node tools/compare.js BEFORE.json AFTER.json`). Report gold, XP, planks and nails by source, milestone
    timing (active and calendar), shortages and deadlocks.
 5. **No silent rebalancing.** Profiles describe players, never game rules. Do not change costs, rewards, timers or

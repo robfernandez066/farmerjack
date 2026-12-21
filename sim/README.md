@@ -81,6 +81,16 @@ sim.checkReload();                       // save loads back unchanged in a fresh
 
 `new Simulation()` without `save` starts a brand-new farm (mid-tutorial). Options: `seed`, `start` (ms or ISO), `save` (object or JSON string), `strict` (throw on first violation), `tz` (default `America/New_York`).
 
+## Validation tiers
+
+Batches come in three sizes (standard config, completed-tutorial start, 14 days, all profiles):
+
+- **Smoke**, 5 seeds per profile, during development: `node tools/batch.js --config standard --seeds 5 --systems ...`
+- **Regression**, 20 seeds per profile, before a phase is returned for approval: `--seeds 20`.
+- **Full analysis**, 100 seeds per profile, for major milestones, significant economy changes, or when Rob asks: `npm run batch:standard`.
+
+Unit tests (`npm test`), browser parity (`npm run browser:check`), determinism (same results hash for any `--workers`) and save compatibility (`browser:saves-roundtrip`, `browser:saves-roundtrip-3a`) are required at every review whatever the tier. Compare smaller runs with a stored full report using `node tools/legacy-check.js OLD.json NEW.json --subset`. New phases compare against the approved systems (`--systems approved`), not against a fresh full historical rerun.
+
 ## How it stays accurate
 
 - **One source of rules.** Tables and functions come from `src/js` at load time. The simulator must never copy a formula, cost, reward or table. Code in `sim/` may only decide *what a player does*, *when*, and *what to measure*.
