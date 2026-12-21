@@ -16,7 +16,7 @@ const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
    - 'approved' = every system from phases Rob has approved. A later phase's impact report uses it as the baseline, so
      the report isolates only that phase's new systems: e.g. Phase 3B compares `approved` against `approved,<3B ids>`.
    Add a phase's ids here when Rob gives its final approval. */
-const APPROVED = ['boosts', 'journal', 'board', 'shop', 'well']; // Phase 3A (final approval pending at the time of writing)
+const APPROVED = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped']; // Phase 3A (Rob, Dec 21 11am ET) + Phase 3B (Rob, Dec 21 6pm ET)
 
 /* 'none' | 'all' | 'approved' | 'approved,<new ids>' | 'board,well' | ['board'] -> sorted list of system ids (unknown ids throw). */
 function parseSystems(v) {
