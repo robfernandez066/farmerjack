@@ -41,6 +41,11 @@ timers, unlocks, chances or progression must include the following, in the same 
      and compare it with the previous report (`node tools/legacy-check.js OLD.json NEW.json`). Any baseline
      value that moved must be explained.
    - Results are deterministic: the same seeds give the same results hash for any worker count.
+   - **Two baselines.** `--systems none` is the permanent historical baseline: it must always reproduce the
+     pre-Phase 3A player. Every later phase also compares against the systems Rob has already approved:
+     run `--systems approved` (the list in `sim/lib/systems.js` `APPROVED`) as the before and
+     `--systems approved,<new>` as the after, and report the new system alone too. Add a system to `APPROVED`
+     only after Rob approves its phase.
 4. **Balance comparison.** For an economy or progression change, run the standard batch (`npm run batch:standard`,
    completed-tutorial start) before and after, on the same seeds and profiles, and attach the comparison
    (`node tools/compare.js BEFORE.json AFTER.json`). Report gold, XP, planks and nails by source, milestone

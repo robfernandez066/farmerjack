@@ -205,9 +205,11 @@ Browser cases `monger-*`, `journal-claim` and `town-*` were captured on the game
 
 The profile files themselves are unchanged. All values are uncalibrated guesses. The Idle Checker doesn't fish (`doesFishing: false`), so boosts and the journal never apply to it.
 
-**Switching systems on:** `node tools/batch.js --config standard --systems none|all|boosts,journal,board,shop,well`. The default is `none`: the historical player, with no extra time, rules or random draws. The report records the systems and their settings.
+**Switching systems on:** `node tools/batch.js --config standard --systems none|all|approved|boosts,journal,board,shop,well` (`all` and `approved` can be mixed into a list, e.g. `approved,mine`). The default is `none`: the historical player, with no extra time, rules or random draws. The report records the systems and their settings.
 
 Runs now also book XP, planks and nails by the rule that moved them (`resources`, and `xpEarned` / `planksEarned` / `nailsEarned` in metrics). This changes results hashes even with no system on. `tools/legacy-check.js` proves the historical runs are otherwise identical: every value a previous report recorded must be unchanged.
+
+**Baselines:** `none` stays the historical baseline forever (legacy-check against the PR 7 report). Later phases compare against the systems Rob already approved: `--systems approved` (the `APPROVED` list in `lib/systems.js`) as the before, `--systems approved,<new>` as the after. A system joins `APPROVED` only after its phase is approved.
 
 **Impact report:** `node tools/systems-impact.js none.json boosts.json ... all.json` compares the historical player with each system alone and all together, on the same seeds. It covers milestones, gold, XP, planks, nails, shortages, and planks/nails/XP/gold by source.
 

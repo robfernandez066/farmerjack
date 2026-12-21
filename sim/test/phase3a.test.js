@@ -11,7 +11,7 @@ const { postTut } = require('./helpers');
 const { DAY } = require('../lib/sim');
 const { runPlayer } = require('../lib/player');
 const { loadProfile, listProfiles } = require('../lib/config');
-const { SYSTEMS, parseSystems, loadSystems, systemsFor, checkSystems } = require('../lib/systems');
+const { SYSTEMS, APPROVED, parseSystems, loadSystems, systemsFor, checkSystems } = require('../lib/systems');
 
 const at = (lv, more = {}) => { const s = postTut({ strict: true }); Object.assign(s.st, { level: lv, xp: s.api.xpFor(lv), ...more }); return s; };
 function refused(s, why, rule, ...args) {
@@ -123,6 +123,8 @@ test('systems config: one file per profile, every system, no game rules; switche
   assert.deepStrictEqual(parseSystems('none'), []);
   assert.deepStrictEqual(parseSystems(undefined), []);
   assert.deepStrictEqual(parseSystems('all'), SYSTEMS.slice().sort());
+  assert.deepStrictEqual(parseSystems('approved'), APPROVED.slice().sort()); // the baseline for later phases
+  assert.deepStrictEqual(parseSystems('approved,boosts'), APPROVED.slice().sort());
   assert.deepStrictEqual(parseSystems('well,board'), ['board', 'well']);
   assert.throws(() => parseSystems('mine'), /unknown system/);
   assert.deepStrictEqual(Object.keys(systemsFor('optimizer', 'board')), ['board']);
@@ -157,4 +159,124 @@ test('systems on: deterministic, every system used, nothing collected twice, no 
   const used = new Set();
   runPlayer({ seed: 2, profile: P, days: 2, systems: systemsFor('optimizer', 'well'), onAction: (rule) => used.add(rule) });
   assert.ok(used.has('actWish') && !used.has('actBoardGive') && !used.has('actBuyBoost') && !used.has('actTownBuy'));
+});
+
+/* ---------- Phase 3A corrections (Rob, Dec 20 review) ---------- */
+const { Simulation } = require('../lib/sim');
+const { startSave } = require('../lib/starts');
+/* Save and load again (the game's own loadState runs on the saved JSON), at the same moment. */
+const reload = (s) => new Simulation({ seed: 7, start: s.now, save: JSON.stringify(s.st), strict: true });
+
+test('direct rule calls on a new day: the day resets are not booked as spending or rewards (strict ledger)', () => {
+  const s = town(10, { gold: 5000 });
+  const w = s.api.townWant();
+  s.st.items[w] = 40;
+  assert.ok(s.do('actTownSell').ok);
+  refused(s, 'full', 'actTownSell');
+  s.advance(DAY);
+  // the first sale of the new day restarts the count inside the rule; the strict ledger checks it as the new day's 1st sale
+  const w2 = s.api.townWant();
+  s.st.items[w2] = 40;
+  const r = s.do('actTownSell');
+  assert.ok(r.ok);
+  assert.strictEqual(s.st.town.sold, r.n);
+});
+
+test('completed Town Board requests roll over to a new request the next day, inside the give itself', () => {
+  const s = town();
+  Object.assign(s.st.town.board, { k: 'wheat', n: 30, got: 0, done: 0 });
+  s.st.items.wheat = 30;
+  assert.ok(s.do('actBoardGive').done);
+  refused(s, 'done', 'actBoardGive');
+  s.advance(DAY);
+  for (const k of Object.keys(s.api.CROPS)) s.st.items[k] = 100;
+  ['bread', 'egg', 'milk', 'jam'].forEach((k) => { s.st.items[k] = 100; });
+  const r = s.do('actBoardGive'); // boardSt inside the rule rolls the finished request first (strict: ledger + invariants)
+  assert.ok(r.ok && r.done, JSON.stringify(r));
+  assert.strictEqual(s.st.town.board.got, s.st.town.board.n);
+});
+
+test('shop purchases, sales and the wishing well reset each day, and only once a day', () => {
+  const s = town(10, { gold: 50000 });
+  const id = s.api.townStock()[0].id;
+  assert.ok(s.do('actTownBuy', id).ok);
+  refused(s, 'sold', 'actTownBuy', id);
+  assert.ok(s.do('actWish').ok);
+  refused(s, 'today', 'actWish');
+  s.advance(DAY);
+  const id2 = s.api.townStock()[0].id;
+  assert.ok(s.do('actTownBuy', id2).ok, 'a new day, a new purchase');
+  assert.ok(s.do('actWish').ok, 'a new day, a new wish');
+  assert.strictEqual(s.st.town.wishN, 1);
+  refused(s, 'today', 'actWish');
+});
+
+test('no reward twice across save and reload: board, shop, well, journal, boosts', () => {
+  const s = town(10, { gold: 50000 });
+  Object.assign(s.st.town.board, { k: 'wheat', n: 30, got: 0, done: 0 });
+  s.st.items.wheat = 60;
+  s.st.fish.log = { perch: 5 }; s.st.fish.jc = { perch: 0 }; s.st.fish.tok = 5000;
+  const id = s.api.townStock()[0].id;
+  for (const [rule, ...args] of [['actBoardGive'], ['actTownBuy', id], ['actWish'], ['actClaimJournal', 'perch']]) assert.ok(s.do(rule, ...args).ok, rule);
+  for (let i = 0; i < 5; i++) assert.ok(s.do('actBuyBoost', 'quick').ok);
+  const t = reload(s);
+  refused(t, 'done', 'actBoardGive');
+  refused(t, 'sold', 'actTownBuy', id);
+  refused(t, 'today', 'actWish');
+  refused(t, 'nothing', 'actClaimJournal', 'perch');
+  refused(t, 'max', 'actBuyBoost', 'quick');
+  assert.strictEqual(t.st.fish.boost.quick, 5);
+});
+
+test('invariants catch impossible board progress, boost ranks and town counters', () => {
+  const s = town();
+  const bad = (f, msg) => { const t = postTut(); Object.assign(t.st, { level: 10, xp: t.api.xpFor(10) }); t.do('townSt'); t.do('boardSt'); f(t.st); const v = t.check(); assert.ok(v.some((x) => /phase3a-limits/.test(x.id) && msg.test(x.msg)), `${msg}: ${JSON.stringify(v)}`); };
+  bad((st) => { st.fish.boost.green = 6; }, /boost green rank 6/);
+  bad((st) => { st.fish.log = { perch: 1 }; st.fish.jc = { perch: 3 }; }, /journal perch/);
+  bad((st) => { Object.assign(st.town.board, { n: 30, got: 31 }); }, /Town Board 31\/30/);
+  bad((st) => { Object.assign(st.town.board, { n: 30, got: 30, done: 0 }); }, /not done/);
+  bad((st) => { st.town.sold = 11; }, /town sold/);
+  bad((st) => { st.town.wishN = 2; }, /wishes today/);
+  assert.deepStrictEqual(s.check().filter((x) => x.id === 'phase3a-limits'), []);
+});
+
+test('Town Board vs a villager order for the same crop: the player never gives away what the order needs', () => {
+  /* Level 10 with the Mill built, an open villager order for 4 bread (= wheat through the Mill), today's board wants 30
+     wheat, 35 wheat in stock. Pressing Give takes everything up to 30, which would leave the order short of wheat, so
+     the player must hold back until its stock covers both (Rob, Dec 20: check the amount the game will consume). */
+  const from = startSave();
+  const save = typeof from.save === 'string' ? JSON.parse(from.save) : JSON.parse(JSON.stringify(from.save));
+  const probe = new Simulation({ seed: 1, start: from.start, save });
+  const S = probe.st, a = probe.api;
+  Object.assign(S, { level: 10, xp: a.xpFor(10), gold: 2000 });
+  S.mill.built = true; S.mill.q = []; S.mill.out = 0; S.items.bread = 0; S.items.wheat = 35;
+  const day = a.dayKey();
+  S.town = { day, bought: {}, sold: 0, hello: {}, wish: '', board: { k: 'wheat', n: 30, got: 0, done: 0, day } };
+  probe.do('orderTick');
+  S.order = Object.assign(S.order || {}, { crop: 'bread', qty: 4 });
+  const P = loadProfile('engaged-casual');
+  const run = (plansForRequest, days, wheat = 35) => {
+    const short = [];
+    let gives = 0;
+    const onAction = (rule, r, m, sim) => {
+      if (rule !== 'actBoardGive' || !r.ok) return;
+      gives++;
+      const st = sim.st, o = st.order;
+      if (!o || o.crop !== 'bread') return;
+      const coming = (st.mill.out || 0) + st.mill.q.length;
+      const wheatNeed = Math.max(0, o.qty - (st.items.bread || 0) - coming) * a.BREAD_WHEAT;
+      if ((st.items.wheat || 0) < wheatNeed) short.push(`left ${st.items.wheat} wheat, the bread order still needs ${wheatNeed}`);
+    };
+    const sys = { board: { visitChance: 1, plansForRequest, minGive: 1 } };
+    runPlayer({ seed: 1, profile: P, days, systems: sys, onAction, from: { start: new Date(probe.now).toISOString(), save: JSON.stringify({ ...S, items: { ...S.items, wheat } }) } });
+    return { short, gives };
+  };
+  // 35 wheat cannot cover both: whether or not the player plants for the board, the order's wheat is never handed over
+  for (const plans of [false, true]) assert.deepStrictEqual(run(plans, 2).short, [], `plansForRequest ${plans}`);
+  // 80 wheat covers both: the board is served, and the order is still protected
+  for (const plans of [false, true]) {
+    const r = run(plans, 1, 80);
+    assert.deepStrictEqual(r.short, [], `plansForRequest ${plans}`);
+    assert.ok(r.gives > 0, `plansForRequest ${plans}: the board is still served once stock covers both`);
+  }
 });

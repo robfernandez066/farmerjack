@@ -9,11 +9,18 @@ const DIR = path.join(__dirname, '..', 'config', 'systems');
 
 const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well'];
 const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
+/* Baselines (Rob, Dec 20):
+   - 'none' stays the historical regression baseline (Phase 2B / PR 7 player).
+   - 'approved' = every system from phases Rob has approved. A later phase's impact report uses it as the baseline, so
+     the report isolates only that phase's new systems: e.g. Phase 3B compares `approved` against `approved,<3B ids>`.
+   Add a phase's ids here when Rob gives its final approval. */
+const APPROVED = ['boosts', 'journal', 'board', 'shop', 'well']; // Phase 3A (final approval pending at the time of writing)
 
-/* 'none' | 'all' | 'board,well' | ['board'] -> sorted list of system ids (unknown ids throw). */
+/* 'none' | 'all' | 'approved' | 'approved,<new ids>' | 'board,well' | ['board'] -> sorted list of system ids (unknown ids throw). */
 function parseSystems(v) {
   if (v == null || v === 'none' || (Array.isArray(v) && !v.length)) return [];
-  const list = v === 'all' ? SYSTEMS.slice() : Array.isArray(v) ? v : String(v).split(',').map((x) => x.trim()).filter(Boolean);
+  const raw = Array.isArray(v) ? v : String(v).split(',').map((x) => x.trim()).filter(Boolean);
+  const list = raw.flatMap((x) => (x === 'all' ? SYSTEMS : x === 'approved' ? APPROVED : [x]));
   for (const k of list) if (!SYSTEMS.includes(k)) throw new Error(`unknown system ${k} (${SYSTEMS.join(' | ')})`);
   return [...new Set(list)].sort();
 }
@@ -53,4 +60,4 @@ function systemsFor(profileId, enabled) {
   return Object.fromEntries(ids.map((k) => [k, f.systems[k]]));
 }
 
-module.exports = { SYSTEMS, parseSystems, loadSystems, systemsFor, checkSystems };
+module.exports = { SYSTEMS, APPROVED, parseSystems, loadSystems, systemsFor, checkSystems };

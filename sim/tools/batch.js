@@ -2,7 +2,7 @@
 /* Configurable batch runner.
 
    node tools/batch.js [--config smoke|standard|<file.json>] [--workers N] [--seeds N] [--days N]
-                       [--profiles a,b] [--start skip|played] [--systems none|all|boosts,journal,board,shop,well] [--out DIR] [--strict]
+                       [--profiles a,b] [--start skip|played] [--systems none|approved|all|approved,<ids>|boosts,journal,board,shop,well] [--out DIR] [--strict]
 
    Runs every (profile, seed) pair of the batch config through lib/player.js on N worker threads and writes
    <out>/<name>.json (everything: provenance, config, profiles, seeds, per-run results) and <name>.md (summary).
@@ -92,7 +92,7 @@ async function main() {
   const { parseSystems } = require('../lib/systems');
   if (o.systems != null) cfg.systems = parseSystems(o.systems);
   cfg.systems = parseSystems(cfg.systems);
-  if (cfg.systems.length && o.systems != null) cfg.name = `${cfg.name}-${cfg.systems.length === 5 ? 'all' : cfg.systems.join('+')}`;
+  if (cfg.systems.length && o.systems != null) cfg.name = `${cfg.name}-${String(o.systems).replace(/,/g, '+')}`;
   if (o.profiles) cfg.profiles = o.profiles.split(',');
   if (!cfg.profiles || cfg.profiles === 'all') cfg.profiles = listProfiles();
   startSave(cfg.start); // unknown names fail here, before any run

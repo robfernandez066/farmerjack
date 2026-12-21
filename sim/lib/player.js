@@ -167,7 +167,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   }
   /* What the open order, Hazel and the producers still need, expanded down to crops (bread -> wheat, egg -> wheat for a
      hen, milk -> wheat for a cow, a recipe -> its ingredients). need = gross per item (kept back from the bin). */
-  function needs() {
+  function needs(noBoard = false) {
     const S = st(), need = {};
     const want = (k, n, depth = 0) => {
       if (n <= 0 || depth > 4) return;
@@ -184,18 +184,19 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (S.order && canMake(S.order.crop)) want(S.order.crop, S.order.qty);
     if (S.carp.req) for (const l of S.carp.req.lines) if (l.k === 'item') want(l.id, l.n);
     // Phase 3A board.plansForRequest: a Town Board request the player has seen is planted for like an order
-    const b = sys.board && sys.board.plansForRequest && S.town && S.town.board;
+    const b = !noBoard && sys.board && sys.board.plansForRequest && S.town && S.town.board;
     if (b && !b.done && canMake(b.k)) want(b.k, b.n - b.got);
     return need;
   }
-  /* Items kept back from the bin: the needs, plus feed for idle hens/cows and wheat for empty Mill slots. */
-  function reserve() {
-    const keep = { ...needs() }, S = st();
+  /* Items kept back from the bin: the needs, plus feed for idle hens/cows and wheat for empty Mill slots.
+     noBoard leaves out a planned Town Board request; noTargets leaves out the soft stock targets (stockForOrders). */
+  function reserve(noBoard = false, noTargets = false) {
+    const keep = { ...needs(noBoard) }, S = st();
     const w = (n) => { keep.wheat = (keep.wheat || 0) + n; };
     if (S.mill.built && dec.bakesBread) w(a.BREAD_WHEAT * Math.max(0, a.millSlots() - S.mill.q.length));
     if (maker('egg')) w(S.coop.hens.filter((t) => t === 0).length);
     if (maker('milk')) w(a.BARN_FEED * S.barn.cows.filter((t) => t === 0).length);
-    if (dec.stockForOrders) for (const k of unlocked()) keep[k] = Math.max(keep[k] || 0, stockTarget(k));
+    if (dec.stockForOrders && !noTargets) for (const k of unlocked()) keep[k] = Math.max(keep[k] || 0, stockTarget(k));
     return keep;
   }
   /* decisions.stockForOrders (optional; off = the Phase 2A/2B player): keep a stock of every unlocked crop ready for
@@ -586,10 +587,15 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     spend(cost.screenChangeSeconds);
     s.do('townSt'); // arriving opens the town's day (TownWorld.create)
     if (go_.board && has()) {
-      const keep = reserve(), b = s.do('boardSt'); // reading the board rolls today's request when yesterday's is done
-      // plansForRequest: the request is in needs(), so everything up to its size may go; else only what no order needs
-      const avail = (S.items[b.k] || 0) - (sys.board.plansForRequest ? Math.max(0, (keep[b.k] || 0) - (b.n - b.got)) : keep[b.k] || 0);
-      if (!b.done && avail >= Math.min(b.n - b.got, sys.board.minGive || 1)) {
+      /* Reading the board first rolls today's request when the last one is done; everything below uses that request.
+         The Give button hands over as much as the request still takes (actBoardGive: min(stock, left)), so the player
+         presses it only when that exact amount leaves every OTHER need covered and is worth a trip (minGive, or the whole
+         rest of the request). Other needs = orders, Hazel, feed, Mill slots. A player that plans for the request
+         (plansForRequest) counts it as one of its stock targets, so the soft targets may go to it; one that does not plan
+         for it gives only what is spare above the targets too. */
+      const b = s.do('boardSt'), keep = reserve(true, !!sys.board.plansForRequest);
+      const left = b.n - b.got, give = Math.min(S.items[b.k] || 0, left);
+      if (!b.done && give >= Math.min(left, sys.board.minGive || 1) && (S.items[b.k] || 0) - give >= (keep[b.k] || 0)) {
         const r = go('actBoardGive', cost.menuOpenSeconds + cost.tapSeconds);
         if (r.ok && r.done) { add(tally, 'boards', 1); mark('firstBoard'); lvUp(); }
       } else spend(Math.min(cost.menuOpenSeconds, Math.max(0, budget / SEC))); // read it, nothing to give yet

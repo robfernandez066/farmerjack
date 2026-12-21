@@ -153,19 +153,32 @@ const LEDGER = {
     const tier = a.JT.filter((t) => num(prev, `fish.log.${k}`) >= t).length;
     return { delta: [[`fish.jc.${k}`, tier - num(prev, `fish.jc.${k}`)]], out: tier > num(prev, `fish.jc.${k}`) || !(prev.fish.jc) ? [] : ['journal tier claimed twice'] };
   },
-  actBoardGive: ({ a, st, res }) => {
-    const b = st.town.board, R = a.boardPay(b);
+  /* The town rules open the day first (townSt / boardSt): a finished request from an earlier day is replaced by a new one
+     and the shop's daily counters restart at 0. That reset is the day starting, not this action: on a fresh request or
+     day the counter is checked as an absolute value (it must equal what this action added), otherwise as a delta. */
+  actBoardGive: ({ a, prev, st, res }) => {
+    const b = st.town.board, R = a.boardPay(b), p = prev.town && prev.town.board;
+    const fresh = !p || !!p.done; // a done request cannot take crops, so a successful give means it rolled over first
     const out = res.done && !b.done ? ['Town Board request still open after it was paid (could be paid twice)'] : [];
-    return { delta: [[`items.${b.k}`, -res.n], ['town.board.got', res.n], ...(res.done ? [['gold', R.gold], ['xp', R.xp], ['lum.planks', R.planks]] : [])], out };
+    if (fresh && b.got !== res.n) out.push(`new Town Board request shows ${b.got} given, the action gave ${res.n}`);
+    if (fresh && p && b.day === p.day && b.k === p.k && b.n === p.n && p.done) out.push('finished Town Board request taken again on the same day');
+    return { delta: [[`items.${b.k}`, -res.n], ...(fresh ? [] : [['town.board.got', res.n]]), ...(res.done ? [['gold', R.gold], ['xp', R.xp], ['lum.planks', R.planks]] : [])], out };
   },
   actTownBuy: ({ a, st, args: [id] }) => {
     const o = a.townStock().find((x) => x.id === id);
     const got = id === 'bait' ? [['fish.bait', 3]] : id === 'scale' ? [['pet.mats.scale', 1]] : [[`seeds.${id.slice(5)}`, 10]];
     return { delta: [['gold', -o.cost], ...got], out: st.town.bought[id] ? [] : [`shop offer ${id} paid for but not marked bought (could be bought twice)`] };
   },
-  actTownSell: ({ a, res }) => ({ delta: [[`items.${res.k}`, -res.n], ['gold', res.n * Math.round(a.ITEM(res.k).sell * a.T_WANT)], ['town.sold', res.n]] }),
-  actWish: ({ st, res }) => {
+  actTownSell: ({ a, prev, st, res }) => {
+    const fresh = !prev.town || prev.town.day !== st.town.day; // a new day: today's sales restart at 0 before this sale
+    const out = fresh && st.town.sold !== res.n ? [`first sale of the day shows ${st.town.sold} sold, the action sold ${res.n}`] : [];
+    return { delta: [[`items.${res.k}`, -res.n], ['gold', res.n * Math.round(a.ITEM(res.k).sell * a.T_WANT)], ...(fresh ? [] : [['town.sold', res.n]])], out };
+  },
+  actWish: ({ prev, st, res }) => {
     const out = (st.town.wishN || 0) > (res.fo ? 2 : 1) ? ['more wishes than the well allows today'] : [];
+    const fresh = !prev.town || prev.town.wish !== st.town.wish; // first wish of a new day: the count restarts
+    const want = fresh ? 1 : ((prev.town.wishN || 0) + 1);
+    if ((st.town.wishN || 0) !== want) out.push(`wish count ${st.town.wishN}, expected ${want}`);
     if (res.kind === 'gold' && !(res.gold >= 50 * (res.fo ? 2 : 1) && res.gold <= 150 * (res.fo ? 2 : 1))) out.push(`wish gold ${res.gold} outside 50-150`);
     const d = res.kind === 'gold' ? [['gold', res.gold]] : res.kind === 'seeds' ? [[`seeds.${res.k}`, res.n]] : res.kind === 'xp' ? [['xp', res.xp]] : [['pet.mats.scale', 1]];
     return { delta: d, out };
