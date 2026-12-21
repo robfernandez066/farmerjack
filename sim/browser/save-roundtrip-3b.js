@@ -39,7 +39,7 @@ function build(seed) {
   const st = s.st, a = s.api, topups = [];
   s.advanceTo(etMidnight(s.now) + seed * DAY + 9 * 3600000);
   s.sync();
-  ['orderTick', 'carpTick', 'questDaily', 'wagHere'].forEach((k) => s.do(k));
+  ['orderTick', 'carpTick', 'questDaily', 'wagHere', 'digSt'].forEach((k) => s.do(k));
   if (st.level < a.COMM_UNLOCK) { topups.push(`level ${st.level} -> ${a.COMM_UNLOCK}`); st.level = a.COMM_UNLOCK; st.xp = Math.max(st.xp, a.xpFor(a.COMM_UNLOCK)); }
   st.dev = Object.assign({}, st.dev, { fest: true }); // a festival day (the dev switch the game itself offers)
   // pet: adopted, level 3 with a locked slot
