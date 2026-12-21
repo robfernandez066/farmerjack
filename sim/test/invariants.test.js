@@ -31,6 +31,11 @@ const BAD = {
   'level-matches-xp': (st) => { st.level = 9; },
   'unlock-gates': (st) => { st.mill.built = true; },
   'claims-within-earned': (st, a) => { st.achC = { [a.ACH[0].id]: 3 }; },
+  'free-placement (two plots on a tile)': (st) => { Object.assign(st.plots[1], { c: st.plots[0].c, r: st.plots[0].r }); },
+  'free-placement (decor on a plot)': (st) => { st.deco = [{ k: 'bench', c: st.plots[0].c, r: st.plots[0].r }]; },
+  'free-placement (crop under a sprinkler)': (st) => { st.deco = [{ k: 'sprinkler', c: st.plots[0].c, r: st.plots[0].r }]; st.plots[0].crop = 'wheat'; },
+  'free-placement (bad plot stock)': (st) => { st.plotStock = -1; },
+  'free-placement (more old sprinklers than sprinklers)': (st) => { st.sprkLg = 2; },
   'valid-save': (st) => { st.gold2 = Infinity; },
 };
 for (const [name, breakIt] of Object.entries(BAD)) {
@@ -98,4 +103,13 @@ test('daily rollover on a refused action is not gameplay, but only alongside its
   assert.strictEqual(gameplayChanges([{ path: 'shop.day', before: '', after: '2027-03-01' }, { path: 'shop.spd', after: 0 }, { path: 'seen', after: 1 }]).length, 0);
   assert.deepStrictEqual(gameplayChanges([{ path: 'shop.spd', before: 2, after: 0 }]).map((d) => d.path), ['shop.spd']);
   assert.deepStrictEqual(gameplayChanges([{ path: 'gold', before: 2, after: 0 }, { path: 'lum.day', before: 'a', after: 'b' }]).map((d) => d.path), ['gold']);
+});
+
+test('detects a plot that vanished or came from nowhere', () => {
+  const s = postTut(), prev = JSON.parse(JSON.stringify(s.st));
+  const run = () => ids(inv.runTransition({ api: s.api, st: s.st, prev, step: { kind: 'action', label: 'x', result: true } }));
+  s.st.plots.pop();
+  assert.ok(run().includes('plots-kept'));
+  s.st.plotStock = 1; // put away, not lost
+  assert.ok(!run().includes('plots-kept'));
 });

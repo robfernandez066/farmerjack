@@ -37,6 +37,8 @@ function pinStart(s) {
 const BUILD_READY = `st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};`;
 /* Build mode in Remove mode, as the Remove button leaves it (page only). */
 const ERASE = `if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:null,erase:true,b:1,tab:'deco',pv:null};__G.ui.enterDeco(true)}`;
+/* ... and with one Farm card picked. */
+const CARD = (k) => ERASE.replace('k:null,erase:true', `k:'${k}',erase:false`).replace("tab:'deco'", "tab:'farm'");
 
 const CASES = {
   'plant-wheat': {
@@ -252,13 +254,44 @@ const CASES = {
   'building-move': {
     setup: `${BUILD_READY}st.mill.built=true;st.mill.v2=1;__G.farm.buildMill()`,
     run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['mill',25.5*16,19.6*16],at(25,19));F.moveTo(at(24,17));F.moveEnd()`,
-    node: (a) => a.actMoveBuilding('mill', 24, 17),
+    node: (a) => { a.planDecor(); return a.actMoveBuilding('mill', 24, 17); }, // the trees and rocks under it are cleared too
   },
   'sprinkler-tick': {
     setup: `${BUILD_READY}st.plots.forEach(p=>Object.assign(p,{crop:'wheat',w:false,t:0,f:false,g:0}));Object.assign(st.plots[4],{crop:null})`,
     // the sprinkler goes in here, not in setup, or the farm's own quarter-second tick would water before the capture starts
     run: `st.deco=[{k:'sprinkler',c:st.plots[4].c,r:st.plots[4].r}];__G.farm.sprinkle(Date.now())`,
     node: (a, st) => { st.deco = [{ k: 'sprinkler', c: st.plots[4].c, r: st.plots[4].r }]; return a.actSprinkle(a.now()); },
+  },
+  /* Dec 21: things Build mode could not do before. Captured on the new scene code, then compared with the rule alone. */
+  'sprinkler-place-on-crop': {
+    setup: `${BUILD_READY}st.gold=5000;Object.assign(st.plots[4],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});${CARD('sprinkler')}`,
+    run: `__G.farm.pvSet('sprinkler',st.plots[4].c,st.plots[4].r);__G.ui.decoConfirm()`,
+    node: (a, st) => a.actPlaceDeco('sprinkler', st.plots[4].c, st.plots[4].r),
+  },
+  'plot-move': {
+    setup: `${BUILD_READY}Object.assign(st.plots[0],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});__G.farm.buildDeco()`,
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),p=st.plots[0];F.moveStartP(p,at(p.c,p.r));F.moveTo(at(18,22));F.moveEnd()`,
+    node: (a, st) => a.actMovePlot(st.plots[0], 18, 22),
+  },
+  'plot-store': {
+    setup: `${BUILD_READY}${ERASE}`,
+    run: `__G.ui.decoTap(st.plots[2].c,st.plots[2].r)`,
+    node: (a, st) => a.actStorePlot(st.plots[2]),
+  },
+  'plot-store-refused-crop': {
+    setup: `${BUILD_READY}Object.assign(st.plots[2],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});${ERASE}`,
+    run: `__G.ui.decoTap(st.plots[2].c,st.plots[2].r)`,
+    node: (a, st) => a.actStorePlot(st.plots[2]),
+  },
+  'plot-place': {
+    setup: `${BUILD_READY}st.plots.pop();st.plotStock=1;${CARD('plot')}`,
+    run: `__G.ui.decoTap(18,22)`,
+    node: (a, st) => a.actPlacePlot(18, 22),
+  },
+  'home-move': {
+    setup: `${BUILD_READY}__G.farm.buildDeco()`,
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['home',200,240],at(12,14));F.moveTo(at(11,21));F.moveEnd()`,
+    node: (a, st) => { a.planDecor(); return a.actMoveBuilding('home', 11, 21); },
   },
 };
 

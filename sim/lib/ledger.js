@@ -8,6 +8,12 @@
 const EPS = 1e-6;
 const g = (o, p) => p.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
 const num = (o, p) => g(o, p) || 0;
+const plotsOf = (s) => s.plots.length + (s.plotStock || 0); // on the farm + put away in Build mode
+
+const sprk = (s) => (s.deco || []).filter((o) => o.k === 'sprinkler');
+/* what no move may touch, and every planted plot's crop, water and timer whatever its tile */
+const STILL = [['gold', 0], ['xp', 0], ['lum.planks', 0], ['nails', 0]];
+const growing = (s) => JSON.stringify(s.plots.filter((p) => p.crop).map((p) => [p.crop, p.w, p.t, p.g || 0]).sort());
 
 /* Each entry: (ctx) => list of expected [path, delta] pairs and extra problem strings.
    ctx = {a: game api, prev: state before, st: state after, args, res} */
@@ -36,7 +42,7 @@ const LEDGER = {
   actBuyExpansion: ({ a, prev, st, args: [i] }) => {
     const e = a.EXPANSIONS[i];
     const n = (e.c1 - e.c0 + 1) * (e.r1 - e.r0 + 1);
-    return { delta: [['gold', -e.cost], ['lum.planks', -(e.pl || 0)], ['exp', 1]], out: st.plots.length - prev.plots.length === n ? [] : [`expansion ${i} added ${st.plots.length - prev.plots.length} plots, table says ${n}`] };
+    return { delta: [['gold', -e.cost], ['lum.planks', -(e.pl || 0)], ['exp', 1]], out: plotsOf(st) - plotsOf(prev) === n ? [] : [`expansion ${i} added ${plotsOf(st) - plotsOf(prev)} plots, table says ${n}`] };
   },
   actPlaceBuilding: ({ a, st, args: [k] }) => ({ delta: [['gold', -a.bItem(k).cost]], out: st[k].built ? [] : [`${k} paid for but not built`] }),
   // Dec 20: the Mill grinds flour (bread is baked in the Bakery through actWsMake / actWsCollect)
@@ -110,10 +116,30 @@ const LEDGER = {
       out: Object.values(st.kitch.out).some((n) => n > 0) ? ['kitchen tray not emptied (could be collected twice)'] : [],
     };
   },
-  actPlaceDeco: ({ a, args: [k] }) => {
-    const d = a.decoOf(k);
-    return { delta: d.fest ? [[`festOwn.${k}`, -1], ['deco.length', 1]] : [['gold', -d.cost], ['lum.planks', -(d.pl || 0)], ['deco.length', 1]] };
+  actPlaceDeco: ({ a, prev, st, args: [k, c, r], res }) => {
+    const d = a.decoOf(k), own = sprk(prev).length;
+    const cost = d.costs ? d.costs[Math.min(own, d.costs.length - 1)] : d.cost; // sprinklers: the price step for the next one
+    const p = d.sprk && st.plots.find((x) => x.c === c && x.r === r);
+    const out = !d.sprk ? [] : !p ? ['sprinkler placed off the plots'] : p.crop ? ['sprinkler placed but the crop under it is still growing'] : [];
+    if (d.sprk && (prev.sprkLg || 0) !== (st.sprkLg || 0)) out.push('buying a sprinkler changed the count of old-price ones');
+    return { delta: d.fest ? [[`festOwn.${k}`, -1], ['deco.length', 1]] : [['gold', -cost], ['lum.planks', -(d.pl || 0)], ['deco.length', 1]], out: out.concat(res.cost === (d.fest ? 0 : cost) ? [] : [`reports ${res.cost} paid, table price ${cost}`]) };
   },
+  /* Dec 21, free placement. Moves and plots never move a resource; a removal refunds exactly what the table says. */
+  actMoveDeco: () => ({ delta: [...STILL, ['deco.length', 0], ['plots.length', 0]] }),
+  actMoveBuilding: ({ st, args: [k], res }) => ({ delta: STILL, out: st.bpos && st.bpos[k] && st.bpos[k][0] === res.x && st.bpos[k][1] === res.y ? [] : [`${k} moved but its spot was not saved`] }),
+  actMovePlot: ({ prev, st }) => ({ delta: [...STILL, ['plots.length', 0], ['plotStock', 0]], out: growing(prev) === growing(st) ? [] : ['a moved plot lost or changed its crop, water or timer'] }),
+  actStorePlot: ({ prev, st }) => ({ delta: [...STILL, ['plots.length', -1], ['plotStock', 1]], out: growing(prev) === growing(st) ? [] : ['a stored plot took a crop with it'] }),
+  actPlacePlot: () => ({ delta: [...STILL, ['plots.length', 1], ['plotStock', -1]] }),
+  actSprinkle: ({ prev, st, res }) => {
+    const wet = (s) => s.plots.filter((p) => p.crop && p.w).length;
+    return { delta: STILL, out: wet(st) - wet(prev) === res.plots.length ? [] : [`sprinklers watered ${wet(st) - wet(prev)} plots, the action says ${res.plots.length}`] };
+  },
+  actRemoveDeco: ({ a, prev, res }) => {
+    const d = res.d, n = sprk(prev).length, old = d.costs && n <= (prev.sprkLg || 0);
+    const gold = d.costs ? (old ? a.SPRK_OLD.cost : d.costs[Math.min(n, d.costs.length) - 1]) : d.cost;
+    return { delta: d.fest ? [['gold', 0], [`festOwn.${d.k}`, 1], ['deco.length', -1]] : [['gold', gold], ['lum.planks', d.pl || 0], ['nails', 0], ['deco.length', -1], ['sprkLg', old ? -1 : 0]] };
+  },
+  actRestoreDeco: ({ args: [rc] }) => ({ delta: rc.d.fest ? [['gold', 0], [`festOwn.${rc.d.k}`, -1], ['deco.length', 1]] : [['gold', -rc.gold], ['lum.planks', -rc.planks], ['deco.length', 1], ['sprkLg', rc.old ? 1 : 0]] }),
   actUpgrade: ({ a, prev, st, args: [k, o] }) => {
     let path, T, x0;
     if (k === 'deco') {

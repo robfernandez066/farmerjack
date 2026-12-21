@@ -32,6 +32,8 @@ const TAP_SCENES=new Set(['farm','town']);
     return _on.call(this,'pointerup',p=>{const d=self.__tp;self.__tp=null;if(!d||d.id!==p.id||Math.hypot(p.x-d.x,p.y-d.y)>12||performance.now()-d.t>700)return;const S=self.scene;if(S&&S.panMoved&&S.panMoved>12)return;fn.call(ctx||self,p)})}
   return _on.apply(this,arguments)}}
 const DECOR=[];
+/* trees, rocks and fences cleared since the farm was planned (a building was put on them) leave the farm at once */
+function dropCleared(){const cl=new Set(G.st.cleared||[]);for(let i=DECOR.length-1;i>=0;i--)if(cl.has(DECOR[i].id))DECOR.splice(i,1)}
 function planDecor(){
   const R=rng(7);
   const blocked=(c,r)=>(c>=13&&c<=24&&r>=15&&r<=23)||(r>=21&&r<=23)||(c>=8&&c<=16&&r>=8&&r<=15)||(c>=11&&c<=13&&r>=14&&r<=22)||(c>=20&&c<=31&&r>=24&&r<=32);
@@ -42,9 +44,9 @@ function planDecor(){
     let kind=dist<7?(roll<.5?'bush':roll<.75?'rock':'stump'):(roll<.62?'tree'+(R()<.5?0:1):roll<.82?'bush':roll<.92?'rock':'stump');
     DECOR.push({k:kind,x:c*T+8+Math.floor(R()*5-2),y:r*T+14})}
   for(let i=DECOR.length-1;i>=0;i--){const d=DECOR[i];const mg=d.k.startsWith('tree')?16:8,inExp=EXPANSIONS.some(e=>d.x>e.c0*T-mg&&d.x<(e.c1+1)*T+mg&&d.y>e.r0*T-2&&d.y<(e.r1+1)*T+(d.k.startsWith('tree')?52:18)); /* trees are tall: clear any whose canopy would cover a plot (Rob) */if(inExp||(d.x>MILL_X-48&&d.x<MILL_X+44&&d.y>MILL_Y-40&&d.y<MILL_Y+26)||[[FORGE_X-12,FORGE_Y],[KITCH_X,KITCH_Y],[QB_X,QB_Y+20],[COOP_X,COOP_Y+16],[BARN_X,BARN_Y+16]].some(([x,y])=>d.x>x-44&&d.x<x+44&&d.y>y-64&&d.y<y+28))DECOR.splice(i,1)}
-  {const cl=new Set((G.st&&G.st.cleared)||[]);DECOR.forEach(d=>d.id=d.k+'@'+d.x+','+d.y);for(let i=DECOR.length-1;i>=0;i--)if(cl.has(DECOR[i].id))DECOR.splice(i,1)}
-  DECOR.push({k:'house',x:12.5*T,y:15*T});
   for(let c=14;c<=22;c++)DECOR.push({k:"fence",x:c*T+8,y:16*T+11}); /* Rob: up 4px so it clears the plots */
+  {const cl=new Set((G.st&&G.st.cleared)||[]);DECOR.forEach(d=>d.id=d.k+'@'+d.x+','+d.y);for(let i=DECOR.length-1;i>=0;i--)if(cl.has(DECOR[i].id))DECOR.splice(i,1)}
+  {const h=(G.st&&G.st.bpos&&G.st.bpos.home)||BDEF.home;DECOR.push({k:'house',x:h[0],y:h[1]})}
 }
 // FarmerJack: art-only farm ground treatment. Does not touch global PAL,
 // game RNG, tile coordinates, decor placement, gameplay or save state.
@@ -131,7 +133,11 @@ function fjAddFarmGroundSeasonMap(map,hex,season){
   const a=FJ_FARM_GROUND_PALETTES.summer,b=FJ_FARM_GROUND_PALETTES[season];
   if(b) a.forEach((c,i)=>map.set(hex(c).join(),hex(b[i])));
 }
-function makeArt(sc){
+/* The painted farm ground. The dirt walk to the farmhouse door is only there while the house stands on its first spot; the random
+   stream is drawn either way, so everything else on the ground stays the same. Baked again when the farmhouse moves. */
+function bakeGround(sc){
+  {const h=DECOR.find(d=>d.k==='house');if(h)[h.x,h.y]=(G.st&&G.st.bpos&&G.st.bpos.home)||BDEF.home} /* its shadow is baked in: use where the farmhouse is now */
+  const walk=!(G.st&&G.st.bpos&&G.st.bpos.home);['ground','ground_spring','ground_fall','ground_winter'].forEach(k=>{if(sc.textures.exists(k))sc.textures.remove(k)});
   // ---- ground ----
   const R=rng(42),g=new PG(WW,WH);
   for(let i=0;i<g.d.length;i++){const r=R();g.d[i]=PAL[r<.07?'g2':r<.11?'g3':'g1']}
@@ -139,12 +145,12 @@ function makeArt(sc){
   // shadows under decor
   DECOR.forEach(d=>{if(d.k.startsWith('tree'))g.ell(d.x,d.y-1,10,3,'g5');else if(d.k==='house')g.ell(d.x,d.y-1,30,4,'g5');else if(d.k!=='fence')g.ell(d.x,d.y-1,6,2,'g4')});
   // paths
-  const pathPx=(x,y)=>{const r=R();g.set(x,y,r<.08?'path2':r<.12?'path3':'path')};
+  const pathPx=(x,y,on=true)=>{const r=R();if(on)g.set(x,y,r<.08?'path2':r<.12?'path3':'path')};
   for(let x=0;x<WW;x++)for(let y=21*T+4;y<23*T+12;y++){const e=Math.sin(x*.31)*1.5+Math.sin(x*.07)*1.2;if(y>21*T+6+e&&y<23*T+9-e)pathPx(x,y)}
-  for(let y=15*T;y<22*T;y++)for(let x=11.3*T;x<13.7*T;x++){const e=Math.sin(y*.4)*1.2;if(x>11.4*T+e&&x<13.6*T-e)pathPx(x|0,y)}
+  for(let y=15*T;y<22*T;y++)for(let x=11.3*T;x<13.7*T;x++){const e=Math.sin(y*.4)*1.2;if(x>11.4*T+e&&x<13.6*T-e)pathPx(x|0,y,walk||y>21*T+6)}
   for(let i=0;i<120;i++){const x=R()*WW|0,y=21*T+8+R()*24|0;g.set(x,y,'gr').set(x+1,y,'gr2')}
-  // farm soil border
-  for(let x=16*T-2;x<19*T+2;x++)for(let y=17*T-2;y<19*T+2;y++)g.set(x,y,R()<.15?'s2':'s4');
+  // (a soil border was painted round the first 6 plots; plots move now, so each brings its own edge. The rolls stay.)
+  for(let i=0;i<(3*T+4)*(2*T+4);i++)R();
   // pond
   const px=26*T,py=28*T;
   g.ell(px,py,58,36,'sand');g.ell(px,py,54,32,'wa1');g.ell(px+2,py+4,44,24,'wa2');g.ell(px+4,py+7,30,15,'wa4');
@@ -153,7 +159,9 @@ function makeArt(sc){
   // flowers
   for(let i=0;i<260;i++){const x=R()*WW|0,y=R()*WH|0;if(y>20*T&&y<24*T)continue;if(x>14*T&&x<22*T&&y>15*T&&y<22*T)continue;const pc=['wt','pink','go','#b7a6f2'][R()*4|0];g.set(x,y,pc).set(x-1,y,pc).set(x+1,y,pc).set(x,y-1,pc).set(x,y+1,pc).set(x,y,'go');if(pc==='go')g.set(x,y,'#e07a2c')}
   fjRefineFarmGround(g,DECOR);
-  g.tex(sc,'ground');
+  g.tex(sc,'ground')}
+function makeArt(sc){
+  bakeGround(sc);
 
   // ---- soil ----
   const soil=(k,a,b,c,l)=>{const s=new PG(16,16),Rs=rng(k.length*11);s.rect(0,0,16,16,a);s.rect(0,0,16,1,c);s.rect(0,0,1,15,c);
@@ -263,6 +271,7 @@ function makeArt(sc){
     q.outline('k').tex(sc,'wui24');frames('wui24',4,32,32)}
   if(!sc.textures.exists('dig24')){const q=new PG(32,16);q.ell(8,11,6,3,'#7a5232');q.ell(8,10,4,2,'#9a6a42');q.set(12,4,'#fff6c8').set(12,3,'#ffe27a').set(11,4,'#ffe27a').set(13,4,'#ffe27a').set(12,5,'#ffe27a').set(4,6,'#fff6c8');q.ell(24,11,6,3,'#7a5232');q.ell(24,11,4,2,'#3a2416');q.outline('k').tex(sc,'dig24');frames('dig24',2,16,16)}
   if(!sc.textures.exists('star24')){const q=new PG(96,16);for(let f=0;f<2;f++){const o=f*48,a=f?.5:1;for(let x=10;x<46;x++){const t=(x-10)/36;if(Math.random()<(1-t)*a+.1)q.set(o+x,8+Math.round(Math.sin(x*.7)*t),t<.4?'#fff6c8':'#ffe27a')}q.rect(o+5,7,5,3,'#ffffff');q.rect(o+6,6,3,5,'#ffffff');q.set(o+4,8,'#fff6c8').set(o+10,8,'#fff6c8').set(o+7,4,'#fff6c8').set(o+7,12,'#fff6c8')}q.tex(sc,'star24');frames('star24',2,48,16)}
+  if(!sc.textures.exists('ploticon')){/* Build-mode card for a put-away plot: a bed of tilled soil with a sprout */const q=new PG(32,32);q.rect(4,13,24,14,'s1');q.rect(4,25,24,2,'s4');[16,20].forEach(y=>{q.rect(6,y,20,1,'s2');q.rect(6,y+1,20,1,'s3')});q.rect(4,13,24,1,'s3');q.rect(15,8,2,8,'lf');q.ell(12,8,3,2,'lf2');q.ell(20,7,3,2,'lf2');q.set(11,7,'lf3').set(19,6,'lf3');q.outline('k').tex(sc,'ploticon');sc.textures.get('ploticon').add(0,0,0,0,32,32)}
   if(!sc.textures.exists('sprk')){/* sprinkler fallback if the v13 art fails to load */const q=new PG(32,48);q.rect(9,41,14,4,'m2');q.rect(9,41,14,1,'m1');q.rect(14,25,4,16,'m2');q.rect(14,25,1,16,'m1');q.rect(10,19,12,7,'c2');q.rect(10,19,12,2,'c1');q.rect(11,21,2,3,'c3');q.rect(15,14,2,5,'m2');q.rect(13,13,6,2,'m1');q.set(12,12,'wa3').set(19,12,'wa3').set(10,10,'wa1').set(21,10,'wa1');q.outline('k').tex(sc,'sprk');sc.textures.get('sprk').add(0,0,0,0,32,48)}
 
   // ---- villagers ----
