@@ -41,7 +41,8 @@ while simulator work continues in parallel.
   coordinator reviews the diff against Rob's ask (and these rules) before Rob sees it. The developer fixes anything
   the review finds, and only then does the PR go to Rob.
 - Once Rob approves a PR, the developer merges it (Rob does not touch GitHub): merge the latest `main` into the
-  branch, rerun the checks that apply to the change, then merge the PR.
+  branch, rerun the checks that apply to the change, then merge the PR. If syncing with `main` materially changes
+  the approved implementation (not just a clean, unrelated merge), it needs another review before it merges.
 - Resolve technical merge conflicts yourself. Escalate any conflict that involves a gameplay or design decision.
 - Never overwrite, revert or discard another developer's work without Rob's approval. No force-pushes to shared
   branches or `main`.
@@ -94,13 +95,15 @@ include the following, in the same PR where it applies.
      when the new run has fewer seeds). Any value that moved must be explained. Do not rerun historical
      full-scale comparisons that an earlier approved phase already covered.
    - Results are deterministic: the same seeds give the same results hash for any worker count.
-   - **Two baselines.** `--systems none` is the permanent historical baseline: it must always reproduce the
-     pre-Phase 3A player. Every later phase also compares against the systems Rob has already approved:
+   - **Two baselines.** `--systems none` is the historical player (no optional systems): with no gameplay change
+     it must reproduce its last approved results exactly. Every later phase also compares against the systems Rob has already approved:
      run `--systems approved` (the list in `sim/lib/systems.js` `APPROVED`) as the before and
      `--systems approved,<new>` as the after, and report the new system alone too. Add a system to `APPROVED`
      only after Rob approves its phase.
-   - When an intentional gameplay change moves existing results, set a new baseline after approval and keep the
-     old reports for comparison (never delete or overwrite stored historical reports).
+   - **Historical results stay tied to their game version.** Each stored report records the game source it ran on,
+     and it stays valid for that version: never delete or overwrite it. An intentional gameplay change that Rob
+     approved sets a new baseline (`none` and `approved` rerun on the new game). The simulator does not have to
+     reproduce outdated gameplay behaviour after such a change; the PR explains what moved and why.
 4. **Balance comparison.** For an economy or progression change, run the standard batch at the tier that fits
    (regression for review; full analysis for a significant economy change) before and after, on the same seeds and profiles, and attach the comparison
    (`node tools/compare.js BEFORE.json AFTER.json`). Report gold, XP, planks and nails by source, milestone
