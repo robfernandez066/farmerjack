@@ -83,6 +83,30 @@ function makeStorage() {
  * @param {string[]} [o.files]     src/js files to load (default HEADLESS_FILES)
  * @param {'sink'|'none'} [o.ui]   what G.ui / G.farm are: recording stand-ins (like the live game, where they exist) or absent
  */
+/* Speed only (profiling: the ET day key, ETFMT.format, ran thousands of times per simulated session). A DateTimeFormat
+   that shows no hour, minute or second gives the same text for every moment of one UTC hour (US time zones change day
+   and offset on whole hours), so its format() result is cached per hour. Everything else is the real Intl. */
+function cachedIntl() {
+  const Real = Intl.DateTimeFormat;
+  function DateTimeFormat(loc, opt = {}) {
+    const f = new Real(loc, opt);
+    if (opt.hour || opt.minute || opt.second || opt.timeStyle || opt.dateStyle) return f;
+    const cache = new Map(), fmt = f.format.bind(f);
+    return new Proxy(f, { get(t, k) {
+      if (k !== 'format') { const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; }
+      return (d) => {
+        const ms = d === undefined ? Date.now() : +d;
+        if (!Number.isFinite(ms)) return fmt(d);
+        const key = Math.floor(ms / 3600000);
+        let v = cache.get(key);
+        if (v === undefined) { v = fmt(ms); if (cache.size > 5000) cache.clear(); cache.set(key, v); }
+        return v;
+      };
+    } });
+  }
+  return Object.assign(Object.create(Intl), { DateTimeFormat });
+}
+
 function loadGame(o) {
   const { clock, rng, log = [], files = HEADLESS_FILES, ui = 'sink' } = o;
   if (!clock || !rng) throw new Error('loadGame needs {clock, rng}');
@@ -95,6 +119,7 @@ function loadGame(o) {
     console,
     Math: sandboxMath(rng.cosmetic), // looks-only randomness; gameplay rolls go through the game's grand() -> G.rng (set below)
     Date: sandboxDate(clock),
+    Intl: cachedIntl(), // same output as Intl; whole-day formats (the ET day key) cached per hour (speed only)
     localStorage: storage,
     setTimeout: timer('setTimeout'), setInterval: timer('setInterval'), clearTimeout() {}, clearInterval() {},
     requestAnimationFrame: timer('raf'),

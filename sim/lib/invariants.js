@@ -112,6 +112,43 @@ const STATE = [
     },
   },
   {
+    id: 'phase3b-limits', desc: 'Festival tally and prizes, the pet (level, slots, locks, materials), the dig spot and the Peddler\'s per-visit cap stay within their rules',
+    check: ({ api, st }) => {
+      const out = [], f = st.fest, p = st.pet;
+      if (f) {
+        if (!(isInt(f.n) && f.n >= 0)) out.push(`festival tally ${f.n}`);
+        const got = api.FEST_TIERS.filter((t) => f.n >= t).length;
+        if (f.got !== got) out.push(`festival prizes paid ${f.got}, tally ${f.n} earns ${got}`);
+      }
+      if (p) {
+        nonNegCounts(p.mats, 'pet.mats', out);
+        if (p.has) {
+          if (!(isInt(p.lv) && p.lv >= 1 && p.lv <= api.PET_MAX)) out.push(`pet level ${p.lv}`);
+          for (let i = 0; i < p.lv; i++) {
+            const x = p.slots[i];
+            if (x == null) continue; // an open slot with nothing rolled yet: the pet panel shows it empty (openPet), e.g. a pet set up by hand
+            if (!api.PASSIVES[x.k] || !(isInt(x.t) && x.t >= 0 && x.t < api.PTIERS.length)) out.push(`pet slot ${i} is ${JSON.stringify(x)}`);
+          }
+          if ((p.lock || []).some((l, i) => l && i >= p.lv)) out.push('a pet slot is locked before it opened');
+          if ((p.lock || []).filter((l, i) => l && i < p.lv && p.slots[i]).length >= p.lv) out.push('every pet slot is locked (one must stay open)');
+          const ks = p.slots.slice(0, p.lv).filter(Boolean).map((x) => x.k);
+          if (new Set(ks).size !== ks.length) out.push(`pet has the same passive twice (${ks.join(', ')})`);
+        }
+        if (p.dig && !(p.dig.done === 0 || p.dig.done === 1)) out.push(`dig spot done = ${p.dig.done}`);
+      }
+      // Produce Peddler: at most PED_CAP of each crop per visit, bought in whole bundles, his visit never ends before it starts
+      const pd = st.ped;
+      if (pd) {
+        for (const it of pd.items || []) {
+          if (!api.CROPS[it.k]) out.push(`Pete sells ${it.k}, not a crop`);
+          if (!(isInt(it.n) && it.n >= 0 && it.n <= api.PED_CAP)) out.push(`Pete sold ${it.n} ${it.k} this visit (cap ${api.PED_CAP})`);
+        }
+        if (pd.t1 < pd.t0) out.push(`Pete's visit ends (${pd.t1}) before it starts (${pd.t0})`);
+      }
+      return out;
+    },
+  },
+  {
     /* Dec 21 design build: flour Mill + Bakery, made-it-once tracking, multi-item orders */
     id: 'design-review-state', desc: 'Made-once counts, the Bakery (one, after the Mill), and order lines stay valid',
     check: ({ api, st }) => {
