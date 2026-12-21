@@ -112,7 +112,7 @@ const STATE = [
     },
   },
   {
-    id: 'phase3b-limits', desc: 'Festival tally and prizes, the pet (level, slots, locks, materials) and the dig spot stay within their rules',
+    id: 'phase3b-limits', desc: 'Festival tally and prizes, the pet (level, slots, locks, materials), the dig spot and the Peddler\'s per-visit cap stay within their rules',
     check: ({ api, st }) => {
       const out = [], f = st.fest, p = st.pet;
       if (f) {
@@ -135,6 +135,15 @@ const STATE = [
           if (new Set(ks).size !== ks.length) out.push(`pet has the same passive twice (${ks.join(', ')})`);
         }
         if (p.dig && !(p.dig.done === 0 || p.dig.done === 1)) out.push(`dig spot done = ${p.dig.done}`);
+      }
+      // Produce Peddler: at most PED_CAP of each crop per visit, bought in whole bundles, his visit never ends before it starts
+      const pd = st.ped;
+      if (pd) {
+        for (const it of pd.items || []) {
+          if (!api.CROPS[it.k]) out.push(`Pete sells ${it.k}, not a crop`);
+          if (!(isInt(it.n) && it.n >= 0 && it.n <= api.PED_CAP)) out.push(`Pete sold ${it.n} ${it.k} this visit (cap ${api.PED_CAP})`);
+        }
+        if (pd.t1 < pd.t0) out.push(`Pete's visit ends (${pd.t1}) before it starts (${pd.t0})`);
       }
       return out;
     },

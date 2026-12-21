@@ -1,0 +1,100 @@
+{
+ "case": "ped-done",
+ "src": "56bb9801ed20",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold }); }",
+ "setup": "{const tn=Date.now();st.ped={t0:tn-60000,t1:tn+2400000,next:tn+20000000,items:[{k:'wheat',n:0},{k:'carrot',n:0},{k:'turnip',n:0}]}}",
+ "steps": [
+  {
+   "eval": "__G.ui.openPed()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "click": "All done",
+   "nth": 0
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "ped.t1",
+     "before": 1803912000000,
+     "after": 1803909600000
+    },
+    {
+     "path": "ped.next",
+     "before": 1803929600000,
+     "after": 1803927200000
+    },
+    {
+     "path": "hints",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "ped.t1",
+     "before": 1803912000000,
+     "after": 1803909600000
+    },
+    {
+     "path": "ped.next",
+     "before": 1803929600000,
+     "after": 1803927200000
+    },
+    {
+     "path": "hints",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "ped.t1",
+     "before": 1803912000000,
+     "after": 1803909600000
+    },
+    {
+     "path": "ped.next",
+     "before": 1803929600000,
+     "after": 1803927200000
+    },
+    {
+     "path": "hints",
+     "after": {}
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

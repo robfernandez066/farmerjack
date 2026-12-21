@@ -31,10 +31,10 @@
 
    Phase 3A (optional, per profile, lib/systems.js): Fish Monger boosts, journal claims, the Town Board, the town shop
    and the wishing well. Phase 3B (same switches): festival giving, the pet (adopt, dig, level, lock, reroll) and Mabel's
-   commission. Off unless the run lists them.
+   commission, and the Produce Peddler (ped). Off unless the run lists them.
 
    Not modelled (scene-only or out of scope, README "Limitations"): the tutorial itself (assumed tutorialMinutes), the
-   mine, town restoration, the Produce Peddler, the greenhouse, the Loom/sheep, beehives and
+   mine, town restoration, the greenhouse, the Loom/sheep, beehives and
    fruit trees, friendship gifts. Orders for goods the player cannot make are declined. */
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
@@ -43,7 +43,7 @@ const { startSave, etMidnight } = require('./starts');
 const SEC = 1000;
 const AREAS = ['farm', 'orders', 'production', 'selling', 'building', 'blacksmith', 'claims', 'fishing', 'woods', 'town', 'waiting'];
 /* Phase 3B areas, listed in a run's time only once used (so runs without Phase 3B systems keep their exact shape). */
-const AREAS_3B = ['festival', 'pet'];
+const AREAS_3B = ['festival', 'pet', 'peddler'];
 
 /* Gold booking: rule -> category. A few rules are split by what they were called with (see book()). */
 const EARN = {
@@ -57,7 +57,7 @@ const EARN = {
 const SPEND = {
   actPlant: 'seeds', actBuyExpansion: 'land', actPlaceBuilding: 'buildings', actPlaceDeco: 'buildings', actUpgrade: 'building upgrades',
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
-  actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls',
+  actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls', actPedBuy: 'Produce Peddler',
 };
 /* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
 const SRC = (rule) => rule.replace(/^act/, '');
@@ -719,6 +719,36 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
   }
 
+  /* ---------- Phase 3B: the Produce Peddler (Pete's wagon on the farm path, from L10) ----------
+     The farm checks on Pete every frame (pedTick: he arrives once his return time has passed, rolling his stock and his
+     next gap); here that check runs once per pass. On a visit (visitChance per session) the player buys only crops that
+     the open order, Hazel or a planned request still lacks in stock, in the smallest bundle that covers the gap (else
+     the biggest left), keeping goldReserve gold and never while saving for a purchase. sendsOff = taps "All done"
+     afterwards, which restarts his return timer from now. Off: returns at once, no rule call and no random draw. */
+  function peddler() {
+    const S = st(), PS = sys.ped;
+    if (!PS || S.tut < 99 || S.level < a.PED_UNLOCK) return;
+    if (!s.do('pedTick') || !tryOnce('ped')) return;
+    if (budget < (cost.menuOpenSeconds + cost.tapSeconds) * SEC) return;
+    area = 'peddler';
+    add(tally, 'pedVisits', 1);
+    const need = needs(), p = S.ped;
+    let bought = 0;
+    for (let i = 0; i < p.items.length && has(); i++) {
+      const it = p.items[i], short = (need[it.k] || 0) - (S.items[it.k] || 0), left = a.PED_CAP - it.n;
+      if (short <= 0 || left < a.PED_B[0][0]) continue;
+      const fits = a.PED_B.filter(([n]) => n <= left);
+      const [n, dsc] = fits.find(([m]) => m >= short) || fits[fits.length - 1];
+      if (goldShort > 0 || S.gold - a.pedCost(it.k, n, dsc) < PS.goldReserve) continue;
+      const r = go('actPedBuy', menu('ped') + cost.menuReadSeconds + cost.tapSeconds, i, n, dsc);
+      if (!r.ok) continue;
+      bought++; add(tally, 'pedBuys', 1); add(tally, 'pedUnits', n); mark('firstPedBuy');
+      if (r.left) return; // sold out: he leaves at once
+    }
+    if (!bought) spend(Math.min(cost.menuOpenSeconds + cost.menuReadSeconds, Math.max(0, budget / SEC))); // looked, nothing needed
+    if (PS.sendsOff && has() && a.pedHere()) go('actPedDone', cost.tapSeconds);
+  }
+
   /* ---------- session calendar (ET): first session at the save's start time, then check-ins over the active hours ---------- */
   const slots = [];
   for (let d = 0; d < days; d++) {
@@ -743,7 +773,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) festival(); if (has()) town(); if (has()) sell(); if (has()) spendGold(); if (has()) pet(); if (has()) fish(); if (has()) woods();
+      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) town(); if (has()) sell(); if (has()) spendGold(); if (has()) pet(); if (has()) fish(); if (has()) woods();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
@@ -835,7 +865,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     firstBoardDay: m('firstBoard', 'day'),
   });
   // Phase 3B: only reported when a 3B system is on, so Phase 3A runs keep their exact shape
-  if (sys.fest || sys.pet || sys.comm) Object.assign(metrics, {
+  if (sys.fest || sys.pet || sys.comm || sys.ped) Object.assign(metrics, {
     festPrizes: tally.festPrizes || 0,
     petAdoptDay: m('petAdopted', 'day'),
     petLevelAtEnd: S.pet && S.pet.has ? S.pet.lv : 0,
@@ -843,6 +873,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     petBestTier: S.pet && S.pet.has ? Math.max(...S.pet.slots.filter(Boolean).map((x) => x.t)) : null,
     petDigs: tally.digs || 0,
     commissions: tally.commissions || 0,
+    pedVisits: tally.pedVisits || 0,
+    pedBuys: tally.pedBuys || 0,
+    pedUnits: tally.pedUnits || 0,
   });
   for (const v of Object.values(mile)) delete v.t;
   const round = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +(v / MIN).toFixed(2)]));

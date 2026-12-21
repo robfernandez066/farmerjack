@@ -286,8 +286,12 @@ const PET = (lv, more = {}) => (s) => {
   const slots = [{ k: 'gold', t: 2 }, { k: 'grow', t: 4 }, { k: 'xp', t: 1 }, { k: 'dbl', t: 0 }, { k: 'sta', t: 3 }, { k: 'bin', t: 5 }].slice(0, lv);
   Object.assign(s.pet, { has: 1, kind: 'cat', name: 'Biscuit', lv, slots, lock: slots.map(() => false), guided: 1 }, more);
 };
-const COMM_PRE = (s) => { TOWN_PRE(s); s.level = 14; s.mill.built = true; s.coop.built = true; };
+// Since PR 10 commissions only ask for items made at least once, so the save has made the L8-L14 crops and eggs
+const COMM_PRE = (s) => { TOWN_PRE(s); s.level = 14; s.mill.built = true; s.coop.built = true; s.made = { ...(s.made || {}), pumpkin: 1, strawberry: 1, corn: 1, egg: 1 }; };
 const COMM_ITEMS = `Object.keys(st.items).forEach(k=>st.items[k]=60);st.items.bread=60;st.items.egg=60`;
+const PED_PRE = (gold = 5000) => (s) => { Object.assign(s, { level: 12, xp: 0, gold }); };
+const PED_SET = (a = 0, b = 0, c = 0) => `{const tn=Date.now();st.ped={t0:tn-60000,t1:tn+2400000,next:tn+20000000,items:[{k:'wheat',n:${a}},{k:'carrot',n:${b}},{k:'turnip',n:${c}}]}}`;
+const PED_TAP = (b) => [{ eval: `__G.ui.openPed()` }, { wait: 300 }, { eval: UTAP(`/^${b}\\n/`) }, { wait: 800 }];
 Object.assign(CASES, {
   'fest-give-first-tier': {
     pre: FEST_PRE, setup: `st.items.wheat=30`,
@@ -354,6 +358,13 @@ Object.assign(CASES, {
     pre: COMM_PRE, setup: `${TOWN0(`,comm:'${DAY}'`)};${COMM_ITEMS}`, scene: 'town',
     steps: [{ eval: `__G.tu.openComm()` }, { wait: 300 }, { click: 'Done for today', nth: 0 }],
   },
+  // Produce Peddler: Pete is parked mid-visit (the frozen clock never reaches his end); buttons are 'x<bundle>\n<cost>'
+  'ped-buy-10': { pre: PED_PRE(), setup: PED_SET(), steps: PED_TAP('x10') },
+  'ped-buy-50-discount': { pre: PED_PRE(), setup: PED_SET(), steps: PED_TAP('x50') },
+  'ped-buy-refused-gold': { pre: PED_PRE(5), setup: PED_SET(), steps: PED_TAP('x10') },
+  'ped-buy-refused-cap': { pre: PED_PRE(), setup: PED_SET(95), steps: PED_TAP('x10') },
+  'ped-buy-sold-out': { pre: PED_PRE(), setup: PED_SET(90, 95, 100), steps: PED_TAP('x10') },
+  'ped-done': { pre: PED_PRE(), setup: PED_SET(), steps: [{ eval: `__G.ui.openPed()` }, { wait: 300 }, { click: 'All done', nth: 0 }, { wait: 300 }] },
 });
 
 /* Scripted gameplay sequences (`seq`): outcomes a single constant cannot produce. Captured on the refactored game only,
@@ -624,6 +635,12 @@ const NODE = {
   'comm-deliver-pet': (a) => [a.actCommission(), a.levelUps()],
   'comm-refused-short': (a) => a.actCommission(),
   'comm-refused-done': (a) => a.actCommission(),
+  'ped-buy-10': (a) => a.actPedBuy(0, 10, 0),
+  'ped-buy-50-discount': (a) => a.actPedBuy(0, 50, 0.1),
+  'ped-buy-refused-gold': (a) => a.actPedBuy(0, 10, 0),
+  'ped-buy-refused-cap': (a) => a.actPedBuy(0, 10, 0),
+  'ped-buy-sold-out': (a) => a.actPedBuy(0, 10, 0),
+  'ped-done': (a) => a.actPedDone(),
   // not compared headless: 'mill-build' (spot picked by the Build-mode preview)
 };
 for (const [k, f] of Object.entries(NODE)) { if (!CASES[k]) throw new Error(`cases.js: NODE entry ${k} has no browser case`); CASES[k].node = f; }

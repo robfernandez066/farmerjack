@@ -275,3 +275,8 @@ function autoSpot(k,c0,r0){const it=bItem(k);if(!it)return null;const test=(c,r)
 /* ---- Pete the Peddler (Rob, Dec 20) ---- */
 /* "All done": the player sends Pete off. No stock refresh; his return timer restarts from now (see pedDepart). */
 function actPedDone(){if(!pedHere())return{ok:false,why:'away'};const p=pedSt(),tn=now(),next0=p.next;pedDepart(tn);return{ok:true,next:p.next,gained:Math.max(0,next0-p.next)}}
+/* Buy one of Pete's bundles (PED_B: 10, 25 or 50 at its discount), up to PED_CAP per crop per visit. When no crop has a
+   full smallest bundle left he is sold out and leaves now (pedDepart). Returns {ok,k,n,cost,left} or {ok:false,why}. */
+function actPedBuy(i,n,d){const st=G.st,p=pedSt(),it=p.items[i];if(!it||!pedHere())return{ok:false,why:'away'};if(!PED_B.some(([m,x])=>m===n&&x===d))return{ok:false,why:'bundle'};
+  if(n>PED_CAP-it.n)return{ok:false,why:'cap'};const c=pedCost(it.k,n,d);if(st.gold<c)return{ok:false,why:'gold'};
+  st.gold-=c;it.n+=n;st.items[it.k]=(st.items[it.k]||0)+n;const left=p.items.every(x=>PED_CAP-x.n<PED_B[0][0]);if(left)pedDepart(now());return{ok:true,k:it.k,n,cost:c,left}}

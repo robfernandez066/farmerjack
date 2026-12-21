@@ -235,6 +235,14 @@ const LEDGER = {
     if (prev.town && prev.town.comm === a.dayKey()) out.push('commission delivered twice today');
     return { delta: [...res.list.map(({ k, n }) => [`items.${k}`, -n]), ['gold', rw.gold], ['xp', rw.xp], ['pet.mats.scale', prev.pet && prev.pet.has ? 1 : 0]], out };
   },
+  // Pete: the bundle's price (pedCost, with its discount) for n of the crop; sold out = he leaves now, his gap kept
+  actPedBuy: ({ a, prev, st, res, args: [i, n, d] }) => {
+    const k = prev.ped.items[i].k, c = a.pedCost(k, n, d), out = [];
+    if (res.cost !== c) out.push(`Peddler charged ${res.cost} for ${n} ${k}, price ${c}`);
+    if (st.ped.items[i].n !== prev.ped.items[i].n + n) out.push(`Peddler's count for ${k} moved ${prev.ped.items[i].n} -> ${st.ped.items[i].n}, bought ${n}`);
+    if (res.left && !(st.ped.t1 <= prev.ped.t1)) out.push('Peddler sold out but did not leave');
+    return { delta: [['gold', -c], [`items.${k}`, n]], out };
+  },
   actClaimLogin: ({ a, prev, res }) => {
     const n0 = (prev.login && prev.login.n) || 0, gift = a.loginGift(n0 % 7), r = res.gift || {};
     const out = JSON.stringify(gift) === JSON.stringify(r) ? [] : [`daily gift ${JSON.stringify(r)}, table says ${JSON.stringify(gift)}`];

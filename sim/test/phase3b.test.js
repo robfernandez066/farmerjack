@@ -1,6 +1,6 @@
 'use strict';
 /* Phase 3B (Dec 21): festival giving, the pet (adopt, level, lock, reroll, auto-reroll stop rule, dig) and Mabel's
-   commission.
+   commission, and the Produce Peddler.
    - the shared rules refuse what the scenes never allowed, and a refused call changes nothing
    - nothing is collected twice (a festival tier, a commission a day, a dig a day), locked slots survive rerolls
    - each system is switched on separately and configured per profile; Phase 3A runs keep their exact shape */
@@ -110,6 +110,7 @@ test("commission: L14 in town, needs every line, paid once a day (+1 scale with 
   refused(at(13), 'locked', 'actCommission');
   const s = at(14, {});
   s.st.mill.built = true;
+  s.st.made = { ...(s.st.made || {}), pumpkin: 1, strawberry: 1, corn: 1 }; // commissions only ask for items made once (PR 10)
   s.do('townSt');
   refused(s, 'short', 'actCommission');
   const l = s.api.commList();
@@ -140,8 +141,8 @@ test('Phase 3B systems: off = no 3B rule runs and Phase 3A runs keep their exact
   const P = loadProfile('optimizer');
   const used = new Set();
   const r = runPlayer({ seed: 4, profile: P, days: 4, systems: systemsFor('optimizer', 'approved'), onAction: (rule) => used.add(rule) });
-  for (const k of ['actFestGive', 'actPetAdopt', 'actPetDig', 'actPetLevel', 'actPetLock', 'actPetReroll', 'actCommission', 'festState', 'digSt']) assert.ok(!used.has(k), k);
-  assert.ok(!('petRerolls' in r.metrics) && !('pet' in r.time.activeMinByArea) && !('festival' in r.time.activeMinByArea));
+  for (const k of ['actFestGive', 'actPetAdopt', 'actPetDig', 'actPetLevel', 'actPetLock', 'actPetReroll', 'actCommission', 'festState', 'digSt', 'pedTick', 'actPedBuy', 'actPedDone']) assert.ok(!used.has(k), k);
+  assert.ok(!('petRerolls' in r.metrics) && !('pedBuys' in r.metrics) && !('pet' in r.time.activeMinByArea) && !('festival' in r.time.activeMinByArea) && !('peddler' in r.time.activeMinByArea));
   assert.deepStrictEqual(r.systems, APPROVED.slice().sort());
   const sys = systemsFor('optimizer', 'approved,fest,pet,comm');
   const a = runPlayer({ seed: 4, profile: P, days: 10, systems: sys });
@@ -151,4 +152,60 @@ test('Phase 3B systems: off = no 3B rule runs and Phase 3A runs keep their exact
   assert.ok(a.metrics.petAdoptDay != null && a.metrics.petDigs > 0 && a.metrics.commissions > 0, JSON.stringify(a.metrics));
   assert.ok(a.metrics.commissions <= 10 && a.metrics.petDigs <= 10, 'one commission and one dig a day at most');
   assert.strictEqual(a.economy.unbooked, 0);
+});
+
+/* Pete parked mid-visit with three crops (as the browser cases set him up) */
+const pete = (gold = 5000, ns = [0, 0, 0]) => {
+  const s = at(12, { gold }), tn = s.now;
+  s.st.ped = { t0: tn - 60000, t1: tn + 2400000, next: tn + 20000000, items: ['wheat', 'carrot', 'turnip'].map((k, i) => ({ k, n: ns[i] })) };
+  return s;
+};
+
+test('Peddler: arrives on his timer from L10, sells whole bundles up to the cap, leaves when sold out or sent off', () => {
+  const s0 = at(9); assert.strictEqual(s0.do('pedTick'), false); assert.ok(!s0.st.ped || !s0.st.ped.next, 'no timer before L10');
+  const s = at(10);
+  assert.strictEqual(s.do('pedTick'), false, 'first check only sets his first arrival');
+  s.advance(91000);
+  assert.strictEqual(s.do('pedTick'), true, 'arrives once his time has passed');
+  const p = s.st.ped;
+  assert.ok(p.items.length === 3 && p.t1 - p.t0 === s.api.PED_STAY && p.next - p.t1 >= s.api.PED_GAP[0] && p.next - p.t1 <= s.api.PED_GAP[1], JSON.stringify(p));
+  const top = Object.keys(s.api.CROPS).filter((k) => s.api.CROPS[k].unlock <= 10).sort((x, y) => s.api.CROPS[y].unlock - s.api.CROPS[x].unlock)[0];
+  assert.ok(!p.items.some((x) => x.k === top), 'never sells the top crop');
+
+  refused(at(12), 'away', 'actPedBuy', 0, 10, 0);
+  refused(pete(), 'bundle', 'actPedBuy', 0, 7, 0);
+  refused(pete(), 'bundle', 'actPedBuy', 0, 50, 0);
+  refused(pete(5), 'gold', 'actPedBuy', 0, 10, 0);
+  refused(pete(5000, [95, 0, 0]), 'cap', 'actPedBuy', 0, 10, 0);
+
+  const b = pete(), g = b.st.gold, c = b.api.pedCost('wheat', 50, 0.1);
+  const r = b.do('actPedBuy', 0, 50, 0.1);
+  assert.ok(r.ok && r.cost === c && b.st.gold === g - c && b.st.items.wheat === 50 && !r.left, JSON.stringify(r));
+  assert.ok(c < b.api.pedCost('wheat', 10, 0) * 5, 'the 50 bundle is discounted');
+
+  const o = pete(5000, [90, 95, 100]), gap = o.st.ped.next - o.st.ped.t1;
+  const r2 = o.do('actPedBuy', 0, 10, 0);
+  assert.ok(r2.ok && r2.left && o.st.ped.t1 === o.now && o.st.ped.next - o.st.ped.t1 === gap && !o.api.pedHere(), 'sold out: leaves now, gap kept');
+  refused(o, 'away', 'actPedBuy', 1, 10, 0);
+
+  const d = pete();
+  assert.ok(d.do('actPedDone').ok && !d.api.pedHere());
+  refused(d, 'away', 'actPedDone');
+});
+
+test('invariants catch Pete selling past his cap', () => {
+  const s = pete(); s.strict = false; s.st.ped.items[0].n = 120;
+  assert.ok(s.check().some((x) => x.id === 'phase3b-limits' && /cap/.test(x.msg)));
+});
+
+test('Peddler system: buys only what an order or Hazel lacks, books the gold, no violations, deterministic', () => {
+  const P = loadProfile('optimizer');
+  const sys = systemsFor('optimizer', 'approved,ped');
+  const a = runPlayer({ seed: 3, profile: P, days: 10, systems: sys });
+  const b = runPlayer({ seed: 3, profile: P, days: 10, systems: sys });
+  assert.strictEqual(JSON.stringify(a), JSON.stringify(b), 'deterministic');
+  assert.deepStrictEqual(a.violations, []);
+  assert.ok(a.metrics.pedVisits > 0 && a.metrics.pedBuys > 0 && a.time.activeMinByArea.peddler > 0, JSON.stringify(a.metrics));
+  assert.strictEqual(a.economy.unbooked, 0);
+  assert.ok(a.economy.spent['Produce Peddler'] > 0);
 });

@@ -1,7 +1,7 @@
 'use strict';
 /* Phase 3A systems (Rob, Dec 20): Fish Monger boosts, journal claims, Town Board, town shop, wishing well.
    Phase 3B systems (Dec 21): festival giving (fest), the pet (pet: adopt, dig, level, lock, reroll), Mabel's commission
-   (comm).
+   (comm), the Produce Peddler (ped).
    Each is switched on separately, per batch, and each profile says how often and how well that kind of player uses
    it (config/systems/<profile>.json). The profile files themselves stay unchanged. No system listed = the historical
    player (Phase 2B / PR 7 behaviour, no extra random draws), kept for regression comparisons. */
@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const DIR = path.join(__dirname, '..', 'config', 'systems');
 
-const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm'];
+const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped'];
 const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
 /* Baselines (Rob, Dec 20):
    - 'none' stays the historical regression baseline (Phase 2B / PR 7 player).
@@ -50,6 +50,9 @@ function checkSystems(f, id) {
   if (!(Number.isInteger(pt.rerollsPerVisit) && pt.rerollsPerVisit >= 0)) errs.push(`systems ${id}: pet.rerollsPerVisit must be a whole number >= 0`);
   if (!(pt.goldReserve >= 0)) errs.push(`systems ${id}: pet.goldReserve must be >= 0`);
   if (typeof (S.comm || {}).plansFor !== 'boolean') errs.push(`systems ${id}: comm.plansFor must be true or false`);
+  const pd = S.ped || {};
+  if (!(pd.goldReserve >= 0)) errs.push(`systems ${id}: ped.goldReserve must be >= 0`);
+  if (typeof pd.sendsOff !== 'boolean') errs.push(`systems ${id}: ped.sendsOff must be true or false`);
   require('./config').scanSettings(f, `systems ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));
   return f;

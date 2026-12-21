@@ -1,7 +1,7 @@
 {
  "case": "comm-deliver",
- "src": "e8d138db1ad8",
- "pre": "(s) => { TOWN_PRE(s); s.level = 14; s.mill.built = true; s.coop.built = true; }",
+ "src": "fac369118623",
+ "pre": "(s) => { TOWN_PRE(s); s.level = 14; s.mill.built = true; s.coop.built = true; s.made = { ...(s.made || {}), pumpkin: 1, strawberry: 1, corn: 1, egg: 1 }; }",
  "setup": "st.town={day:'2027-03-01',bought:{},sold:0,hello:{},wish:'',board:{k:'wheat',n:30,got:0,done:0,day:'2027-03-01'}};Object.keys(st.items).forEach(k=>st.items[k]=60);st.items.bread=60;st.items.egg=60",
  "steps": [
   {
@@ -28,17 +28,17 @@
     {
      "path": "gold",
      "before": 1000,
-     "after": 2380
+     "after": 2260
     },
     {
      "path": "xp",
      "before": 9600,
-     "after": 9830
+     "after": 9854
     },
     {
-     "path": "items.bread",
+     "path": "items.pumpkin",
      "before": 60,
-     "after": 58
+     "after": 52
     },
     {
      "path": "items.egg",
@@ -63,17 +63,17 @@
     {
      "path": "gold",
      "before": 1000,
-     "after": 2380
+     "after": 2260
     },
     {
      "path": "xp",
      "before": 9600,
-     "after": 9830
+     "after": 9854
     },
     {
-     "path": "items.bread",
+     "path": "items.pumpkin",
      "before": 60,
-     "after": 58
+     "after": 52
     },
     {
      "path": "items.egg",
@@ -98,17 +98,17 @@
     {
      "path": "gold",
      "before": 1000,
-     "after": 2380
+     "after": 2260
     },
     {
      "path": "xp",
      "before": 9600,
-     "after": 9830
+     "after": 9854
     },
     {
-     "path": "items.bread",
+     "path": "items.pumpkin",
      "before": 60,
-     "after": 58
+     "after": 52
     },
     {
      "path": "items.egg",

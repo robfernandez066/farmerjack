@@ -1,0 +1,59 @@
+{
+ "case": "ped-buy-refused-cap",
+ "src": "56bb9801ed20",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold }); }",
+ "setup": "{const tn=Date.now();st.ped={t0:tn-60000,t1:tn+2400000,next:tn+20000000,items:[{k:'wheat',n:95},{k:'carrot',n:0},{k:'turnip',n:0}]}}",
+ "steps": [
+  {
+   "eval": "__G.ui.openPed()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(typeof c.onTap==='function'&&c.visible!==false&&(c.label&&/^x10\\n/.test(c.label.text.replace(/\\u200c/g,''))))h.push(c);w(c)})};w(__G.ui.modal);if(!h[0])throw new Error('no button /^x10\\n/');h[0].onTap()}"
+  },
+  {
+   "wait": 800
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "hints",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "hints",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "hints",
+     "after": {}
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

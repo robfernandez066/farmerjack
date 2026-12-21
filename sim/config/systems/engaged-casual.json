@@ -9,7 +9,8 @@
     "well": "Wishing well, one wish a day.",
     "fest": "Festival giving (the last two days of each season, from L8). Gives crops no order, Hazel or stock target needs, in-season crops first (they count double). visitChance = chance per festival session the player opens the basket.",
     "pet": "The pet (L10). adoptChance = chance per session to adopt once it is offered (kind = cat or dog); digChance = chance per session to tap today's dig spot; visitChance = chance per session to open the pet panel (level up when materials allow, lock, reroll). Rerolls: up to rerollsPerVisit while the best open slot is below targetTier, keeping goldReserve gold and never while saving for a purchase; slots at lockTier or better are locked (one slot always stays open).",
-    "comm": "Mabel's daily commission (L14), checked on the town trip. plansFor = once seen, the commission's goods are planned and made like an order (else delivered only from spare stock)."
+    "comm": "Mabel's daily commission (L14), checked on the town trip. plansFor = once seen, the commission's goods are planned and made like an order (else delivered only from spare stock).",
+    "ped": "The Produce Peddler, Pete (L10; arrives on his own timer, stays 45 min). visitChance = chance per session to open his wagon while he is here; buys only crops the open order, Hazel or a planned request still lacks (smallest bundle that covers it), keeping goldReserve gold and never while saving for a purchase. sendsOff = taps All done afterwards (restarts his return timer)."
   },
   "systems": {
     "boosts": {
@@ -56,6 +57,11 @@
     "comm": {
       "visitChance": 0.4,
       "plansFor": true
+    },
+    "ped": {
+      "visitChance": 0.6,
+      "goldReserve": 800,
+      "sendsOff": true
     }
   }
 }
