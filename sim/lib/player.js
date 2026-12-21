@@ -30,10 +30,11 @@
    game's rolls. No wall-clock time, Math.random or worker state is read.
 
    Phase 3A (optional, per profile, lib/systems.js): Fish Monger boosts, journal claims, the Town Board, the town shop
-   and the wishing well. Off unless the run lists them.
+   and the wishing well. Phase 3B (same switches): festival giving, the pet (adopt, dig, level, lock, reroll) and Mabel's
+   commission. Off unless the run lists them.
 
    Not modelled (scene-only or out of scope, README "Limitations"): the tutorial itself (assumed tutorialMinutes), the
-   mine, town restoration, festivals, the pet, the greenhouse, the Loom/sheep, beehives and
+   mine, town restoration, the Produce Peddler, the greenhouse, the Loom/sheep, beehives and
    fruit trees, friendship gifts. Orders for goods the player cannot make are declined. */
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
@@ -41,6 +42,8 @@ const { startSave, etMidnight } = require('./starts');
 
 const SEC = 1000;
 const AREAS = ['farm', 'orders', 'production', 'selling', 'building', 'blacksmith', 'claims', 'fishing', 'woods', 'town', 'waiting'];
+/* Phase 3B areas, listed in a run's time only once used (so runs without Phase 3B systems keep their exact shape). */
+const AREAS_3B = ['festival', 'pet'];
 
 /* Gold booking: rule -> category. A few rules are split by what they were called with (see book()). */
 const EARN = {
@@ -49,11 +52,12 @@ const EARN = {
   actClaimAch: 'achievements', actClaimAllAch: 'achievements', actClaimLogin: 'daily gift', actUpgradeHome: 'farmhouse rewards',
   levelUps: 'level-up rewards', actFell: 'woods', actHarvest: 'golden harvests',
   actBoardGive: 'Town Board', actTownSell: 'town shop: wanted item', actWish: 'wishing well',
+  actFestGive: 'festival prizes', actPetDig: 'pet dig', actCommission: 'commissions',
 };
 const SPEND = {
   actPlant: 'seeds', actBuyExpansion: 'land', actPlaceBuilding: 'buildings', actPlaceDeco: 'buildings', actUpgrade: 'building upgrades',
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
-  actTownBuy: 'town shop: offers',
+  actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls',
 };
 /* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
 const SRC = (rule) => rule.replace(/^act/, '');
@@ -87,6 +91,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const earned = {}, spent = {}, timeBy = Object.fromEntries(AREAS.map((k) => [k, 0]));
   const res = { xp: {}, planks: {}, planksSpent: {}, nails: {}, nailsSpent: {} }; // by source rule
   const sys = systems || {}; // Phase 3A: only the systems listed here are used (each with this profile's settings)
+  let commSeen = ''; // Phase 3B: the day the player last saw Mabel's commission
   const tally = {}; // Phase 3A counts (boost ranks bought, journal claims, boards done, wishes, shop buys/sales)
   const gold0 = s.st.gold;
   let played = tutMin * MIN; // active play including the (assumed) tutorial
@@ -97,7 +102,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const stamp = () => ({ activeMin: +(played / MIN).toFixed(2), elapsedHours: +((s.now - t0) / HOUR).toFixed(2), day: dayOf(s.now) });
   const mark = (k, extra) => { if (!(k in mile)) mile[k] = { ...stamp(), ...extra }; };
   const chance = (p) => me() < p;
-  const spend = (secs) => { const ms = Math.round(secs * SEC); played += ms; budget -= ms; timeBy[area] += ms; s.spendTime(ms); };
+  const spend = (secs) => { const ms = Math.round(secs * SEC); played += ms; budget -= ms; timeBy[area] = (timeBy[area] || 0) + ms; s.spendTime(ms); };
   const menu = (k) => (opened.has(k) ? 0 : (opened.add(k), cost.menuOpenSeconds));
   const add = (o, k, n) => { if (n) o[k] = (o[k] || 0) + n; };
 
@@ -186,6 +191,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     // Phase 3A board.plansForRequest: a Town Board request the player has seen is planted for like an order
     const b = !noBoard && sys.board && sys.board.plansForRequest && S.town && S.town.board;
     if (b && !b.done && canMake(b.k)) want(b.k, b.n - b.got);
+    // Phase 3B comm.plansFor: today's commission, once seen on a town trip, is planned for like an order
+    if (sys.comm && sys.comm.plansFor && commSeen === a.dayKey() && S.town && S.town.comm !== commSeen) for (const l of a.commList()) if (canMake(l.k)) want(l.k, l.n);
     return need;
   }
   /* Items kept back from the bin: the needs, plus feed for idle hens/cows and wheat for empty Mill slots.
@@ -578,10 +585,10 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
      With no town system on it returns at once (no time, no random draw), so the historical player is unchanged. */
   function town() {
     const S = st();
-    if (!(sys.board || sys.shop || sys.well) || once.has('town') || !a.townOpen()) return;
+    if (!(sys.board || sys.shop || sys.well || sys.comm) || once.has('town') || !a.townOpen()) return;
     once.add('town');
-    const go_ = { board: tryOnce('board'), shop: tryOnce('shop'), well: tryOnce('well') };
-    if (!go_.board && !go_.shop && !go_.well) return;
+    const go_ = { board: tryOnce('board'), shop: tryOnce('shop'), well: tryOnce('well'), comm: S.level >= a.COMM_UNLOCK && tryOnce('comm') };
+    if (!go_.board && !go_.shop && !go_.well && !go_.comm) return;
     if (budget < (cost.screenChangeSeconds * 2 + cost.menuOpenSeconds + cost.tapSeconds) * SEC) return;
     area = 'town';
     spend(cost.screenChangeSeconds);
@@ -614,7 +621,78 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       }
     }
     if (go_.well && has()) { const r = go('actWish', cost.tapSeconds); if (r.ok) { add(tally, 'wishes', 1); mark('firstWish'); lvUp(); } }
+    if (go_.comm && has()) {
+      /* Phase 3B: Mabel's commission (at her stall). Reading it lets a planning player make its goods (needs()). Deliver
+         only when every line is in stock and handing it over leaves every other need covered. */
+      commSeen = a.dayKey();
+      const l = a.commList(), keep = reserve(false, !!sys.comm.plansFor), ok = (x) => (S.items[x.k] || 0) >= x.n && (S.items[x.k] || 0) - x.n >= (keep[x.k] || 0) - (sys.comm.plansFor ? x.n : 0);
+      if (S.town.comm !== a.dayKey() && l.length && l.every(ok)) {
+        const r = go('actCommission', menu('comm') + cost.menuReadSeconds + cost.tapSeconds);
+        if (r.ok) { add(tally, 'commissions', 1); mark('firstCommission'); lvUp(); }
+      } else spend(Math.min(cost.menuOpenSeconds + cost.menuReadSeconds, Math.max(0, budget / SEC))); // read it
+    }
     spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
+  }
+
+  /* ---------- Phase 3B: festival giving (the basket on the farm HUD, festival days only) ----------
+     Gives crops that nothing else needs (reserve()), in-season first since they count double. The Give button hands over
+     festTake(k), what still counts toward the last prize, so the player presses it only when that leaves its needs
+     covered. Off, or not a festival day: returns at once, no time and no random draw. */
+  function festival() {
+    const S = st();
+    if (!sys.fest || !a.festOn() || !tryOnce('fest')) return;
+    if (budget < (cost.menuOpenSeconds + cost.tapSeconds) * SEC) return;
+    area = 'festival';
+    const fs = s.do('festState'); // opening the basket starts this festival's tally (UI.openFest)
+    spend(cost.menuOpenSeconds);
+    if (fs.got >= a.FEST_TIERS.length) return;
+    const keep = reserve();
+    const ks = unlocked().sort((x, y) => (a.inSeason(y) ? 1 : 0) - (a.inSeason(x) ? 1 : 0));
+    for (const k of ks) {
+      if (!has() || st().fest.got >= a.FEST_TIERS.length) break;
+      const n = a.festTake(k);
+      if (!n || (S.items[k] || 0) - n < (keep[k] || 0)) continue;
+      const r = go('actFestGive', cost.tapSeconds, k);
+      if (r.ok) { add(tally, 'festGives', 1); add(tally, 'festPrizes', r.prizes.length); if (r.prizes.length) mark('firstFestPrize'); lvUp(); }
+    }
+  }
+
+  /* ---------- Phase 3B: the pet (bed on the farm, pet panel) ----------
+     Adopts once it is offered (adoptChance per session), taps today's dig spot (digChance), and on a panel visit
+     (visitChance) levels up while the materials allow, locks slots at lockTier or better, and rerolls up to
+     rerollsPerVisit while the best open slot is below targetTier, keeping goldReserve gold and never while gold is
+     short for a purchase. Off: returns at once. */
+  function pet() {
+    const S = st(), PS = sys.pet;
+    if (!PS || S.tut < 99 || S.level < a.PET_UNLOCK) return;
+    area = 'pet';
+    if (!S.pet || !S.pet.has) {
+      if (once.has('petAdopt')) return;
+      once.add('petAdopt');
+      if (!chance(PS.adoptChance)) return;
+      const r = go('actPetAdopt', cost.menuOpenSeconds + cost.menuReadSeconds + cost.tapSeconds, PS.kind, a.PET_NAMES[PS.kind][0]);
+      if (r.ok) mark('petAdopted');
+      return;
+    }
+    const d = s.do('digSt'); // the farm rolls today's dig spot as soon as the pet is home (Farm.late2Key)
+    if (d && !d.done && !once.has('petDig')) {
+      once.add('petDig');
+      if (chance(PS.digChance)) { const r = go('actPetDig', cost.tapSeconds); if (r.ok) { add(tally, 'digs', 1); mark('firstDig'); lvUp(); } }
+    }
+    if (!has() || !tryOnce('pet')) return;
+    const p = S.pet;
+    while (has() && a.petCanLevel()) { const r = go('actPetLevel', menu('pet') + cost.tapSeconds); if (!r.ok) break; mark(`petLv${r.lv}`); }
+    for (let i = 0; i < p.lv && has(); i++) {
+      if (!p.lock[i] && p.slots[i] && p.slots[i].t >= PS.lockTier && p.lv - a.petLocks() > 1) go('actPetLock', menu('pet') + cost.tapSeconds, i);
+    }
+    const best = () => Math.max(-1, ...p.slots.slice(0, p.lv).filter((x, i) => x && !p.lock[i]).map((x) => x.t));
+    for (let n = 0; n < PS.rerollsPerVisit && has(); n++) {
+      if (best() >= PS.targetTier || goldShort > 0 || S.gold - a.petRerollCost() < PS.goldReserve) break;
+      const r = go('actPetReroll', menu('pet') + cost.tapSeconds);
+      if (!r.ok) break;
+      add(tally, 'petRerolls', 1);
+      for (const i of r.out) if (p.slots[i].t >= PS.lockTier && p.lv - a.petLocks() > 1 && has()) go('actPetLock', cost.tapSeconds, i);
+    }
   }
 
   /* ---------- session calendar (ET): first session at the save's start time, then check-ins over the active hours ---------- */
@@ -641,7 +719,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) town(); if (has()) sell(); if (has()) spendGold(); if (has()) fish(); if (has()) woods();
+      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) festival(); if (has()) town(); if (has()) sell(); if (has()) spendGold(); if (has()) pet(); if (has()) fish(); if (has()) woods();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
@@ -732,6 +810,16 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     firstBoostActiveMin: m('firstBoost'),
     firstBoardDay: m('firstBoard', 'day'),
   });
+  // Phase 3B: only reported when a 3B system is on, so Phase 3A runs keep their exact shape
+  if (sys.fest || sys.pet || sys.comm) Object.assign(metrics, {
+    festPrizes: tally.festPrizes || 0,
+    petAdoptDay: m('petAdopted', 'day'),
+    petLevelAtEnd: S.pet && S.pet.has ? S.pet.lv : 0,
+    petRerolls: tally.petRerolls || 0,
+    petBestTier: S.pet && S.pet.has ? Math.max(...S.pet.slots.filter(Boolean).map((x) => x.t)) : null,
+    petDigs: tally.digs || 0,
+    commissions: tally.commissions || 0,
+  });
   for (const v of Object.values(mile)) delete v.t;
   const round = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +(v / MIN).toFixed(2)]));
   return {
@@ -751,4 +839,4 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   };
 }
 
-module.exports = { runPlayer, AREAS };
+module.exports = { runPlayer, AREAS, AREAS_3B };

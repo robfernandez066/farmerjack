@@ -1,0 +1,53 @@
+{
+ "case": "pet-reroll-refused-gold",
+ "src": "e8d138db1ad8",
+ "pre": "(s) => { PET(3)(s); s.gold = 10; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openPet()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(typeof c.onTap==='function'&&c.visible!==false&&(c.label&&/^\\d+$/.test(c.label.text.replace(/\\u200c/g,''))))h.push(c);w(c)})};w(__G.ui.modal);if(!h[0])throw new Error('no button /^\\d+$/');h[0].onTap()}"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

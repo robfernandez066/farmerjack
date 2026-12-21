@@ -224,6 +224,22 @@ Runs now also book XP, planks and nails by the rule that moved them (`resources`
 
 **Impact report:** `node tools/systems-impact.js none.json boosts.json ... all.json` compares the historical player with each system alone and all together, on the same seeds. It covers milestones, gold, XP, planks, nails, shortages, and planks/nails/XP/gold by source.
 
+## Phase 3B: festival giving, the pet, Mabel's commission (Produce Peddler pending)
+
+Second step of the coverage plan. The Produce Peddler follows once the game thread's Peddler changes (`actPedDone`) merge.
+
+**Shared rules** (`src/js/04b_rules.js`, moved from `UI.openFest` / `festGive`, `openPetAdopt`, `openPet`, `openPetAuto`, `Farm.tapDig` and `TownUI.openComm`, behaviour unchanged):
+`actFestGive(k)`, `actPetAdopt(kind, name)`, `actPetLevel()`, `actPetLock(i)`, `actPetReroll()`, `petAutoHit(out)` (the auto reroll's stop rule), `actPetDig()`, `actCommission()`.
+Each now refuses what its button could never do (a festival that is over, adopting twice, a slot that is not open) instead of paying out.
+The commission does not know where Mabel's stall stands. Browser cases `fest-*`, `pet-*` and `comm-*` were captured on the game before the move.
+
+**Per-profile settings** (`config/systems/<profile>.json`, ids `fest`, `pet`, `comm`):
+- `fest`: chance per festival session to open the basket. Gives only crops nothing else needs, in-season first.
+- `pet`: adopt chance and kind, daily dig chance, panel visits (level up, lock at `lockTier`, up to `rerollsPerVisit` rerolls while the best open slot is below `targetTier`, keeping `goldReserve`).
+- `comm`: chance per town trip; `plansFor` = plans and makes the goods once seen (else delivers from spare stock).
+
+Profiles are unchanged; every value is an uncalibrated guess. Phase 3B metrics (`festPrizes`, `petAdoptDay`, `petLevelAtEnd`, `petRerolls`, `petBestTier`, `petDigs`, `commissions`) and the `festival` / `pet` time areas only appear when a 3B system is on, so `--systems approved` reproduces Phase 3A exactly.
+
 ## Calibration: recording a playtest
 
 The game has an opt-in action log (`src/js/11b_playlog.js`) for calibrating profiles. It is off unless turned on, keeps everything in this browser's localStorage under its own keys (`farmerjack.playlog.*`, never inside the save), sends nothing anywhere, and is separate from any production telemetry. When on it records rule calls with their results, level-ups, new orders and Hazel requests, taps (screen position, scene, whether a popup was open), scene changes, tutorial steps and app hide/show. It never changes gameplay (wrappers pass arguments and results straight through and draw no random numbers); `npm run browser:playlog` checks that.
@@ -274,9 +290,10 @@ runs only as-is vs calibrated on 6 seeds.
 - `.github/workflows/sim-batch.yml` (started by hand: Actions > "sim batch" > Run workflow, choose `smoke` or `standard`, optional seeds/days): runs the batch, puts the Markdown report in the run summary and uploads `sim/out/` as the `sim-batch-report` artifact. Fails only on invalid states, deadlocks or save reload failures.
 - The browser checks (`browser:*`) need a server and Chromium; they stay a manual gate before refactors.
 
-## Limitations (after Phase 3A)
+## Limitations (after Phase 3B)
 
-- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), festival gifts and prizes, wagon, peddler, pet adopt/level/reroll, greenhouse planting, decor moves/removal, town restoration, the wishing fountain's build, Commissions, jeweler, guides. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules.)
+- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), wagon, Produce Peddler (3B, pending the game's Peddler changes), greenhouse planting, decor moves/removal, town restoration, the wishing fountain's build, jeweler, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet and Mabel's commission.)
+- **Not modelled by the player yet** (rules exist or are scene-only): sprinklers, compost, beehives, fruit trees, greenhouse, sheep and Loom (Phase 3C); Market Wagon, mine, Jeweler, Museum (3D); Produce Peddler (3B, pending); shooting stars; decor.
 - **Gameplay rolls still on `Math.random` in scenes:** fishing bite delay and reel fish movement (`10_fishing.js`; they shape the minigame, which profiles model as a success chance), shooting-star timing (`08_ui.js` `starTick`). Everything else left on `Math.random` in scenes is visual.
 - **Guides and tutorials** (Mill guide steps, woods/fishing intro flags, hint queue) are scene state; headless runs set the end-of-guide flags directly.
 - `questDaily` still shuffles with `sort(() => grand() - .5)`; the number of rolls depends on the JS engine's sort (V8 vs Safari). Tracked as a separate gameplay fix, unchanged on purpose.

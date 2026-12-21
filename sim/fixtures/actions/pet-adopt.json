@@ -1,0 +1,153 @@
+{
+ "case": "pet-adopt",
+ "src": "e8d138db1ad8",
+ "pre": "(s) => { Object.assign(s, { level: 10, xp: 0 }); }",
+ "steps": [
+  {
+   "eval": "__G.ui.openPetAdopt()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "click": "Adopt!",
+   "nth": 0
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "pet.has",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "pet.name",
+     "before": "",
+     "after": "Biscuit"
+    },
+    {
+     "path": "pet.mats.scale",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "pet.slots.0",
+     "before": null,
+     "after": {
+      "k": "grow",
+      "t": 0
+     }
+    },
+    {
+     "path": "pet.dig",
+     "after": {
+      "day": "2027-03-01",
+      "x": 56,
+      "y": 313.6,
+      "done": 0
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "pet.has",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "pet.name",
+     "before": "",
+     "after": "Ginger"
+    },
+    {
+     "path": "pet.mats.scale",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "pet.slots.0",
+     "before": null,
+     "after": {
+      "k": "prod",
+      "t": 2
+     }
+    },
+    {
+     "path": "pet.dig",
+     "after": {
+      "day": "2027-03-01",
+      "x": 116,
+      "y": 340,
+      "done": 0
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "pet.has",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "pet.name",
+     "before": "",
+     "after": "Nutmeg"
+    },
+    {
+     "path": "pet.mats.scale",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "pet.slots.0",
+     "before": null,
+     "after": {
+      "k": "fr",
+      "t": 9
+     }
+    },
+    {
+     "path": "pet.dig",
+     "after": {
+      "day": "2027-03-01",
+      "x": 116,
+      "y": 340,
+      "done": 0
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

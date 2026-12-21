@@ -112,6 +112,33 @@ const STATE = [
     },
   },
   {
+    id: 'phase3b-limits', desc: 'Festival tally and prizes, the pet (level, slots, locks, materials) and the dig spot stay within their rules',
+    check: ({ api, st }) => {
+      const out = [], f = st.fest, p = st.pet;
+      if (f) {
+        if (!(isInt(f.n) && f.n >= 0)) out.push(`festival tally ${f.n}`);
+        const got = api.FEST_TIERS.filter((t) => f.n >= t).length;
+        if (f.got !== got) out.push(`festival prizes paid ${f.got}, tally ${f.n} earns ${got}`);
+      }
+      if (p) {
+        nonNegCounts(p.mats, 'pet.mats', out);
+        if (p.has) {
+          if (!(isInt(p.lv) && p.lv >= 1 && p.lv <= api.PET_MAX)) out.push(`pet level ${p.lv}`);
+          for (let i = 0; i < p.lv; i++) {
+            const x = p.slots[i];
+            if (!x || !api.PASSIVES[x.k] || !(isInt(x.t) && x.t >= 0 && x.t < api.PTIERS.length)) out.push(`pet slot ${i} is ${JSON.stringify(x)}`);
+          }
+          if ((p.lock || []).some((l, i) => l && i >= p.lv)) out.push('a pet slot is locked before it opened');
+          if ((p.lock || []).filter((l, i) => l && i < p.lv && p.slots[i]).length >= p.lv) out.push('every pet slot is locked (one must stay open)');
+          const ks = p.slots.slice(0, p.lv).filter(Boolean).map((x) => x.k);
+          if (new Set(ks).size !== ks.length) out.push(`pet has the same passive twice (${ks.join(', ')})`);
+        }
+        if (p.dig && !(p.dig.done === 0 || p.dig.done === 1)) out.push(`dig spot done = ${p.dig.done}`);
+      }
+      return out;
+    },
+  },
+  {
     id: 'gold-nonneg', desc: 'Gold is a whole number and never negative',
     check: ({ st }) => (!Number.isFinite(st.gold) || st.gold < 0 || !isInt(st.gold) ? [`gold is ${st.gold}`] : []),
   },
