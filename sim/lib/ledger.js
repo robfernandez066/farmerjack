@@ -220,6 +220,55 @@ const LEDGER = {
     const d = res.kind === 'gold' ? [['gold', res.gold]] : res.kind === 'seeds' ? [[`seeds.${res.k}`, res.n]] : res.kind === 'xp' ? [['xp', res.xp]] : [['pet.mats.scale', 1]];
     return { delta: d, out };
   },
+  /* Phase 3B: festival giving, the pet, Mabel's commission */
+  actFestGive: ({ a, prev, st, args: [k], res }) => {
+    const p = prev.fest && prev.fest.id === st.fest.id ? prev.fest : { n: 0, got: 0 }; // a new festival starts its tally at 0
+    const out = [], d = [[`items.${k}`, -res.n], ['gold', 0], ['xp', 0]];
+    if (res.pts !== res.n * (a.inSeason(k) ? 2 : 1)) out.push(`festival gave ${res.pts} points for ${res.n} ${k}`);
+    if (st.fest.n !== p.n + res.pts) out.push(`festival tally ${st.fest.n}, expected ${p.n + res.pts}`);
+    const got = a.FEST_TIERS.filter((t) => st.fest.n >= t).length;
+    if (st.fest.got !== got) out.push(`festival prizes paid ${st.fest.got}, tally earns ${got}`);
+    if (res.prizes.length !== got - p.got) out.push(`festival paid ${res.prizes.length} prizes, ${got - p.got} tiers crossed (a prize paid twice or skipped)`);
+    for (let i = p.got; i < got; i++) {
+      const R = a.festReward(i);
+      d.push(['gold', R.gold || 0], ['xp', R.xp || 0]);
+      if (R.deco) d.push(['stats.festival', 1], [`festOwn.${R.deco}`, 1]);
+    }
+    return { delta: d, out };
+  },
+  actPetAdopt: ({ prev }) => ({ delta: [['pet.mats.scale', 1], ['pet.has', 1]], out: prev.pet && prev.pet.has ? ['pet adopted twice'] : [] }),
+  actPetLevel: ({ a, prev, st }) => {
+    const c = a.PET_COST[prev.pet.lv + 1];
+    return { delta: [['pet.lv', 1], ...a.PET_MK.map((k) => [`pet.mats.${k}`, -(c[k] || 0)])], out: st.pet.slots[st.pet.lv - 1] ? [] : ['pet level opened no slot'] };
+  },
+  actPetReroll: ({ a, prev, st, res }) => {
+    const out = [];
+    for (let i = 0; i < prev.pet.lv; i++) if (prev.pet.lock[i] && prev.pet.slots[i] && JSON.stringify(prev.pet.slots[i]) !== JSON.stringify(st.pet.slots[i])) out.push(`locked pet slot ${i} changed on a reroll`);
+    if (res.gold !== a.petRerollCost()) out.push(`reroll paid ${res.gold}, price ${a.petRerollCost()}`);
+    return { delta: [['gold', -a.petRerollCost()], ['pet.rolls', 1]], out };
+  },
+  actPetDig: ({ st, res }) => {
+    const L = st.level, out = st.pet.dig.done ? [] : ['dig spot not used up (could be dug twice)'];
+    if (res.g != null && res.g !== 40 + 15 * L) out.push(`dig gold ${res.g}`);
+    if (res.xp != null && res.xp !== 30 + 5 * L) out.push(`dig XP ${res.xp}`);
+    const d = res.g ? [['gold', res.g]] : res.sd ? [[`seeds.${res.sd}`, res.n]] : res.it ? [[`items.${res.it}`, 1]] : [['xp', res.xp]];
+    return { delta: d, out };
+  },
+  actCommission: ({ a, prev, st, res }) => {
+    const rw = a.commReward(res.list), out = st.town.comm === a.dayKey() ? [] : ['commission not marked done today (could be paid twice)'];
+    if (res.gold !== rw.gold || res.xp !== rw.xp) out.push(`commission paid ${res.gold} gold ${res.xp} XP, table says ${rw.gold} / ${rw.xp}`);
+    if (JSON.stringify(res.list) !== JSON.stringify(a.commList())) out.push("delivered list is not today's commission");
+    if (prev.town && prev.town.comm === a.dayKey()) out.push('commission delivered twice today');
+    return { delta: [...res.list.map(({ k, n }) => [`items.${k}`, -n]), ['gold', rw.gold], ['xp', rw.xp], ['pet.mats.scale', prev.pet && prev.pet.has ? 1 : 0]], out };
+  },
+  // Pete: the bundle's price (pedCost, with its discount) for n of the crop; sold out = he leaves now, his gap kept
+  actPedBuy: ({ a, prev, st, res, args: [i, n, d] }) => {
+    const k = prev.ped.items[i].k, c = a.pedCost(k, n, d), out = [];
+    if (res.cost !== c) out.push(`Peddler charged ${res.cost} for ${n} ${k}, price ${c}`);
+    if (st.ped.items[i].n !== prev.ped.items[i].n + n) out.push(`Peddler's count for ${k} moved ${prev.ped.items[i].n} -> ${st.ped.items[i].n}, bought ${n}`);
+    if (res.left && !(st.ped.t1 <= prev.ped.t1)) out.push('Peddler sold out but did not leave');
+    return { delta: [['gold', -c], [`items.${k}`, n]], out };
+  },
   actClaimLogin: ({ a, prev, res }) => {
     const n0 = (prev.login && prev.login.n) || 0, gift = a.loginGift(n0 % 7), r = res.gift || {};
     const out = JSON.stringify(gift) === JSON.stringify(r) ? [] : [`daily gift ${JSON.stringify(r)}, table says ${JSON.stringify(gift)}`];

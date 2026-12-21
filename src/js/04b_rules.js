@@ -270,6 +270,36 @@ function actWish(){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,t=
   if(r<.75){const ks=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),k=ks[Math.floor(grand()*ks.length)],n=fo?10:5;st.seeds[k]=(st.seeds[k]||0)+n;return{ok:true,kind:'seeds',k,n,fo}}
   const xp=fo?60:25;st.xp+=xp;return{ok:true,kind:'xp',xp,fo}}
 
+/* ---- Phase 3B (simulator, Dec 21): festival giving, the pet and Mabel's commission ----
+   Moved from UI.openFest / festGive, openPetAdopt / openPet / openPetAuto, Farm.tapDig and TownUI.openComm with behaviour
+   unchanged. Location-independent like Phase 3A: the commission does not know where Mabel's stall stands. Each rule now
+   refuses what its button could never do (a festival that is over, adopting twice, a slot that is not open), instead of
+   paying out. The Produce Peddler follows once the game's Peddler changes have merged. */
+/* Give crop k to today's festival basket: as many as still count toward the last prize (festTake), in-season crops count
+   double. Crossing a tier pays its prize (gold, XP, then the festival's decoration with the last). */
+function actFestGive(k){const st=G.st;if(!festOn())return{ok:false,why:'closed'};if(!CROPS[k]||CROPS[k].unlock>st.level)return{ok:false,why:'locked'};const n=festTake(k);if(!n)return{ok:false,why:'none'};
+  const fs=festState(),pts=n*(inSeason(k)?2:1),prizes=[];st.items[k]-=n;fs.n+=pts;
+  while(fs.got<3&&fs.n>=FEST_TIERS[fs.got]){const R=festReward(fs.got);fs.got++;if(R.gold)st.gold+=R.gold;if(R.xp)st.xp+=R.xp;if(R.deco){st.stats=st.stats||{};st.stats.festival=(st.stats.festival||0)+1;st.festOwn=st.festOwn||{};st.festOwn[R.deco]=(st.festOwn[R.deco]||0)+1}prizes.push(R);achCheck()}
+  return{ok:true,k,n,pts,prizes,gold:prizes.reduce((x,R)=>x+(R.gold||0),0),xp:prizes.reduce((x,R)=>x+(R.xp||0),0)}}
+/* Adopt the stray (kind cat | dog): level 1, one rolled passive and a free Glimmer Scale. */
+function actPetAdopt(kind,name){const st=G.st,p=petSt();if(st.tut<99||st.level<PET_UNLOCK)return{ok:false,why:'locked'};if(p.has)return{ok:false,why:'has'};if(!PET_NAMES[kind])return{ok:false,why:'unknown'};
+  p.has=1;p.kind=kind;p.name=name;p.lv=1;p.mats.scale=(p.mats.scale||0)+1;p.slots=[rollPassive([])];p.lock=[false];return{ok:true,kind,slot:p.slots[0]}}
+/* Spend the next level's materials: one more slot, with a freshly rolled passive. */
+function actPetLevel(){const p=petSt();if(!p.has)return{ok:false,why:'nopet'};if(p.lv>=PET_MAX)return{ok:false,why:'max'};const c=PET_COST[p.lv+1];if(!petLevelUp())return{ok:false,why:'mats'};return{ok:true,lv:p.lv,mats:c,slot:p.slots[p.lv-1]}}
+/* Lock or unlock open slot i. One open slot always stays unlocked. */
+function actPetLock(i){const p=petSt();if(!p.has)return{ok:false,why:'nopet'};if(!(i>=0&&i<p.lv&&p.slots[i]))return{ok:false,why:'slot'};if(!p.lock[i]&&p.lv-petLocks()<=1)return{ok:false,why:p.lv<2?'level':'last'};p.lock[i]=!p.lock[i];return{ok:true,i,lock:p.lock[i]}}
+/* Reroll every open, unlocked slot for gold (petRerollCost). out = the slots rolled. */
+function actPetReroll(){const st=G.st,p=petSt();if(!p.has)return{ok:false,why:'nopet'};if(p.lv-petLocks()<1)return{ok:false,why:'locked'};const cost=petRerollCost();if(st.gold<cost)return{ok:false,why:'gold',cost};
+  st.gold-=cost;const out=petReroll();return{ok:true,gold:cost,out}}
+/* Auto reroll's stop rule: the first rolled slot at the chosen tier or better (and the chosen passive, unless 'any'). */
+function petAutoHit(out){const p=petSt(),A=p.auto||{k:'any',t:6};return out.find(i=>{const s=p.slots[i];return s.t>=A.t&&(A.k==='any'||s.k===A.k)})}
+/* Today's dig spot near the pet's bed: gold, seeds, a truffle or XP (digPrize), once a day. */
+function actPetDig(){const d=digSt();if(!d)return{ok:false,why:'locked'};if(d.done)return{ok:false,why:'done'};d.done=1;return Object.assign({ok:true},digPrize())}
+/* Deliver Mabel's daily commission: the three goods for 2x their sell value and 1.5x their XP, +1 Glimmer Scale with a pet. */
+function actCommission(){const st=G.st;if(!townOpen()||st.level<COMM_UNLOCK)return{ok:false,why:'locked'};const t=townSt();if(t.comm===dayKey())return{ok:false,why:'done'};const l=commList();if(!l.length)return{ok:false,why:'none'};
+  if(!l.every(({k,n})=>(st.items[k]||0)>=n))return{ok:false,why:'short'};const rw=commReward(l);l.forEach(({k,n})=>st.items[k]-=n);t.comm=dayKey();st.gold+=rw.gold;st.xp+=rw.xp;let scale=0;if(st.pet&&st.pet.has){st.pet.mats.scale=(st.pet.mats.scale||0)+1;scale=1}
+  return{ok:true,list:l,gold:rw.gold,xp:rw.xp,scale}}
+
 /* Nearest tile to (c0,r0) that passes test, searched in growing rings. */
 function nearTile(c0,r0,test,max=40){for(let rad=0;rad<max;rad++)for(let dr=-rad;dr<=rad;dr++)for(let dc=-rad;dc<=rad;dc++){if(Math.max(Math.abs(dr),Math.abs(dc))!==rad)continue;if(test(c0+dc,r0+dr))return[c0+dc,r0+dr]}return null}
 /* The spot Build mode suggests for k near (c0,r0) (was inside Farm.pvAuto). Buildings are placed at ((c+.5)*T, (r+.6)*T) and
@@ -286,3 +316,8 @@ function autoSpot(k,c0,r0){const it=bItem(k);if(!it)return null;
 /* ---- Pete the Peddler (Rob, Dec 20) ---- */
 /* "All done": the player sends Pete off. No stock refresh; his return timer restarts from now (see pedDepart). */
 function actPedDone(){if(!pedHere())return{ok:false,why:'away'};const p=pedSt(),tn=now(),next0=p.next;pedDepart(tn);return{ok:true,next:p.next,gained:Math.max(0,next0-p.next)}}
+/* Buy one of Pete's bundles (PED_B: 10, 25 or 50 at its discount), up to PED_CAP per crop per visit. When no crop has a
+   full smallest bundle left he is sold out and leaves now (pedDepart). Returns {ok,k,n,cost,left} or {ok:false,why}. */
+function actPedBuy(i,n,d){const st=G.st,p=pedSt(),it=p.items[i];if(!it||!pedHere())return{ok:false,why:'away'};if(!PED_B.some(([m,x])=>m===n&&x===d))return{ok:false,why:'bundle'};
+  if(n>PED_CAP-it.n)return{ok:false,why:'cap'};const c=pedCost(it.k,n,d);if(st.gold<c)return{ok:false,why:'gold'};
+  st.gold-=c;it.n+=n;st.items[it.k]=(st.items[it.k]||0)+n;const left=p.items.every(x=>PED_CAP-x.n<PED_B[0][0]);if(left)pedDepart(now());return{ok:true,k:it.k,n,cost:c,left}}

@@ -364,6 +364,99 @@ Object.assign(CASES, {
 });
 
 
+/* Phase 3B (Dec 21): festival giving, pet (adopt, level, lock, reroll, auto reroll, dig) and Mabel's commission. Captured
+   on the game BEFORE these moved into 04b_rules.js. UTAP presses the first button in the farm HUD popup whose label
+   matches `re`; FTAP the first whose own tap handler's source matches `re` (the pet's lock buttons have no label). */
+const WALK = (re, test) => `{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(typeof c.onTap==='function'&&c.visible!==false&&(${test}))h.push(c);w(c)})};w(__G.ui.modal);if(!h[0])throw new Error('no button ${re}');h[0].onTap()}`;
+const UTAP = (re) => WALK(re, `c.label&&${re}.test(c.label.text.replace(/\\u200c/g,''))`);
+const FTAP = (re) => WALK(re, `!c.label&&${re}.test(String(c.onTap))`);
+const FEST_PRE = (s) => { Object.assign(s, { level: 8, xp: 0 }); s.dev = Object.assign({}, s.dev, { fest: true }); };
+const PET = (lv, more = {}) => (s) => {
+  Object.assign(s, { level: 10, xp: 0, gold: 1000 });
+  const slots = [{ k: 'gold', t: 2 }, { k: 'grow', t: 4 }, { k: 'xp', t: 1 }, { k: 'dbl', t: 0 }, { k: 'sta', t: 3 }, { k: 'bin', t: 5 }].slice(0, lv);
+  Object.assign(s.pet, { has: 1, kind: 'cat', name: 'Biscuit', lv, slots, lock: slots.map(() => false), guided: 1 }, more);
+};
+// Since PR 10 commissions only ask for items made at least once, so the save has made the L8-L14 crops and eggs
+const COMM_PRE = (s) => { TOWN_PRE(s); s.level = 14; s.mill.built = true; s.coop.built = true; s.made = { ...(s.made || {}), pumpkin: 1, strawberry: 1, corn: 1, egg: 1 }; };
+const COMM_ITEMS = `Object.keys(st.items).forEach(k=>st.items[k]=60);st.items.bread=60;st.items.egg=60`;
+const PED_PRE = (gold = 5000) => (s) => { Object.assign(s, { level: 12, xp: 0, gold }); };
+const PED_SET = (a = 0, b = 0, c = 0) => `{const tn=Date.now();st.ped={t0:tn-60000,t1:tn+2400000,next:tn+20000000,items:[{k:'wheat',n:${a}},{k:'carrot',n:${b}},{k:'turnip',n:${c}}]}}`;
+const PED_TAP = (b) => [{ eval: `__G.ui.openPed()` }, { wait: 300 }, { eval: UTAP(`/^${b}\\n/`) }, { wait: 800 }];
+Object.assign(CASES, {
+  'fest-give-first-tier': {
+    pre: FEST_PRE, setup: `st.items.wheat=30`,
+    steps: [{ eval: `__G.ui.openFest()` }, { wait: 300 }, { eval: UTAP('/^Give \\d+$/') }, { wait: 1600 }],
+  },
+  'fest-give-all-tiers': {
+    pre: FEST_PRE, setup: `st.items.wheat=300`,
+    steps: [{ eval: `__G.ui.openFest()` }, { wait: 300 }, { eval: UTAP('/^Give \\d+$/') }, { wait: 1600 }],
+  },
+  'fest-give-refused-full': {
+    pre: FEST_PRE, setup: `st.items.wheat=30;st.fest={id:0,n:200,got:3}`, // festId() is 0 on the pinned capture day
+    steps: [{ eval: `__G.ui.openFest()` }, { wait: 300 }, { eval: UTAP('/^Give( \\d+)?$/') }],
+  },
+  'pet-adopt': {
+    pre: (s) => { Object.assign(s, { level: 10, xp: 0 }); },
+    steps: [{ eval: `__G.ui.openPetAdopt()` }, { wait: 300 }, { click: 'Adopt!', nth: 0 }, { wait: 300 }],
+  },
+  'pet-level-up': {
+    pre: PET(1, { mats: { scale: 3, pearl: 0, charm: 0 } }),
+    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { click: 'Level up', nth: 0 }],
+  },
+  'pet-level-up-refused': {
+    pre: PET(2, { mats: { scale: 1, pearl: 0, charm: 0 } }),
+    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { click: 'Level up', nth: 0 }],
+  },
+  'pet-lock': {
+    pre: PET(3),
+    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: FTAP('/lock/i') }],
+  },
+  'pet-lock-refused-last-open': {
+    pre: PET(2, { lock: [true, false] }),
+    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: FTAP('/lock/i').replaceAll('h[0]', 'h[1]') }],
+  },
+  'pet-reroll': {
+    pre: PET(3, { lock: [true, false, false] }),
+    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: UTAP('/^\\d+$/') }],
+  },
+  'pet-reroll-refused-gold': {
+    pre: (s) => { PET(3)(s); s.gold = 10; },
+    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: UTAP('/^\\d+$/') }],
+  },
+  'pet-auto-reroll': {
+    pre: PET(2, { auto: { k: 'any', t: 6, max: 0 } }),
+    steps: [{ eval: `__G.ui.openPetAuto()` }, { wait: 300 }, { click: 'Start', nth: 0 }, { wait: 2600 }],
+  },
+  'pet-dig': {
+    // today's dig spot already rolled (the farm rolls it when it loads), so both sides start from it
+    pre: (s) => { PET(1)(s); s.pet.dig = { day: DAY, x: 56, y: 313.6, done: 0 }; },
+    steps: [{ wait: 300 }, { eval: `__G.farm.petSpr.busy=true;__G.farm.tapDig()` }, { wait: 500 }],
+  },
+  'comm-deliver': {
+    pre: COMM_PRE, setup: `${TOWN0()};${COMM_ITEMS}`, scene: 'town',
+    steps: [{ eval: `__G.tu.openComm()` }, { wait: 300 }, { click: 'Deliver', nth: 0 }, { wait: 300 }],
+  },
+  'comm-deliver-pet': {
+    pre: (s) => { COMM_PRE(s); s.pet.has = 1; }, setup: `${TOWN0()};${COMM_ITEMS}`, scene: 'town',
+    steps: [{ eval: `__G.tu.openComm()` }, { wait: 300 }, { click: 'Deliver', nth: 0 }, { wait: 300 }],
+  },
+  'comm-refused-short': {
+    pre: COMM_PRE, setup: TOWN0(), scene: 'town',
+    steps: [{ eval: `__G.tu.openComm()` }, { wait: 300 }, { click: 'Deliver', nth: 0 }],
+  },
+  'comm-refused-done': {
+    pre: COMM_PRE, setup: `${TOWN0(`,comm:'${DAY}'`)};${COMM_ITEMS}`, scene: 'town',
+    steps: [{ eval: `__G.tu.openComm()` }, { wait: 300 }, { click: 'Done for today', nth: 0 }],
+  },
+  // Produce Peddler: Pete is parked mid-visit (the frozen clock never reaches his end); buttons are 'x<bundle>\n<cost>'
+  'ped-buy-10': { pre: PED_PRE(), setup: PED_SET(), steps: PED_TAP('x10') },
+  'ped-buy-50-discount': { pre: PED_PRE(), setup: PED_SET(), steps: PED_TAP('x50') },
+  'ped-buy-refused-gold': { pre: PED_PRE(5), setup: PED_SET(), steps: PED_TAP('x10') },
+  'ped-buy-refused-cap': { pre: PED_PRE(), setup: PED_SET(95), steps: PED_TAP('x10') },
+  'ped-buy-sold-out': { pre: PED_PRE(), setup: PED_SET(90, 95, 100), steps: PED_TAP('x10') },
+  'ped-done': { pre: PED_PRE(), setup: PED_SET(), steps: [{ eval: `__G.ui.openPed()` }, { wait: 300 }, { click: 'All done', nth: 0 }, { wait: 300 }] },
+});
+
 /* Scripted gameplay sequences (`seq`): outcomes a single constant cannot produce. Captured on the refactored game only,
    since they script G.rng, which the pre-Phase-1 game did not have. Each value is one gameplay roll, in order. */
 Object.assign(CASES, {
@@ -613,6 +706,31 @@ const NODE = {
   'town-wish': (a) => a.actWish(),
   'town-wish-pet': (a) => a.actWish(),
   'town-wish-refused-today': (a) => a.actWish(),
+  // Phase 3B
+  'fest-give-first-tier': (a) => [a.actFestGive('wheat'), a.levelUps()],
+  'fest-give-all-tiers': (a) => [a.actFestGive('wheat'), a.levelUps()],
+  'fest-give-refused-full': (a) => a.actFestGive('wheat'),
+  // the name is picked in the popup with Math.random (constant in captures, as G.rng is here); the farm then opens the dig spot
+  'pet-adopt': (a) => { const r = a.actPetAdopt('cat', a.PET_NAMES.cat[Math.floor(a.grand() * 8)]); a.digSt(); return r; },
+  'pet-level-up': (a) => a.actPetLevel(),
+  'pet-level-up-refused': (a) => a.actPetLevel(),
+  'pet-lock': (a) => a.actPetLock(0),
+  'pet-lock-refused-last-open': (a) => a.actPetLock(1),
+  'pet-reroll': (a) => a.actPetReroll(),
+  'pet-reroll-refused-gold': (a) => a.actPetReroll(),
+  // Auto (max 0 = 10 rolls): reroll until petAutoHit finds a slot or the rolls run out, as openPetAuto's timer does
+  'pet-auto-reroll': (a) => { const out = []; for (let n = 0; n < 10; n++) { const r = a.actPetReroll(); out.push(r); if (!r.ok || a.petAutoHit(r.out) != null) break; } return out; },
+  'pet-dig': (a) => [a.actPetDig(), a.levelUps()],
+  'comm-deliver': (a) => [a.actCommission(), a.levelUps()],
+  'comm-deliver-pet': (a) => [a.actCommission(), a.levelUps()],
+  'comm-refused-short': (a) => a.actCommission(),
+  'comm-refused-done': (a) => a.actCommission(),
+  'ped-buy-10': (a) => a.actPedBuy(0, 10, 0),
+  'ped-buy-50-discount': (a) => a.actPedBuy(0, 50, 0.1),
+  'ped-buy-refused-gold': (a) => a.actPedBuy(0, 10, 0),
+  'ped-buy-refused-cap': (a) => a.actPedBuy(0, 10, 0),
+  'ped-buy-sold-out': (a) => a.actPedBuy(0, 10, 0),
+  'ped-done': (a) => a.actPedDone(),
   // not compared headless: 'mill-build' (spot picked by the Build-mode preview)
 };
 for (const [k, f] of Object.entries(NODE)) { if (!CASES[k]) throw new Error(`cases.js: NODE entry ${k} has no browser case`); CASES[k].node = f; }
