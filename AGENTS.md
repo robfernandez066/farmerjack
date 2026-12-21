@@ -6,8 +6,8 @@ and the development workflow below on Dec 21, 2026.
 ## The repository
 
 - `src/` holds the game's source. `index.html` is generated from it by `python3 build.py`, and `main` is the live
-  GitHub Pages build. Never hand-edit `index.html`. Never push to `main` or deploy without Rob's go-ahead
-  (see "Git and merging" for how an approved PR reaches `main`).
+  GitHub Pages build. Never hand-edit `index.html`. Never push to `main` or deploy without Rob's go-ahead,
+  except coordinator-reviewed bug fixes (see "Git and merging" for how a PR reaches `main`).
 - `sim/` is the headless gameplay simulator (Node, no Phaser). It runs the game's own code from `src/js`.
   Its README explains everything below in detail.
 
@@ -36,7 +36,11 @@ while simulator work continues in parallel.
 - Developers manage their own branches, commits, pull requests, merges and syncing with `main`.
 - Always sync with the latest `main` before starting new work: `git fetch origin main` and branch from it, or merge
   it into your branch.
-- Every change reaches `main` through a PR that Rob reviews. Nothing merges without his approval.
+- Every change reaches `main` through a PR that Rob reviews. Nothing merges without his approval, except bug fixes
+  as described next.
+- **Bug fixes (Rob, Dec 21, 2026).** A PR that only fixes something broken, and does not change gameplay or balance,
+  does not need Rob's approval. It still needs the coordinator's review and passing checks; then the developer merges
+  and deploys it. If a fix would change gameplay, balance or a design decision, it goes to Rob as usual.
 - **Coordinator review first.** When a PR is finished, the developer reports it to the coordinator, not to Rob. The
   coordinator reviews the diff against Rob's ask (and these rules) before Rob sees it. The developer fixes anything
   the review finds, and only then does the PR go to Rob.
@@ -46,8 +50,8 @@ while simulator work continues in parallel.
 - Resolve technical merge conflicts yourself. Escalate any conflict that involves a gameplay or design decision.
 - Never overwrite, revert or discard another developer's work without Rob's approval. No force-pushes to shared
   branches or `main`.
-- Never deploy unapproved changes. A simulator-only PR does not deploy; its rule changes ship with the game's next
-  approved deploy.
+- Never deploy unapproved changes (a bug fix counts as approved after the coordinator's review, see above).
+  A simulator-only PR does not deploy; its rule changes ship with the game's next approved deploy.
 
 ## Simulator maintenance (required for every gameplay or economy change)
 
