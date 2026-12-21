@@ -241,7 +241,7 @@ test('invariants catch impossible board progress, boost ranks and town counters'
 });
 
 test('Town Board vs a villager order for the same crop: the player never gives away what the order needs', () => {
-  /* Level 10 with the Mill built, an open villager order for 4 bread (= wheat through the Mill), today's board wants 30
+  /* Level 10 with the Mill built, an open villager order for 6 flour (= wheat through the Mill; Dec 21 the Mill grinds flour), today's board wants 30
      wheat, 35 wheat in stock. Pressing Give takes everything up to 30, which would leave the order short of wheat, so
      the player must hold back until its stock covers both (Rob, Dec 20: check the amount the game will consume). */
   const from = startSave();
@@ -249,11 +249,11 @@ test('Town Board vs a villager order for the same crop: the player never gives a
   const probe = new Simulation({ seed: 1, start: from.start, save });
   const S = probe.st, a = probe.api;
   Object.assign(S, { level: 10, xp: a.xpFor(10), gold: 2000 });
-  S.mill.built = true; S.mill.q = []; S.mill.out = 0; S.items.bread = 0; S.items.wheat = 35;
+  S.mill.built = true; S.mill.v2 = 1; S.mill.q = []; S.mill.out = 0; S.items.flour = 0; S.items.wheat = 35;
   const day = a.dayKey();
   S.town = { day, bought: {}, sold: 0, hello: {}, wish: '', board: { k: 'wheat', n: 30, got: 0, done: 0, day } };
   probe.do('orderTick');
-  S.order = Object.assign(S.order || {}, { crop: 'bread', qty: 4 });
+  S.order = Object.assign(S.order || {}, { crop: 'flour', qty: 6 }); delete S.order.lines;
   const P = loadProfile('engaged-casual');
   const run = (plansForRequest, days, wheat = 35) => {
     const short = [];
@@ -262,10 +262,10 @@ test('Town Board vs a villager order for the same crop: the player never gives a
       if (rule !== 'actBoardGive' || !r.ok) return;
       gives++;
       const st = sim.st, o = st.order;
-      if (!o || o.crop !== 'bread') return;
-      const coming = (st.mill.out || 0) + st.mill.q.length;
-      const wheatNeed = Math.max(0, o.qty - (st.items.bread || 0) - coming) * a.BREAD_WHEAT;
-      if ((st.items.wheat || 0) < wheatNeed) short.push(`left ${st.items.wheat} wheat, the bread order still needs ${wheatNeed}`);
+      if (!o || o.crop !== 'flour') return;
+      const coming = (st.mill.out || 0) + st.mill.q.length * a.FLOUR_N;
+      const wheatNeed = Math.ceil(Math.max(0, o.qty - (st.items.flour || 0) - coming) / a.FLOUR_N) * a.FLOUR_WHEAT;
+      if ((st.items.wheat || 0) < wheatNeed) short.push(`left ${st.items.wheat} wheat, the flour order still needs ${wheatNeed}`);
     };
     const sys = { board: { visitChance: 1, plansForRequest, minGive: 1 } };
     runPlayer({ seed: 1, profile: P, days, systems: sys, onAction, from: { start: new Date(probe.now).toISOString(), save: JSON.stringify({ ...S, items: { ...S.items, wheat } }) } });

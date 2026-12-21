@@ -1,6 +1,6 @@
 {
  "case": "mill-build",
- "src": "73ece50fe4f8",
+ "src": "c3eedc8bf8bd",
  "pre": "(s) => { Object.assign(s, { level: 7, xp: 0, gold: 400 }); }",
  "setup": "st.seenB=st.seenB||{}",
  "steps": [
@@ -20,11 +20,6 @@
   {
    "rand": 0.001,
    "diff": [
-    {
-     "path": "gold",
-     "before": 400,
-     "after": 250
-    },
     {
      "path": "mill.built",
      "before": false,
@@ -80,11 +75,6 @@
    "rand": 0.5,
    "diff": [
     {
-     "path": "gold",
-     "before": 400,
-     "after": 250
-    },
-    {
      "path": "mill.built",
      "before": false,
      "after": true
@@ -138,11 +128,6 @@
   {
    "rand": 0.999,
    "diff": [
-    {
-     "path": "gold",
-     "before": 400,
-     "after": 250
-    },
     {
      "path": "mill.built",
      "before": false,

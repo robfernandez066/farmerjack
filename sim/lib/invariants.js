@@ -140,6 +140,26 @@ const STATE = [
     },
   },
   {
+    /* Dec 21 design build: flour Mill + Bakery, made-it-once tracking, multi-item orders */
+    id: 'design-review-state', desc: 'Made-once counts, the Bakery (one, after the Mill), and order lines stay valid',
+    check: ({ api, st }) => {
+      const out = [];
+      if (st.made) nonNegCounts(st.made, 'made', out);
+      const bk = (st.deco || []).filter((o) => o.k === 'bakery');
+      if (bk.length > 1) out.push(`${bk.length} Bakeries (max 1)`);
+      if (bk.length && !(st.mill && st.mill.built)) out.push('Bakery without a Mill');
+      for (const o of bk) if ((o.q || []).length > api.bakeSlots()) out.push(`Bakery queue ${o.q.length} (max ${api.bakeSlots()})`);
+      const o = st.order;
+      if (o && o.lines) {
+        if (o.lines.length < 2) out.push(`multi-item order with ${o.lines.length} line(s)`);
+        if (o.lines[0].crop !== o.crop || o.lines[0].qty !== o.qty) out.push('order lines do not start with the order\'s own crop');
+        for (const l of o.lines) if (!(isInt(l.qty) && l.qty > 0)) out.push(`order line ${l.crop} x${l.qty}`);
+        if (new Set(o.lines.map((l) => l.crop)).size !== o.lines.length) out.push('order lists the same item twice');
+      }
+      return out;
+    },
+  },
+  {
     id: 'gold-nonneg', desc: 'Gold is a whole number and never negative',
     check: ({ st }) => (!Number.isFinite(st.gold) || st.gold < 0 || !isInt(st.gold) ? [`gold is ${st.gold}`] : []),
   },

@@ -81,7 +81,7 @@ const CASES = {
     run: `__G.ui.buyExpansion(4)`,
   },
   'order-arrives': {
-    pre: (s) => { Object.assign(s, { level: 9, xp: 0, order: null, nextOrder: 9e15 }); s.mill.built = true; s.coop.built = true; },
+    pre: (s) => { Object.assign(s, { level: 9, xp: 0, order: null, nextOrder: 9e15 }); s.mill.built = true; s.mill.v2 = 1; s.coop.built = true; },
     run: `st.nextOrder=0;__G.farm.tick()`,
   },
   'order-fulfil': {
@@ -117,8 +117,8 @@ const CASES = {
     setup: `st.seenB=st.seenB||{}`, // created when Build mode first opens
     steps: [{ eval: `__G.deco={k:'mill'};__G.farm.pvAuto('mill')` }, { wait: 300 }, { eval: `__G.ui.placeBld('mill',__G.deco.pv.x,__G.deco.pv.y)` }],
   },
-  'mill-collect-bread': {
-    pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, out: 3, tut: 99, first: false }); },
+  'mill-collect-flour': { // Dec 21 design build: the Mill grinds flour (was mill-collect-bread)
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, out: 3, tut: 99, first: false, v2: 1 }); },
     run: `__G.farm.collectBread()`,
   },
   'hazel-fulfil-first': {
@@ -537,7 +537,7 @@ const NODE = {
   'order-decline': (a) => a.actDeclineOrder(),
   'bin-sell-all': (a, st) => a.actSellBin('wheat', st.items.wheat),
   'bin-sell-one': (a) => a.actSellBin('wheat', 1),
-  'mill-collect-bread': (a) => [a.actCollectBread(), a.levelUps()],
+  'mill-collect-flour': (a) => [a.actCollectFlour(), a.levelUps()],
   'hazel-fulfil-first': (a) => [a.actHazel(), a.levelUps()],
   'hazel-fulfil-refused-short': (a) => a.actHazel(),
   'fish-cast': (a) => a.actCast(),

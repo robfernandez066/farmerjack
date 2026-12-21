@@ -61,7 +61,7 @@ test('engaged casual, 4 days: builds and runs coop/barn, upgrades, claims gifts,
   assert.strictEqual(r.reload, true);
   for (const k of ['coopBuilt', 'barnBuilt', 'firstEgg', 'firstMilk', 'firstDailyGift', 'firstQuestClaim', 'firstAchievement', 'firstUpgrade']) assert.ok(r.milestones[k], `${k} reached`);
   assert.ok(r.economy.earned['daily gift'] > 0 && r.economy.earned['daily quests'] > 0 && r.economy.earned.achievements > 0);
-  assert.ok(r.economy.spent['building upgrades'] > 0 && r.economy.spent.buildings > 0);
+  assert.ok(r.economy.spent['building upgrades'] > 0); // Dec 21 design build: buildings cost no gold (spent.buildings is 0)
   assert.strictEqual(r.economy.unbooked, 0, 'every gold change is booked to a source or a sink');
   assert.ok(r.time.activeMinByArea.production > 0 && r.time.activeMinByArea.claims > 0);
   // milestones carry active AND calendar time

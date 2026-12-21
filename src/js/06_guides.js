@@ -1,14 +1,17 @@
 /* ================= UI SCENE ================= */
 
 /* Rob (Dec 18) hint standard: after the tutorial every hint says "You can now ...!", a pointer hand walks the player through the menus until they do it, then a short cozy note says what it's for. One guide at a time; later ones wait in st.gq. */
-const G_BW={coop:['Your hens moved in!',()=>[COOP_X,COOP_Y-20],"Keep your hens fed and they'll lay fresh eggs."],barn:['Cows moved in!',()=>[BARN_X,BARN_Y-20],"Keep your cows fed and they'll give you fresh milk."],kitch:['Jam Kitchen ready!',()=>[KITCH_X,KITCH_Y-24],'Cook your harvest into jams, pies and other sweet treats.'],greenhouse:['Your Greenhouse is ready!',null,'Grow rare exotic crops in the cozy warmth of the greenhouse.'],loom:['Your Loom is ready!',null,"Spin your sheep's soft wool into cozy goods."],museum:['Your Museum is ready!',null,'Show off your finest treasures for the whole valley to see.']};
+const G_BW={coop:['Your hens moved in!',()=>[COOP_X,COOP_Y-20],null]/* Rob (Dec 20): no "keep them fed" closing note for coop or barn */,barn:['Cows moved in!',()=>[BARN_X,BARN_Y-20],null],kitch:['Jam Kitchen ready!',()=>[KITCH_X,KITCH_Y-24],'Cook your harvest into jams and other sweet treats.'],greenhouse:['Your Greenhouse is ready!',null,'Grow rare exotic crops in the cozy warmth of the greenhouse.'],loom:['Your Loom is ready!',null,"Spin your sheep's soft wool into cozy goods."],museum:['Your Museum is ready!',null,'Show off your finest treasures for the whole valley to see.'],creamery:['Your Creamery is ready!',null,'Churn fresh milk into butter and cheese.'],bakery:['The oven is warm!',null,'Fresh flour makes warm bread. Villagers love it!']};
+/* Rob (Dec 20) chain hints: some buildings unlock from the first of an item, not a level. Hidden in Build mode until then; the hint names the item first */
+const CHAIN={bakery:['flour',"Fresh flour! Let's build a Bakery."],creamery:['milk',"Fresh milk! Let's build a Creamery."],loom:['wool',"Soft wool! Let's build a Loom."]};
+function chainOpen(k){const c=CHAIN[k];if(!c)return true;const st=G.st;return madeOnce(c[0])||(st.deco||[]).some(o=>o.k===k)||(k==='bakery'&&madeOnce('bread'))}
 const gSpr=n=>()=>{const o=G.farm&&G.farm[n];return o&&o.active!==false?[o.x,o.y-18]:null};
 const GUIDES={
   home:{s:[{t:'You can now upgrade your farmhouse!',wp:gSpr('houseSpr'),ev:'home'}],end:'Your farmhouse grows with your farm. Reach its goals to make it bigger and cozier!'},
   pond:{s:[{t:'You can now go fishing at the pond!',at:u=>u.gBtn(u.fishBtn),ev:'fishIn'},{sc:'fishui',ev:'fishDone',ok:()=>G.st.fish.tut>=3||!!G.st.fish.jHint}],end:'At the pond you can catch fish, sell them to Gus, and fill your Journal.'},
   season:{s:[{t:'You can now grow seasonal crops!',at:u=>u.gBtn(u.seaChip),ev:'season'}],end:'Every season has favorite crops. They grow faster, and villagers ask for them more.'},
   woods:{c:()=>lumOpen()&&!G.st.lum.woodsHint,s:[{t:'You can now access the woods!',at:u=>u.gBtn(u.lumBtn),ev:'lumIn'},{sc:'lumui',ev:'lumDone',ok:()=>G.st.lum.tut>=2}],end:'In the woods you can chop trees for logs, and Oakley turns them into planks for building.'},
-  pet:{s:[{t:'You can now adopt a pet!',wp:gSpr('petSpr'),ev:'pet'}],end:'Your new friend keeps you company and digs up little treasures.'},
+  pet:{s:[{t:'You can now adopt a pet!',wp:()=>{const F=G.farm,b=F&&(F.petBed||F.petSpr);return b&&b.active!==false?[b.x,b.y-10]:null},ev:'pet'}],end:'Your new friend keeps you company and digs up little treasures.'},
   ped:{s:[{t:'You can now shop with Pete!',wp:()=>{const p=G.farm&&G.farm.ped;return p&&p.ready?[p.x+30,p.y-34]:null},ev:'ped'}],end:'Pete rolls by now and then with fresh crops to sell.'},
   smith:{s:[{t:'You can now upgrade your tools!',wp:()=>[FORGE_X,FORGE_Y-34],ev:'smith'}],end:'Greta forges nails and sturdier tools for your farm.'},
   comm:{s:[{t:'You can now take on big orders!',at:u=>u.gBtn(u.townBtn),ev:'townIn'},{sc:'townui',t:'You can now take on big orders!',tw:()=>[T_STALL[0]*T,T_STALL[1]*T-34],ev:'market'}],end:'Mabel takes big orders at her stall and pays extra for them.'},
@@ -19,7 +22,12 @@ const GUIDES={
   fest:{s:[{t:'You can now join the festival!',at:u=>u.gBtn(u.seaChip),ev:'fest'}],end:'Bring your best crops to the festival to win special prizes.'},
   sheep:{s:[{t:'You can now raise sheep!',wp:gSpr('barnSpr'),ev:'barn'}],end:'Your sheep grow soft wool you can spin at the Loom.'}};
 const G_LV={3:'home',4:'pond',5:'season',10:'pet',12:'smith',14:'comm',16:'fount',19:'wagon',22:'mine',23:'jewel'};
-function gDef(id){if(GUIDES[id])return GUIDES[id];if(!id||id.slice(0,2)!=='b_')return null;const k=id.slice(2),it=bItem(k);if(!it)return null;const B=G_BW[k],s=[{t:`You can now build ${/^[AEIOU]/.test(it.name)?'an':'a'} ${it.name}!`,at:u=>u.bldPt(k),ev:'built_'+k,deco:1}];if(B)s.push({t:B[0],wp:()=>B[1]?B[1]():(G.st.gd&&G.st.gd.p),ev:'open_'+k,dl:1700});return{s,end:B&&B[2]}}
+function gDef(id){if(GUIDES[id])return GUIDES[id];if(!id||id.slice(0,2)!=='b_')return null;const k=id.slice(2),it=bItem(k);if(!it)return null;const B=G_BW[k],s=[{t:CHAIN[k]?CHAIN[k][1]:`You can now build ${/^[AEIOU]/.test(it.name)?'an':'a'} ${it.name}!`,at:u=>u.bldPt(k),ev:'built_'+k,deco:1}];if(B)s.push({t:B[0],wp:()=>B[1]?B[1]():(G.st.gd&&G.st.gd.p),ev:'open_'+k,dl:1700});
+  /* the walkthrough leads on to the first use where nothing has to be bought: the first loaf (3 flour, one Mill batch) and the first butter or cheese */
+  const back=u=>{const p=G.st.gd&&G.st.gd.p;return !u.modal&&p&&G.farm?G.farm.toScreen(p[0],p[1]):null};
+  if(k==='bakery')s.push({inm:1,at:u=>u.modal&&u.wsBtns&&u.wsBtns.bread&&u.wsBtns.bread.active?u.ptOf(u.wsBtns.bread):back(u),ev:'bakeStart'},{t:'Bread is baking!',wp:()=>G.st.gd&&G.st.gd.p,ev:'bakeDone',dl:1700});
+  if(k==='creamery')s.push({inm:1,at:u=>{const b=u.modal&&u.wsBtns&&(u.wsBtns.butter||u.wsBtns.cheese);return b&&b.active?u.ptOf(b):back(u)},ev:'creamStart'});
+  return{s,end:B&&B[2]}}
 function gDone(id){const st=G.st,h=st.hints||{};if((st.gdone||{})[id])return true;if(id.slice(0,2)==='b_'){const it=bItem(id.slice(2));return !it||bOwned(it)}if(id==='smith')return !!st.smith.intro;if(id==='woods')return !!st.lum.woodsHint&&!(st.gd&&st.gd.id==='woods');return !!h[id==='pond'?'fish':id]}
 function gStep(){const g=G.st&&G.st.gd;if(!g)return null;const D=gDef(g.id);return D&&D.s[g.i]||null}
 function gIs(id){return !!(G.st&&G.st.gd&&G.st.gd.id===id)}
