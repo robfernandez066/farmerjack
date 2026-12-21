@@ -26,8 +26,9 @@ const LEDGER = {
     // a new heart with the villager hands over that heart's gift (FR_GIFTS, given by giveGift)
     const gifts = ((res.fr && res.fr.ups) || []).map((h) => a.FR_GIFTS[o.who][h - 1]);
     const giftDelta = gifts.flatMap((g) => [['gold', g.gold], ['xp', g.xp], ...Object.entries(g.items || {}).map(([k, n]) => [`items.${k}`, n]), ...Object.entries(g.seeds || {}).map(([k, n]) => [`seeds.${k}`, n])]);
+    // multi-item orders (Dec 20 design review): every line is handed over, all or nothing
     return {
-      delta: [[`items.${o.crop}`, -o.qty], ['gold', o.gold * mul], ['xp', o.xp], ...giftDelta],
+      delta: [...a.orderLines(o).map((l) => [`items.${l.crop}`, -l.qty]), ['gold', o.gold * mul], ['xp', o.xp], ...giftDelta],
       out: st.order ? ['order still open after it was paid (could be paid twice)'] : [],
     };
   },
@@ -38,10 +39,20 @@ const LEDGER = {
     return { delta: [['gold', -e.cost], ['lum.planks', -(e.pl || 0)], ['exp', 1]], out: st.plots.length - prev.plots.length === n ? [] : [`expansion ${i} added ${st.plots.length - prev.plots.length} plots, table says ${n}`] };
   },
   actPlaceBuilding: ({ a, st, args: [k] }) => ({ delta: [['gold', -a.bItem(k).cost]], out: st[k].built ? [] : [`${k} paid for but not built`] }),
-  actCollectBread: ({ a, prev, st }) => ({
-    delta: [['items.bread', prev.mill.out], ['xp', a.GOODS.bread.xp * prev.mill.out]],
+  // Dec 20: the Mill grinds flour (bread is baked in the Bakery through actWsMake / actWsCollect)
+  actCollectFlour: ({ a, prev, st }) => ({
+    delta: [['items.flour', prev.mill.out], ['xp', a.GOODS.flour.xp * prev.mill.out]],
     out: st.mill.out ? ['Mill tray not emptied after collecting (could be collected twice)'] : [],
   }),
+  // Pete's "All done": no resource moves; his visit ends now and the already-rolled gap restarts from now
+  actPedDone: ({ prev, st }) => {
+    const p0 = prev.ped, p1 = st.ped, tn = p1.t1;
+    const out = [];
+    if (!(tn <= p0.t1)) out.push('Pete left later than his visit end');
+    if (Math.abs((p1.next - p1.t1) - (p0.next - p0.t1)) > EPS) out.push(`Pete's return gap changed from ${p0.next - p0.t1} to ${p1.next - p1.t1}`);
+    if (JSON.stringify(p1.items) !== JSON.stringify(p0.items)) out.push("Pete's stock changed when he was sent off");
+    return { delta: [], out };
+  },
   actHazel: ({ prev, st }) => {
     const rq = prev.carp.req;
     return { delta: [['nails', rq.nails], ['gold', rq.gold], ['xp', rq.xp]], out: st.carp.req ? ["Hazel's request still open after it was paid"] : [] };
@@ -72,7 +83,7 @@ const LEDGER = {
     const sheep = (st.barn.sheep || []).filter((t, i) => t > 0 && !((prev.barn.sheep || [])[i] > 0)).length;
     return { delta: [['items.wheat', -(cows * a.BARN_FEED + sheep * a.SHEEP_FEED)]], out: cows + sheep === res.n ? [] : [`barn: ${cows + sheep} animals started, rule says ${res.n}`] };
   },
-  actBake: ({ a }) => ({ delta: [['items.wheat', -a.BREAD_WHEAT], ['mill.q.length', 1]] }),
+  actBake: ({ a }) => ({ delta: [['items.wheat', -a.FLOUR_WHEAT], ['mill.q.length', 1]] }),
   actCook: ({ a, args: [r] }) => ({ delta: [...Object.entries(a.RECIPES[r].need).map(([k, n]) => [`items.${k}`, -n]), ['kitch.q.length', 1]] }),
   actWsMake: ({ a, st, args: [o, k] }) => {
     const i = st.deco.findIndex((x) => x.k === o.k && x.c === o.c && x.r === o.r);
@@ -84,7 +95,7 @@ const LEDGER = {
     res.got.forEach((k) => { per[k] = (per[k] || 0) + 1; });
     return {
       delta: [...Object.entries(per).map(([k, n]) => [`items.${k}`, n]), ['xp', res.got.reduce((s, k) => s + a.GOODS[k].xp, 0)], [`deco.${i}.q.length`, -res.got.length]],
-      out: (prev.deco[i].q || []).filter((x) => x.t <= a.now()).length === res.got.length ? [] : ['Loom/Creamery: finished goods left behind or collected twice'],
+      out: (prev.deco[i].q || []).filter((x) => x.t <= a.now()).length === res.got.length ? [] : ['Loom/Creamery/Bakery: finished goods left behind or collected twice'],
     };
   },
   actCollectEggs: ({ a, prev, st }) => ({ delta: [['items.egg', prev.coop.out], ['xp', a.GOODS.egg.xp * prev.coop.out]], out: st.coop.out ? ['coop tray not emptied (could be collected twice)'] : [] }),

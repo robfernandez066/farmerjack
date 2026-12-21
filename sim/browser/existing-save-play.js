@@ -34,7 +34,8 @@ const ev = (g, js) => g.page.evaluate(`(()=>{const st=__G.st;${js}})()`);
     check(m.deco && m.gold === 0 && m.pl && m.n && !m.built, `unbuilt Mill opens Build mode and charges nothing (${JSON.stringify(m)})`);
     await tick(500);
     const b = await ev(g, `__G.farm.pvAuto('mill');const pv=__G.deco.pv;const g0=st.gold;__G.ui.placeBld('mill',pv.x,pv.y);return {built:st.mill.built,paid:g0-st.gold,pl:st.lum.planks,n:st.nails}`);
-    check(b.built && b.paid === 150 && Number.isFinite(b.pl) && Number.isFinite(b.n), `Mill built from Build mode: paid ${b.paid} gold, planks ${b.pl}, nails ${b.n}`);
+    b.cost = new (require('../lib/sim').Simulation)({}).api.MILL_COST.gold; // read from the game's table
+    check(b.built && b.paid === b.cost && Number.isFinite(b.pl) && Number.isFinite(b.n), `Mill built from Build mode: paid ${b.paid} gold (cost ${b.cost}; free since the Dec 21 design build), planks ${b.pl}, nails ${b.n}`);
     await tick(2500); await ev(g, 'if(__G.ui.modal)__G.ui.closeModal(true,true);if(__G.deco)__G.ui.exitDeco&&__G.ui.exitDeco()');
     // fishing: a real cast, wait for the bite and the reel, then land it
     await ev(g, 'if(__G.deco)__G.deco=null;__G.ui.goFishing()'); await until('!!(window.__G.fw&&__G.fw.scene.isActive())'); await tick(1500);

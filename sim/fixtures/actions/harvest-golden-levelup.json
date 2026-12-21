@@ -1,6 +1,6 @@
 {
  "case": "harvest-golden-levelup",
- "src": "73ece50fe4f8",
+ "src": "c3eedc8bf8bd",
  "setup": "st.xp=119;Object.assign(st.plots[0],{crop:'carrot',w:true,t:Date.now()-864e5,f:false,g:1})",
  "run": "__G.farm.touched=new Set();__G.farm.doPlot(st.plots[0],'scythe')",
  "start": "2027-03-01T14:00:00.000Z",
@@ -57,6 +57,11 @@
     {
      "path": "plots.0.last",
      "after": "carrot"
+    },
+    {
+     "path": "made.carrot",
+     "before": 1,
+     "after": 2
     },
     {
      "path": "stats",
@@ -155,6 +160,11 @@
      "after": "carrot"
     },
     {
+     "path": "made.carrot",
+     "before": 1,
+     "after": 2
+    },
+    {
      "path": "stats",
      "after": {
       "harvest": 1,
@@ -249,6 +259,11 @@
     {
      "path": "plots.0.last",
      "after": "carrot"
+    },
+    {
+     "path": "made.carrot",
+     "before": 1,
+     "after": 2
     },
     {
      "path": "stats",

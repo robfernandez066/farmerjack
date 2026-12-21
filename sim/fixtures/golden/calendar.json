@@ -10,7 +10,7 @@
     "ship:10",
     "fell:3"
    ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-02",
@@ -22,7 +22,7 @@
     "order:3",
     "ship:20"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-03",
@@ -31,10 +31,10 @@
    "fest": false,
    "quests": [
     "harvest:12:wheat",
-    "ship:20",
-    "fell:4"
+    "fish:5",
+    "order:2"
    ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-04",
@@ -42,11 +42,11 @@
    "weather": "clear",
    "fest": false,
    "quests": [
-    "harvest:6:strawberry",
-    "fell:4",
-    "order:2"
+    "harvest:8:turnip",
+    "fish:3",
+    "fell:3"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-05",
@@ -54,11 +54,11 @@
    "weather": "clear",
    "fest": false,
    "quests": [
-    "harvest:10:carrot",
-    "order:2",
-    "ship:10"
+    "harvest:6:pumpkin",
+    "ship:15",
+    "order:3"
    ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-06",
@@ -66,11 +66,11 @@
    "weather": "clear",
    "fest": true,
    "quests": [
-    "harvest:6:strawberry",
-    "ship:15",
-    "order:2"
+    "harvest:10:carrot",
+    "fish:4",
+    "fell:4"
    ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-07",
@@ -78,11 +78,11 @@
    "weather": "clear",
    "fest": true,
    "quests": [
-    "harvest:6:pumpkin",
-    "ship:20",
-    "order:3"
+    "harvest:12:wheat",
+    "order:2",
+    "ship:15"
    ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-08",
@@ -90,11 +90,11 @@
    "weather": "clear",
    "fest": false,
    "quests": [
-    "harvest:10:carrot",
-    "order:3",
-    "fish:3"
+    "harvest:6:strawberry",
+    "fish:5",
+    "ship:10"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-09",
@@ -102,11 +102,11 @@
    "weather": "rain",
    "fest": false,
    "quests": [
-    "harvest:6:strawberry",
-    "order:2",
-    "ship:15"
+    "harvest:10:carrot",
+    "order:3",
+    "fish:3"
    ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-10",
@@ -114,11 +114,11 @@
    "weather": "clear",
    "fest": false,
    "quests": [
-    "harvest:6:pumpkin",
-    "order:2",
-    "ship:15"
+    "harvest:8:turnip",
+    "order:3",
+    "ship:20"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-11",
@@ -126,11 +126,11 @@
    "weather": "rain",
    "fest": false,
    "quests": [
-    "harvest:12:wheat",
-    "ship:15",
-    "fish:5"
+    "harvest:8:turnip",
+    "fish:5",
+    "order:2"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-12",
@@ -138,14 +138,26 @@
    "weather": "clear",
    "fest": false,
    "quests": [
-    "harvest:12:wheat",
-    "fell:4",
-    "fish:5"
+    "harvest:6:strawberry",
+    "fish:5",
+    "fell:2"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-13",
+   "season": 1,
+   "weather": "clear",
+   "fest": true,
+   "quests": [
+    "harvest:6:strawberry",
+    "fell:4",
+    "fish:4"
+   ],
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
+  },
+  {
+   "day": "2027-03-14",
    "season": 1,
    "weather": "clear",
    "fest": true,
@@ -154,19 +166,7 @@
     "ship:20",
     "fell:2"
    ],
-   "hazel": "wheatx18,carrotx18,strawberryx7 -> 2 nails"
-  },
-  {
-   "day": "2027-03-14",
-   "season": 1,
-   "weather": "clear",
-   "fest": true,
-   "quests": [
-    "harvest:10:carrot",
-    "fish:3",
-    "order:3"
-   ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-15",
@@ -174,11 +174,11 @@
    "weather": "rain",
    "fest": false,
    "quests": [
-    "harvest:12:wheat",
-    "fell:2",
+    "harvest:8:turnip",
+    "fell:3",
     "fish:3"
    ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-16",
@@ -187,10 +187,10 @@
    "fest": false,
    "quests": [
     "harvest:12:wheat",
-    "order:2",
-    "fish:3"
+    "fell:2",
+    "ship:10"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-17",
@@ -198,11 +198,11 @@
    "weather": "clear",
    "fest": false,
    "quests": [
-    "harvest:8:turnip",
+    "harvest:6:strawberry",
     "ship:10",
-    "order:3"
+    "order:2"
    ],
-   "hazel": "wheatx18,carrotx18,strawberryx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-18",
@@ -210,11 +210,11 @@
    "weather": "clear",
    "fest": false,
    "quests": [
-    "harvest:6:strawberry",
-    "ship:15",
-    "order:2"
+    "harvest:6:pumpkin",
+    "fish:4",
+    "ship:20"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-19",
@@ -222,11 +222,11 @@
    "weather": "clear",
    "fest": false,
    "quests": [
-    "harvest:8:turnip",
-    "fish:5",
-    "ship:20"
+    "harvest:6:strawberry",
+    "fell:4",
+    "order:3"
    ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-20",
@@ -234,11 +234,11 @@
    "weather": "rain",
    "fest": true,
    "quests": [
-    "harvest:6:strawberry",
-    "fish:3",
-    "fell:2"
+    "harvest:8:turnip",
+    "fell:2",
+    "order:2"
    ],
-   "hazel": "wheatx18,carrotx18,strawberryx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-21",
@@ -246,11 +246,11 @@
    "weather": "rain",
    "fest": true,
    "quests": [
-    "harvest:6:pumpkin",
-    "order:3",
-    "fish:4"
+    "harvest:6:strawberry",
+    "order:2",
+    "fell:3"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-22",
@@ -258,11 +258,11 @@
    "weather": "snow",
    "fest": false,
    "quests": [
-    "harvest:10:carrot",
-    "fell:4",
-    "fish:4"
+    "harvest:12:wheat",
+    "fish:5",
+    "ship:10"
    ],
-   "hazel": "wheatx18,carrotx18,strawberryx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-23",
@@ -270,14 +270,38 @@
    "weather": "snow",
    "fest": false,
    "quests": [
-    "harvest:6:strawberry",
-    "ship:20",
-    "fell:4"
+    "harvest:6:pumpkin",
+    "order:3",
+    "ship:15"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-24",
+   "season": 3,
+   "weather": "snow",
+   "fest": false,
+   "quests": [
+    "harvest:6:pumpkin",
+    "fish:5",
+    "ship:10"
+   ],
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
+  },
+  {
+   "day": "2027-03-25",
+   "season": 3,
+   "weather": "snow",
+   "fest": false,
+   "quests": [
+    "harvest:6:strawberry",
+    "order:3",
+    "fish:4"
+   ],
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
+  },
+  {
+   "day": "2027-03-26",
    "season": 3,
    "weather": "snow",
    "fest": false,
@@ -286,31 +310,7 @@
     "order:3",
     "fell:4"
    ],
-   "hazel": "wheatx18,carrotx18,strawberryx7 -> 2 nails"
-  },
-  {
-   "day": "2027-03-25",
-   "season": 3,
-   "weather": "snow",
-   "fest": false,
-   "quests": [
-    "harvest:10:carrot",
-    "fell:4",
-    "fish:4"
-   ],
-   "hazel": "wheatx18,carrotx18,strawberryx7 -> 2 nails"
-  },
-  {
-   "day": "2027-03-26",
-   "season": 3,
-   "weather": "snow",
-   "fest": false,
-   "quests": [
-    "harvest:10:carrot",
-    "fish:4",
-    "order:3"
-   ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-27",
@@ -318,11 +318,11 @@
    "weather": "clear",
    "fest": true,
    "quests": [
-    "harvest:12:wheat",
-    "ship:20",
-    "order:3"
+    "harvest:6:strawberry",
+    "fish:5",
+    "ship:20"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-28",
@@ -330,11 +330,11 @@
    "weather": "clear",
    "fest": true,
    "quests": [
-    "harvest:8:turnip",
+    "harvest:6:pumpkin",
     "fish:5",
-    "order:3"
+    "ship:10"
    ],
-   "hazel": "wheatx18,carrotx18,strawberryx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-29",
@@ -342,11 +342,11 @@
    "weather": "clear",
    "fest": false,
    "quests": [
-    "harvest:6:pumpkin",
-    "fish:3",
-    "fell:2"
+    "harvest:12:wheat",
+    "ship:20",
+    "order:3"
    ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-30",
@@ -354,11 +354,11 @@
    "weather": "rain",
    "fest": false,
    "quests": [
-    "harvest:6:strawberry",
-    "fish:5",
+    "harvest:12:wheat",
+    "order:2",
     "fell:4"
    ],
-   "hazel": "wheatx18,carrotx18,turnipx18 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-03-31",
@@ -366,11 +366,11 @@
    "weather": "clear",
    "fest": false,
    "quests": [
-    "harvest:6:pumpkin",
+    "harvest:10:carrot",
     "order:2",
-    "fish:5"
+    "fell:2"
    ],
-   "hazel": "wheatx18,carrotx18,strawberryx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-04-01",
@@ -378,11 +378,11 @@
    "weather": "rain",
    "fest": false,
    "quests": [
-    "harvest:6:strawberry",
-    "fell:3",
-    "fish:4"
+    "harvest:8:turnip",
+    "fish:4",
+    "order:3"
    ],
-   "hazel": "wheatx18,carrotx18,strawberryx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-04-02",
@@ -390,11 +390,11 @@
    "weather": "clear",
    "fest": false,
    "quests": [
-    "harvest:8:turnip",
-    "fish:5",
-    "order:3"
+    "harvest:6:pumpkin",
+    "order:3",
+    "fell:3"
    ],
-   "hazel": "wheatx18,carrotx18,strawberryx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-04-03",
@@ -402,11 +402,11 @@
    "weather": "clear",
    "fest": true,
    "quests": [
-    "harvest:8:turnip",
-    "order:2",
-    "fish:4"
+    "harvest:10:carrot",
+    "fish:3",
+    "order:2"
    ],
-   "hazel": "wheatx18,carrotx18,pumpkinx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   },
   {
    "day": "2027-04-04",
@@ -414,12 +414,12 @@
    "weather": "clear",
    "fest": true,
    "quests": [
-    "harvest:6:pumpkin",
+    "harvest:6:strawberry",
     "order:2",
-    "fish:5"
+    "ship:15"
    ],
-   "hazel": "wheatx18,carrotx18,strawberryx7 -> 2 nails"
+   "hazel": "wheatx18,carrotx18 -> 2 nails"
   }
  ],
- "draws": 384
+ "draws": 353
 }

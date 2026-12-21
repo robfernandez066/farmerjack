@@ -1,6 +1,6 @@
 {
  "case": "kitchen-collect",
- "src": "7b9f6e6ac6fc",
+ "src": "c3eedc8bf8bd",
  "pre": "(s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.kitch, { built: true, q: [{ r: 'jam', e: 1 }], first: false }); s.kitch.out.preserve = 2; }",
  "run": "__G.farm.collectKitch()",
  "start": "2027-03-01T14:00:00.000Z",
@@ -25,6 +25,11 @@
      "after": 2
     },
     {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
      "path": "kitch.out.jam",
      "before": 1,
      "after": 0
@@ -33,6 +38,14 @@
      "path": "kitch.out.preserve",
      "before": 2,
      "after": 0
+    },
+    {
+     "path": "made.jam",
+     "after": 1
+    },
+    {
+     "path": "made.preserve",
+     "after": 2
     },
     {
      "path": "stats",
@@ -83,6 +96,14 @@
      "after": 0
     },
     {
+     "path": "made.jam",
+     "after": 1
+    },
+    {
+     "path": "made.preserve",
+     "after": 2
+    },
+    {
      "path": "stats",
      "after": {
       "jar": 3
@@ -129,6 +150,14 @@
      "path": "kitch.out.preserve",
      "before": 2,
      "after": 0
+    },
+    {
+     "path": "made.jam",
+     "after": 1
+    },
+    {
+     "path": "made.preserve",
+     "after": 2
     },
     {
      "path": "stats",

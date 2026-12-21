@@ -1,6 +1,6 @@
 {
  "case": "coop-feed-first",
- "src": "7b9f6e6ac6fc",
+ "src": "c3eedc8bf8bd",
  "pre": "(s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [0, 0, 0], out: 0, first: true }); s.items.wheat = 2; }",
  "steps": [
   {
@@ -27,7 +27,7 @@
     {
      "path": "coop.hens.0",
      "before": 0,
-     "after": 1803909615000
+     "after": 1803909840000
     },
     {
      "path": "coop.hens.1",
@@ -58,7 +58,7 @@
     {
      "path": "coop.hens.0",
      "before": 0,
-     "after": 1803909615000
+     "after": 1803909840000
     },
     {
      "path": "coop.hens.1",
@@ -89,7 +89,7 @@
     {
      "path": "coop.hens.0",
      "before": 0,
-     "after": 1803909615000
+     "after": 1803909840000
     },
     {
      "path": "coop.hens.1",

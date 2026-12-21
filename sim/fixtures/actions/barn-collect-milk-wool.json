@@ -1,6 +1,6 @@
 {
  "case": "barn-collect-milk-wool",
- "src": "7b9f6e6ac6fc",
+ "src": "c3eedc8bf8bd",
  "pre": "(s) => { Object.assign(s, { level: 21, xp: 0 }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 2, first: false, sheep: [1, 0], wool: 1, sfirst: true }); }",
  "run": "__G.farm.collectMilk()",
  "start": "2027-03-01T14:00:00.000Z",
@@ -38,6 +38,15 @@
      "path": "barn.wool",
      "before": 2,
      "after": 0
+    },
+    {
+     "path": "made.wool",
+     "before": 1,
+     "after": 3
+    },
+    {
+     "path": "made.milk",
+     "after": 3
     },
     {
      "path": "stats",
@@ -88,6 +97,15 @@
      "after": 0
     },
     {
+     "path": "made.wool",
+     "before": 1,
+     "after": 3
+    },
+    {
+     "path": "made.milk",
+     "after": 3
+    },
+    {
      "path": "stats",
      "after": {
       "milk": 3
@@ -134,6 +152,15 @@
      "path": "barn.wool",
      "before": 2,
      "after": 0
+    },
+    {
+     "path": "made.wool",
+     "before": 1,
+     "after": 3
+    },
+    {
+     "path": "made.milk",
+     "after": 3
     },
     {
      "path": "stats",
