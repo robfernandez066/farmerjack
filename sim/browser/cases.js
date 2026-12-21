@@ -33,6 +33,11 @@ function pinStart(s) {
   return s;
 }
 
+/* Build mode is open to the player: tutorial done, level 12, nothing mid-guide. */
+const BUILD_READY = `st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};`;
+/* Build mode in Remove mode, as the Remove button leaves it (page only). */
+const ERASE = `if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:null,erase:true,b:1,tab:'deco',pv:null};__G.ui.enterDeco(true)}`;
+
 const CASES = {
   'plant-wheat': {
     setup: `st.seeds.wheat=5;Object.assign(st.plots[0],{crop:null,w:false,t:0})`,
@@ -212,6 +217,48 @@ const CASES = {
     pre: (s) => { Object.assign(s, { level: 7, xp: 0, gold: 100 }); Object.assign(s.lum, { tut: 5, woodsHint: true }); },
     scene: 'woods',
     run: `__G.lui.buyAxe()`,
+  },
+  /* ---- Build mode moves, removals and the sprinkler tick (Dec 21; captured on the scene code before it moved to 04b_rules) ---- */
+  'decor-move': {
+    setup: `${BUILD_READY}st.deco=[{k:'bench',c:3,r:18}];__G.farm.buildDeco()`,
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStart(st.deco[0],at(3,18));F.moveTo(at(6,20));F.moveEnd()`,
+    node: (a, st) => a.actMoveDeco(st.deco[0], 5, 20), // a 2-wide piece hangs from the tile under the finger
+  },
+  'decor-move-refused-blocked': {
+    setup: `${BUILD_READY}st.deco=[{k:'fence_h',c:3,r:18},{k:'fence_h',c:5,r:18}];__G.farm.buildDeco()`,
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStart(st.deco[1],at(5,18));F.moveTo(at(3,18));F.moveEnd()`,
+    node: (a, st) => a.actMoveDeco(st.deco[1], 3, 18),
+  },
+  'decor-remove': {
+    setup: `${BUILD_READY}st.deco=[{k:'bench',c:3,r:18}];__G.farm.buildDeco();${ERASE}`,
+    run: `__G.ui.decoTap(4,18)`,
+    node: (a, st) => a.actRemoveDeco(st.deco[0]),
+  },
+  'decor-remove-beehive': {
+    setup: `${BUILD_READY}st.deco=[{k:'beehive',c:3,r:18,h:0,t:Date.now()}];__G.farm.buildDeco();${ERASE}`,
+    run: `__G.ui.decoTap(3,18)`,
+    node: (a, st) => a.actRemoveDeco(st.deco[0]),
+  },
+  'decor-remove-festival': {
+    setup: `${BUILD_READY}st.festOwn={fest_arch:0};st.deco=[{k:'fest_arch',c:3,r:18}];__G.farm.buildDeco();${ERASE}`,
+    run: `__G.ui.decoTap(3,18)`,
+    node: (a, st) => a.actRemoveDeco(st.deco[0]),
+  },
+  'decor-undo-place': {
+    setup: `${BUILD_READY}st.deco=[{k:'fence_h',c:3,r:18},{k:'birdbath',c:5,r:18}];if(window.__D){${ERASE};__G.ui.undo=[{t:'add',o:st.deco[1],d:__D.find(d=>d.k==='birdbath')}]}`,
+    run: `__G.ui.decoUndo()`,
+    node: (a, st) => a.actRemoveDeco(st.deco[1]),
+  },
+  'building-move': {
+    setup: `${BUILD_READY}st.mill.built=true;st.mill.v2=1;__G.farm.buildMill()`,
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['mill',25.5*16,19.6*16],at(25,19));F.moveTo(at(24,17));F.moveEnd()`,
+    node: (a) => a.actMoveBuilding('mill', 24, 17),
+  },
+  'sprinkler-tick': {
+    setup: `${BUILD_READY}st.plots.forEach(p=>Object.assign(p,{crop:'wheat',w:false,t:0,f:false,g:0}));Object.assign(st.plots[4],{crop:null})`,
+    // the sprinkler goes in here, not in setup, or the farm's own quarter-second tick would water before the capture starts
+    run: `st.deco=[{k:'sprinkler',c:st.plots[4].c,r:st.plots[4].r}];__G.farm.sprinkle(Date.now())`,
+    node: (a, st) => { st.deco = [{ k: 'sprinkler', c: st.plots[4].c, r: st.plots[4].r }]; return a.actSprinkle(a.now()); },
   },
 };
 
