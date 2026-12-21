@@ -223,8 +223,8 @@ const CASES = {
   /* ---- Build mode moves, removals and the sprinkler tick (Dec 21; captured on the scene code before it moved to 04b_rules) ---- */
   'decor-move': {
     setup: `${BUILD_READY}st.deco=[{k:'bench',c:3,r:18}];__G.farm.buildDeco()`,
-    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStart(st.deco[0],at(3,18));F.moveTo(at(6,20));F.moveEnd()`,
-    node: (a, st) => a.actMoveDeco(st.deco[0], 5, 20), // a 2-wide piece hangs from the tile under the finger
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStart(st.deco[0],at(3,18));F.moveTo(at(8,15));F.moveEnd()`,
+    node: (a, st) => a.actMoveDeco(st.deco[0], 7, 15), // a 2-wide piece hangs from the tile under the finger
   },
   'decor-move-refused-blocked': {
     setup: `${BUILD_READY}st.deco=[{k:'fence_h',c:3,r:18},{k:'fence_h',c:5,r:18}];__G.farm.buildDeco()`,
@@ -292,6 +292,16 @@ const CASES = {
     setup: `${BUILD_READY}__G.farm.buildDeco()`,
     run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['home',200,240],at(12,14));F.moveTo(at(11,21));F.moveEnd()`,
     node: (a, st) => { a.planDecor(); return a.actMoveBuilding('home', 11, 21); },
+  },
+  'pet-bed-move': {
+    setup: `${BUILD_READY}__G.farm.buildDeco()`,
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['pet',102,330],at(6,20));F.moveTo(at(9,22));F.moveEnd()`,
+    node: (a) => { a.planDecor(); return a.actMoveBuilding('pet', 9, 22); },
+  },
+  'town-sign-move': {
+    setup: `${BUILD_READY}__G.farm.buildDeco()`,
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['town',35.2,331.2],at(2,20));F.moveTo(at(5,22));F.moveEnd()`,
+    node: (a) => { a.planDecor(); return a.actMoveBuilding('town', 5, 22); },
   },
 };
 

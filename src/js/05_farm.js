@@ -12,7 +12,7 @@ function decoPulse(sc,s,k,duration,repeat=0){if(s.pulse)s.pulse.stop();s.scaleX=
 class Farm extends Phaser.Scene{
   constructor(){super('farm')}
   create(){
-    G.farm=this;const st=G.st;G.movO=G.movB=G.movP=null;applyBpos();forgeSettle();dropCleared();{const h=DECOR.find(d=>d.k==='house');if(h){h.x=HOME_X;h.y=HOME_Y}}if(bakeryMigrate())save();
+    G.farm=this;const st=G.st;G.movO=G.movB=G.movP=null;applyBpos();spotsSettle();dropCleared();{const h=DECOR.find(d=>d.k==='house');if(h){h.x=HOME_X;h.y=HOME_Y}}if(bakeryMigrate())save();
     // scene.restart (Start over) reuses this object: drop references to objects destroyed by the old run
     this.vil=null;this.carp=null;this.ped=null;this.moving=null;this.vSpots={};this.wagOn=null;this.binBub=null;this.qb=null;this.qbBub=null;this.coopObjs=[];this.coopBub=null;this.coopSpr=null;this.hens=[];this.coopAnim=null;this.millAnim=null;this.millObjs=[];this.millBub=null;this.millBar=null;this.millSpr=null;this.millBody=null;this.millSite=null;this.millBuilding=false;this.sign=null;this.lateObjs=[];this.kitchBub=null;this.lateAnim=null;this.kitchBuilding=false;this.dragTool=false;this.ctxTool=null;
     this.groundImg=this.add.image(0,0,'ground').setOrigin(0).setDepth(-10000);this.decorImgs=[];this.wxKey=null;
@@ -84,13 +84,13 @@ class Farm extends Phaser.Scene{
     s.setInteractive(new Phaser.Geom.Rectangle(4,2,24,28),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',ptr=>{ptr.__ui=ptr.downTime;if(G.ui.modal||G.deco)return;this.petTap()});
     {const b=O(this.add.image(PET_X+5,PET_Y-12,'bubble').setOrigin(0,1).setDepth(9001));this.tweens.add({targets:b,y:b.y-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.petBub=b;b.setVisible(!p.has||petCanLevel())}
     if(!this.petAnim)this.petAnim=this.time.addEvent({delay:900,loop:true,callback:()=>this.petStep()});
-    if(arrive){/* the new pet trots in from the path and hops into its bed */s.setPosition(PET_X+70,PATH_Y);s.sh.setPosition(s.x,s.y);this.petWalk(PET_X,PET_Y,()=>{s.dir=0;this.petF(5);const h=this.add.image(s.x,s.y-16,'hearts8',0).setScale(.6).setDepth(9002);this.tweens.add({targets:h,y:h.y-10,alpha:0,duration:900,onComplete:()=>h.destroy()});Snd.heart&&Snd.heart()},22);return}
+    if(arrive){/* the new pet trots in from the path and hops into its bed */s.setPosition(Math.min(WW-8,PET_X+70),PET_Y+PATH_Y-BDEF.pet[1]);s.sh.setPosition(s.x,s.y);this.petWalk(PET_X,PET_Y,()=>{s.dir=0;this.petF(5);const h=this.add.image(s.x,s.y-16,'hearts8',0).setScale(.6).setDepth(9002);this.tweens.add({targets:h,y:h.y-10,alpha:0,duration:900,onComplete:()=>h.destroy()});Snd.heart&&Snd.heart()},22);return}
     this.petStep()}
   petF(c){const s=this.petSpr;if(s&&s.active)s.setFrame(s.dir*6+c)}
   petStep(){const s=this.petSpr;if(!s||!s.active||s.busy)return;const nl=nightLevel(),r=Math.random();
     if(nl.d>=NIGHT_A*.6){if(Math.abs(s.x-PET_X)>2||Math.abs(s.y-PET_Y)>2)this.petWalk(PET_X,PET_Y,()=>{s.dir=0;this.petF(4)});else{s.dir=0;this.petF(4)}return}
     if(!G.st.pet||!G.st.pet.has){s.dir=0;this.petF(r<.15?5:3);return}
-    if(r<.35)this.petWalk(86+Math.random()*26,322+Math.random()*22);else if(r<.55)this.petF(3);else if(r<.62)this.petF(4);else this.petF(0)}
+    if(r<.35)this.petWalk(PET_X-16+Math.random()*26,PET_Y-8+Math.random()*22);else if(r<.55)this.petF(3);else if(r<.62)this.petF(4);else this.petF(0)}
   petWalk(nx,ny,done,sp){const s=this.petSpr,dx=nx-s.x,dy=ny-s.y;s.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?1:2):(dy<0?3:0);s.busy=true;const dur=Math.max(300,Math.hypot(dx,dy)/(sp||14)*1000);let k=0;
     const ev=s.ev=this.time.addEvent({delay:130,loop:true,callback:()=>this.petF([1,0,2,0][k++%4])});
     this.tweens.add({targets:s,x:nx,y:ny,duration:dur,onUpdate:()=>{s.setDepth(s.y);s.sh.setPosition(s.x,s.y)},onComplete:()=>{ev.remove();s.busy=false;this.petF(0);if(done)done()}})}
@@ -123,9 +123,9 @@ class Farm extends Phaser.Scene{
     this.barnFx();G.ui.time.delayedCall(900,()=>{if(!G.ui.modal)G.ui.checkLevel()})}
   constructBarn(){const st=G.st;st.barn.built=true;save();this.buildBarn();const s=this.barnSpr;this.barnBuilding=true;s.setFrame(1).setScale(.5,.1);this.tweens.add({targets:s,scaleY:.5,duration:900,ease:'Back.Out'});this.time.delayedCall(1300,()=>{this.barnBuilding=false;if(s.active)s.setFrame(2)});
     for(let i=0;i<8;i++)this.time.delayedCall(i*150,()=>{Snd.build(i);this.emDirt.explode(5,BARN_X-20+Math.random()*40,BARN_Y-2)});this.time.delayedCall(1200,()=>{this.emSpark.explode(12,BARN_X,BARN_Y-24);Snd.level();Snd.moo()})}
-  buildTownSign(){if(this.tSign){this.tSign.destroy();this.tSign=null}const st=G.st;const townOk=st.level>=TOWN_UNLOCK||!!(st.town&&st.town.day);if(st.tut<99||!townOk)return;/* Rob (Dec 18): no locked sign on the farm; the side button shows the lock */const c=this.add.container(2.2*T,20.7*T).setDepth(20.7*T);this.tSign=c;
+  buildTownSign(){if(this.tSign){this.tSign.destroy();this.tSign=null}const st=G.st;const townOk=townSignOn();if(st.tut<99||!townOk)return;/* Rob (Dec 18): no locked sign on the farm; the side button shows the lock */const c=this.add.container(TSIGN_X,TSIGN_Y).setDepth(TSIGN_Y);this.tSign=c;
     c.add(this.add.image(0,0,'ttiles',1).setOrigin(.5,1).setScale(.6));if(!townOk)c.add(this.add.image(0,-12,'lock').setScale(.6));
-    c.setSize(22,24);c.setInteractive(new Phaser.Geom.Rectangle(-11,-24,22,24),Phaser.Geom.Rectangle.Contains);c.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.tap(.9);G.ui.goTown()})}
+    c.setSize(22,24);/* hit areas on a sized container start at its top-left (-11,-12) */c.setInteractive(new Phaser.Geom.Rectangle(0,-12,22,24),Phaser.Geom.Rectangle.Contains);c.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.tap(.9);G.ui.goTown()})}
   henStep(){this.hens.forEach(h=>{if(!h.active||h.busy)return;const r=Math.random(),F=c=>h.setFrame(h.dir*5+c);
     if(r<.25){h.busy=true;[3,4,3,0].forEach((c,i)=>this.time.delayedCall(i*120,()=>{if(h.active)F(c);if(i===3)h.busy=false}))}
     else if(r<.5){const nx=Phaser.Math.Clamp(h.x+(Math.random()*20-10),COOP_X-24,COOP_X+26),ny=Phaser.Math.Clamp(h.y+(Math.random()*8-4),COOP_Y+6,COOP_Y+18),dx=nx-h.x,dy=ny-h.y;h.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?1:2):(dy<0?3:0);h.busy=true;

@@ -135,6 +135,27 @@ test('buildings: the farmhouse, bin, board and Mill move anywhere free, keep the
   refused(s, 'blocked', 'actMoveBuilding', 'bin', 26, 28); // the pond
 });
 
+test('the pet bed and town sign move, never vanish, and step aside when their usual spot is built on', () => {
+  const s = farm(), a = s.api;
+  for (const [k, c, r] of [['pet', 9, 22], ['town', 5, 22]]) {
+    assert.deepStrictEqual(copy(a.bAt(k, ...a.bCell(k, ...a.BDEF[k]))), copy(a.BDEF[k]), 'the default spot must not shift');
+    const res = s.do('actMoveBuilding', k, c, r);
+    assert.ok(res.ok, `${k} ${res.why}`);
+    assert.deepStrictEqual(copy(a.bCell(k, res.x, res.y)), [c, r]);
+  }
+  refused(s, 'blocked', 'actMoveBuilding', 'town', 10, 22); // the bowl's tile
+  refused(s, 'blocked', 'actPlaceDeco', 'bench', 9, 22);
+  const t = farm({ level: 8 }), b = t.api;
+  t.st.xp = b.xpFor(8);
+  refused(t, 'unbuilt', 'actMoveBuilding', 'pet', 9, 22);
+  refused(t, 'unbuilt', 'actMoveBuilding', 'town', 5, 22);
+  for (const c of [2, 6]) assert.ok(t.do('actPlaceDeco', 'bench', c, 20).ok);
+  t.st.xp = b.xpFor(10); b.levelUps();
+  assert.ok(t.st.bpos.pet && t.st.bpos.town);
+  t.sync();
+  assert.ok(t.do('actClaimLogin').ok); // every invariant on the settled farm
+});
+
 test('land: plots land on their usual tiles, or on the nearest free ones when something was built there', () => {
   const s = farm({ gold: 1e6 }, 0);
   s.st.lum.planks = 50;

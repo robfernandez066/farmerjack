@@ -35,7 +35,7 @@ function actHarvest(p){const st=G.st;if(plotStage(p)!==3)return{ok:false,why:'un
 
 /* ---- levels (was UI.checkLevel) ---- */
 /* Raise the level while XP allows. Returns the new levels reached (empty when none). */
-function levelUps(){const st=G.st,ups=[];while(st.xp>=xpFor(st.level+1)){st.level++;ups.push(st.level)}if(ups.length){forgeSettle();save();achCheck()}return ups}
+function levelUps(){const st=G.st,ups=[];while(st.xp>=xpFor(st.level+1)){st.level++;ups.push(st.level)}if(ups.length){spotsSettle();save();achCheck()}return ups}
 
 /* ---- villager orders (were Farm.tick / makeOrder in 05_farm, UI.fulfil / declineOrder) ---- */
 /* Design review (Rob, Dec 20): a villager may ask for anything the player can make right now (no need to have made it
@@ -190,8 +190,11 @@ function actRestoreDeco(rc){const st=G.st;if(!rc||!rc.ok||rc.back||st.deco.inclu
 /* Move a building (farmhouse, bin and quest board included) so its anchor tile (bCell) is c,r. */
 function actMoveBuilding(k,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};const c0=bCell(k,b[1],b[2]);if(c0[0]===c&&c0[1]===r)return{ok:false,why:'same'};
   const [x,y]=bAt(k,c,r),m=G.movB;G.movB=k;const free=bFree(k,x,y);G.movB=m;if(!free)return{ok:false,why:'blocked'};st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);return{ok:true,x,y}}
-/* The Blacksmith opens by himself at SMITH_UNLOCK: if the player built on his usual spot by then, he takes the nearest free one. */
-function forgeSettle(){const st=G.st;if(st.level<SMITH_UNLOCK||(st.bpos&&st.bpos.forge))return;const [x,y]=BDEF.forge,m=G.movB;G.movB='forge';if(!bFree('forge',x,y)){const at=nearTile(...bCell('forge',x,y),(c,r)=>bFree('forge',...bAt('forge',c,r)));if(at){st.bpos=st.bpos||{};st.bpos.forge=bAt('forge',at[0],at[1]);bClearNat('forge',...st.bpos.forge);applyBpos()}}G.movB=m}
+/* The Blacksmith, the pet bed and the town sign turn up by themselves at their levels: where the player already built on the usual
+   spot, each takes the nearest free one. */
+function spotsSettle(){const st=G.st,m=G.movB;[['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()],['town',townSignOn()]].forEach(([k,on])=>{if(!on||(st.bpos&&st.bpos[k]))return;const [x,y]=BDEF[k],t=bTiles(k,x,y);G.movB=k;
+    let ok=true;for(let r=t[1];r<=t[3];r++)for(let c=t[0];c<=t[2];c++)if(!tileFree(c,r,{k:'_b',nonat:1}))ok=false; /* a tree beside the usual spot was always there */
+    if(!ok){const at=nearTile(...bCell(k,x,y),(c,r)=>bFree(k,...bAt(k,c,r)));if(at){st.bpos=st.bpos||{};st.bpos[k]=bAt(k,at[0],at[1]);bClearNat(k,...st.bpos[k]);applyBpos()}}});G.movB=m}
 /* ---- plots (Rob, Dec 21): move them anywhere, crop, water and timer included; put empty ones away and set them down again, free ---- */
 function actMovePlot(p,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!p||!st.plots.includes(p))return{ok:false,why:'unknown'};if(p.c===c&&p.r===r)return{ok:false,why:'same'};
   const o=sprkAt(p.c,p.r),mp=G.movP,mo=G.movO;G.movP=p;if(o)G.movO=o;const free=tileFree(c,r,PLOT_D);G.movP=mp;G.movO=mo;if(!free)return{ok:false,why:'blocked'};p.c=c;p.r=r;if(o){o.c=c;o.r=r}return{ok:true,o:o||null}}
