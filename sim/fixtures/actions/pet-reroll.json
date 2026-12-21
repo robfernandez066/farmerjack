@@ -1,0 +1,138 @@
+{
+ "case": "pet-reroll",
+ "src": "e8d138db1ad8",
+ "pre": "(s) => {\n  Object.assign(s, { level: 10, xp: 0, gold: 1000 });\n  const slots = [{ k: 'gold', t: 2 }, { k: 'grow', t: 4 }, { k: 'xp', t: 1 }, { k: 'dbl', t: 0 }, { k: 'sta', t: 3 }, { k: 'bin', t: 5 }].slice(0, lv);\n  Object.assign(s.pet, { has: 1, kind: 'cat', name: 'Biscuit', lv, slots, lock: slots.map(() => false), guided: 1 }, more);\n}",
+ "steps": [
+  {
+   "eval": "__G.ui.openPet()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(typeof c.onTap==='function'&&c.visible!==false&&(c.label&&/^\\d+$/.test(c.label.text.replace(/\\u200c/g,''))))h.push(c);w(c)})};w(__G.ui.modal);if(!h[0])throw new Error('no button /^\\d+$/');h[0].onTap()}"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 925
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "pet.slots.1.t",
+     "before": 4,
+     "after": 0
+    },
+    {
+     "path": "pet.slots.2.k",
+     "before": "xp",
+     "after": "dbl"
+    },
+    {
+     "path": "pet.slots.2.t",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "pet.rolls",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 925
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "pet.slots.1.k",
+     "before": "grow",
+     "after": "prod"
+    },
+    {
+     "path": "pet.slots.1.t",
+     "before": 4,
+     "after": 2
+    },
+    {
+     "path": "pet.slots.2.k",
+     "before": "xp",
+     "after": "plank"
+    },
+    {
+     "path": "pet.slots.2.t",
+     "before": 1,
+     "after": 2
+    },
+    {
+     "path": "pet.rolls",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 925
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "pet.slots.1.k",
+     "before": "grow",
+     "after": "fr"
+    },
+    {
+     "path": "pet.slots.1.t",
+     "before": 4,
+     "after": 9
+    },
+    {
+     "path": "pet.slots.2.k",
+     "before": "xp",
+     "after": "seed"
+    },
+    {
+     "path": "pet.slots.2.t",
+     "before": 1,
+     "after": 9
+    },
+    {
+     "path": "pet.rolls",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

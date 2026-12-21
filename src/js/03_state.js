@@ -74,7 +74,7 @@ function pedRoll(){const need=pedNeed(),left=pedPool(),pick=[],w=k=>1+(need[k]||
 function pedTick(){const st=G.st;if(st.level<PED_UNLOCK||st.tut<99)return false;const p=pedSt(),tn=now();if(!p.next){p.next=tn+90000;save()}if(tn>=p.next&&tn>=p.t1){p.t0=tn;p.t1=tn+PED_STAY;p.next=p.t1+PED_GAP[0]+grand()*(PED_GAP[1]-PED_GAP[0]);p.items=pedRoll();save()}return pedHere()}
 /* Rob (Dec 20): Pete's return timer restarts from the moment he leaves (All done or sold out). His gap was rolled when he arrived, so no new roll */
 function pedDepart(tn){const p=pedSt();if(!(tn<p.t1))return false;p.next=tn+Math.max(0,p.next-p.t1);p.t1=tn;return true}
-function pedBuy(i,n,d){const st=G.st,p=pedSt(),it=p.items[i];if(!it||!pedHere())return false;const q=Math.min(n,PED_CAP-it.n);if(q<n)return false;const c=pedCost(it.k,n,d);if(st.gold<c)return false;st.gold-=c;it.n+=n;st.items[it.k]=(st.items[it.k]||0)+n;save();return true}
+/* buying from Pete is the shared rule actPedBuy (04b_rules.js) */
 function freshCarp(){return{req:null,doneDay:'',first:true,intro:false}}
 function millSync(){const m=G.st.mill,tn=now();let n=0;while(m.q.length&&m.q[0]<=tn){n+=offX(m.q.shift())*FLOUR_N;m.first0=millMs()}if(n){m.out+=n;save()}return n}/* m.out = flour ready */
 const millSlots=()=>MILL_UP[G.st.mill.lv||0].slots,millMs=()=>Math.round(FLOUR_MS*(1-jb('moonfin')-pb('prod')));

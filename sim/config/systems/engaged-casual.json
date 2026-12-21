@@ -1,12 +1,16 @@
 {
-  "_about": "Phase 3A systems for one player profile (Rob, Dec 20): how OFTEN this kind of player uses each system and how WELL. Kept apart from the profile file so the profile stays unchanged; a batch turns systems on with --systems (default: none = the historical player). visitChance = chance per session that the player goes to it. All numbers are UNCALIBRATED guesses until playtests measure them; never game rules (costs and rewards come from src/js).",
+  "_about": "Phase 3A/3B systems for one player profile (Rob, Dec 20): how OFTEN this kind of player uses each system and how WELL. Kept apart from the profile file so the profile stays unchanged; a batch turns systems on with --systems (default: none = the historical player). visitChance = chance per session that the player goes to it. All numbers are UNCALIBRATED guesses until playtests measure them; never game rules (costs and rewards come from src/js).",
   "profile": "engaged-casual",
   "_systems": {
     "boosts": "Fish Monger boosts, bought with fishing tokens after selling the catch (after rods). order = which boost the player buys first; ranksPerVisit = most ranks bought in one visit; tokenReserve = tokens kept back.",
     "journal": "Fish journal tier claims at the Monger. visitChance = chance per session the player opens the journal and claims every ready tier.",
     "board": "Town Board request (one a day, pays planks). plansForRequest = plants for it like an order (else gives only stock no order needs); minGive = smallest partial delivery worth a trip.",
     "shop": "Mabel's shop. sellsWanted = sells today's wanted item when none of it is needed; buysSeedDeals = buys the 10-seed offers; buysBait = buys bait.",
-    "well": "Wishing well, one wish a day."
+    "well": "Wishing well, one wish a day.",
+    "fest": "Festival giving (the last two days of each season, from L8). Gives crops no order, Hazel or stock target needs, in-season crops first (they count double). visitChance = chance per festival session the player opens the basket.",
+    "pet": "The pet (L10). adoptChance = chance per session to adopt once it is offered (kind = cat or dog); digChance = chance per session to tap today's dig spot; visitChance = chance per session to open the pet panel (level up when materials allow, lock, reroll). Rerolls: up to rerollsPerVisit while the best open slot is below targetTier, keeping goldReserve gold and never while saving for a purchase; slots at lockTier or better are locked (one slot always stays open).",
+    "comm": "Mabel's daily commission (L14), checked on the town trip. plansFor = once seen, the commission's goods are planned and made like an order (else delivered only from spare stock).",
+    "ped": "The Produce Peddler, Pete (L10; arrives on his own timer, stays 45 min). visitChance = chance per session to open his wagon while he is here; buys only crops the open order, Hazel or a planned request still lacks (smallest bundle that covers it), keeping goldReserve gold and never while saving for a purchase. sendsOff = taps All done afterwards (restarts his return timer)."
   },
   "systems": {
     "boosts": {
@@ -36,6 +40,28 @@
     },
     "well": {
       "visitChance": 0.5
+    },
+    "fest": {
+      "visitChance": 0.7
+    },
+    "pet": {
+      "visitChance": 0.5,
+      "adoptChance": 0.8,
+      "kind": "cat",
+      "digChance": 0.6,
+      "rerollsPerVisit": 3,
+      "targetTier": 4,
+      "lockTier": 5,
+      "goldReserve": 500
+    },
+    "comm": {
+      "visitChance": 0.4,
+      "plansFor": true
+    },
+    "ped": {
+      "visitChance": 0.6,
+      "goldReserve": 800,
+      "sendsOff": true
     }
   }
 }

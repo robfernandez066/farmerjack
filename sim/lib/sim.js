@@ -17,6 +17,23 @@ function fixTimezone(tz) {
   if (!tzSet) { process.env.TZ = tz; tzSet = tz; }
 }
 
+/* JSON.parse(JSON.stringify(v)) without the string in between (speed: the snapshot before every step was the largest
+   cost of a run). Same result: non-finite numbers -> null, -0 -> 0, undefined/functions dropped from objects and null in
+   arrays, own enumerable keys in the same order, toJSON honoured. test/sim.test.js compares it with the JSON round trip. */
+const hasOwn = Object.prototype.hasOwnProperty;
+function jsonClone(v) {
+  if (v === null) return null;
+  const t = typeof v;
+  if (t === 'number') return Number.isFinite(v) ? (v === 0 ? 0 : v) : null;
+  if (t === 'string' || t === 'boolean') return v;
+  if (t !== 'object') return undefined;
+  if (typeof v.toJSON === 'function') return JSON.parse(JSON.stringify(v));
+  if (Array.isArray(v)) { const n = v.length, o = new Array(n); for (let i = 0; i < n; i++) { const x = jsonClone(v[i]); o[i] = x === undefined ? null : x; } return o; }
+  const o = {};
+  for (const k in v) { if (!hasOwn.call(v, k)) continue; const x = jsonClone(v[k]); if (x !== undefined) o[k] = x; }
+  return o;
+}
+
 class Simulation {
   /**
    * @param {object}  [o]
@@ -52,7 +69,7 @@ class Simulation {
   get now() { return this.clock.now(); }
   get elapsed() { return this.clock.now() - this.t0; }
 
-  snapshot() { return JSON.parse(JSON.stringify(this.st)); }
+  snapshot() { return jsonClone(this.st); }
 
   /* The exact string the game would write to localStorage. */
   exportSave() { return JSON.stringify(this.st); }
@@ -166,4 +183,4 @@ class Simulation {
   }
 }
 
-module.exports = { Simulation, DEFAULT_START, DAY, HOUR, MIN };
+module.exports = { jsonClone, Simulation, DEFAULT_START, DAY, HOUR, MIN };
