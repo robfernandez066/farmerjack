@@ -281,3 +281,5 @@ runs only as-is vs calibrated on 6 seeds.
   Level 9 (about 0.8-0.9x his times). To look at once more recordings exist: order XP vs the level curve, order
   frequency, and whether stocking every crop is too strong. No change made (Rob: no balance changes yet).
 - Excess gold and plank/nail shortages (Phase 2B findings) remain documented.
+
+- **Phase 3A (Dec 20):** with all five systems on, the extra plank supply moves the bottleneck from planks to nails. The Town Board pays about 24 planks over 14 days for Engaged Casual, and plank-short active time drops from 534 to 345 minutes. Nail-short time rises from 360 to 420 minutes, because the Blacksmith's daily nail cap and Hazel are unchanged. Unspent gold also grows: Engaged Casual ends with about 185,000 gold and the Optimizer with about 492,000, from more boost-driven harvests and order gold. Not acted on.
