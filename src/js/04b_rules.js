@@ -48,7 +48,7 @@ function canMake(k,d=0){const st=G.st,D=st.deco||[];if(d>4)return false;
   const ok=need=>Object.keys(need).every(i=>canMake(i,d+1));
   if(RECIPES[k]){const R=RECIPES[k];if(R.bake)return hasBakery()&&bakeKnown(k)&&ok(R.need);return !!(st.kitch&&st.kitch.built)&&learned(k)&&(!EXO_R.includes(k)||hasGH())&&ok(R.need)}
   if(CREAM_R[k])return hasCream()&&ok(CREAM_R[k].need);if(LOOM_R[k])return D.some(o=>o.k==='loom')&&ok(LOOM_R[k].need);return false}
-const ORD_MULTI=[[12,1/3],[5,1/4]],ORD_3=.3,ORD_LINE=[1,.55,.4],ORD_BONUS=1.15,ORD_PIP_LV=8,ORD_FLOUR=[2,4];
+const ORD_MULTI_LV=5,ORD_MULTI=1/4,ORD_BONUS=1.15,ORD_FLOUR=[2,4];
 /* One order line: amount and reward for item k from villager v (scale = the multi-item share). Amounts follow grow time
    (fast crops more, slow crops fewer) with a narrower spread than before; at level 5 with 12 plots roughly 8-16 wheat,
    6-12 carrots, 4-7 turnips before the villager's own size. [curve to tune in the simulator] */
@@ -69,11 +69,11 @@ function makeOrder(){const st=G.st;
   const pool=[];cands.forEach(k=>{const w=(v.likes.includes(k)?3:1)*(inSeason(k)?2:1);for(let n=0;n<w;n++)pool.push(k)});
   let crop=pool[grand()*pool.length|0];if(crop!=='bread'&&canMake('bread')&&v.id!=='baker'&&grand()<BREAD_ORDER_CHANCE*.5)crop='bread';
   const fG=(1+.05*fb('friendly')+jb('carp')+pb('gold')+FR_GOLD*hearts(v.id)+HOME_GOLD*homeTier()+(hasMuseum()?MUS_GOLD*musCount():0))*(v.gold||1)*(festOn()?FEST_ORDER:1),fX=1+jb('sun_koi')+pb('xp');
-  /* multi-item orders (Rob, Dec 20): about 1 in 4 from level 5, 1 in 3 from level 12 (then some ask for 3 items); all or nothing, 15% bonus. Pip waits until level 8 */
-  let n=1;{const mp=(ORD_MULTI.find(([l])=>st.level>=l)||[0,0])[1];if(mp&&(v.id!=='kid'||st.level>=ORD_PIP_LV)&&new Set(pool).size>=2&&grand()<mp)n=st.level>=ORD_MULTI[0][0]&&new Set(pool).size>=3&&grand()<ORD_3?3:2}
+  /* multi-item orders (Rob, Dec 20): about 1 in 4 from level 5, two items, all or nothing, 15% bonus on the full pay of both */
+  const n=st.level>=ORD_MULTI_LV&&new Set(pool).size>=2&&grand()<ORD_MULTI?2:1;
   const ks=[crop];if(n>1){const good=k=>!CROPS[k];let left=pool.filter(k=>k!==crop);while(ks.length<n&&left.length){const k=left[grand()*left.length|0];left=left.filter(x=>x!==k);if(good(k)&&ks.some(good))continue;ks.push(k)}
     /* at least one line is something this villager likes */if(!ks.some(k=>v.likes.includes(k))){const lk=[...new Set(pool)].filter(k=>v.likes.includes(k)&&!ks.includes(k)&&!(good(k)&&ks.slice(0,-1).some(good)));if(lk.length)ks[ks.length-1]=lk[grand()*lk.length|0]}}
-  const L=ks.map(k=>orderLine(k,v,fG,fX,ORD_LINE[ks.length-1])),m=ks.length>1?ORD_BONUS:1,sum=f=>Math.round(L.reduce((a,l)=>a+l[f],0)*m);
+  const L=ks.map(k=>orderLine(k,v,fG,fX)),m=ks.length>1?ORD_BONUS:1,sum=f=>Math.round(L.reduce((a,l)=>a+l[f],0)*m);
   const o={crop:L[0].crop,qty:L[0].qty,gold:sum('gold'),g0:sum('g0'),xp:sum('xp'),x0:sum('x0'),who:v.id};if(L.length>1)o.lines=L.map(l=>({crop:l.crop,qty:l.qty}));return o}
 const orderLines=o=>o?(o.lines||[{crop:o.crop,qty:o.qty}]):[];
 /* A new villager order once the wait is over (after the tutorial). Returns the order, or null. */

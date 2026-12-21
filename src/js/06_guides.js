@@ -23,7 +23,7 @@ const GUIDES={
   sheep:{s:[{t:'You can now raise sheep!',wp:gSpr('barnSpr'),ev:'barn'}],end:'Your sheep grow soft wool you can spin at the Loom.'}};
 const G_LV={3:'home',4:'pond',5:'season',10:'pet',12:'smith',14:'comm',16:'fount',19:'wagon',22:'mine',23:'jewel'};
 function gDef(id){if(GUIDES[id])return GUIDES[id];if(!id||id.slice(0,2)!=='b_')return null;const k=id.slice(2),it=bItem(k);if(!it)return null;const B=G_BW[k],s=[{t:CHAIN[k]?CHAIN[k][1]:`You can now build ${/^[AEIOU]/.test(it.name)?'an':'a'} ${it.name}!`,at:u=>u.bldPt(k),ev:'built_'+k,deco:1}];if(B)s.push({t:B[0],wp:()=>B[1]?B[1]():(G.st.gd&&G.st.gd.p),ev:'open_'+k,dl:1700});
-  /* the walkthrough leads on to the first use where nothing has to be bought: the first loaf (2 flour) and the first butter or cheese */
+  /* the walkthrough leads on to the first use where nothing has to be bought: the first loaf (3 flour, one Mill batch) and the first butter or cheese */
   const back=u=>{const p=G.st.gd&&G.st.gd.p;return !u.modal&&p&&G.farm?G.farm.toScreen(p[0],p[1]):null};
   if(k==='bakery')s.push({inm:1,at:u=>u.modal&&u.wsBtns&&u.wsBtns.bread&&u.wsBtns.bread.active?u.ptOf(u.wsBtns.bread):back(u),ev:'bakeStart'},{t:'Bread is baking!',wp:()=>G.st.gd&&G.st.gd.p,ev:'bakeDone',dl:1700});
   if(k==='creamery')s.push({inm:1,at:u=>{const b=u.modal&&u.wsBtns&&(u.wsBtns.butter||u.wsBtns.cheese);return b&&b.active?u.ptOf(b):back(u)},ev:'creamStart'});

@@ -1,6 +1,6 @@
 {
  "case": "order-arrives",
- "src": "c3eedc8bf8bd",
+ "src": "68feaa1ec983",
  "pre": "(s) => { Object.assign(s, { level: 9, xp: 0, order: null, nextOrder: 9e15 }); s.mill.built = true; s.mill.v2 = 1; s.coop.built = true; }",
  "run": "st.nextOrder=0;__G.farm.tick()",
  "start": "2027-03-01T14:00:00.000Z",
@@ -19,20 +19,20 @@
      "before": null,
      "after": {
       "crop": "wheat",
-      "qty": 4,
-      "gold": 60,
-      "g0": 60,
-      "xp": 79,
-      "x0": 79,
+      "qty": 7,
+      "gold": 102,
+      "g0": 102,
+      "xp": 136,
+      "x0": 136,
       "who": "granny",
       "lines": [
        {
         "crop": "wheat",
-        "qty": 4
+        "qty": 7
        },
        {
         "crop": "carrot",
-        "qty": 3
+        "qty": 5
        }
       ]
      }
@@ -104,8 +104,8 @@
      "after": {
       "crop": "flour",
       "qty": 4,
-      "gold": 48,
-      "g0": 48,
+      "gold": 18,
+      "g0": 18,
       "xp": 18,
       "x0": 18,
       "who": "baker"

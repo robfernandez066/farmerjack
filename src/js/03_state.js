@@ -58,7 +58,7 @@ const madeOnce=k=>!!(G.st.made&&G.st.made[k]>0);
 function bakeryMigrate(){const st=G.st,m=st.mill;if(!m||m.v2)return false;m.v2=1;if(!m.built)return true;m.first=false;if(m.tut>=2&&m.tut<99)m.tut=2;
   const queued=m.q.slice(),ready=m.out;m.q=[];m.out=0;if(ready>0){st.items.bread=(st.items.bread||0)+ready;noteMade('bread',ready)}
   let o=bakeryObj();if(!o){const d=decoOf('bakery'),mc=Math.round(MILL_X/T),mr=Math.round(MILL_Y/T);for(let rad=2;rad<24&&!o;rad++)for(let dr=-rad;dr<=rad&&!o;dr++)for(let dc=-rad;dc<=rad&&!o;dc++){if(Math.max(Math.abs(dc),Math.abs(dr))!==rad)continue;if(decoFree(mc+dc,mr+dr,d)){o={k:'bakery',c:mc+dc,r:mr+dr,f1:1};st.deco.push(o)}}}
-  if(o){o.q=o.q||[];o.f1=1;queued.forEach(t=>o.q.push({k:'bread',s:now(),t}))}else if(queued.length){st.items.bread=(st.items.bread||0)+queued.length;noteMade('bread',queued.length)}
+  if(o){o.q=o.q||[];o.f1=1;queued.forEach(t=>o.q.push({k:'bread',s:now(),t}))}else{/* no free tile near the Mill: the Bakery waits in Build mode (free, already unlocked) and its walkthrough is queued to place it; queued bread is kept as bread */if(queued.length){st.items.bread=(st.items.bread||0)+queued.length;noteMade('bread',queued.length)}st.gq=st.gq||[];if(!st.gq.includes('b_bakery'))st.gq.push('b_bakery')}
   if(!st.made)st.made={};if(!st.made.flour)st.made.flour=1;return true}
 // ---- mill + carpenter helpers ----
 function freshMill(){return{built:false,q:[],out:0,tut:0,first:true,v2:1}}
@@ -83,11 +83,11 @@ function millAdd(){const st=G.st,m=st.mill;millSync();if((st.items.wheat||0)<FLO
 const carpDue=()=>{const st=G.st;return st.level>=CARP_UNLOCK&&st.tut>=99&&st.carp.doneDay!==dayKey()};
 function makeCarpReq(){const st=G.st,L=st.level;
   // Rob: farm goods only, never fish/logs/planks (stamina could already be spent and the request would sit for a day)
-  if(st.carp.first)return{lines:madeOnce('turnip')?[{k:'item',id:'wheat',n:10},{k:'item',id:'carrot',n:4},{k:'item',id:'turnip',n:4}]:[{k:'item',id:'wheat',n:10},{k:'item',id:'carrot',n:8}],gold:100,xp:120,nails:2};/* Dec 20: no turnips asked before the first turnip harvest */ /* lighter first request keeps the Mill inside the first hour (balance pass) */
-  /* Dec 20: only items made at least once; fast-crop amounts follow grow time (wheat stays 6+L, carrots and turnips fewer) */const hz=id=>Math.max(3,Math.round((6+L)*Math.sqrt(60/CROPS[id].grow)));
+  /* Dec 20 (Rob): Hazel asks only for items made at least once; amounts unchanged */
+  if(st.carp.first)return{lines:[{k:'item',id:'wheat',n:10},{k:'item',id:'carrot',n:4},{k:'item',id:'turnip',n:4}].filter(l=>madeOnce(l.id)||l.id==='wheat'),gold:100,xp:120,nails:2}; /* lighter first request keeps the Mill inside the first hour (balance pass) */
   const lines=[{k:'item',id:'wheat',n:6+L}];
-  lines.push(madeOnce('bread')&&hasBakery()&&grand()<.6?{k:'item',id:'bread',n:1+Math.floor(L/5)}:{k:'item',id:'carrot',n:hz('carrot')});
-  {let late=['turnip'].concat(L>=8?['pumpkin']:[],L>=10?['strawberry']:[],L>=14?['corn']:[],L>=16?['blueberry']:[],L>=17?['sunflower']:[],L>=20?['lavender']:[]).filter(k=>madeOnce(k));if(!late.length)late=['carrot'];const id=late[grand()*late.length|0],sl=CROPS[id].grow>=600;if(id==='carrot')lines[1].id==='carrot'?lines[1].n+=hz('carrot'):lines.push({k:'item',id,n:hz(id)});else lines.push({k:'item',id,n:sl?3+Math.floor(L/3):hz(id)})}
+  lines.push(madeOnce('bread')&&hasBakery()&&grand()<.6?{k:'item',id:'bread',n:1+Math.floor(L/5)}:{k:'item',id:'carrot',n:6+L});
+  {const late=['turnip'].concat(L>=8?['pumpkin']:[],L>=10?['strawberry']:[],L>=14?['corn']:[],L>=16?['blueberry']:[],L>=17?['sunflower']:[],L>=20?['lavender']:[]).filter(k=>madeOnce(k));if(late.length){const id=late[grand()*late.length|0],sl=CROPS[id].grow>=600;lines.push({k:'item',id,n:sl?3+Math.floor(L/3):6+L})}}
   return{lines,gold:120,xp:60+10*L,nails:2}}
 const fishOf=r=>Object.keys(FISH).filter(k=>FISH[k].r>=r).sort((a,b)=>FISH[a].r-FISH[b].r||FISH[a].tok-FISH[b].tok);
 function lineHave(l){const st=G.st;if(l.k==='item')return st.items[l.id]||0;if(l.k==='logs')return st.lum.logs||0;return fishOf(l.r).reduce((a,k)=>a+(st.fish.bag[k]||0),0)}
@@ -114,7 +114,7 @@ const nailsLeft=()=>{shopDaily();return Math.max(0,NAIL_DAY-G.st.smith.bought)};
 function freshKitch(){return{built:false,q:[],out:{honeycake:0,jam:0,preserve:0,custard:0,stew:0,pie:0,cheese:0,butter:0},first:true}}
 /* ---- recipe book (round 6): every recipe in the game, in the order the player meets them ---- */
 const BOOK=[{r:'bread',b:'bake'},{r:'jam',b:'kitch'},{r:'preserve',b:'kitch'},{r:'stew',b:'kitch'},{r:'pie',b:'bake'},{r:'custard',b:'kitch',need:'coop'},{r:'butter',b:'cream'},{r:'cheese',b:'cream'},{r:'honeycake',b:'bake',need:'hive'},{r:'cornbread',b:'bake'},{r:'bpie',b:'bake'},{r:'muffin',b:'bake',need:'coop'},{r:'soap',b:'kitch',need:'hive'}];
-function bookInfo(e){if(e.b==='cream')return creamInfo(e);if(e.b==='bake')return bakeInfo(e);const st=G.st,mill=e.b==='mill',R=mill?{name:GOODS.bread.name,need:{wheat:FLOUR_WHEAT}}:RECIPES[e.r],ms=mill?millMs():Math.round(R.ms*(1-jb('moonfin')-pb('prod')));
+function bookInfo(e){if(e.b==='cream')return creamInfo(e);if(e.b==='bake')return bakeInfo(e);const st=G.st,mill=e.b==='mill',R=mill?{name:GOODS.flour.name,need:{wheat:FLOUR_WHEAT}}:RECIPES[e.r],ms=mill?millMs():Math.round(R.ms*(1-jb('moonfin')-pb('prod')));
   let hint=null;if(mill&&!st.mill.built)hint=`Build the Mill (level ${MILL_UNLOCK})`;else if(!mill&&R.lv&&st.level<R.lv)hint=`Reach level ${R.lv}`;else if(!mill&&R.learn&&!learned(e.r))hint=`${vill(R.learn).name} teaches this at 3 hearts`;else if(!mill&&!st.kitch.built)hint=`Build the Jam Kitchen (level ${KITCH_UNLOCK})`;
   else if(e.need==='coop'&&!st.coop.built)hint=`Build the chicken coop (level ${COOP_UNLOCK})`;else if(e.need==='barn'&&!st.barn.built)hint=`Build the dairy barn (level ${BARN_UNLOCK})`;else if(e.need==='hive'&&!(st.deco||[]).some(o=>o.k==='beehive')&&!(st.items.honey>0))hint=`Place a beehive (Build, level ${HIVE_LV})`;else if(e.need==='gh'&&!hasGH()&&!Object.keys(R.need).some(i=>EXO[i]&&st.items[i]>0))hint='Build the Greenhouse';
   const can=!hint&&(mill?(st.items.wheat||0)>=FLOUR_WHEAT&&st.mill.q.length<millSlots():kitchCan(e.r));
@@ -138,8 +138,7 @@ const restDone=k=>!!(G.st.town&&G.st.town.rest&&G.st.town.rest[k]),gemN=()=>['ge
 function restPerk(k){if(!G||!G.st||!G.st.town||!G.st.town.rest)return 0;let v=0;RESTO_K.forEach(r=>{const p=RESTO[r].pk;if(p&&p[0]===k&&G.st.town.rest[r])v+=p[1]});return v}
 const cafeGoods=()=>['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].filter(k=>GOODS[k]);
 function cafeSpec(){const R=tRng('cafe'),a=cafeGoods();return a[Math.floor(R()*a.length)]}
-const boardN=k=>Math.max(8,Math.round(30*Math.sqrt(120/CROPS[k].grow)));
-function boardSt(){const st=G.st,t=townSt();if(!t.board||(t.board.done&&t.board.day!==dayKey())){/* Dec 20: only items the player has made at least once; crop amounts follow grow time (was a flat 30) */const R=tRng('board'),c=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level&&madeOnce(k)).map(k=>[k,boardN(k)]);if(madeOnce('bread'))c.push(['bread',8]);if(madeOnce('egg'))c.push(['egg',12]);if(madeOnce('milk'))c.push(['milk',10]);if(madeOnce('jam'))c.push(['jam',6]);if(!c.length)c.push(['wheat',boardN('wheat')]);const p=c[Math.floor(R()*c.length)];t.board={k:p[0],n:p[1],got:0,done:0,day:dayKey()}}return t.board}
+function boardSt(){const st=G.st,t=townSt();if(!t.board||(t.board.done&&t.board.day!==dayKey())){/* Dec 20: only items the player has made at least once */const R=tRng('board'),c=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level&&madeOnce(k)).map(k=>[k,30]);if(madeOnce('bread'))c.push(['bread',8]);if(madeOnce('egg'))c.push(['egg',12]);if(madeOnce('milk'))c.push(['milk',10]);if(madeOnce('jam'))c.push(['jam',6]);if(!c.length)c.push(['wheat',30]);const p=c[Math.floor(R()*c.length)];t.board={k:p[0],n:p[1],got:0,done:0,day:dayKey()}}return t.board}
 const boardPay=b=>{const v=ITEM(b.k).sell*b.n;return{gold:Math.round(v*1.5/10)*10,xp:Math.round(20+v/20),planks:3}};
 function tRng(salt){let h=0;const s=dayKey()+salt;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return()=>{h=(h*1103515245+12345)|0;return((h>>>8)&0xffff)/0x10000}}
 function townStock(){const st=G.st,R=tRng('stock'),crops=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),out=[];
