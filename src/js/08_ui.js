@@ -545,10 +545,12 @@ class UI extends BaseUI{
     G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};this.camKeep();this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}
   exitDeco(){this.tapGuard();if(G.farm&&G.farm.pvClear)G.farm.pvClear();{const cs=this.camSave,F=G.farm;this.camSave=null;if(cs&&F&&F.sys.isActive()&&G.st.cam){const c=F.cameras.main;c.zoomTo(F.zlim(cs.z),300,'Sine.easeInOut');c.pan(cs.x,cs.y,300,'Sine.easeInOut',false,(cm,p)=>{if(p>=1&&F.camMoved)F.camMoved()})}}this.undo=[];if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}G.deco=null;if(this.decoPanel)this.decoPanel.destroy();this.decoPanel=null;this.decoCells=null;this.cat=null;G.farm.drawDecoGrid();save();this.refreshHud();this.refreshQuick()}
   decoTap(c,r){const st=G.st,D=G.deco;if(!D)return;const F=G.farm;
+    /* the second tap of a double tap must not take what lay under the piece just removed (a sprinkler's plot, a path) */
+    if(D.erase&&this.rmd&&decoOn(this.rmd.o,c,r)&&this.time.now-this.rmd.t<400)return;
     if(D.erase){const o=st.deco.find(o=>decoOn(o,c,r)&&!decoOf(o.k).g)||st.deco.find(o=>decoOn(o,c,r));
       if(!o){const p=plotAt(c,r);if(p){const res=actStorePlot(p);if(!res.ok){Snd.nope();F.flashTile(c,r,false);if(res.why==='crop')this.toast('Harvest it first.');return}(this.undo=this.undo||[]).push({t:'plot-',c,r});F.delPlot(p);F.emDirt.explode(8,c*T+8,r*T+8);F.afterBuild();F.drawDecoGrid();Snd.decoRemove();haptic(8);save();this.enterDeco(true);return}
         const n=natAt(c,r);if(n){this.openClear(n);return}Snd.nope();F.flashTile(c,r,false);return}
-      this.ghAsk(o,()=>{const rc=actRemoveDeco(o);if(!rc.ok){Snd.nope();return}(this.undo=this.undo||[]).push({t:'rm',rc});F.buildDeco();F.drawDecoGrid();Snd.decoRemove();save();if(rc.d.fest){this.enterDeco(true);return}this.refreshHud();if(rc.d.costs)this.enterDeco(true);else this.decoSel();const s=F.toScreen(c*T+8,r*T);this.flyCoins(rc.gold,s.x,s.y);});return}
+      this.ghAsk(o,()=>{const rc=actRemoveDeco(o);if(!rc.ok){Snd.nope();return}this.rmd={o,t:this.time.now};(this.undo=this.undo||[]).push({t:'rm',rc});F.buildDeco();F.drawDecoGrid();Snd.decoRemove();save();if(rc.d.fest){this.enterDeco(true);return}this.refreshHud();if(rc.d.costs)this.enterDeco(true);else this.decoSel();const s=F.toScreen(c*T+8,r*T);this.flyCoins(rc.gold,s.x,s.y);});return}
     {const it=D.k&&bItem(D.k);if(!it)return;if(needConf(it)){if(it.lv>st.level)return;F.pvSet(D.k,c,r);Snd.tap(1.1);this.decoSel();return}}
     this.placeDecoAt(c,r)}
   placeDecoAt(c,r){const st=G.st,D=G.deco,F=G.farm;if(!D)return;
