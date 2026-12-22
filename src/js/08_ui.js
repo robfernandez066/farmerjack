@@ -630,7 +630,7 @@ class UI extends BaseUI{
       foot:(c,b)=>{const q=this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'Give',size:16,style:ok?'btnP':'btnD',color:ok?'#193d21':'#807765',pitch:1.2,onTap:()=>{if(this.modal===c0){this.tapGuard();this.fulfilCarp()}}});q.enabled=ok;this.carpGive=q;c.add(q)}})}
   fulfilCarp(){const st=G.st,prevLv=st.level,res=actHazel();if(!res.ok)return;const rq=res.req,wasFirst=res.wasFirst;save();const gp=this.carpGive.getWorldTransformMatrix();this.closeModal(true);Snd.buy();Object.values(this.basket).forEach(c=>c.shown=null);this.mats.bread.shown=null;this.refreshHud();
     this.flyCoins(rq.gold,gp.tx,gp.ty,()=>{this.flyStars(this.W/2,this.H/2);this.time.delayedCall(900,()=>this.checkLevel(prevLv))});G.farm.carpLeave();
-    const nc=this.mats.nail;this.bump(nc,1.3,120,2);this.toast(wasFirst&&!st.mill.built?`+${rq.nails} nails! Save them for the Mill (level ${MILL_UNLOCK}).`:`+${rq.nails} nails! ${carpDue()?'She has one more request today.':"She'll be back tomorrow."}`)}
+    const nc=this.mats.nail;this.bump(nc,1.3,120,2);this.toast(wasFirst&&!st.mill.built?`+${rq.nails} nails! Save them for the Mill (level ${MILL_UNLOCK}).`:`+${rq.nails} nails! ${carpDue()?'One more request today.':"She'll be back tomorrow."}`)}
   // ---------- mill ----------
   /* Production panel (menu redesign, Dec 22), shared by the Mill, Bakery, Jam Kitchen, Creamery and Loom. It only draws: every start, collect and skip goes through the same rules as before.
      F() is read again on every draw: {key, title, icon, slots, lv (none = no level row), up() (none = top level), book, jobs:[{k,e,ms}] (item, end time, length), done:[[item,n]] = waiting to be collected,
