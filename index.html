@@ -543,6 +543,19 @@ function makeArt(sc){
   const sl=(k,fill,hi,lo,bd='k')=>{const s=new PG(12,12);s.rect(1,0,10,12,bd);s.rect(0,1,12,10,bd);s.rect(1,1,10,9,fill);s.rect(1,1,10,1,hi);s.rect(1,9,10,2,lo);s.tex(sc,k)};
   {const u=new PG(36,36);u.rect(0,0,36,36,'s4');u.tex(sc,'under')}
   sl('panel','cr','cr3','cr2');sl('btn','w1','w3','w4');sl('btnSel','go','go3','go2');sl('btnG','#7ac25a','#b5ec8f','#4a8a3a');sl('btnR','#e07a6a','#f6b0a2','#a84a3a');sl('bar','#5b3f33','#4a3229','#4a3229');sl('chip','#4a3229','#5b3f33','#3a2620');
+  /* ---- Menu redesign (Rob, Dec 21): parchment panel, wood header, cards, tabs, buttons. 16x16 with 5px insets, drawn at half the size of the older frames (BaseUI.slice, UI2) ---- */
+  {const fr=(k,bd,fill,hi,lo,cut=1)=>{const s=new PG(16,16);s.rect(0,0,16,16,bd);s.rect(1,1,14,14,fill);if(hi)s.rect(1,1,14,1,hi);if(lo)s.rect(1,14,14,1,lo);if(cut)[[0,0],[15,0],[0,15],[15,15]].forEach(([x,y])=>s.set(x,y,null));s.tex(sc,k)};
+    /* panel: square-notched corners, dark outline, thin light inner line */
+    {const s=new PG(16,16),out='#4e3025',ln='#d1b181';s.rect(0,0,16,16,out);s.rect(2,2,12,12,ln);s.rect(3,3,10,10,'#f5e8cb');[[0,0],[13,0],[0,13],[13,13]].forEach(([x,y])=>s.rect(x,y,3,3,null));[[3,3],[12,3],[3,12],[12,12]].forEach(([x,y])=>s.set(x,y,ln));
+      [[2,2],[13,2],[2,13],[13,13]].forEach(([x,y])=>s.set(x,y,out));s.tex(sc,'pnl2')}
+    {const s=new PG(16,16);s.rect(0,0,16,16,'#704b35');s.rect(0,0,16,2,'#9b7049');s.rect(0,12,16,1,'#b78d51');s.rect(0,13,16,1,'#704b35');s.rect(0,14,16,2,'#4e3025');s.set(0,0,null).set(15,0,null);s.tex(sc,'hdr2')}
+    {const s=new PG(16,16);s.rect(0,0,16,16,'#eedcba');s.rect(0,0,16,1,'#b79d72');s.set(0,15,null).set(15,15,null);s.tex(sc,'ftr2')}
+    fr('card2','#bda075','#eddbb7','#fff0d2','#dcc498');fr('card2Sel','#758b48','#dee5ba','#f1f1d4','#c3d096');fr('strip2','#bea27a','#e3d0a9',null,null,0);
+    fr('tag2','#b69b70','#e3d0aa',null,null);fr('tag2G','#9db877','#d5e6b5',null,null);fr('tag2R','#c89b80','#ecd0bc',null,null);
+    const tab=(k,bd,fill,hi,base)=>{const s=new PG(16,16);s.rect(0,0,16,16,bd);s.rect(1,1,14,13,fill);s.rect(1,1,14,1,hi);s.rect(0,14,16,2,base);s.set(0,0,null).set(15,0,null);s.tex(sc,k)};
+    tab('tab2','#b79b75','#e3cba1','#f1dfbc','#906a48');tab('tab2On','#6a854d','#dbe5b8','#eef2d2','#6a854d');
+    fr('btnP','#365c32','#74a958','#b9d38b','#5a8a44');fr('btnA','#5c3b2b','#d7a953','#f0cf8a','#b98a3a');fr('btnAd','#537e75','#a7c8bf','#d3e1ce','#86aca2');fr('btnN','#5c3b2b','#ecd5ac','#fff1ce','#d0b283');fr('btnD','#ab9c82','#d8cfb8','#efe5cf','#c4b99e');fr('btnX2','#3e281f','#be8f5e','#e7bf82','#93683f');
+    new PG(16,16).tex(sc,'btnQ'); /* text-only button: nothing behind it */}
   // particles
   const p=(k,w,h,fn)=>{const s=new PG(w,h);fn(s);s.tex(sc,k)};
   p('pDirt',2,2,s=>s.rect(0,0,2,2,'s2'));p('pDrop',2,3,s=>{s.rect(0,0,2,3,'wa1');s.set(0,0,'wa3')});p('pLeaf',2,2,s=>{s.rect(0,0,2,2,'wh1');s.set(1,1,'wh2')});p('pGreen',2,2,s=>s.rect(0,0,2,2,'lf'));
@@ -967,7 +980,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261222015723';
+const FJ_BUILD='20261222020603';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2275,6 +2288,8 @@ function gMark(id){const st=G.st;st.gdone=st.gdone||{};st.gdone[id]=1;if(st.gq)s
 function gEv(name,sc){const st=G.st,g=st&&st.gd;if(!g)return;const D=gDef(g.id);if(!D){st.gd=null;save();return}const j=D.s.findIndex((s,i)=>i>=g.i&&s.ev===name);if(j<0)return;g.i=j+1;G.gdT=Date.now();if(g.i<D.s.length){save();return}
   gMark(g.id);st.gd=null;save();if(D.end)(sc&&sc.gNote?sc:G.ui).gNote(D.end);else gNext()}
 function gNext(){const st=G.st;if(gBusy())return;while(st.gq&&st.gq.length){const id=st.gq.shift();if(gStart(id))return}save()}
+/* frames of the redesigned menus (01_art.js) */
+const UI2=new Set(['pnl2','hdr2','ftr2','card2','card2Sel','strip2','tag2','tag2G','tag2R','tab2','tab2On','btnP','btnA','btnAd','btnN','btnD','btnX2','btnQ']),HDR_H=56; /* panel header height, in u() */
 class BaseUI extends Phaser.Scene{
   init(){this.events.off('update',this.gTick,this);this.events.on('update',this.gTick,this);this.gC=null;this.gH=null;this.gK=null}
   /* guide box + hand for the current step, in whichever scene the step belongs to */
@@ -2299,7 +2314,8 @@ class BaseUI extends Phaser.Scene{
   u(v){return v*G.S}
   allowed(){return true}
   // ---------- primitives ----------
-  slice(x,y,w,h,key='panel'){const P=G.P;return this.add.nineslice(Math.round(x),Math.round(y),key,undefined,Math.max(8,Math.round(w/P)),Math.max(8,Math.round(h/P)),3,3,3,3).setScale(P)}
+  q2(){return Math.max(1,Math.round(G.P/2))} /* pixel size of the redesigned menu frames: whole pixels only */
+  slice(x,y,w,h,key='panel'){if(UI2.has(key)){const Q=this.q2();return this.add.nineslice(Math.round(x),Math.round(y),key,undefined,Math.max(12,Math.round(w/Q)),Math.max(12,Math.round(h/Q)),5,5,5,5).setScale(Q)}const P=G.P;return this.add.nineslice(Math.round(x),Math.round(y),key,undefined,Math.max(8,Math.round(w/P)),Math.max(8,Math.round(h/P)),3,3,3,3).setScale(P)}
   txt(x,y,s,size=16,color='#4a2f22',o={}){s=String(s).replace(/f([ilt])/g,'f\u200C$1');const num=o.num||/^[\d\s+x\/XP]+$/.test(s);if(size<14)size+=(14-size)*.7; /* Rob: small text was hard to read on phones */size*=num?1.45:1.08;let px=Math.round(size*G.S);px=Math.max(8,Math.round(px/8)*8); /* numbers snap too: one shared size ladder keeps digits uniform */ /* Tiny5 is a pixel font: whole multiples of 8px keep every glyph pixel sharp */const t=this.add.text(x,y,s,{fontFamily:num?NUMFONT:FONT,fontSize:px+'px',color,align:o.align||'center',fontStyle:o.bold&&!num?'bold':'normal',wordWrap:o.wrap?{width:o.wrap}:undefined,stroke:o.stroke||undefined,strokeThickness:o.stroke?Math.max(2,Math.round(size*G.S/(num?8:size<14?9:7))):0,lineSpacing:Math.round(2*G.S)});t.setOrigin(o.ox??.5,o.oy??.5);return t}
   // mixed words + numbers: numbers in the readable number font, words in Tiny5. Returns a container with setText()
   baseY(ref,t){const a=ref.getTextMetrics(),m=t.getTextMetrics();return ref.y+(a.ascent-ref.height*ref.originY)-(m.ascent-t.height*t.originY)}
@@ -2348,7 +2364,7 @@ class BaseUI extends Phaser.Scene{
   portrait(x,y,who,happy,sz){const u=v=>this.u(v);sz=sz||u(76);const R={granny:0,kid:1,grandpa:2,florist:3,baker:4,hazel:5,gus:6,oakley:7,greta:8,mabel:9}[who];const c=this.add.container(x,y);
     c.add(this.slice(0,0,sz,sz,'btn'));if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr',R*2+(happy?1:0));const sc=Math.max(1,Math.round((sz-u(10))/96*2)/2);im.setScale(sc);if(96*sc>sz-u(8))im.setScale((sz-u(8))/96);c.add(im)}c.setSize(sz,sz);return c}
   /* Rob: nothing may be cut off. Every open panel is checked a few times a second: a line that would run past its box, or into a button beside it, is scaled down to fit */
-  autoFit(m){if(!m||!m.visible)return;const T=[],S=[];const walk=(o,inNt)=>{if(!o.visible)return;if(o.mask)return;if(o.__nt){T.push(o);return}if(o.type==='Text'){if(o.text)T.push(o)}else if(o.type==='NineSlice')S.push(o);if(o.list)o.list.forEach(c=>walk(c))};walk(m);
+  autoFit(m){if(!m||!m.visible||m.dock)return;const T=[],S=[];const walk=(o,inNt)=>{if(!o.visible)return;if(o.mask)return;if(o.__nt){T.push(o);return}if(o.type==='Text'){if(o.text)T.push(o)}else if(o.type==='NineSlice')S.push(o);if(o.list)o.list.forEach(c=>walk(c))};walk(m);
     if(!S.length)return;const BB=o=>{const b=o.getBounds();return {x:b.x,y:b.y,r:b.x+b.width,b:b.y+b.height,w:b.width,h:b.height}};const sb=S.map(o=>BB(o)),pad=this.u(5);
     T.forEach(t=>{const key=(t.__nt?t.list.map(x=>x.text).join(''):t.text)+'|'+Math.round(t.x)+','+Math.round(t.y);if(t.__fk===key)return;t.__fk=key;if(t.__s0==null)t.__s0=t.scaleX;t.setScale(t.__s0);
       const b=BB(t);if(b.w<2)return;const cx=(b.x+b.r)/2,cy=(b.y+b.b)/2;const box=sb.filter(s=>cx>=s.x&&cx<=s.r&&cy>=s.y&&cy<=s.b).sort((a,c)=>a.w*a.h-c.w*c.h)[0];if(!box)return;
@@ -2356,10 +2372,10 @@ class BaseUI extends Phaser.Scene{
       const ox=t.__nt?t.__ox:t.originX,ax=b.x+ox*b.w;let mw=Infinity;if(ox>0)mw=Math.min(mw,(ax-L)/ox);if(ox<1)mw=Math.min(mw,(R-ax)/(1-ox));
       if(b.w>mw&&mw>0){const f=Math.max(.45,mw/b.w);t.setScale(t.__s0*f)}})}
   toast(msg,o){/* Rob (Dec 19): an achievement toast can't be overridden; other toasts wait until it's done */if(this.toastC&&this.toastC.active&&this.toastC.sticky&&!(o&&o.sticky)&&this.toastC.msg!==msg){(this.toastQ=this.toastQ||[]).push(msg);return}if(this.toastC)this.toastC.destroy();const W=this.W,u=v=>this.u(v);const c=this.add.container(W/2,this.H-u(200)).setDepth(90);const t=this.txt(0,0,msg,14,'#4a2f22',{wrap:Math.min(W-u(60),u(300))});const bg=this.slice(0,0,t.width+u(28),t.height+u(20),'panel');c.add([bg,t]);this.toastC=c;c.msg=msg;c.sticky=!!(o&&o.sticky);
-    {/* FJ-004: keep toasts off buttons: above or below an open popup, above the seed tray */const H=this.H,th=t.height+u(20),m=this.modal&&this.modal.active&&this.modal.mh?this.modal:null;/* Rob (Dec 19): toasts sit at the top, just under the HUD bar (season), clear of the seed tray and buttons */c.y=u(64)+th/2;if(m){const top=m.y-m.mh/2,bot=m.y+m.mh/2;/* full size: the popup may still be mid pop-in */if(top<c.y+th/2+u(4)&&H-bot-th-u(6)>=u(4))c.y=bot+th/2+u(4)}}
+    {/* FJ-004: keep toasts off buttons: above or below an open popup, above the seed tray */const H=this.H,th=t.height+u(20),m=this.modal&&this.modal.active&&this.modal.mh?this.modal:null;/* Rob (Dec 19): toasts sit at the top, just under the HUD bar (season), clear of the seed tray and buttons */c.y=u(64)+th/2;if(m){const my=m.y0??m.y,top=my-m.mh/2,bot=my+m.mh/2;/* full size: the popup may still be mid pop-in */if(m.dock){/* a tall docked panel leaves no room under the HUD bar: the toast goes over the bar, never over the panel's title */if(top<c.y+th/2+u(4))c.y=Math.max(th/2+u(2),top-u(4)-th/2)}else if(top<c.y+th/2+u(4)&&H-bot-th-u(6)>=u(4))c.y=bot+th/2+u(4)}}
     c.setScale(.7).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:180,ease:'Back.Out'});this.tweens.add({targets:c,alpha:0,y:c.y-u(10),delay:c.sticky?3000:2200,duration:400,onComplete:()=>{c.destroy();if(c.sticky&&this.toastQ&&this.toastQ.length){const q=this.toastQ;this.toastQ=[];q.forEach((m,i)=>this.time.delayedCall(i*1300,()=>this.toast(m)))}}})}
   /* Rob: long panels (DEV) scroll by drag or mouse wheel; rows outside the window can't be tapped */
-  scrollList(c,w,y0,y1,contentH){const W=this.W,H=this.H,u=v=>this.u(v),list=this.add.container(0,y0);c.add(list);const vh=y1-y0,max=Math.max(0,contentH-vh);
+  scrollList(c,w,y0,y1,contentH){const W=this.W,H=(c.y0??this.H/2)*2,u=v=>this.u(v),list=this.add.container(0,y0);c.add(list);const vh=y1-y0,max=Math.max(0,contentH-vh);
     const g=this.make.graphics({add:false});g.fillStyle(0xffffff);g.fillRect(W/2-w/2,H/2+y0,w,vh);list.setMask(g.createGeometryMask());
     const bar=max>0?this.add.rectangle(w/2-u(6),y0,u(4),Math.max(u(24),vh*vh/contentH),0x6a4a3a,.55).setOrigin(.5,0):null;if(bar)c.add(bar);
     let drag=null,sc=0;const vis=()=>list.list.forEach(b=>{if(!b.input)return;const yy=b.y-sc;b.input.enabled=yy>=-u(4)&&yy<=vh+u(4)});
@@ -2369,16 +2385,29 @@ class BaseUI extends Phaser.Scene{
     const dn=p=>{if(this.modal!==c){off();return}drag=inV(p)?{y:p.y,s:sc,moved:false}:null};
     const mv=p=>{if(this.modal!==c){off();return}if(!drag||!p.isDown)return;if(!drag.moved&&Math.abs(p.y-drag.y)>u(8)){drag.moved=true;if(this.pressed)this.release(this.pressed,false)}if(drag.moved)set(drag.s-(p.y-drag.y))};
     const up=()=>{drag=null};const wh=(p,o,dx,dy)=>{if(this.modal!==c){off();return}set(sc+dy*.5)};
-    this.input.on('pointerdown',dn);this.input.on('pointermove',mv);this.input.on('pointerup',up);this.input.on('wheel',wh);list.refresh=()=>set(sc);this.time.delayedCall(0,vis);return list}
+    this.input.on('pointerdown',dn);this.input.on('pointermove',mv);this.input.on('pointerup',up);this.input.on('wheel',wh);list.refresh=()=>set(sc);list.show=(a,b)=>set(a<sc?a:b>sc+vh?b-vh:sc);/* scroll just enough to show a..b */this.time.delayedCall(0,vis);return list}
   /* Rob (Dec 22): a panel that redraws itself after a tap (bake, sell, next page) swaps in place, with no close/open animation. Call right after closeModal(true) */
   still(fn){(this.lastM||[]).forEach(x=>{if(x&&x.scene){this.tweens.killTweensOf(x);x.destroy()}});this.lastM=null;this.swap=true;try{return fn()}finally{this.swap=false}}
   openModal(w,h,build,o={}){/* Rob (Dec 18): a keep popup (level up) stays until its own button is tapped; popups that arrive meanwhile wait their turn */if(this.modal&&this.modal.keep){(this.modalQ=this.modalQ||[]).push([w,h,build,o]);return null}this.closeModal(true);const W=this.W,H=this.H,u=v=>this.u(v);const dim=this.add.rectangle(0,0,W,H,0x1e1414,.45).setOrigin(0).setDepth(80).setInteractive();dim.on('pointerdown',p=>p.__ui=p.downTime);
-    const c=this.add.container(W/2,H/2).setDepth(81);c.add(this.slice(0,0,w,h,'panel'));c.mw=w;c.mh=h;c.keep=!!o.keep;this.modal=c;/* FJ-004: a toast already showing moves clear of the new popup */if(this.toastC&&this.toastC.active&&this.toastC.msg&&this.toastC.alpha>.3){const m0=this.toastC.msg;this.time.delayedCall(0,()=>{if(this.modal===c)this.toast(m0,{sticky:this.toastC&&this.toastC.sticky})})}this.dim=dim;if(!this.fitEv)this.fitEv=this.time.addEvent({delay:120,loop:true,callback:()=>{if(this.modal)this.autoFit(this.modal)}});
+    const D=o.dock,cy=D?H-u(8)-h/2:H/2,c=this.add.container(W/2,cy).setDepth(81);c.y0=cy;c.dock=!!D;c.add(this.slice(0,0,w,h,D?'pnl2':'panel'));c.mw=w;c.mh=h;c.keep=!!o.keep;this.modal=c;/* FJ-004: a toast already showing moves clear of the new popup */if(this.toastC&&this.toastC.active&&this.toastC.msg&&this.toastC.alpha>.3){const m0=this.toastC.msg;this.time.delayedCall(0,()=>{if(this.modal===c)this.toast(m0,{sticky:this.toastC&&this.toastC.sticky})})}this.dim=dim;if(!this.fitEv)this.fitEv=this.time.addEvent({delay:120,loop:true,callback:()=>{if(this.modal)this.autoFit(this.modal)}});
     // every closable panel works the same way: X in the top-right corner, or tap outside
     const lock=!!o.lock;const close=o.onClose||(()=>this.closeModal());
-    build(c,w,h);this.autoFit(c);
-    if(!lock){const x=this.button(w/2-u(8),-h/2+u(8),u(34),u(34),{icon:'icX',style:'btnR',iconScale:.7,pitch:.9,onTap:close});x.tutKey='any';c.add(x);c.xBtn=x;dim.on('pointerdown',p=>{if(this.modal!==c)return;if(Math.abs(p.x-W/2)<=w/2&&Math.abs(p.y-H/2)<=h/2)return;close()})}if(this.swap)return c;c.setScale(.6).setAlpha(0);dim.setAlpha(0);
+    build(c,w,h);this.autoFit(c);if(D)this.panelHead(c,w,h,D);
+    if(!lock){const x=D?this.button(w/2-u(31),-h/2+u(HDR_H/2),u(44),u(44),{icon:'icX',style:'btnX2',pitch:.9,onTap:close}):this.button(w/2-u(8),-h/2+u(8),u(34),u(34),{icon:'icX',style:'btnR',iconScale:.7,pitch:.9,onTap:close});x.tutKey='any';c.add(x);c.xBtn=x;dim.on('pointerdown',p=>{if(this.modal!==c)return;if(Math.abs(p.x-W/2)<=w/2&&Math.abs(p.y-cy)<=h/2)return;close()})}if(this.swap)return c;if(D){c.y=cy+u(36);c.setAlpha(0);dim.setAlpha(0);this.tweens.add({targets:c,y:cy,alpha:1,duration:200,ease:'Quad.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}c.setScale(.6).setAlpha(0);dim.setAlpha(0);
     this.tweens.add({targets:c,scale:1,alpha:1,duration:260,ease:'Back.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}
+  /* ---- Menu redesign shell (Rob, Dec 21). A panel docked to the bottom: wood header (icon, title, X), scrolling body, fixed footer. It goes through openModal,
+     so lock/keep popups, the popup queue, tap-outside and still() work the same. Text is never shrunk by autoFit: long lists scroll instead.
+     o: {title, icon, bodyH, footH=0, body(c,b), foot(c,b), lock, keep, onClose}. bodyH = height the body wants; b = {w, y0, y1} is the box it gets, relative to the panel ---- */
+  openPanel(o){const u=v=>this.u(v),fH=o.footH||0,w=Math.min(this.W-u(16),u(380)),h=Math.min(this.H-u(8)-u(72),u(HDR_H)+o.bodyH+fH+u(5));
+    return this.openModal(w,h,c=>{const y0=-h/2+u(HDR_H),y1=h/2-fH-u(5);if(fH){const Q=this.q2();c.add(this.slice(0,h/2-Q*2-fH/2,w-Q*4,fH,'ftr2'))}o.body(c,{w,y0,y1});if(fH&&o.foot)o.foot(c,{w,y0:h/2-fH-this.q2()*2,y1:h/2-this.q2()*2})},{lock:o.lock,keep:o.keep,onClose:o.onClose,dock:{title:o.title,icon:o.icon}})}
+  panelHead(c,w,h,D){const u=v=>this.u(v),Q=this.q2(),hh=u(HDR_H)-Q*2,y=-h/2+Q*2+hh/2;c.add(this.slice(0,y,w-Q*4,hh,'hdr2'));let x=-w/2+u(16);if(D.icon){const ic=this.img(0,y,D.icon,1);ic.x=x+ic.displayWidth/2;c.add(ic);x=ic.x+ic.displayWidth/2+u(9)}
+    const t=this.txt(x,y-u(2),D.title,20,'#ffecc4',{ox:0});t.setShadow(Q,Q,'#40291f',0,false,true);c.add(this.fitW(t,w/2-u(58)-x))}
+  /* scrolling part of a panel body: rows hidden above or below the window can't be tapped */
+  panelList(c,b,y0,y1,contentH){const L=this.scrollList(c,b.w-this.u(10),y0,y1,contentH),H=c.mh,cover=(t,bt)=>{const z=this.add.zone(0,(t+bt)/2,b.w,bt-t).setInteractive();z.on('pointerdown',p=>p.__ui=p.downTime);c.add(z)};cover(-H/2,y0);cover(y1,H/2+this.u(8));return L}
+  /* row of tabs; tabs=[[key,label]], cur = the open one */
+  tabRow(c,b,y,tabs,cur,go){const u=v=>this.u(v),g=u(3),tw=(b.w-u(24)-g*(tabs.length-1))/tabs.length;return tabs.map(([k,l],i)=>{const on=k===cur,t=this.button(-b.w/2+u(12)+tw/2+i*(tw+g),y,tw,u(44),{label:l,style:on?'tab2On':'tab2',size:14,color:on?'#36552e':'#755635',onTap:()=>{if(k!==cur)go(k)}});this.fitW(t.label,tw-u(6));t.tabKey=k;t.tutKey='any';c.add(t);return t})}
+  /* small status label: '' neutral, 'G' good, 'R' short */
+  tag(x,y,s,kind='',ox=.5){const u=v=>this.u(v),c=this.add.container(x,y),t=this.ntxt(0,0,s,12,kind==='G'?'#365b30':kind==='R'?'#9b432f':'#644b32'),w=t.width+u(14),h=u(24);c.add([this.slice(0,0,w,h,'tag2'+kind),t]);c.x=x+(.5-ox)*w;c.width=w;return c}
   /* Dec 21 (design review): reusable speech bubble over a farm character. pos() returns a world point (or null once its owner is gone); one bubble per key */
   say(key,pos,msg,ms=2200){const u=v=>this.u(v),F=G.farm;this.says=this.says||{};if(this.says[key])this.says[key].kill();if(!F||!F.scene||!pos())return;const c=this.add.container(-999,-999).setDepth(84);
     const t=this.txt(0,0,msg,12,'#4a2f22',{wrap:Math.min(this.W-u(40),u(220))}),k=u(1),w=Math.max(u(24),Math.ceil((t.width+u(16))/k)*k),h=Math.max(u(24),Math.ceil((t.height+u(12))/k)*k);
@@ -2388,7 +2417,7 @@ class BaseUI extends Phaser.Scene{
     const ev=()=>{if(!c.scene)return;place()};this.events.on('update',ev);place();c.setScale(0);this.tweens.add({targets:c,scale:1,duration:220,ease:'Back.Out'});
     const kill=()=>{this.events.off('update',ev);if(this.says[key]===c)delete this.says[key];if(c.scene)c.destroy()};c.kill=kill;this.says[key]=c;
     this.time.delayedCall(ms,()=>{if(!c.scene)return;this.tweens.add({targets:c,alpha:0,duration:300,onComplete:kill})});return c}
-  closeModal(silent,force){if(!this.modal)return;if(this.modal.keep&&!force){let q=this.inBtn;while(q&&q!==this.modal)q=q.parentContainer;if(q!==this.modal)return}const c=this.modal,d=this.dim,kept=c.keep;this.lastM=[c,d];this.modal=null;this.dim=null;if(!silent)Snd.whoosh(false);this.tweens.add({targets:c,scale:.7,alpha:0,duration:150,onComplete:()=>c.destroy()});this.tweens.add({targets:d,alpha:0,duration:150,onComplete:()=>d&&d.destroy()});
+  closeModal(silent,force){if(!this.modal)return;if(this.modal.keep&&!force){let q=this.inBtn;while(q&&q!==this.modal)q=q.parentContainer;if(q!==this.modal)return}const c=this.modal,d=this.dim,kept=c.keep;this.lastM=[c,d];this.modal=null;this.dim=null;if(!silent)Snd.whoosh(false);this.tweens.add({targets:c,...(c.dock?{y:c.y0+this.u(36)}:{scale:.7}),alpha:0,duration:150,onComplete:()=>c.destroy()});this.tweens.add({targets:d,alpha:0,duration:150,onComplete:()=>d&&d.destroy()});
     if(kept&&this.modalQ&&this.modalQ.length)this.time.delayedCall(260,()=>{if(this.modal||!this.modalQ||!this.modalQ.length)return;const q=this.modalQ.shift();this.openModal(...q)})}
   ptOf(o){if(!o)return null;const m=o.getWorldTransformMatrix();return{x:m.tx,y:m.ty-this.u(4)}}
   /* grey copy of a button texture (same shading), made once */
@@ -2530,11 +2559,19 @@ class UI extends BaseUI{
       ['Go chopping',()=>{this.closeModal(true);if(st.tut<99)this.skipTutorial();if(st.level<LUM_UNLOCK){st.level=LUM_UNLOCK;st.xp=Math.max(st.xp,xpFor(LUM_UNLOCK));fx()}this.time.delayedCall(200,()=>this.goLumber())}],
       [()=>'Ad-skip: '+(st.dev.adSkip?'ON':'OFF'),b=>{st.dev.adSkip=!st.dev.adSkip;save();b.label.setText('Ad-skip: '+(st.dev.adSkip?'ON':'OFF'))}],
       [()=>'Free packs: '+(st.dev.packs?'ON':'OFF'),b=>{st.dev.packs=!st.dev.packs;save();b.label.setText('Free packs: '+(st.dev.packs?'ON':'OFF'))}],
-      ['Mill + nails...',()=>{this.closeModal(true);this.devMill()}],['Shop + late game...',()=>{this.closeModal(true);this.devShop()}]];
+      ['Mill + nails...',()=>{this.closeModal(true);this.devMill()}],['Shop + late game...',()=>{this.closeModal(true);this.devShop()}],['Menu parts...',()=>{this.closeModal(true);this.devParts()}]];
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(24),'Dev mode',20,'#4a2f22',{bold:true}));
       const bw=(w-u(36))/2,L=this.scrollList(c,w-u(8),-h/2+u(42),h/2-u(62),Math.ceil(items.length/2)*u(42)+u(4));items.forEach(([lab,fn],i)=>{const x=(i%2?1:-1)*(bw/2+u(4)),y=u(22)+Math.floor(i/2)*u(42);const b=this.button(x,y,bw,u(36),{label:typeof lab==='function'?lab():lab,size:13,style:i>=16?'btnSel':i>=14?'btnO':i>=12?'btnT':'btn',onTap:()=>fn(b)});b.tutKey='any';L.add(b)});L.refresh();
       c.add(this.txt(0,h/2-u(32),'Ad-skip makes ad buttons claim instantly. Free packs unlocks the auto-fishing pack. No real ads or store yet.',10,'#6a4a3a',{wrap:w-u(30)}));
     })}
+  /* DEV: every part of the redesigned menus on one panel */
+  devParts(tab='a'){const u=v=>this.u(v);this.openPanel({title:'Menu parts',icon:'icBuild',bodyH:u(560),footH:u(116),
+    body:(c,b)=>{const y1=b.y0+u(66),L=this.panelList(c,b,y1,b.y1,u(420)),st=[['btnP','Primary','#193d21'],['btnA','Collect','#4a3324'],['btnAd','Watch ad','#214b48'],['btnN','Neutral','#493126'],['btnD','Disabled','#807765'],['btnQ','Text only','#765338']];
+      st.forEach(([s,l,col],i)=>L.add(this.button((i%2?1:-1)*(b.w/4-u(4)),u(30)+Math.floor(i/2)*u(52),b.w/2-u(20),u(44),{label:l,style:s,color:col})));
+      ['card2','card2Sel','strip2'].forEach((s,i)=>{L.add(this.slice((i-1)*u(110),u(225),u(100),u(90),s));L.add(this.txt((i-1)*u(110),u(225),['Card','Selected','Strip'][i],14))});
+      L.add(this.tag(-u(110),u(300),'Level 3'));L.add(this.tag(0,u(300),'Have 15','G'));L.add(this.tag(u(110),u(300),'Need 4','R'));
+      this.tabRow(c,b,b.y0+u(32),[['a','One'],['b','Two'],['c','Three']],tab,k=>{this.closeModal(true);this.still(()=>this.devParts(k))})},
+    foot:(c,b)=>{c.add(this.button(0,b.y0+u(32),b.w-u(24),u(44),{label:'Footer action',style:'btnP',color:'#193d21'}));c.add(this.button(0,b.y0+u(84),b.w-u(24),u(44),{label:'Second action',style:'btnN'}))}})}
   skipTutorial(){const st=G.st;st.tut=99;st.cam=true;if(st.level<2){st.level=2;st.xp=Math.max(st.xp,xpFor(2))}st.seeds.carrot+=5;st.plots.forEach(p=>p.f=false);st.nextOrder=now()+3000;if(st.order&&!G.farm.vil)G.farm.spawnVillager(st.order,true);
     G.tool=null;this.hideTut();save();this.goldShown=st.gold;this.refreshHud();this.refreshTools();G.farm.buildExpansionArea();G.farm.panTo(CAM0.x,CAM0.y,G.z0*.75,800);this.toast('Tutorial skipped.')}
   refreshHud(instant){const st=G.st,a=xpFor(st.level),b=xpFor(st.level+1),pr=Phaser.Math.Clamp((st.xp-a)/(b-a),0,1);
@@ -2578,14 +2615,26 @@ class UI extends BaseUI{
       if(on){this.railBtn.icon.setAngle(mini?-90:90);this.railBtn.setPosition(x,y);y+=u(41*RS);const hasDot=b=>b.list&&b.list.some(o=>o.visible&&o!==b.icon&&o.texture&&(ICON.dot?o.texture.key===ICON.dot[0]&&String(o.frame.name)===String(ICON.dot[1]):o.texture.key==='dot'));this.railDot.setVisible(mini&&RB.some(hasDot))}}this.townLock.setVisible(!(G.st.level>=TOWN_UNLOCK||!!(G.st.town&&G.st.town.day)));[this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn].forEach(b=>{if(b.visible){b.setPosition(x,y);y+=S}});if(this.invBtn.visible){this.invBtn.setPosition(x,y);y+=S}if(this.moreBtn.visible){this.moreBtn.setPosition(x,y);y+=S}const cols=[];if(y>Y0)cols.push([x,Y0,y-S]);
     {const lim=this.H-u(120);let cx=x,cy0=y;kids.forEach(b=>{b.setVisible(open&&on);if(open){if(y>lim){if(cx===x&&cols.length)cols[0][2]=y-S;else cols.push([cx,cy0,y-S]);cx-=u(60*RS);y=Y0+(on?u(41*RS):0)+S*([this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn,this.invBtn].filter(q=>q.visible).length);cy0=y}b.setPosition(cx,y);b.homeX=cx;y+=S}});if(open&&kids.length){if(cx===x&&cols.length)cols[0][2]=y-S;else cols.push([cx,cy0,y-S])}}[this.railBtn,this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn,this.invBtn,this.moreBtn].concat(kids).forEach(b=>{if(!b||b===this.devBtn&&!on)return;b.bs=RS;/* the rail is drawn at 90%: size its icons so they still land on whole pixels */if(b.icon&&b!==this.railBtn&&b.icon.frame.width===32){if(b.ic0==null)b.ic0=b.icon.scaleX;b.icon.setScale(Math.max(1,Math.round(b.ic0*RS))/RS)}if(this.pressed!==b&&!this.tweens.isTweening(b))b.setScale(RS)});this.drawRail(G.deco?[]:cols); /* never runs into the seed bag area (Rob's phone, Dec 14) */
     /* Rob (Dec 18): any red dot hidden in the + menu shows on the + button */this.moreDot.setVisible(!open&&(()=>{const ds=Object.keys(this).filter(k=>/Dot$/.test(k)&&k!=='moreDot').map(k=>this[k]).filter(d=>d&&d.visible);return kids.some(b=>b!==this.devBtn&&b.list&&b.list.some(ch=>ds.includes(ch)))})())}
-  openInv(pg=0){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330));
-    const rows=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level||st.items[k]>0).map(k=>['item_'+k,st.items[k]||0,k]).concat(Object.keys(this.mats).map(k=>[k==='plank'?'iplank':k==='nail'?'inails':'item_'+k,k==='plank'?st.lum.planks:k==='nail'?st.nails:(st.items[k]||0),k]).filter(r=>r[1]>0)).concat(EXO_K.concat(EXO_R).filter(k=>st.items[k]>0).map(k=>['item_'+k,st.items[k],k]));
-    const iNm=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||(EXO&&EXO[k]&&EXO[k].name)||k;
-    const cols=Math.max(4,Math.floor((w-u(24))/u(70))),cw=(w-u(24))/cols,rh=u(64),fit=Math.max(2,Math.floor((this.H-u(170))/rh)),nR=Math.ceil(rows.length/cols),pages=nR*rh+u(114)>this.H-u(56)?Math.ceil(nR/fit):1;pg=Math.min(Math.max(0,pg),pages-1);/* pages when it doesn't fit the screen */const vis=pages>1?rows.slice(pg*fit*cols,(pg+1)*fit*cols):rows,h=u(74)+(pages>1?fit*rh+u(40):nR*rh)+u(40);
-    /* Rob (Dec 17): tap an item to select it; its name shows in the strip at the bottom */
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Inventory',20,'#4a2f22',{bold:true}));const nb=this.slice(0,h/2-u(30),w-u(36),u(32),'chip').setVisible(false);const nt=this.txt(0,h/2-u(30),'',14,'#f6e7c8',{stroke:'#3d2b2e'});c.add([nb,nt]);if(pages>1)this.pager(c,h/2-u(68),pg,pages,n=>{this.closeModal(true);this.still(()=>this.openInv(n))});let sel=null;
-      vis.forEach(([ic,n,k],i)=>{const x=-w/2+u(12)+cw*(i%cols+.5),y=-h/2+u(56)+rh*(Math.floor(i/cols)+.5);const bg=this.slice(x,y,cw-u(6),rh-u(6),'chip');c.add(bg);const im=this.img(x,y-u(7),ic,.85);if(!n)im.setAlpha(.45);c.add(im);c.add(this.ntxt(x,y+u(16),String(n),14,n?'#ffffff':'#bba89a',{stroke:'#3d2b2e'}));
-        bg.setInteractive();bg.on('pointerdown',()=>{if(!sel){sel=this.add.rectangle(0,0,cw-u(6),rh-u(6)).setStrokeStyle(u(3),0xffd84a);c.add(sel)}sel.setPosition(x,y);Snd.tap(1.1);nb.setVisible(true);nt.setText(iNm(k)).setColor('#ffffff');this.fitW(nt,w-u(50))})})})}
+  /* Every item the player has right now (Rob, Dec 21: nothing at 0): [icon, count, key, tab] */
+  invRows(){const st=G.st,FR=new Set(DECO.map(d=>d.fruit).filter(Boolean)),isMat=k=>/^(ore|gem)_/.test(k),n=k=>st.items[k]||0,row=(k,tab)=>[ICON['item_'+k]||this.textures.exists('item_'+k)?'item_'+k:k,n(k),k,tab],G1=Object.keys(GOODS).filter(k=>!EXO[k]);
+    return [...Object.keys(CROPS).concat(EXO_K,G1.filter(k=>FR.has(k))).map(k=>row(k,'crop')),...G1.filter(k=>!FR.has(k)&&!isMat(k)).map(k=>row(k,'good')),['iplank',st.lum.planks,'plank','mat'],['inails',st.nails,'nail','mat'],...G1.filter(isMat).map(k=>row(k,'mat'))].filter(r=>r[1]>0)}
+  /* Menu redesign (Rob, Dec 21): named tiles and tabs, scrolls instead of pages. Tab and selection last until the game is closed */
+  openInv(sw){/* sw: redrawn after a tab switch */const u=v=>this.u(v),F=this.invF||(this.invF={tab:'all',sel:null}),all=this.invRows(),TABS=[['all','All'],['crop','Crops'],['good','Goods'],['mat','Materials']];
+    const nm=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k,vis=all.filter(r=>F.tab==='all'||r[3]===F.tab);
+    const W0=Math.min(this.W-u(16),u(380)),cols=3,gap=u(7),cw=Math.floor((W0-u(30)-gap*(cols-1))/cols),top=u(90),foot=u(66);
+    /* a row grows by one line when one of its names needs two lines */
+    const lay=rows=>{const H=[];for(let i=0;i<rows.length;i+=cols){let m=0;rows.slice(i,i+cols).forEach(r=>{const t=this.txt(0,0,nm(r[2]),14,'#493126',{wrap:cw-u(8)});m=Math.max(m,t.height);t.destroy()});H.push(u(64)+m)}return H},sum=H=>H.reduce((a,b)=>a+b+gap,0);
+    const re=()=>{this.closeModal(true);this.still(()=>this.openInv(true))},rh=lay(vis);
+    /* sized for the full list, so the tabs stay put when the filter changes */
+    this.openPanel({title:'Inventory',icon:'icSatchel',bodyH:top+Math.max(u(80),sum(lay(all)))+foot,body:(c,b)=>{const y0=b.y0+top,y1=b.y1-foot,L=this.panelList(c,b,y0,y1,sum(rh)),tiles={};
+      const strip=this.add.container(0,b.y1-u(33));if(vis.length)c.add(this.slice(0,b.y1-u(33),b.w-u(24),u(50),'strip2'));c.add(strip);
+      const pick=r=>{if(tiles[F.sel])tiles[F.sel].bg.setTexture('card2');F.sel=r[2];tiles[F.sel].bg.setTexture('card2Sel');strip.removeAll(true);const ic=this.img(-b.w/2+u(38),0,r[0],1);
+        const tg=this.tag(b.w/2-u(20),0,r[1]+' owned','',1);strip.add([ic,this.fitW(this.txt(-b.w/2+u(62),-u(1),nm(r[2]),16,'#493126',{ox:0}),b.w-u(90)-tg.width),tg])};
+      let y=0;vis.forEach((r,i)=>{const ci=i%cols,h=rh[Math.floor(i/cols)],n=r[1],t=this.button(-W0/2+u(12)+cw/2+ci*(cw+gap),y+h/2,cw,h,{style:'card2',onTap:()=>pick(r)});t.itemKey=r[2];
+        const ic=this.img(0,-h/2+u(23),r[0],1),nh=h-u(64),lb=this.txt(0,-h/2+u(41)+nh/2,nm(r[2]),14,'#493126',{wrap:cw-u(8)});
+        t.add([ic,this.fitW(lb,cw-u(8)),this.ntxt(0,h/2-u(13),String(n),14,'#4a3725')]);t.span=[y,y+h];tiles[r[2]]=t;L.add(t);if(ci===cols-1)y+=h+gap});L.refresh();
+      /* a tab without the selected item starts with nothing selected; otherwise the item is scrolled into view */const cur=vis.find(r=>r[2]===F.sel)||(sw?null:vis[0]);if(cur){pick(cur);L.show(...tiles[cur[2]].span)}else F.sel=null;if(!vis.length)c.add(this.txt(0,(y0+y1)/2,'Nothing here yet',14,'#77634e'));
+      this.tabRow(c,b,b.y0+u(34),TABS,F.tab,k=>{F.tab=k;re()});c.add(this.ntxt(-b.w/2+u(13),b.y0+u(73),`${vis.length} item type${vis.length===1?'':'s'}`,14,'#77634e',{ox:0}));}})}
   invFlash(k,n){const u=v=>this.u(v),b=this.invBtn;if(!b||!b.visible)return;const P=this.invPop;P.removeAll(true);P.setPosition(b.x-u(58),b.y).setVisible(true).setAlpha(1);
     P.add(this.slice(0,0,u(66),u(30),'chip'));P.add(this.img(-u(16),0,k==='plank'?'iplank':k==='nail'?'inails':'item_'+k,.45));P.add(this.ntxt(u(10),0,String(n),14,'#ffffff',{stroke:'#3d2b2e'}));
     this.tweens.killTweensOf(P);this.tweens.add({targets:P,alpha:0,delay:1300,duration:400,onComplete:()=>P.setVisible(false)})}
