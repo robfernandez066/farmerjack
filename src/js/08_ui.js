@@ -278,10 +278,12 @@ class UI extends BaseUI{
     if(!c0)return;/* a locked popup is up: this one waits its turn */const x=c0.xBtn,t=this.ntxt(x.x-u(30),x.y-u(1),left(),14,'#e9cfa0',{ox:1});c0.add(t);
     const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(!t.scene||this.modal!==c0){ev.remove();return}if(dayKey()!==day){ev.remove();re();return}t.setText(left())}})}
   /* a villager's order (menu redesign): who and hearts in the header, what they say, one row per item (all rows must be covered to give), what it pays */
+  /* a button's work when an item is short: a farm crop puts its seeds in hand (Rob, Dec 18), anything else goes to where it comes from; null = nowhere to go */
+  itemGo(k){if(CROPS[k]&&CROPS[k].unlock<=G.st.level)return()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode();this.toast(`${CROPS[k].name} seeds selected.`)};const go=this.itemSrc(k)[1];return go?()=>this.goSrc(go):null}
   onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),tut=st.tut<99,OL=orderLines(o),V=vill(o.who),pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]);
     const pw=Math.min(this.W-u(16),u(380)),short=OL.filter(l=>(st.items[l.crop]||0)<l.qty),ok=!short.length,adN=!tut&&ok?adsLeft():0,G2='#193d21',N='#493126',PW=u(76),sayT=()=>this.txt(0,0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20)),RH=u(56),RG=u(6),GH=u(44);t0.destroy();
     /* short on something = a button that goes to where it comes from; a farm crop puts its seeds in hand (Rob, Dec 18) */
-    const crop=k=>CROPS[k]&&CROPS[k].unlock<=st.level,get=k=>crop(k)?()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode();this.toast(`${CROPS[k].name} seeds selected.`)}:this.itemSrc(k)[1]?()=>this.goSrc(this.itemSrc(k)[1]):null;
+    const crop=k=>CROPS[k]&&CROPS[k].unlock<=st.level,get=k=>this.itemGo(k);
     let c0=null;const once=fn=>()=>{/* a second tap while the panel fades out does nothing */if(this.modal!==c0)return;this.tapGuard();fn()},one=OL.length===1&&!ok&&!tut?get(OL[0].crop):null;
     const c=c0=this.openPanel({title:V.name,rw:tut||st.level<FR_UNLOCK?0:u(92),bodyH:u(12)+qh+u(8)+OL.length*(RH+RG)+GH+u(12),footH:u(20)+GH+(adN?GH+u(7):0),lock:tut,
       body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12);let y=b.y0+u(12)+qh/2;c.add(this.slice(0,y,x1-x0,qh,'strip2'));c.add(this.portrait(x0+u(8)+PW/2,y,V.id,0,PW));/* Rob (Dec 18): villager order lines stay */const q=sayT();q.x=x0+PW+u(20);q.y=y;c.add(q);y+=qh/2+u(8);
@@ -629,15 +631,13 @@ class UI extends BaseUI{
   onCarpArrived(){const st=G.st;if(st.carp.intro||st.mill.tut===3)return;if(this.modal||G.deco||this.introPend||gBusy()||(this.guideShown&&this.guideShown!=='carp')||this.pointerTarget){this.time.delayedCall(1000,()=>this.onCarpArrived());return}st.carp.intro=true;save();this.guideShown='carp';
     const cs=G.farm.carp&&G.farm.carp.spot;G.farm.panTo((cs?cs.x:CARP_X)+30,(cs?cs.y:PATH_Y)-30,G.farm.cameras.main.zoom,800);this.showTutText('You can now trade with Hazel!');this.pointerTarget=()=>{const v=G.farm.carp;return v&&v.ready&&!this.modal?G.farm.toScreen(v.x,v.y-24):null}}
   openCarp(){const st=G.st,rq=st.carp.req;if(!rq)return;if(this.guideShown==='carp'){this.hideTut();this.guideShown=null}
-    const u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),h=u(236)+rq.lines.length*u(50);
-    this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(26),st.carp.first?'Hazel the Carpenter':'Daily request',22,'#4a2f22',{bold:true}));
-      const port=this.portrait(-w/2+u(44),-h/2+u(84),'hazel',0,u(72));c.add(port);this.tweens.add({targets:port,y:port.y-u(3),duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-      
-      let ok=true;rq.lines.forEach((l,i)=>{const y=-h/2+u(140)+i*u(50),have=lineHave(l),good=have>=l.n;ok=ok&&good;c.add(this.slice(0,y,w-u(32),u(44),'chip'));c.add(this.img(-w/2+u(42),y,lineIcon(l),.7));
-        c.add(this.txt(-w/2+u(64),y-u(1),`x${l.n} ${lineName(l)}`,15,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));c.add(this.txt(w/2-u(26),y-u(1),`have ${have}`,13,good?'#b5ec8f':'#f6b0a2',{ox:1,stroke:'#3d2b2e'}))});
-      const ry=h/2-u(104);c.add(this.img(-u(96),ry,'inails',.6));c.add(this.txt(-u(80),ry-u(1),'x'+rq.nails,16,'#4a2f22',{ox:0,bold:true}));c.add(this.img(-u(28),ry,'coin',.6));c.add(this.txt(-u(14),ry-u(1),String(rq.gold),16,'#4a2f22',{ox:0,bold:true}));c.add(this.img(u(44),ry,'star',.6));c.add(this.txt(u(58),ry-u(1),rq.xp+' XP',16,'#4a2f22',{ox:0,bold:true}));
-      c.add(this.txt(0,h/2-u(74),'',11,'#6a4a3a',{wrap:w-u(40)}));
-      const give=this.button(0,h/2-u(34),u(140),u(44),{label:'Give',style:'btnG',size:18,pitch:1.2,onTap:()=>this.fulfilCarp()});this.setEnabled(give,ok);this.carpGive=give;c.add(give)})}
+    const u=v=>this.u(v),N='#493126',RH=u(56),G_=u(6),GH=u(44),ok=rq.lines.every(l=>lineHave(l)>=l.n);let c0=null;
+    this.openPanel({title:'Hazel',icon:'icBuild',bodyH:u(12)+u(WHO_H)+G_+rq.lines.length*(RH+G_)+GH+u(12),footH:u(20)+GH,body:(c,b)=>{c0=c;const x0=-b.w/2+u(12),x1=b.w/2-u(12),W=x1-x0;let y=b.y0+u(12);c.add(this.txt(this.whoStrip(c,x0,x1,y,'hazel',ok),y+u(WHO_H/2),'Daily request',16,N,{ox:0}));y+=u(WHO_H)+G_;
+        rq.lines.forEach(l=>{const cy=y+RH/2,have=lineHave(l),good=have>=l.n,k=l.k==='item'?l.id:null,crop=!!CROPS[k],go=!good&&k?this.itemGo(k):null,tx=x0+u(56);c.add([this.slice(0,cy,W,RH,'card2'),this.img(x0+u(30),cy,lineIcon(l),1),this.fitW(this.ntxt(tx,cy-u(11),`${l.n} ${lineName(l)}`,16,N,{ox:0}),x1-tx-u(go?90:42)),this.ntxt(tx,cy+u(12),'Have '+have,14,good?'#3d6b32':'#9b432f',{ox:0})]);
+          if(good)c.add(this.img(x1-u(26),cy,'recOk',1));else if(go)c.add(this.button(x1-u(8)-u(38),cy,u(76),GH,{label:crop?'Plant':'Get',size:16,style:'btnN',color:N,onTap:()=>{if(this.modal!==c)return;this.tapGuard();go()}}));y+=RH+G_});
+        const P=[['inails','+'+rq.nails],['coin','+'+rq.gold],['star',`+${rq.xp} XP`]].map(([k,s])=>{const i=this.img(0,y+GH/2,k,1),t=this.ntxt(0,y+GH/2,s,16,'#3d6b32',{ox:0});return{i,t,w:i.displayWidth+u(5)+t.width}}),pad=(W-G_*2-P.reduce((a,p)=>a+p.w,0))/3;let px=x0;
+        P.forEach(({i,t,w})=>{const bw=w+pad;i.x=px+pad/2+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(5);c.add([this.slice(px+bw/2,y+GH/2,bw,GH,'strip2'),i,t]);px+=bw+G_})},
+      foot:(c,b)=>{const q=this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'Give',size:16,style:ok?'btnP':'btnD',color:ok?'#193d21':'#807765',pitch:1.2,onTap:()=>{if(this.modal===c0){this.tapGuard();this.fulfilCarp()}}});q.enabled=ok;this.carpGive=q;c.add(q)}})}
   fulfilCarp(){const st=G.st,prevLv=st.level,res=actHazel();if(!res.ok)return;const rq=res.req,wasFirst=res.wasFirst;save();const gp=this.carpGive.getWorldTransformMatrix();this.closeModal(true);Snd.buy();Object.values(this.basket).forEach(c=>c.shown=null);this.mats.bread.shown=null;this.refreshHud();
     this.flyCoins(rq.gold,gp.tx,gp.ty,()=>{this.flyStars(this.W/2,this.H/2);this.time.delayedCall(900,()=>this.checkLevel(prevLv))});G.farm.carpLeave();
     const nc=this.mats.nail;this.bump(nc,1.3,120,2);this.toast(wasFirst&&!st.mill.built?`+${rq.nails} nails! Save them for the Mill (level ${MILL_UNLOCK}).`:`+${rq.nails} nails! She'll be back tomorrow.`)}
@@ -714,15 +714,15 @@ class UI extends BaseUI{
       rec:[['flour',{wheat:FLOUR_WHEAT},millMs(),FLOUR_N]],verb:'Grind',make:()=>millAdd(),started:()=>this.guideEvent('baked'),collect:()=>G.farm.collectBread(),skip:'mill',fx:()=>G.farm.millFx()}});
     this.guideEvent('openMill')}
   /* Produce Peddler shop: 3 crops, bundles of 10/25/50 (25 and 50 a bit cheaper), 100 per crop per visit */
-  openPed(){gEv('ped',this);const st=G.st,p=pedSt(),u=v=>this.u(v);if(!pedHere()){this.toast('The peddler has moved on.');return}st.hints=st.hints||{};
-    const w=Math.min(this.W-u(16),u(340)),rh=u(64),h=u(86)+p.items.length*rh+u(50),bw=u(58);
-    this.openModal(w,h,c=>{const px=-w/2+u(38),py=-h/2+u(44);c.add(this.slice(px,py,u(54),u(54),'btn'));{const pt=this.textures.exists('portr27')&&this.textures.get('portr27').has(4);c.add(pt?this.add.image(px,py+u(1),'portr27',4).setScale((u(54)-u(8))/96):this.add.image(px,py+u(4),'ped28',4).setScale(u(46)/96))}
-      c.add(this.fitW(this.txt(-w/2+u(74),-h/2+u(32),PED_NAME,17,'#4a2f22',{ox:0,bold:true}),w-u(130)));const lv=this.ntxt(-w/2+u(74),-h/2+u(56),'',12,'#6a4a3a',{ox:0});c.add(lv);
-      p.items.forEach((it,i)=>{const y=-h/2+u(104)+i*rh,k=it.k,left=PED_CAP-it.n;c.add(this.slice(0,y,w-u(20),rh-u(6),'chip'));c.add(this.img(-w/2+u(32),y,'item_'+k,.6));
-        const tx=-w/2+u(52),mw=(w/2-u(14)-3*(bw+u(4)))-tx;c.add(this.fitW(this.txt(tx,y-u(10),CROPS[k].name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}),mw));c.add(this.fitW(this.ntxt(tx,y+u(11),`${pedPrice(k)}g · ${left} left`,11,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}),mw));
-        PED_B.forEach(([n,d],j)=>{const cost=pedCost(k,n,d),bx=w/2-u(14)-bw/2-(2-j)*(bw+u(4));const b=this.button(bx,y,bw,u(44),{label:'x'+n+'\n'+cost,size:12,style:d?'btnSel':'btnG',color:'#24401a',pitch:1.1+j*.05,onTap:()=>{const r=actPedBuy(i,n,d);if(!r.ok){Snd.nope();return}save();Snd.buy();haptic(10);this.refreshHud();const m=b.getWorldTransformMatrix();this.flyItem&&this.flyItem(k,m.tx,m.ty);/* Rob (Dec 18): bought out = Pete rides off, no text (actPedBuy already sent him off) */if(r.left){this.closeModal(true);this.time.delayedCall(500,()=>{if(G.farm&&G.farm.ped)G.farm.pedLeave()});return}this.time.delayedCall(0,()=>{if(this.modal===c)this.openPed()})}});if(left<n){/* Rob (Dec 18): sold out = grey */b.bg.setTexture(this.greyKey(b.bg.texture.key));if(b.label)b.label.setColor('#3a3a3a');this.setEnabled(b,false)}else this.setEnabled(b,st.gold>=cost);c.add(b)})});
-      /* Rob (Dec 20): "All done" at the bottom, away from the buy buttons; no confirmation */c.add(this.button(0,h/2-u(30),u(110),u(36),{label:'All done',size:13,style:'btn',onTap:()=>{if(!actPedDone().ok)return;save();this.closeModal(true);this.time.delayedCall(250,()=>{if(G.farm&&G.farm.ped)G.farm.pedLeave()})}}));
-      const upd=()=>{if(this.modal!==c){ev.remove();return}if(!pedHere()){this.closeModal(true);return}const s=Math.max(0,Math.ceil((p.t1-now())/60000));lv.setText(`Leaves in ${s>=60?Math.floor(s/60)+'h '+(s%60)+'m':s+'m'}`)};const ev=this.time.addEvent({delay:1000,loop:true,callback:upd});upd()})}
+  openPed(at){gEv('ped',this);const st=G.st,p=pedSt(),u=v=>this.u(v);if(!pedHere()){this.toast('The peddler has moved on.');return}st.hints=st.hints||{};
+    const N='#493126',B='#77634e',RH=u(104),G_=u(6),GH=u(44),H=p.items.length*(RH+G_)-G_,left=()=>{const s=Math.max(0,Math.ceil((p.t1-now())/60000));return `Leaves in ${s>=60?Math.floor(s/60)+'h '+(s%60)+'m':s+'m'}`};let lv=null,L=null;
+    const c0=this.openPanel({title:PED_NAME,icon:'icShop',bodyH:u(12)+u(WHO_H)+G_+H+u(12),footH:u(20)+GH,body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(12)+u(WHO_H)+G_,fits=y0+H<=b.y1-u(7),r1=fits?x1:x1-u(8);L=this.panelList(c,b,y0,b.y1-u(8),H);const tx0=this.whoStrip(c,x0,x1,b.y0+u(12),'pete');lv=this.ntxt(tx0,b.y0+u(12)+u(WHO_H/2),left(),16,N,{ox:0});c.add(lv);
+        p.items.forEach((it,i)=>{const cy=i*(RH+G_)+RH/2,k=it.k,n0=PED_CAP-it.n,W=r1-x0,bw=(W-u(16)-G_*2)/3,ty=cy-u(28),pr=this.ntxt(r1-u(12),ty,n0+' left',14,n0?B:'#9b432f',{ox:1});const nm=this.txt(x0+u(56),ty,CROPS[k].name,16,N,{ox:0}),co=this.img(0,ty,'coin',.3),each=this.ntxt(0,ty,`${pedPrice(k)} each`,14,B,{ox:0});co.x=nm.x+nm.width+u(12)+co.displayWidth/2;each.x=co.x+co.displayWidth/2+u(4);
+          L.add([this.slice((x0+r1)/2,cy,W,RH,'card2'),this.img(x0+u(30),ty,'item_'+k,1),nm,co,each,pr]);
+          PED_B.forEach(([n,d],j)=>{const cost=pedCost(k,n,d),on=n0>=n&&st.gold>=cost,q=this.button(x0+u(8)+bw/2+j*(bw+G_),cy+u(22),bw,GH,{style:on?'btnP':'btnD',pitch:1.1+j*.05,onTap:()=>{const r=actPedBuy(i,n,d);if(!r.ok){Snd.nope();return}save();Snd.buy();haptic(10);this.refreshHud();const m=q.getWorldTransformMatrix();this.flyItem&&this.flyItem(k,m.tx,m.ty);/* Rob (Dec 18): bought out = Pete rides off, no text (actPedBuy already sent him off) */if(r.left){this.closeModal(true);this.time.delayedCall(500,()=>{if(G.farm&&G.farm.ped)G.farm.pedLeave()});return}
+              const at=L.pos();this.closeModal(true);this.still(()=>this.openPed(at))}});q.qty=n;this.payLab(q,'',n,cost,bw+u(16),on?'#193d21':'#807765');q.enabled=on;L.add(q)})});L.refresh();if(at)L.to(at)},
+      /* Rob (Dec 20): "All done" at the bottom, away from the buy buttons; no confirmation */foot:(c,b)=>c.add(this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'All done',size:16,style:'btnN',color:N,onTap:()=>{if(!actPedDone().ok)return;save();this.tapGuard();this.closeModal(true);this.time.delayedCall(250,()=>{if(G.farm&&G.farm.ped)G.farm.pedLeave()})}}))});
+    if(!c0)return;const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(this.modal!==c0||!lv.scene){ev.remove();return}if(!pedHere()){this.closeModal(true);return}lv.setText(left())}})}
   // Mill needs planks -> now introduce the woods (Rob: show lumberjacking right when the player needs a plank)
   woodsHint(){gStart('woods')}
   upBtn(w,h,f){const u=v=>this.u(v);return this.button(-w/2+u(30),-h/2+u(28),u(36),u(32),{icon:'icBuild',iconScale:.48,style:'btnO',onTap:()=>{this.closeModal(true);f()}})}
@@ -768,35 +768,24 @@ class UI extends BaseUI{
   // ---------- Blacksmith ----------
   smithHint(){const st=G.st;this.hintAt=Date.now();st.smith.intro=true;save();this.guideShown='smith';G.farm.panTo(FORGE_X-16,FORGE_Y-20,Math.max(G.farm.cameras.main.zoom,G.z0*.85),900);
     this.showTutText('Greta\'s forge: nails and better tools!');this.iconsAt(FORGE_X,FORGE_Y-62,['inails','can','scythe','dibber']);this.pointerTarget=()=>this.modal?null:G.farm.toScreen(FORGE_X,FORGE_Y-34)}
-  openSmith(tab){gEv('smith',this);const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(24),u(470));if(st.level<SMITH_UNLOCK)return;shopDaily();
-    if(this.guideShown==='smith'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
-    const lines=['Bring me planks and nails and I\'ll make your tools sing.','Sharp tools, happy farmer.','Short on nails? I forge a few every day.','An Enchanted Scythe hums when the crops are ripe!'];
-    this.openModal(w,h,c=>{const port=this.portrait(-w/2+u(38),-h/2+u(56),'greta',0,u(54));c.add(port);this.tweens.add({targets:port,y:port.y-u(3),duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-      c.add(this.txt(-w/2+u(72),-h/2+u(28),SMITH_NAME,16,'#4a2f22',{ox:0,bold:true}));
-      /* Rob (Dec 18): no flavor lines */
-      const tabs=[['nails','Nails'],['tools','Tools']] /* Rob: Nails first */,tw=(w-u(28))/2;this.sTabs={};
-      tabs.forEach(([k,l],i)=>{const b=this.button(-w/2+u(14)+tw*i+tw/2,-h/2+u(104),tw-u(4),u(32),{label:l,size:13,onTap:()=>this.smithTab(k)});c.add(b);this.sTabs[k]=b});
-      this.sBody=this.add.container(0,0);c.add(this.sBody);this.sW=w;this.sH=h});
-    this.smithTab(tab||'nails')}
-  smithTab(tab){const st=G.st,u=v=>this.u(v),w=this.sW,b=this.sBody;Object.entries(this.sTabs).forEach(([k,bt])=>bt.bg.setTexture(k===tab?'btnSel':'btn'));b.removeAll(true);
-    const y0=-this.sH/2+u(128),y1=this.sH/2-u(14);
-    
-    if(tab==='tools'){const ks=Object.keys(TOOLS_UP),step=(y1-y0-u(24))/ks.length;
-      ks.forEach((k,i)=>{const y=y0+u(24)+step/2+i*step,T_=TOOLS_UP[k],lv=toolLv(k),nx=TOOL_COST[lv];b.add(this.slice(0,y,w-u(24),step-u(6),'chip'));
-        const ic=lv?this.add.image(-w/2+u(36),y-u(8),'tools6',toolFrame(k)).setScale(G.P*.75/2):this.img(-w/2+u(36),y-u(8),T_.icon,.75);b.add(ic);if(lv)b.add(this.add.circle(-w/2+u(50),y+u(6),u(5),Phaser.Display.Color.HexStringToColor(TIER_COL[lv]).color).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e));
-        b.add(this.txt(-w/2+u(62),y-u(20),toolName(k),14,TIER_COL[lv],{ox:0,stroke:'#3d2b2e',bold:true}));
-        if(!nx)b.add(this.ntxt(-w/2+u(62),y+u(2),T_.eff(T_.v[lv-1]),10,'#bff3ee',{ox:0,stroke:'#3d2b2e'}));
-        if(nx){b.add(this.ntxt(-w/2+u(62),y-u(1),`${TOOL_TIERS[lv+1]}: ${T_.eff(T_.v[lv])}`,10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-          const cy=y+u(20);let cx=-w/2+u(62);[['coin',nx.gold,st.gold],['iplank',nx.planks,st.lum.planks],['inails',nx.nails,st.nails]].filter(x=>x[1]>0).forEach(([ik,n,hv])=>{b.add(this.img(cx+u(6),cy,ik,.3));const t=this.txt(cx+u(16),cy,String(n),10,hv>=n?'#b5ec8f':'#f6b0a2',{ox:0,stroke:'#3d2b2e',num:true});b.add(t);cx+=u(28)+t.width});
-          const ok=st.gold>=nx.gold&&st.lum.planks>=nx.planks&&st.nails>=nx.nails;/* Rob (Dec 17): short on planks/nails -> Go instead of a dead button */const sh=!ok&&(st.lum.planks<nx.planks?'plank':st.nails<nx.nails?'nail':null),go=sh&&this.srcGo(sh);const ub=go?this.button(w/2-u(56),y+u(4),u(76),u(34),{label:'Go',style:'btnG',size:14,color:'#24401a',onTap:()=>this.goSrc(go)}):this.button(w/2-u(56),y+u(4),u(76),u(34),{label:'Upgrade',style:'btnG',size:13,color:'#24401a',pitch:1.15,onTap:()=>this.upgradeTool(k)});if(!go)this.setEnabled(ub,ok);b.add(ub)}
-        else b.add(this.txt(w/2-u(56),y,'MAX',14,'#f5c542',{stroke:'#3d2b2e',bold:true}))})}
-    else{let y=y0+u(62);const left=nailsLeft(),price=nailPrice();b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(38),y,'inails',.75));
-      b.add(this.txt(-w/2+u(62),y-u(14),'Forged nail',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.ntxt(-w/2+u(62),y+u(8),`${left} of ${NAIL_DAY} left today`,10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-      const nb=this.button(w/2-u(54),y,u(84),u(34),{...(left?{label:String(price),icon:'coin',iconScale:.4}:{label:'Sold out'}),style:'btnG',size:13,color:'#24401a',pitch:1.15,onTap:()=>this.buyNailGold()});this.setEnabled(nb,left>0&&st.gold>=price);b.add(nb);
-      y+=u(84);b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(38),y,'nails_bundle',.75));
-      b.add(this.txt(-w/2+u(62),y-u(14),'Pouch of 5 nails',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.fitW(this.txt(-w/2+u(62),y+u(8),'Optional real-money pack',10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}),w-u(164)));
-      b.add(this.button(w/2-u(54),y,u(84),u(34),{label:PRODUCTS.nails.price,style:'btnO',size:13,pitch:1.15,onTap:()=>this.buyStub('nails',()=>{this.refreshHud();this.toast(`+${PRODUCTS.nails.n} nails!`);this.openSmith('nails')})}));
-      b.add(this.txt(0,y+u(70),'',11,'#6a4a3a',{wrap:w-u(40)}))}}
+  openSmith(tab='nails'){gEv('smith',this);const st=G.st,u=v=>this.u(v);if(st.level<SMITH_UNLOCK)return;shopDaily();if(this.guideShown==='smith'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
+    const N='#493126',B='#77634e',G2='#193d21',GR='#3d6b32',RD='#9b432f',GH=u(44),G_=u(6),RN=u(66),RT=u(108),ks=Object.keys(TOOLS_UP),H=ks.length*(RT+G_)-G_;
+    this.openPanel({title:SMITH_NAME,icon:'inails',bodyH:u(12)+u(WHO_H)+G_+GH+u(8)+H+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_,y0=yt+GH+u(8),fits=tab==='nails'||y0+H<=b.y1-u(7),r1=fits?x1:x1-u(8),bw=u(92),bx=r1-u(8)-bw/2,tx=x0+u(56),L=this.panelList(c,b,y0,b.y1-u(8),tab==='nails'?RN*2+G_:H);
+      /* what you have to spend */let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'greta');[['iplank',st.lum.planks],['inails',st.nails]].forEach(([k,n])=>{const i=this.img(0,b.y0+u(12)+u(WHO_H/2),k,1),t=this.txt(0,i.y,String(n),16,N,{ox:0,num:true});i.x=hx+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(6);hx=t.x+t.width+u(20);c.add([i,t])});
+      this.tabRow(c,b,yt+GH/2,[['nails','Nails'],['tools','Tools']]/* Rob: Nails first */,tab,k=>this.smithTab(k));
+      const row=(cy,h,ic,name,s)=>{L.add([this.slice((x0+r1)/2,cy,r1-x0,h,'card2'),ic,this.fitW(this.ntxt(tx,cy-(s?u(12):0),name,16,N,{ox:0}),bx-bw/2-u(6)-tx)]);if(s)L.add(this.ntxt(tx,cy+u(12),s,14,B,{ox:0}))};
+      if(tab==='nails'){const left=nailsLeft(),price=nailPrice(),on=left>0&&st.gold>=price;row(RN/2,RN,this.img(x0+u(30),RN/2,'inails',1),'Forged nail',`${left} of ${NAIL_DAY} left today`);
+        const q=this.button(bx,RN/2,bw,GH,{style:on?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===c)this.buyNailGold()}});if(left)this.payLab(q,'',null,price,bw,on?G2:'#807765');else q.add(this.txt(0,-u(1),'Sold out',14,'#807765'));q.enabled=on;L.add(q);
+        const y=RN*1.5+G_;row(y,RN,this.img(x0+u(30),y,'nails_bundle',1),`Pouch of ${PRODUCTS.nails.n} nails`);const p=this.button(bx,y,bw,GH,{style:'btnA',pitch:1.15,onTap:()=>{if(this.modal===c)this.buyStub('nails',()=>{this.refreshHud();this.toast(`+${PRODUCTS.nails.n} nails!`);this.openSmith('nails')},()=>{this.closeModal(true);this.openSmith('nails')})}});p.add(this.txt(0,-u(1),PRODUCTS.nails.price,16,'#4a3324',{num:true}));L.add(p)}
+      else ks.forEach((k,i)=>{const cy=i*(RT+G_)+RT/2,T_=TOOLS_UP[k],lv=toolLv(k),nx=TOOL_COST[lv],ic=lv?this.add.image(x0+u(30),cy,'tools6',toolFrame(k)).setScale(this.crispSc(G.P*ICON_PX/64)):this.img(x0+u(30),cy,T_.icon,1);
+          L.add([this.slice((x0+r1)/2,cy,r1-x0,RT,'card2'),ic,this.txt(tx,cy-u(nx?37:28),toolName(k),16,N,{ox:0})]);if(!nx){L.add([...this.twoLine(tx,cy+u(8),T_.eff(T_.v[lv-1]),14,GR,bx-bw/2-u(6)-tx),this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Max',14,GR)]);return}
+          L.add(this.fitW(this.ntxt(tx,cy-u(14),`${TOOL_TIERS[lv+1]}: ${T_.eff(T_.v[lv])}`,14,B,{ox:0}),r1-u(8)-tx));const cs=[['coin',nx.gold,st.gold],['iplank',nx.planks,st.lum.planks],['inails',nx.nails,st.nails]].filter(x=>x[1]>0);let cx=tx;
+          cs.forEach(([ik,n,hv])=>{const q=this.img(0,cy+u(25),ik,.3),t=this.txt(0,cy+u(25),String(n),16,hv>=n?GR:RD,{ox:0,num:true});q.x=cx+q.displayWidth/2;t.x=q.x+q.displayWidth/2+u(3);cx=t.x+t.width+u(8);L.add([q,t])});
+          const ok=cs.every(x=>x[2]>=x[1]),/* Rob (Dec 17): short on planks/nails: a button to where they come from instead of a dead button */sh=st.lum.planks<nx.planks?'plank':st.nails<nx.nails?'nail':null,go=sh==='nail'?()=>this.smithTab('nails'):sh?this.srcGo(sh):null,on=ok||!!go;
+          const q=this.button(bx,cy+u(25),bw,GH,{label:go?'Get':'Upgrade',size:14,style:ok?'btnP':go?'btnN':'btnD',color:ok?G2:go?N:'#807765',pitch:1.15,onTap:()=>{if(this.modal!==c||!this.sameSpot('tool:'+k+lv))return;if(ok)this.upgradeTool(k);else if(sh==='nail')go();else if(go)this.goSrc(go)}});q.enabled=on;L.add(q)});
+      L.refresh();if(this.smithAt&&tab==='tools')L.to(this.smithAt);this.smithL=tab==='tools'?L:null}});this.smithAt=0}
+  /* redraws the forge in place, keeping the scroll position */
+  smithTab(tab){this.smithAt=tab==='tools'&&this.smithL&&this.smithL.scene?this.smithL.pos():0;this.closeModal(true);this.still(()=>this.openSmith(tab))}
   buyNailGold(){const st=G.st;if(!actBuyNail().ok)return;this.goldShown=st.gold;save();Snd.buy();Snd.anvil();haptic(10);this.refreshHud();
     this.bump(this.mats.nail,1.3,120);G.farm.clink();this.smithTab('nails')}
   upgradeTool(k){const st=G.st,lv=toolLv(k);if(!actUpgradeTool(k).ok)return;this.goldShown=st.gold;save();

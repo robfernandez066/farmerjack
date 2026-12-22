@@ -1,5 +1,5 @@
 /* frames of the redesigned menus (01_art.js) */
-const UI2=new Set(['pnl2','hdr2','ftr2','card2','card2Sel','strip2','tag2','tag2G','tag2R','tab2','tab2On','btnP','btnA','btnAd','btnN','btnD','btnX2','btnQ']),HDR_H=56,SELL_H=98; /* panel header and sell controls height, in u() */
+const UI2=new Set(['pnl2','hdr2','ftr2','card2','card2Sel','strip2','tag2','tag2G','tag2R','tab2','tab2On','btnP','btnA','btnAd','btnN','btnD','btnX2','btnQ']),HDR_H=56,SELL_H=98,WHO_H=72; /* panel header and sell controls height, in u() */
 class BaseUI extends Phaser.Scene{
   init(){this.events.off('update',this.gTick,this);this.events.on('update',this.gTick,this);this.gC=null;this.gH=null;this.gK=null}
   /* guide box + hand for the current step, in whichever scene the step belongs to */
@@ -89,7 +89,8 @@ class BaseUI extends Phaser.Scene{
     this.tweens.add({targets:t,alpha:1,y:y+u(5),duration:220,ease:'Quad.Out',onComplete:rec.fade})} /* Rob: small +n under a counter after a gain */
   /* Rob: Stardew-style headshots in dialogs and shops (v16 portraits, 96px cells, col 0 neutral / 1 happy) */
   portrait(x,y,who,happy,sz){const u=v=>this.u(v);sz=sz||u(76);const R={granny:0,kid:1,grandpa:2,florist:3,baker:4,hazel:5,gus:6,oakley:7,greta:8,mabel:9}[who];const c=this.add.container(x,y);
-    c.add(this.slice(0,0,sz,sz,'btn'));if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr',R*2+(happy?1:0));const sc=Math.max(1,Math.round((sz-u(10))/96*2)/2);im.setScale(sc);if(96*sc>sz-u(8))im.setScale((sz-u(8))/96);c.add(im)}c.setSize(sz,sz);return c}
+    c.add(this.slice(0,0,sz,sz,'btn'));/* the newer portraits sit in their own sheet */const R2={bea:3,pete:4,gemma:6}[who];if(R2!=null&&this.textures.exists('portr27')){const im=this.add.image(0,u(1),'portr27',R2),sc=Math.max(1,Math.round((sz-u(10))/im.width*2)/2);im.setScale(im.width*sc>sz-u(8)?(sz-u(8))/im.width:sc);c.add(im);c.setSize(sz,sz);return c}
+if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr',R*2+(happy?1:0));const sc=Math.max(1,Math.round((sz-u(10))/96*2)/2);im.setScale(sc);if(96*sc>sz-u(8))im.setScale((sz-u(8))/96);c.add(im)}c.setSize(sz,sz);return c}
   /* Rob: nothing may be cut off. Every open panel is checked a few times a second: a line that would run past its box, or into a button beside it, is scaled down to fit */
   autoFit(m){if(!m||!m.visible||m.dock)return;const T=[],S=[];const walk=(o,inNt)=>{if(!o.visible)return;if(o.mask)return;if(o.__nt){T.push(o);return}if(o.type==='Text'){if(o.text)T.push(o)}else if(o.type==='NineSlice')S.push(o);if(o.list)o.list.forEach(c=>walk(c))};walk(m);
     if(!S.length)return;const BB=o=>{const b=o.getBounds();return {x:b.x,y:b.y,r:b.x+b.width,b:b.y+b.height,w:b.width,h:b.height}};const sb=S.map(o=>BB(o)),pad=this.u(5);
@@ -149,7 +150,7 @@ class BaseUI extends Phaser.Scene{
   tabRow(c,b,y,tabs,cur,go){const u=v=>this.u(v),g=u(3),tw=(b.w-u(24)-g*(tabs.length-1))/tabs.length;return tabs.map(([k,l],i)=>{const on=k===cur,t=this.button(-b.w/2+u(12)+tw/2+i*(tw+g),y,tw,u(44),{label:l,style:on?'tab2On':'tab2',size:14,color:on?'#36552e':'#755635',onTap:()=>{if(k!==cur)go(k)}});this.fitW(t.label,tw-u(6));t.tabKey=k;t.tutKey='any';c.add(t);return t})}
   /* button text with numbers in line: word, count, an item name (tail), then a coin and the gold (no coin when gold is null). Redraws on every call */
   payLab(btn,word,n,gold,w,col,tail){const u=v=>this.u(v);if(btn.pay)btn.pay.destroy();const L=btn.pay=this.add.container(0,-u(1)),a=this.txt(0,0,word,16,col,{ox:0,bold:true}),T=[a];btn.label=a;let x=a.width;const y=()=>this.baseY(a,T[T.length-1]);btn.add(L);
-    if(n!=null){const q=this.txt(x+u(5),0,String(n),16,col,{ox:0,num:true});T.push(q);q.y=y();x=q.x+q.width}if(tail){const e=this.txt(x+u(5),0,tail,16,col,{ox:0,bold:true});T.push(e);x=e.x+e.width}if(gold!=null){const ic=this.img(0,0,'coin',.3);ic.x=x+u(12)+ic.displayWidth/2;const g=this.txt(ic.x+ic.displayWidth/2+u(4),0,String(gold),16,col,{ox:0,num:true});T.push(g);g.y=y();T.push(ic);x=g.x+g.width}
+    if(n!=null){const q=this.txt(x+(word?u(5):0),0,String(n),16,col,{ox:0,num:true});T.push(q);q.y=y();x=q.x+q.width}if(tail){const e=this.txt(x+u(5),0,tail,16,col,{ox:0,bold:true});T.push(e);x=e.x+e.width}if(gold!=null){const ic=this.img(0,0,'coin',.3);ic.x=x+(word||n!=null?u(12):0)+ic.displayWidth/2;const g=this.txt(ic.x+ic.displayWidth/2+u(4),0,String(gold),16,col,{ox:0,num:true});T.push(g);g.y=y();T.push(ic);x=g.x+g.width}
     T.forEach(t=>t.x-=x/2);L.add(T);L.setScale(Math.min(1,(w-u(20))/x))}
   /* Sell controls (Rob, Dec 21), shared by the Inventory's Sell popup and the shipping bin: Min, slider, Max, then one Sell button. Starts at max.
      y = top; takes SELL_H. sell(n, button) does the sale. Returns the Sell button */
@@ -162,6 +163,8 @@ class BaseUI extends Phaser.Scene{
     const mb=(x,l,v)=>{const q=this.button(x,y1,bw,u(44),{label:l,size:14,style:'btnN',onTap:()=>set(v)});q.tutKey='any';return q};c.add([tr,fl,kn,hit,mb(x0+bw/2,'Min',1),mb(x1-bw/2,'Max',have),btn]);show();return btn}
   /* price of one item, with the bonus part in green */
   eachTxt(x,y,k,ox=1){const u=v=>this.u(v),c=this.add.container(x,y),ic=this.img(0,0,'coin',.3),t=this.bonusTxt(0,0,ITEM(k).sell,binPrice(k),14,'#493126',{},'#3d6b32','each'),w=ic.displayWidth+u(5)+t.width;ic.x=-w*ox+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(5);c.add([ic,t]);c.width=w;return c}
+  /* top of a trader's panel: a portrait and what matters today. y = top; takes WHO_H. Returns the x where the text starts */
+  whoStrip(c,x0,x1,y,who,happy){const u=v=>this.u(v),h=u(WHO_H),pw=u(WHO_H-12);c.add([this.slice((x0+x1)/2,y+h/2,x1-x0,h,'strip2'),this.portrait(x0+u(6)+pw/2,y+h/2,who,happy,pw)]);return x0+pw+u(18)}
   /* small status label: '' neutral, 'G' good, 'R' short */
   tag(x,y,s,kind='',ox=.5){const u=v=>this.u(v),c=this.add.container(x,y),t=this.ntxt(0,0,s,12,kind==='G'?'#365b30':kind==='R'?'#9b432f':'#644b32'),w=t.width+u(14),h=u(24);c.add([this.slice(0,0,w,h,'tag2'+kind),t]);c.x=x+(.5-ox)*w;c.width=w;return c}
   /* Dec 21 (design review): reusable speech bubble over a farm character. pos() returns a world point (or null once its owner is gone); one bubble per key */
