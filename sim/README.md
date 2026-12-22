@@ -274,17 +274,17 @@ Since Dec 22 the Market Wagon is the Market tab on the quest board (Rob: nothing
 Fourth step of the coverage plan.
 
 **Shared rules** (`src/js/04b_rules.js`, moved from `wagFill` / `wagSwap` / `wagSend` and `UI.openWagon`, `MineWorld.hit` / `breakRock`, `MineUI.openGemma` / `openPick` / `adRefill`, `TownUI.openJeweler` and `UI.openMuseum`, behaviour unchanged):
-`actWagFill(i)`, `actWagSwap(i)`, `actWagSend()`, `mineNextRock()`, `actMineHit()`, `actMineBreak()`, `actSellOre(kinds)`, `actBuyPick()`, `actMineRefill()`, `actJewelMake(t, g)`, `actJewelReroll(t)`, `actPlaceTrophy(id)`.
+`actWagFill(i)`, `actWagSwap(i)`, `actWagSend()`, `mineNextRock()`, `actMineHit()`, `actMineBreak()`, `actBuyMineUp(k)`, `actMineRefill()`, `actJewelMake(t, g)`, `actJewelReroll(t)`, `actPlaceTrophy(id)`.
 None of them knows where the wagon, the mine, the Jeweler or the Museum stand, so moving a stall changes no rule.
 Browser cases `wagon-*`, `mine-*`, `jewel-*` and `museum-place` were captured on the game before the move. A captured break leaves no next rock: it rolls after a fade the frozen capture clock never finishes (`mine-next-rock` covers that roll).
 
 **Per-profile settings** (`config/systems/<profile>.json`; every value is an uncalibrated guess, profiles are unchanged):
 - `wagon`: looks after the wagon (`visitChance` per session); `plansFor` = its crates are planted and made for after orders, Hazel, the board and the commission; `swaps` = swaps crates it cannot make. Sent as soon as it is full.
-- `mine`: one trip a session once `minEnergy` is stored; `rockSeconds` = the wait per broken rock; buys picks, keeps the ore a pick or the Jeweler still needs and sells the rest. The daily ad refill is a shared rule but no player uses it (nor the pond's or the woods').
+- `mine`: one trip a session once `minEnergy` is stored; `rockSeconds` = the wait per broken rock; buys Gemma's upgrades (picks first, then the Lantern and the Sifter), keeps the ore an upgrade or the Jeweler still needs and puts the rest in the bin. The daily ad refill is a shared rule but no player uses it (nor the pond's or the woods').
 - `jewel`: makes each missing piece from its best gem, then rerolls pieces below `targetTier` with gems of their own kind. Making a new piece over a worn one is not modelled. Needs `mine`, the only source of gems and ore.
 - `museum`: places the free Museum and puts earned trophies on show.
 
-Phase 3D metrics (`wagonsSent`, `rocksBroken`, `pickAtEnd`, `jewelryWorn`, `trophiesPlaced`, ...), booking lines (`Market Wagon`, `mine: ore and gems`, `picks`, `jewelry`) and time areas only appear when a 3D system is on, so the list without the 3D ids keeps Phase 3C's results.
+Phase 3D metrics (`wagonsSent`, `rocksBroken`, `pickAtEnd`, `lanternAtEnd`, `sifterAtEnd`, `jewelryWorn`, `trophiesPlaced`, ...), booking lines (`Market Wagon`, `mine upgrades`, `jewelry`) and time areas only appear when a 3D system is on, so the list without the 3D ids keeps Phase 3C's results.
 
 ## Shortages: what the report means
 
