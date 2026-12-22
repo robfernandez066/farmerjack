@@ -1,0 +1,80 @@
+{
+ "case": "compost-add-fills",
+ "src": "56512549ffd6",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.items.wheat = 37; s.deco.push({ k: 'compost', c: 3, r: 26, cm: 7 }); }",
+ "steps": [
+  {
+   "eval": "__G.ui.openComp(st.deco.find(o=>o.k==='compost'))"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "clickChild": "37"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "items.wheat",
+     "before": 37,
+     "after": 34
+    },
+    {
+     "path": "deco.0.cm",
+     "before": 7,
+     "after": 10
+    },
+    {
+     "path": "deco.0.ct",
+     "after": 1803910200000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "items.wheat",
+     "before": 37,
+     "after": 34
+    },
+    {
+     "path": "deco.0.cm",
+     "before": 7,
+     "after": 10
+    },
+    {
+     "path": "deco.0.ct",
+     "after": 1803910200000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "items.wheat",
+     "before": 37,
+     "after": 34
+    },
+    {
+     "path": "deco.0.cm",
+     "before": 7,
+     "after": 10
+    },
+    {
+     "path": "deco.0.ct",
+     "after": 1803910200000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

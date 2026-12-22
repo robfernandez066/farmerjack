@@ -1,0 +1,25 @@
+{
+ "case": "fruit-pick-refused-growing",
+ "src": "56512549ffd6",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'tree_peach', c: 3, r: 26, p: START - 864e5, f: START - 60000 }); }",
+ "run": "const im=__G.farm.decoObjs.find(x=>x.ft);__G.farm.tapFruit(im.ft,im,{name:'Peach Tree',f:4,fruit:'peach'})",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [],
+   "errors": []
+  }
+ ]
+}

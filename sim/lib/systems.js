@@ -2,6 +2,8 @@
 /* Phase 3A systems (Rob, Dec 20): Fish Monger boosts, journal claims, Town Board, town shop, wishing well.
    Phase 3B systems (Dec 21): festival giving (fest), the pet (pet: adopt, dig, level, lock, reroll), Mabel's commission
    (comm), the Produce Peddler (ped).
+   Phase 3C systems (Dec 22), the Build-mode producers: sprinklers (sprk), compost bins (comp), beehives (hive), fruit
+   trees (fruit), the greenhouse (gh), sheep and the Loom (sheep).
    Each is switched on separately, per batch, and each profile says how often and how well that kind of player uses
    it (config/systems/<profile>.json). The profile files themselves stay unchanged. No system listed = the historical
    player (Phase 2B / PR 7 behaviour, no extra random draws), kept for regression comparisons. */
@@ -9,14 +11,15 @@ const fs = require('fs');
 const path = require('path');
 const DIR = path.join(__dirname, '..', 'config', 'systems');
 
-const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped'];
+const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped', 'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep'];
 const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
 /* Baselines (Rob, Dec 20):
    - 'none' stays the historical regression baseline (Phase 2B / PR 7 player).
    - 'approved' = every system from phases Rob has approved. A later phase's impact report uses it as the baseline, so
-     the report isolates only that phase's new systems: e.g. Phase 3B compares `approved` against `approved,<3B ids>`.
+     the report isolates only that phase's new systems: e.g. Phase 3D compares `approved` against `approved,<3D ids>`.
    Add a phase's ids here when Rob gives its final approval. */
-const APPROVED = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped']; // Phase 3A (Rob, Dec 21 11am ET) + Phase 3B (Rob, Dec 21 6pm ET)
+const APPROVED = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped',
+  'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep']; // Phase 3A (Rob, Dec 21 11am ET) + 3B (Rob, Dec 21 6pm ET) + 3C (Rob, Dec 22 8am ET)
 
 /* 'none' | 'all' | 'approved' | 'approved,<new ids>' | 'board,well' | ['board'] -> sorted list of system ids (unknown ids throw). */
 function parseSystems(v) {
@@ -53,6 +56,16 @@ function checkSystems(f, id) {
   const pd = S.ped || {};
   if (!(pd.goldReserve >= 0)) errs.push(`systems ${id}: ped.goldReserve must be >= 0`);
   if (typeof pd.sendsOff !== 'boolean') errs.push(`systems ${id}: ped.sendsOff must be true or false`);
+  /* Phase 3C */
+  const nn = (k, ...fs_) => { for (const f_ of fs_) if (!(Number.isInteger((S[k] || {})[f_]) && S[k][f_] >= 0)) errs.push(`systems ${id}: ${k}.${f_} must be a whole number >= 0`); };
+  const tf = (k, ...fs_) => { for (const f_ of fs_) if (typeof (S[k] || {})[f_] !== 'boolean') errs.push(`systems ${id}: ${k}.${f_} must be true or false`); };
+  nn('sprk', 'max', 'minPlots', 'goldReserve');
+  nn('comp', 'max', 'goldReserve', 'planksReserve', 'minPlots', 'minMinutesLeft');
+  if (!p01((S.comp || {}).useChance)) errs.push(`systems ${id}: comp.useChance must be 0..1`);
+  nn('hive', 'max', 'goldReserve', 'planksReserve'); tf('hive', 'flowers');
+  nn('fruit', 'apple', 'peach', 'goldReserve');
+  nn('gh', 'goldReserve', 'keepStock', 'orderWaitHours'); tf('gh', 'upgrades');
+  nn('sheep', 'goldReserve', 'planksReserve'); tf('sheep', 'usesLoom', 'upgrades');
   require('./config').scanSettings(f, `systems ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));
   return f;

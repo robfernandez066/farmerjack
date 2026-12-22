@@ -100,6 +100,9 @@ class Simulation {
     if (st.kitch && st.kitch.built) a.kitchSync();
     if (st.coop && st.coop.built) a.coopSync();
     if (st.barn && st.barn.built) a.barnSync();
+    /* Phase 3C: the farm's tick also fills beehives and starts a new hive's or fruit tree's clock (Farm.update: hiveSync, ftStage).
+       Sprinklers are not run here: the player model calls actSprinkle after planting, so the ledger checks it. */
+    if (st.deco && st.deco.length) { a.hiveSync(); for (const o of st.deco) { const d = a.decoOf(o.k); if (d && d.fruit) a.ftStage(o); } }
   }
 
   /**

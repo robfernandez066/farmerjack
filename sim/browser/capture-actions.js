@@ -55,6 +55,19 @@ async function clickNear(page, label, near) {
   if (!ok) throw new Error(`no "${label}" button next to "${near}" in the open popup`);
 }
 
+/* Press the button that shows `text` on it but has no label of its own (a crop with its count, a seed with its price). */
+async function clickChild(page, text) {
+  const ok = await page.evaluate((text) => {
+    let b = null;
+    const txt = (o) => (typeof o.text === 'string' ? o.text.replace(/\u200c/g, '') : o.list ? o.list.map(txt).join('') : ''); // numbers are containers of digit texts
+    const walk = (o) => { if (!o || !o.list) return; o.list.forEach((ch) => { if (!b && typeof ch.onTap === 'function' && (ch.list || []).some((x) => txt(x) === text)) b = ch; walk(ch); }); };
+    walk(__G.ui.modal);
+    if (!b) return false;
+    b.onTap(); return true;
+  }, text);
+  if (!ok) throw new Error(`no button showing "${text}" in the open popup`);
+}
+
 async function travel(page, scene) {
   const go = scene === 'fish' ? '__G.ui.goFishing()' : scene === 'town' ? '__G.ui.goTown()' : '__G.ui.goLumber()';
   const ready = scene === 'fish' ? `__G.game.scene.isActive('fish')&&__G.fw&&__G.fui` : scene === 'town' ? `__G.game.scene.isActive('townui')&&__G.tw&&__G.tu` : `__G.game.scene.isActive('lum')&&__G.lw&&__G.lui`;
@@ -87,6 +100,7 @@ async function capture(name, c, r) {
       if (s.eval) await g.page.evaluate(`(()=>{const st=__G.st;${s.eval};})()`).catch((e) => stepErrors.push(`step threw: ${String(e.message).split('\n')[0]}`));
       else if (s.click) await clickLabel(g.page, s.click, s.nth);
       else if (s.clickNear) await clickNear(g.page, s.clickNear[0], s.clickNear[1]);
+      else if (s.clickChild) await clickChild(g.page, s.clickChild);
       else if (s.wait) await g.page.waitForTimeout(s.wait);
     }
     await g.page.waitForTimeout(2500); // level-up checks and coin flights run on timers (still under the constant)

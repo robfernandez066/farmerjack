@@ -46,6 +46,8 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
   /* Free placement (Dec 21): whether a sprinkler blocks a plot is worked out from the sprinkler itself, not stored. Sprinklers from
      before the new prices are counted once (sprkLg) and give back their 2 planks each, once: sprkLg being set is the guard. */
   (s.plots||[]).forEach(p=>{delete p.sk});{const n=s.deco.filter(o=>o.k==='sprinkler').length;if(n&&s.sprkLg==null){s.sprkLg=n;s.lum.planks+=n*SPRK_OLD.pl}}
+  /* The Greenhouse grows exotics only (Rob, Dec 22): an ordinary crop left in a bed from before that goes to the inventory */
+  s.deco.forEach(o=>{if(o.k==='greenhouse')(o.s||[]).forEach((x,i)=>{if(x&&CROPS[x.k]){s.items[x.k]+=GH_YIELD;o.s[i]=null}})});
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
   return s}
 /* Design review (Rob, Dec 20): lifetime "made" count per item (harvested, collected or picked; never bought or gifted).

@@ -1,0 +1,151 @@
+{
+ "case": "hive-collect",
+ "src": "56512549ffd6",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'beehive', c: 3, r: 26, h: 2, t: START - 60000 }); }",
+ "run": "const im=__G.farm.decoObjs.find(x=>x.hive);__G.farm.tapHive(im.hive,im)",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 5600,
+     "after": 5620
+    },
+    {
+     "path": "items.honey",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "deco.0.h",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "deco.0.t",
+     "before": 1803909540000,
+     "after": 1803909600000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "made.honey",
+     "after": 2
+    },
+    {
+     "path": "stats",
+     "after": {
+      "honey": 2
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 5600,
+     "after": 5620
+    },
+    {
+     "path": "items.honey",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "deco.0.h",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "deco.0.t",
+     "before": 1803909540000,
+     "after": 1803909600000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "made.honey",
+     "after": 2
+    },
+    {
+     "path": "stats",
+     "after": {
+      "honey": 2
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 5600,
+     "after": 5620
+    },
+    {
+     "path": "items.honey",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "deco.0.h",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "deco.0.t",
+     "before": 1803909540000,
+     "after": 1803909600000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "made.honey",
+     "after": 2
+    },
+    {
+     "path": "stats",
+     "after": {
+      "honey": 2
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

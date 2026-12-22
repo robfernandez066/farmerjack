@@ -40,6 +40,10 @@ const ERASE = `if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.que
 /* ... and with one Farm card picked. */
 const CARD = (k) => ERASE.replace('k:null,erase:true', `k:'${k}',erase:false`).replace("tab:'deco'", "tab:'farm'");
 
+/* Phase 3C: the capture's clock (capture-actions.js START), and a tap on the placed piece the farm drew for `prop`. */
+const START = Date.parse(require('../fixtures/saves/post-tutorial.json').start) + 3600000;
+const OBJ = (prop, tap) => `const im=__G.farm.decoObjs.find(x=>x.${prop});__G.farm.${tap}(im.${prop},im)`;
+
 const CASES = {
   'plant-wheat': {
     setup: `st.seeds.wheat=5;Object.assign(st.plots[0],{crop:null,w:false,t:0})`,
@@ -649,11 +653,84 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); s.login = { last: '2027-03-01', n: 3 }; },
     steps: [{ eval: `__G.ui.openLogin()` }, { wait: 600 }, { click: 'See you tomorrow' }],
   },
+  /* Phase 3C: honey, fruit, compost, the greenhouse and sheep, captured on the scene code before their rules moved. */
+  'hive-collect': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'beehive', c: 3, r: 26, h: 2, t: START - 60000 }); },
+    run: `${OBJ('hive', 'tapHive')}`,
+  },
+  'hive-collect-refused-empty': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'beehive', c: 3, r: 26, h: 0, t: START - 60000 }); },
+    run: `${OBJ('hive', 'tapHive')}`,
+  },
+  'fruit-pick': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'tree_apple', c: 3, r: 26, p: START - 864e5, f: START - 864e5 }); },
+    run: `const im=__G.farm.decoObjs.find(x=>x.ft);__G.farm.tapFruit(im.ft,im,{name:'Apple Tree',f:0,fruit:'apple'})`,
+  },
+  'fruit-pick-refused-growing': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'tree_peach', c: 3, r: 26, p: START - 864e5, f: START - 60000 }); },
+    run: `const im=__G.farm.decoObjs.find(x=>x.ft);__G.farm.tapFruit(im.ft,im,{name:'Peach Tree',f:4,fruit:'peach'})`,
+  },
+  'compost-add': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.items.wheat = 37; s.deco.push({ k: 'compost', c: 3, r: 26 }); },
+    steps: [{ eval: `__G.ui.openComp(st.deco.find(o=>o.k==='compost'))` }, { wait: 600 }, { clickChild: '37' }],
+  },
+  'compost-add-fills': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.items.wheat = 37; s.deco.push({ k: 'compost', c: 3, r: 26, cm: 7 }); },
+    steps: [{ eval: `__G.ui.openComp(st.deco.find(o=>o.k==='compost'))` }, { wait: 600 }, { clickChild: '37' }],
+  },
+  // one watered crop, one dry crop, one empty plot
+  'compost-spread': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'compost', c: 3, r: 26, cm: 10, ct: 1 }); s.plots.forEach((p) => Object.assign(p, { crop: null, w: false, t: 0, f: false, g: 0 })); Object.assign(s.plots[0], { crop: 'pumpkin', w: true, t: START - 30000 }); Object.assign(s.plots[1], { crop: 'pumpkin' }); },
+    run: `${OBJ('comp', 'tapComp')}`,
+  },
+  'compost-spread-refused-no-crops': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'compost', c: 3, r: 26, cm: 10, ct: 1 }); s.plots.forEach((p) => Object.assign(p, { crop: null, w: false, t: 0, f: false, g: 0 })); },
+    run: `${OBJ('comp', 'tapComp')}`,
+  },
+  'greenhouse-plant': {
+    pre: (s) => { Object.assign(s, { level: 18, xp: 0, gold: 500 }); s.deco.push({ k: 'greenhouse', c: 3, r: 26, lv: 2, s: [{ k: 'cocoa', t: START, m: 1 }, null, null, null] }); },
+    steps: [{ eval: `__G.ui.openGreenhouse(st.deco.find(o=>o.k==='greenhouse'))` }, { wait: 600 }, { clickChild: '120' }],
+  },
+  'greenhouse-plant-refused-gold': {
+    pre: (s) => { Object.assign(s, { level: 18, xp: 0, gold: 119 }); s.deco.push({ k: 'greenhouse', c: 3, r: 26, s: [null, null, null, null] }); },
+    steps: [{ eval: `__G.ui.openGreenhouse(st.deco.find(o=>o.k==='greenhouse'))` }, { wait: 600 }, { clickChild: '120' }],
+  },
+  'greenhouse-plant-refused-full': {
+    pre: (s) => { Object.assign(s, { level: 18, xp: 0, gold: 900 }); s.deco.push({ k: 'greenhouse', c: 3, r: 26, s: [0, 1, 2, 3].map(() => ({ k: 'cocoa', t: START, m: 1 })) }); },
+    steps: [{ eval: `__G.ui.openGreenhouse(st.deco.find(o=>o.k==='greenhouse'))` }, { wait: 600 }, { clickChild: '120' }],
+  },
+  // two ripe beds and one still growing; the Muskie journal bonus can add one more per bed
+  'greenhouse-collect': {
+    pre: (s) => { Object.assign(s, { level: 18, xp: 0 }); s.fish.jc = { muskie: 3 }; s.fish.log.muskie = 99; s.deco.push({ k: 'greenhouse', c: 3, r: 26, lv: 1, s: [{ k: 'coffee', t: START - 1728e5, m: 1 }, { k: 'orchid', t: START - 1728e5, m: 1 }, { k: 'cocoa', t: START, m: 1 }, null] }); },
+    run: `${OBJ('gh', 'tapGH')}`,
+  },
+  'sheep-buy': {
+    pre: (s) => { Object.assign(s, { level: 21, xp: 0, gold: 1300, nails: 3 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.lum.planks = 7; },
+    steps: [{ eval: `__G.ui.openSheepBuy()` }, { wait: 600 }, { click: 'Buy' }],
+  },
+  'sheep-buy-refused-nails': {
+    pre: (s) => { Object.assign(s, { level: 21, xp: 0, gold: 1300, nails: 1 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.lum.planks = 7; },
+    steps: [{ eval: `__G.ui.openSheepBuy()` }, { wait: 600 }, { click: 'Buy' }],
+  },
+  // already shared rules the players start using in 3C
+  'barn-feed-sheep': {
+    pre: (s) => { Object.assign(s, { level: 21, xp: 0 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false, sheep: [0, 0], wool: 0 }); s.items.wheat = 11; },
+    steps: [{ eval: `__G.ui.openBarn()` }, { wait: 600 }, { click: 'Feed' }],
+  },
+  'loom-make-cloth': {
+    pre: (s) => { Object.assign(s, { level: 21, xp: 0 }); s.deco.push({ k: 'loom', c: 3, r: 26, q: [] }); s.items.wool = 4; },
+    steps: [{ eval: `__G.ui.openLoom(st.deco.find(o=>o.k==='loom'))` }, { wait: 600 }, { click: 'Make', nth: 0 }],
+  },
+  'upgrade-greenhouse': {
+    pre: (s) => { Object.assign(s, { level: 18, xp: 0, gold: 900, nails: 3 }); s.deco.push({ k: 'greenhouse', c: 3, r: 26, s: [null, null, null, null] }); s.lum.planks = 4; },
+    steps: [{ eval: `__G.ui.openWsUp(st.deco.find(o=>o.k==='greenhouse'))` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
 });
 
 /* The same action through the shared rules (04b_rules.js), run headless by test/parity.test.js.
    `lv` = also run the level-up rule afterwards, as the scene does after its coin/level timers. */
 const P0 = (st) => st.plots[0];
+const DK = (st, k) => st.deco.find((o) => o.k === k);
 const NODE = {
   'plant-wheat': (a, st) => a.actPlant(P0(st), 'wheat'),
   'plant-autobuy-seed': (a, st) => a.actPlant(P0(st), 'wheat'),
@@ -774,6 +851,24 @@ const NODE = {
   'ped-buy-refused-cap': (a) => a.actPedBuy(0, 10, 0),
   'ped-buy-sold-out': (a) => a.actPedBuy(0, 10, 0),
   'ped-done': (a) => a.actPedDone(),
+  // Phase 3C
+  'hive-collect': (a, st) => [a.actCollectHoney(DK(st, 'beehive')), a.levelUps()],
+  'hive-collect-refused-empty': (a, st) => a.actCollectHoney(DK(st, 'beehive')),
+  'fruit-pick': (a, st) => [a.actPickFruit(DK(st, 'tree_apple')), a.levelUps()],
+  'fruit-pick-refused-growing': (a, st) => a.actPickFruit(DK(st, 'tree_peach')),
+  'compost-add': (a, st) => a.actCompostAdd(DK(st, 'compost'), 'wheat'),
+  'compost-add-fills': (a, st) => a.actCompostAdd(DK(st, 'compost'), 'wheat'),
+  'compost-spread': (a, st) => a.actCompostSpread(DK(st, 'compost')),
+  'compost-spread-refused-no-crops': (a, st) => a.actCompostSpread(DK(st, 'compost')),
+  'greenhouse-plant': (a, st) => a.actGhPlant(DK(st, 'greenhouse'), 'coffee'),
+  'greenhouse-plant-refused-gold': (a, st) => a.actGhPlant(DK(st, 'greenhouse'), 'coffee'),
+  'greenhouse-plant-refused-full': (a, st) => a.actGhPlant(DK(st, 'greenhouse'), 'coffee'),
+  'greenhouse-collect': (a, st) => [a.actGhCollect(DK(st, 'greenhouse')), a.levelUps()],
+  'sheep-buy': (a) => a.actBuySheep(),
+  'sheep-buy-refused-nails': (a) => a.actBuySheep(),
+  'barn-feed-sheep': (a) => a.actFeedBarn(),
+  'loom-make-cloth': (a, st) => a.actWsMake(DK(st, 'loom'), 'cloth'),
+  'upgrade-greenhouse': (a, st) => a.actUpgrade('deco', DK(st, 'greenhouse')),
   // not compared headless: 'mill-build' (spot picked by the Build-mode preview)
 };
 for (const [k, f] of Object.entries(NODE)) { if (!CASES[k]) throw new Error(`cases.js: NODE entry ${k} has no browser case`); CASES[k].node = f; }

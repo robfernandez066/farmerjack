@@ -211,6 +211,27 @@ function actPlacePlot(c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locke
 function actSprinkle(tn=now()){const st=G.st,sp=(st.deco||[]).filter(o=>o.k==='sprinkler'),plots=[];if(sp.length)st.plots.forEach(p=>{if(!p.crop||p.w||p.f||plotStage(p,tn)===3)return;const o=sp.find(o=>Math.abs(o.c-p.c)<=SPRK_R&&Math.abs(o.r-p.r)<=SPRK_R);if(!o)return;p.w=true;p.t=tn;o.fx=1;plots.push(p)});
   return plots.length?{ok:true,plots}:{ok:false,why:'none'}}
 
+/* ---- Build-mode producers (were Farm.tapHive / tapFruit / tapComp / tapGH and the buttons in UI.openComp / openGreenhouse /
+   openSheepBuy): o is the placed piece in st.deco. ---- */
+const placedAs=(o,t)=>{const d=o&&(G.st.deco||[]).includes(o)&&decoOf(o.k);return !!(d&&d[t])};
+function actCollectHoney(o){const st=G.st;if(!placedAs(o,'hive'))return{ok:false,why:'unbuilt'};hiveSync();const n=o.h||0;if(n<=0)return{ok:false,why:'none'};
+  o.h=0;o.t=now();st.items.honey=(st.items.honey||0)+n;noteMade('honey',n);st.xp+=GOODS.honey.xp*n;qProg('honey',{n});return{ok:true,n,xp:GOODS.honey.xp*n}}
+function actPickFruit(o){const st=G.st;if(!placedAs(o,'fruit'))return{ok:false,why:'unbuilt'};if(ftStage(o)!==3)return{ok:false,why:'growing'};const k=decoOf(o.k).fruit;
+  st.items[k]=(st.items[k]||0)+FT_N;noteMade(k,FT_N);st.xp+=GOODS[k].xp*FT_N;o.f=now();qProg('fruit',{n:FT_N});return{ok:true,k,n:FT_N,xp:GOODS[k].xp*FT_N}}
+/* One tap puts in up to 5 of a crop (less when the bin or the stock runs out); a full bin starts to rot down. */
+const COMP_TAP=5;
+function actCompostAdd(o,k){const st=G.st;if(!placedAs(o,'comp'))return{ok:false,why:'unbuilt'};if(!CROPS[k])return{ok:false,why:'unknown'};if((o.cm||0)>=COMP_NEED)return{ok:false,why:'full'};if(!((st.items[k]||0)>0))return{ok:false,why:'none'};
+  return{ok:true,k,n:compAdd(o,k,COMP_TAP)}}
+function actCompostSpread(o){if(!placedAs(o,'comp'))return{ok:false,why:'unbuilt'};if(!compReady(o))return{ok:false,why:'unready'};const n=compSpread(o);return n?{ok:true,n}:{ok:false,why:'none'}}
+/* Plant exotic k in the first empty bed; the seed is paid for here (no seed stock). */
+function actGhPlant(o,k){const st=G.st;if(!placedAs(o,'gh'))return{ok:false,why:'unbuilt'};if(!EXO[k])return{ok:false,why:'unknown'};if(o.s&&!o.s.some(x=>!x))return{ok:false,why:'full'};if(st.gold<EXO[k].seed)return{ok:false,why:'gold'};
+  o.s=o.s||Array(GH_SLOTS).fill(null);const spent=EXO[k].seed;st.gold-=spent;o.s[o.s.findIndex(x=>!x)]={k,t:now(),m:ghUp(o).mul};save();return{ok:true,k,spent}}
+/* Every ripe bed: got = [[crop, n], ...]. */
+function actGhCollect(o){if(!placedAs(o,'gh'))return{ok:false,why:'unbuilt'};if(!ghReady(o))return{ok:false,why:'none'};return{ok:true,got:ghCollect(o)}}
+/* Two sheep for the Dairy Barn, once. */
+function actBuySheep(){const st=G.st,b=st.barn,cs=SHEEP_COST;if(!b||!b.built)return{ok:false,why:'unbuilt'};if(st.level<SHEEP_UNLOCK)return{ok:false,why:'level'};if(b.sheep)return{ok:false,why:'has'};
+  if(st.lum.planks<cs.planks||st.nails<cs.nails||st.gold<cs.gold)return{ok:false,why:'cost'};st.lum.planks-=cs.planks;st.nails-=cs.nails;st.gold-=cs.gold;b.sheep=Array(SHEEP_N).fill(0);b.wool=0;return{ok:true,n:SHEEP_N}}
+
 /* ---- building upgrades (were the openUp callbacks: pay(nx) then lv+1; coop/barn also gain an empty hen/cow spot) ---- */
 const UPG={mill:{t:MILL_UP,s:()=>G.st.mill},kitch:{t:KITCH_UP,s:()=>G.st.kitch},
   coop:{t:COOP_UP,s:()=>G.st.coop,grow:(x,nx)=>{while(x.hens.length<nx.hens)x.hens.push(0)}},
