@@ -14,14 +14,14 @@ class Farm extends Phaser.Scene{
   create(){
     G.farm=this;const st=G.st;G.movO=G.movB=G.movP=null;applyBpos();spotsSettle();dropCleared();{const h=DECOR.find(d=>d.k==='house');if(h){h.x=HOME_X;h.y=HOME_Y}}if(G.groundKey!==groundKey())bakeGround(this);if(bakeryMigrate())save();
     // scene.restart (Start over) reuses this object: drop references to objects destroyed by the old run
-    this.vil=null;this.carp=null;this.ped=null;this.moving=null;this.vSpots={};this.wagOn=null;this.binBub=null;this.qb=null;this.qbBub=null;this.coopObjs=[];this.coopBub=null;this.coopSpr=null;this.hens=[];this.coopAnim=null;this.millAnim=null;this.millObjs=[];this.millBub=null;this.millBar=null;this.millSpr=null;this.millBody=null;this.millSite=null;this.millBuilding=false;this.sign=null;this.lateObjs=[];this.kitchBub=null;this.lateAnim=null;this.kitchBuilding=false;this.dragTool=false;this.ctxTool=null;
+    this.vil=null;this.carp=null;this.ped=null;this.moving=null;this.vSpots={};this.fmTill=0;this.fmJob=null;this.fmJobT=null;this.fmPath=null;this.fmTw=null;this.fmFt=null;this.fmBusy=0;this.wagOn=null;this.binBub=null;this.qb=null;this.qbBub=null;this.coopObjs=[];this.coopBub=null;this.coopSpr=null;this.hens=[];this.coopAnim=null;this.millAnim=null;this.millObjs=[];this.millBub=null;this.millBar=null;this.millSpr=null;this.millBody=null;this.millSite=null;this.millBuilding=false;this.sign=null;this.lateObjs=[];this.kitchBub=null;this.lateAnim=null;this.kitchBuilding=false;this.dragTool=false;this.ctxTool=null;
     this.groundImg=this.add.image(0,0,'ground').setOrigin(0).setDepth(-10000);this.decorImgs=[];this.wxKey=null;
     DECOR.forEach(d=>{const s=this.add.image(d.x,d.y,d.k).setOrigin(.5,1).setDepth(d.y);d.spr=s;if(d.k==='house'){this.houseSpr=s;this.buildHome()}if(d.k.startsWith('tree')||d.k==='bush')this.decorImgs.push({d,s})});this.applySeason();this.festObjs=null;this.applyFest();this.nightRect=this.add.rectangle(0,0,WW,WH,0x1a2550,0).setOrigin(0).setDepth(8500);this.glows=[];this.glowA=0;
     // pond glints
     for(let i=0;i<7;i++){const gl=this.add.image(26*T-35+Math.random()*70,28*T-18+Math.random()*36,'glint').setDepth(-9000).setAlpha(0);this.tweens.add({targets:gl,alpha:{from:0,to:.9},x:'+=3',duration:1400,yoyo:true,repeat:-1,delay:Math.random()*3000,hold:300,repeatDelay:Math.random()*2500})}
     // fireflies / magic motes
     for(let i=0;i<10;i++){const m=this.add.image(Math.random()*WW,Math.random()*WH,'px').setDepth(9000).setTint(0xfff3a6).setAlpha(0);this.tweens.add({targets:m,alpha:{from:0,to:.8},y:'-=10',x:'+='+(Math.random()*10-5),duration:2600,yoyo:true,repeat:-1,delay:Math.random()*4000})}
-    const fs=this.spotFor('fm',STOP_X-20,PATH_Y,1),fm=this.add.image(fs.x,fs.y,'farmer',0).setScale(.5).setOrigin(.5,1).setDepth(fs.y);this.fmY=fs.y; /* Rob: farmer stands where villagers stop, facing them */this.fmSh=this.add.ellipse(fm.x,fm.y-1,10,3,0x000000,.2).setDepth(-4000);this.farmer=fm;this.fmBreathe();this.farmerLife();
+    const at0=G.fmAt&&G.st.tut>=99&&this.fmRest(...G.fmAt)?this.fmTake(...G.fmAt):null,fs=at0||this.spotFor('fm',STOP_X-20,PATH_Y,1)/* moving a building redraws the farm: he stays where he was */,fm=this.add.image(fs.x,fs.y,'farmer',0).setScale(.5).setOrigin(.5,1).setDepth(fs.y);this.fmY=fs.y; /* Rob: farmer stands where villagers stop, facing them */this.fmSh=this.add.ellipse(fm.x,fm.y-1,10,3,0x000000,.2).setDepth(-4000);this.farmer=fm;this.fmBreathe();this.farmerLife();
     this.pmap=new Map();this.vis=new Map();
     st.plots.forEach(p=>this.addPlot(p,false));
     this.weeds=[];this.buildExpansionArea();
@@ -48,7 +48,7 @@ class Farm extends Phaser.Scene{
   }
   openView(){/* frame the farmhouse, the plots and the farmer between the HUD bars */const st=G.st;if(!st.cam){this.fit();return}const W=this.scale.width,H=this.scale.height,S=G.S,P=st.plots||[],late=P.some(p=>p.r>=24),far=!!(st.bpos&&st.bpos.home)||P.some(p=>p.c<14||p.c>22||p.r<17||p.r>25),/* plots or the farmhouse moved: frame wherever they are now */hb=bTiles('home',HOME_X,HOME_Y),mm=(f,a,d)=>far?f(d,...P.map(a)):0,
     x0=far?(mm(Math.min,p=>p.c,hb[0])-.5)*T:9.5*T,x1=far?Math.max(x0+14.5*T,(mm(Math.max,p=>p.c,hb[2])+2.5)*T):24*T /* room for the side buttons */,y0=far?(mm(Math.min,p=>p.r,hb[1])-1)*T:13*T,y1=far?(mm(Math.max,p=>p.r,hb[3])+1.5)*T:(late?26:23.5)*T,top=104*S,bot=124*S;
-    const z=Math.max(G.z0*.5,Math.min(G.z0*1.1,(W-16*S)/(x1-x0),(H-top-bot)/(y1-y0)));const hw=(W-16*S)/2/z,hh=(H-top-bot)/2/z,cl=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v)),fx=this.farmer?this.farmer.x:STOP_X,fy=(this.fmY||PATH_Y)-12;st.zoom=z/G.z0;st.camX=cl(fx,x1-hw,x0+hw);st.camY=cl(fy,y1-hh,y0+hh)+(bot-top)/2/z;this.fit()} /* farmer as close to centre as the framing allows */
+    const z=Math.max(G.z0*.5,Math.min(G.z0*1.1,(W-16*S)/(x1-x0),(H-top-bot)/(y1-y0)));const hw=(W-16*S)/2/z,hh=(H-top-bot)/2/z,cl=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v)),fx=STOP_X-20,fy=PATH_Y-12;/* the farmer roams now, so the opening view centers on his usual spot */st.zoom=z/G.z0;st.camX=cl(fx,x1-hw,x0+hw);st.camY=cl(fy,y1-hh,y0+hh)+(bot-top)/2/z;this.fit()} /* farmer as close to centre as the framing allows */
   fit(){const cam=this.cameras.main,st=G.st;cam.setZoom(this.zlim(G.z0*(st.cam?st.zoom:1)));cam.centerOn(st.camX&&st.cam?st.camX:CAM0.x,st.camY&&st.cam?st.camY:CAM0.y)}
   zlim(z){/* FJ-005: never zoom out past the map edge, so no green gutters on wide screens */const c=this.cameras.main,lo=Math.max(G.z0*.45,c.width/WW,c.height/WH);return Phaser.Math.Clamp(z,lo,Math.max(lo,G.z0*1.6))}
   toWorld(sx,sy){const c=this.cameras.main;return{x:c.scrollX+c.width/2+(sx-c.width/2)/c.zoom,y:c.scrollY+c.height/2+(sy-c.height/2)/c.zoom}}
@@ -118,7 +118,7 @@ class Farm extends Phaser.Scene{
     if(want&&!this.barnBub){const bb=this.add.container(BARN_X+10,want==='milk'?BARN_Y-34:BARN_Y-28).setDepth(9001);bb.add(want==='milk'?this.add.image(0,0,'items11',4).setOrigin(.2,1).setScale(.5):want==='wool'?this.add.image(0,0,ICON.item_wool[0],ICON.item_wool[1]).setOrigin(.2,1).setScale(.5):this.hungryBub(bb));bb.kind=want;
       bb.setScale(0);this.tweens.add({targets:bb,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:bb,y:bb.y-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       bb.setSize(22,20);bb.setInteractive(new Phaser.Geom.Rectangle(-4,-16,18,16),Phaser.Geom.Rectangle.Contains);bb.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;if(barnReady())this.collectMilk();else{Snd.bldOpen('dairy_barn');G.ui.openBarn()}});this.barnBub=bb;this.barnObjs.push(bb)}}
-  collectMilk(){const st=G.st,res=actCollectMilk();if(!res.ok)return;const n=res.milk,wn=res.wool;save();if(wn>0){const s=this.toScreen(BARN_X+30,BARN_Y);for(let i=0;i<Math.min(wn,3);i++)this.time.delayedCall(i*120,()=>G.ui.flyItem('wool',s.x,s.y));Snd.pop();if(n<=0){haptic(8);this.emSpark.explode(6,BARN_X+30,BARN_Y);this.barnFx();return}}
+  collectMilk(){const st=G.st,res=actCollectMilk();if(!res.ok)return;this.fmWork(bTiles('barn',BARN_X,BARN_Y));const n=res.milk,wn=res.wool;save();if(wn>0){const s=this.toScreen(BARN_X+30,BARN_Y);for(let i=0;i<Math.min(wn,3);i++)this.time.delayedCall(i*120,()=>G.ui.flyItem('wool',s.x,s.y));Snd.pop();if(n<=0){haptic(8);this.emSpark.explode(6,BARN_X+30,BARN_Y);this.barnFx();return}}
     Snd.collect();Snd.moo();haptic(8);this.emSpark.explode(8,BARN_X,BARN_Y-24);const s=this.toScreen(BARN_X,BARN_Y-20),chip=G.ui.chipOf('milk');if(chip)chip.shown=st.items.milk-Math.min(n,4);for(let i=0;i<Math.min(n,4);i++)this.time.delayedCall(i*120,()=>G.ui.flyItem('milk',s.x,s.y));
     this.barnFx();G.ui.time.delayedCall(900,()=>{if(!G.ui.modal)G.ui.checkLevel()})}
   constructBarn(){const st=G.st;st.barn.built=true;save();this.buildBarn();const s=this.barnSpr;this.barnBuilding=true;s.setFrame(1).setScale(.5,.1);this.tweens.add({targets:s,scaleY:.5,duration:900,ease:'Back.Out'});this.time.delayedCall(1300,()=>{this.barnBuilding=false;if(s.active)s.setFrame(2)});
@@ -137,7 +137,7 @@ class Farm extends Phaser.Scene{
     if(want&&!this.coopBub){const b=this.add.container(want==='egg'?COOP_X+4:COOP_X+12,want==='egg'?COOP_Y-36:COOP_Y-6).setDepth(9001);b.add(want==='egg'?this.add.image(0,0,'items7',3).setOrigin(.2,1).setScale(.5):this.hungryBub(b));b.kind=want;
       b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:b.y-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       b.setSize(22,20);b.setInteractive(new Phaser.Geom.Rectangle(-4,-16,18,16),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;if(G.st.coop.out>0)this.collectEggs();else{Snd.bldOpen('coop');G.ui.openCoop()}});this.coopBub=b;this.coopObjs.push(b)}}
-  collectEggs(){const st=G.st,r=actCollectEggs();if(!r.ok)return;const n=r.n;save();
+  collectEggs(){const st=G.st,r=actCollectEggs();if(!r.ok)return;this.fmWork(bTiles('coop',COOP_X,COOP_Y));const n=r.n;save();
     Snd.collect();haptic(8);this.emSpark.explode(8,COOP_X,COOP_Y-24);const s=this.toScreen(COOP_X,COOP_Y-20),chip=G.ui.chipOf('egg');if(chip)chip.shown=st.items.egg-Math.min(n,4);for(let i=0;i<Math.min(n,4);i++)this.time.delayedCall(i*120,()=>G.ui.flyItem('egg',s.x,s.y));
     this.coopFx();G.ui.time.delayedCall(900,()=>{if(!G.ui.modal)G.ui.checkLevel()})}
   // season look: repainted ground + Blender trees/bushes for the current season (v8 art)
@@ -195,10 +195,10 @@ class Farm extends Phaser.Scene{
   decoAt(c,r){/* placed piece under a tile (tall pieces also answer for the tiles above them) */const st=G.st,D=G.deco;let best=null;(st.deco||[]).forEach(o=>{const d=decoOf(o.k);if(!d)return;if(d.g&&!D)return;const up=d.fruit?3:d.g?0:d.gh?2:1;if(c>=o.c&&c<o.c+(d.w||1)&&r<=o.r&&r>=o.r-up&&(!best||o.r>best.r||(!d.g&&decoOf(best.k).g)))best=o});return best}
   /* Rob: press and hold moves anything, in Build mode or not. A still finger for 450ms runs go(); lifting it sooner runs tap(). */
   holdSet(p,o,tap,go){clearTimeout(this.holdT);const h0=this.hold;if(h0&&h0.p!==p&&h0.p.isDown)this.ptrs.set(h0.p.id,{x:h0.p.x,y:h0.p.y});/* second finger: pd turns it into a pinch */const h={o,p,x:p.x,y:p.y,tap};this.hold=h;this.holdT=setTimeout(()=>{if(this.hold===h&&!this.moving&&p.isDown&&!G.ui.modal)go()},450)}
-  holdArm(p,o,tap){this.holdSet(p,o,tap,()=>{if(G.st.tut>=99)this.moveStart(o,p)})}
+  holdArm(p,o,tap){const d=decoOf(o.k);this.holdSet(p,o,tap&&(()=>{this.fmWork([o.c,o.r-(d.rows||1)+1,o.c+(d.w||1)-1,o.r]);tap()}),()=>{if(G.st.tut>=99)this.moveStart(o,p)})}
   /* a building's own tap. It already waits for the finger to lift (01_art.js, TAP_SCENES); pd arms the hold that moves it, and a
      building that was just picked up doesn't also open when it is let go. */
-  bldTap(k,fn){if(!this.moving)fn()}
+  bldTap(k,fn){if(this.moving)return;const b=k&&bList().find(x=>x[0]===k);if(b)this.fmWork(bTiles(...b));fn()}
   holdCancel(){clearTimeout(this.holdT);this.hold=null}
   pvDragTo(p){const D=G.deco,d=this.pvDrag;if(!D||!D.pv||!d)return;const w=this.toWorld(p.x,p.y),x=w.x+d.dx,y=w.y+d.dy,it=bItem(D.k);let c=Math.floor(x/T),r=Math.floor((it.bld?y-.6*T+T/2:y)/T);if(!it.bld&&it.d.w)c+=Math.round((it.d.w-1)/2);
     const k=c+','+r;if(k===this.pvKey)return;this.pvKey=k;const ok0=D.pv.ok;this.pvSet(D.k,c,r);this.tweens.killTweensOf(this.pvG);this.pvG.setAlpha(.95);if(D.pv.ok!==ok0)haptic(4);G.ui.decoSel()}
@@ -319,7 +319,7 @@ class Farm extends Phaser.Scene{
       b.setSize(22,20);b.setInteractive(new Phaser.Geom.Rectangle(3,-10,22,22),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tapMill()});this.millBub=b;this.millObjs.push(b)}
     if(m.out<=0&&this.millBub){this.millBub.destroy();this.millBub=null}}
   tapMill(){const m=G.st.mill;millSync();if(m.out>0)this.collectBread();else{if(m.built)Snd.bldOpen('mill');G.ui.openMill()}}
-  collectBread(){const res=actCollectFlour();if(!res.ok)return;const n=res.n;save();this.millFx();
+  collectBread(){const res=actCollectFlour();if(!res.ok)return;this.fmWork(bTiles('mill',MILL_X,MILL_Y));const n=res.n;save();this.millFx();
     for(let i=0;i<6;i++)this.time.delayedCall(i*60,()=>{const p=this.add.image(MILL_X+(Math.random()-.5)*16,MILL_Y-4,'millfx',0).setScale(.5).setDepth(8002);this.tweens.add({targets:p,x:p.x+(Math.random()-.5)*20,y:p.y-10-Math.random()*8,alpha:0,duration:700,onUpdate:tw=>p.setFrame(Math.min(2,Math.floor(tw.progress*3))),onComplete:()=>p.destroy()})});
     Snd.flour();haptic(8);const s=this.toScreen(MILL_X,MILL_Y-20);for(let i=0;i<Math.min(n,5);i++)this.time.delayedCall(i*120,()=>G.ui.flyItem('flour',s.x,s.y));G.ev.emit('breadCollected',n)}
   constructMill(){const st=G.st;st.mill.built=true;save();this.buildMill();const s=this.millSpr;this.millBuilding=true;s.setFrame(MF.build);this.millBar.setVisible(true);this.millBar.fill.setCrop(0,0,6,16);
@@ -351,7 +351,7 @@ class Farm extends Phaser.Scene{
       b.setSize(22,20);b.setInteractive(new Phaser.Geom.Rectangle(0,-20,22,20),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tapKitch()});this.kitchBub=b;this.lateObjs.push(b)}
     if(n<=0&&this.kitchBub){this.kitchBub.destroy();this.kitchBub=null}}
   tapKitch(){kitchSync();const k=G.st.kitch;if(kitchOut()>0)this.collectKitch();else G.ui.openKitchen()}
-  collectKitch(){const st=G.st,res=actCollectKitchen();if(!res.ok)return;const s=this.toScreen(KITCH_X,KITCH_Y-24);let d=0;
+  collectKitch(){const st=G.st,res=actCollectKitchen();if(!res.ok)return;this.fmWork(bTiles('kitch',KITCH_X,KITCH_Y));const s=this.toScreen(KITCH_X,KITCH_Y-24);let d=0;
     res.got.forEach(([r,m])=>{const fly=Math.min(m,4),chip=G.ui.chipOf(r);if(chip)chip.shown=st.items[r]-fly;for(let i=0;i<fly;i++){this.time.delayedCall(d,()=>G.ui.flyItem(r,s.x,s.y));d+=120}});
     save();this.kitchFx();Snd.collect();haptic(8);this.emSpark.explode(8,KITCH_X,KITCH_Y-30);G.ui.time.delayedCall(d+800,()=>{if(!G.ui.modal)G.ui.checkLevel()})}
   constructLate(x,y,spr){this.buildLate();const s=spr();this.kitchBuilding=true;s.setFrame(V6F.build);s.setScale(.5,.1);this.tweens.add({targets:s,scaleY:.5,duration:900,ease:'Back.Out'});this.time.delayedCall(1300,()=>{this.kitchBuilding=false;if(s.active)s.setFrame(V6F.idle)});
@@ -360,14 +360,14 @@ class Farm extends Phaser.Scene{
   // ---------- carpenter (Blender v4 sprite, rows down/left/right/up x idle/walk1/walk2) ----------
   spawnCarp(instant){if(this.carp)this.carp.destroy();const at=this.spotFor('carp',CARP_X,PATH_Y,2);
     const v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;const sh=this.add.ellipse(0,0,10,3,0x000000,.22);const spr=this.add.image(0,1,'carp',0).setScale(.5).setOrigin(.5,1);
-    const glow=this.add.ellipse(0,-14,26,30,0xffe27a,.12);this.tweens.add({targets:glow,alpha:{from:.05,to:.2},duration:1100,yoyo:true,repeat:-1});v.add([glow,sh,spr]);v.spr=spr;this.carp=v;
+    const glow=this.add.ellipse(0,-14,26,30,0xffe27a,.12);this.tweens.add({targets:glow,alpha:{from:.05,to:.2},duration:1100,yoyo:true,repeat:-1});v.add([glow,sh,spr]);v.spr=spr;this.carp=v;this.visitorsCheck();
     const arrive=()=>{spr.setFrame(6);this.bob(spr);const b=this.add.image(7,-11,'bubbleS').setOrigin(0,1);v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:-13,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       if(!instant)Snd.carp();spr.setInteractive(new Phaser.Geom.Rectangle(-6,-4,44,56),Phaser.Geom.Rectangle.Contains);
       spr.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tweens.add({targets:spr,scaleY:.45,scaleX:.55,duration:70,yoyo:true});Snd.tap(.8);haptic();G.ev.emit('carpTap')});v.ready=true;G.ev.emit('carpArrived')};
     if(instant){arrive();return}this.poofIn(v,arrive)}
   /* Produce Peddler: the whole wagon pops in on its parking spot, with Pete beside it and a crate bubble */
   spawnPed(instant){if(this.ped)this.ped.destroy();const at=this.spotFor('ped',PED_X,PATH_Y,4,6);
-    const v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;/* Rob (Dec 17): shadows sit under the wheels and hooves of the real art */const sh=this.add.ellipse(8,.5,22,4,0x000000,.22),sh2=this.add.ellipse(-9,-3.5,18,3,0x000000,.2);const w=this.add.image(0,1,'ped28',4).setScale(.5).setOrigin(.5,1);v.add([sh,sh2,w]);v.cart=w/* not v.w: Phaser's setPosition writes that */;this.ped=v;
+    const v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;/* Rob (Dec 17): shadows sit under the wheels and hooves of the real art */const sh=this.add.ellipse(8,.5,22,4,0x000000,.22),sh2=this.add.ellipse(-9,-3.5,18,3,0x000000,.2);const w=this.add.image(0,1,'ped28',4).setScale(.5).setOrigin(.5,1);v.add([sh,sh2,w]);v.cart=w/* not v.w: Phaser's setPosition writes that */;this.ped=v;this.visitorsCheck();
     const tap=p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.tap(.85);haptic();this.tweens.add({targets:v.npc||w,scaleY:(v.npc||w).scaleY*.92,duration:70,yoyo:true});G.ui.openPed()};
     const arrive=()=>{if(!v.scene)return;const pa=this.textures.exists('ped28p'),n=pa?this.add.image(30,2.5,'ped28p',1).setScale(.5).setOrigin(.5,1):this.add.image(30,1,vill('grandpa').key,0).setScale(.5).setOrigin(.5,1).setTint(0xf0dcc0);v.addAt(this.add.ellipse(30,.5,13,3,0x000000,.22),0);v.add(n);v.npc=n;if(pa){this.time.delayedCall(900,()=>{if(n.scene)n.setFrame(0)});v.idle=this.time.addEvent({delay:1400,loop:true,callback:()=>{if(!n.scene){v.idle.remove();return}n.setFrame(n.frame.name===2?0:2)}})}
       /* Rob (Dec 17): plain bubble (bubbleS has a nail drawn in it) right above Pete's head, wheat centered inside */const b=this.add.container(30,-24),bg=this.add.graphics();bg.fillStyle(0x3d2b2e,1).fillRoundedRect(-8.5,-15.5,17,14,3).fillTriangle(-3,-2,3,-2,0,1.5);bg.fillStyle(0xffffff,1).fillRoundedRect(-7.5,-14.5,15,12,2.5).fillTriangle(-2,-2.6,2,-2.6,0,.4);b.add(bg);{const ic=ICON.item_wheat;b.add(ic?this.add.image(0,-8.5,ic[0],ic[1]).setDisplaySize(10,10):this.add.image(0,-8.5,'item_wheat').setDisplaySize(10,10))}v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:-26,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
@@ -390,9 +390,9 @@ class Farm extends Phaser.Scene{
   poofOut(v,ms,w=1){this.time.delayedCall(ms,()=>{if(!v.scene)return;this.tweens.add({targets:v,scaleX:1.15,scaleY:.8,duration:120,onComplete:()=>{if(!v.scene)return;this.poof(v.x,v.y,w);this.tweens.add({targets:v,scaleX:.3,scaleY:.1,alpha:0,duration:130,onComplete:()=>v.destroy()})}})})}
   bob(o,y=1,dy=1.2){this.tweens.add({targets:o,y:{from:y,to:y-dy},duration:850,yoyo:true,repeat:-1,ease:'Sine.InOut'})}
   /* someone built on a visitor's spot: they pop over to the nearest free one */
-  visitorsCheck(){[['vil',STOP_X,1,0],['carp',CARP_X,2,0],['ped',PED_X,4,6]].forEach(([k,x,w,dy])=>{const v=this[k];if(!v||!v.scene||!v.spot||this.spotOk(k,v.spot))return;this.poof(v.x,v.y,w>2?3:1);const at=this.spotFor(k,x,PATH_Y,w,dy);v.spot=at;v.setPosition(at.x,at.y).setDepth(at.y);this.poof(at.x,at.y,w>2?3:1)});
+  visitorsCheck(){[['vil',STOP_X,1,0],['carp',CARP_X,2,0],['ped',PED_X,4,6]].forEach(([k,x,w,dy])=>{const v=this[k];if(!v||!v.scene||!v.spot||this.spotOk(k,v.spot))return;this.poof(v.x,v.y,w>2?3:1);const at=k==='vil'?this.vilSpot(v.spot.c,v.spot.r):this.spotFor(k,x,PATH_Y,w,dy);v.spot=at;v.setPosition(at.x,at.y).setDepth(at.y);this.poof(at.x,at.y,w>2?3:1)});
     if(this.wagSpr&&this.vSpots.wagon&&!this.wagGo&&!this.spotOk('wagon',this.vSpots.wagon))this.buildLate2();
-    const fm=this.farmer;if(fm&&!this.fmTw&&!tileFree(Math.floor(fm.x/T),Math.floor((this.fmY-1)/T),{k:'_v',nonat:1}))this.fmPop()}
+    const fm=this.farmer;if(!fm)return;const[c,r]=this.fmCR();if(!tileFree(c,r,{k:'_v',nonat:1})||(this.fmPath||[]).some(([a,b])=>!this.fmTile(a,b)))this.fmPop()}
   // ---------- input ----------
   pd(p){if(this.moving)this.moveEnd(); /* a lost pointerup never leaves a piece floating */if(G.ui.modal||G.ui.lp)return;if(p.__ui===p.downTime&&!(this.hold&&this.hold.p===p&&this.input.manager.pointers.some(o=>o!==p&&o.isDown&&this.ptrs.has(o.id))))return;/* drop pointers whose up event was lost (e.g. lifted over a button or the app's webview ate it) so a single finger isn't read as a pinch */for(const id of [...this.ptrs.keys()]){const q=this.input.manager.pointers.find(o=>o.id===id);if(!q||!q.isDown||id===p.id)this.ptrs.delete(id)}this.ptrs.set(p.id,{x:p.x,y:p.y});
     {const h=this.hold;if(h&&h.p!==p&&h.p.isDown){/* a second finger: a pinch, not a hold */this.ptrs.set(h.p.id,{x:h.p.x,y:h.p.y});this.holdCancel()}}
@@ -432,21 +432,21 @@ class Farm extends Phaser.Scene{
   doPlot(p,t,sd0){const c=p.c,r=p.r,st=G.st,x=c*T+8,y=r*T+8,v=this.vis.get(p),stg=plotStage(p);
     if(t==='dibber'){if(p.crop||plotBlocked(p))return;const sd=sd0||G.seed,res=actPlant(p,sd);if(res.bought){G.ui.goldShown=st.gold;const sp=this.toScreen(x,y-16);G.ui.spendPop(sp.x,sp.y,CROPS[sd].seedCost,CROPS[sd].name)}if(!res.ok){if(!this.warned){this.warned=true;G.ui.toast('Out of gold!');Snd.nope();this.time.delayedCall(1500,()=>this.warned=false)}return}
       if(res.keep)this.emSpark.explode(3,x,y);this.touched.add(p);this.refresh(p);v.soil.setScale(.54,.43);this.tweens.add({targets:v.soil,scaleX:.5,scaleY:.5,duration:260,ease:'Back.Out'});
-      this.emDirt.explode(6,x,y+4);this.sfx('plant');haptic();G.ev.emit('planted')}
+      this.emDirt.explode(6,x,y+4);this.sfx('plant');this.fmWork([c,r,c,r]);haptic();G.ev.emit('planted')}
     else if(t==='can'){const res=actWater(p,this.touched);if(!res.ok)return;this.refresh(p);
-      res.extra.forEach(q=>{this.refresh(q);this.emDrop.explode(4,q.c*T+8,q.r*T+6)});v.soil.setScale(.53,.45);this.tweens.add({targets:v.soil,scaleX:.5,scaleY:.5,duration:260,ease:'Back.Out'});this.emDrop.explode(7,x,y-2);this.sfx('water');haptic(4);G.ev.emit('watered')}
+      res.extra.forEach(q=>{this.refresh(q);this.emDrop.explode(4,q.c*T+8,q.r*T+6)});v.soil.setScale(.53,.45);this.tweens.add({targets:v.soil,scaleX:.5,scaleY:.5,duration:260,ease:'Back.Out'});this.emDrop.explode(7,x,y-2);this.sfx('water');this.fmWork([c,r,c,r]);haptic(4);G.ev.emit('watered')}
     else if(t==='scythe'){if(stg!==3)return;const res=actHarvest(p),crop=res.crop,dbl=res.dbl;this.touched.add(p);
       const ghost=this.add.image(v.crop.x,v.crop.y,CROPS[crop].sheet||'crops',CROPS[crop].row*4+3).setScale(.5).setOrigin(.5,1).setDepth(v.crop.depth);this.tweens.add({targets:ghost,y:'-=10',alpha:0,scaleY:.3,duration:300,onComplete:()=>ghost.destroy()});
-      this.refresh(p);(crop==='wheat'?this.emLeaf:this.emGreen).explode(8,x,y);this.sfx('harvest');haptic(8);const s=this.toScreen(x,y);G.ui.flyItem(crop,s.x,s.y);if(dbl){this.emSpark.explode(5,x,y-4);this.time.delayedCall(140,()=>G.ui.flyItem(crop,s.x,s.y))}G.ev.emit('harvested');if(res.bonus){const bonus=res.bonus;this.emSpark.explode(14,x,y-6);G.ui.flyCoins(bonus,s.x,s.y);G.ui.toast(`Golden ${CROPS[crop].name.toLowerCase()}! +${bonus} gold`)}if(st.tut>=99){if(this.lvT)this.lvT.remove();this.lvT=this.time.delayedCall(800,()=>{this.lvT=null;if(!G.ui.modal)G.ui.checkLevel()})} /* level up from harvest XP too, not only orders */}}
+      this.refresh(p);(crop==='wheat'?this.emLeaf:this.emGreen).explode(8,x,y);this.sfx('harvest');this.fmWork([c,r,c,r]);haptic(8);const s=this.toScreen(x,y);G.ui.flyItem(crop,s.x,s.y);if(dbl){this.emSpark.explode(5,x,y-4);this.time.delayedCall(140,()=>G.ui.flyItem(crop,s.x,s.y))}G.ev.emit('harvested');if(res.bonus){const bonus=res.bonus;this.emSpark.explode(14,x,y-6);G.ui.flyCoins(bonus,s.x,s.y);G.ui.toast(`Golden ${CROPS[crop].name.toLowerCase()}! +${bonus} gold`)}if(st.tut>=99){if(this.lvT)this.lvT.remove();this.lvT=this.time.delayedCall(800,()=>{this.lvT=null;if(!G.ui.modal)G.ui.checkLevel()})} /* level up from harvest XP too, not only orders */}}
   // ---------- villagers ----------
-  spawnVillager(o,instant){if(this.vil)this.vil.destroy();const at=this.spotFor('vil',STOP_X,PATH_Y,1),key=vill(o.who).key;
-    const v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;const sh=this.add.ellipse(0,0,10,3,0x000000,.22);const spr=this.add.image(0,1,key,0).setScale(.5).setOrigin(.5,1);v.add([sh,spr]);v.spr=spr;v.key=key;this.vil=v;if(this.farmer){this.fmBusy=0;if(instant){this.fmStop();const f=this.fmSpot();this.fmPut(f.x,f.y);this.farmer.setFrame(6)}else this.fmHome()}
-    const arrive=()=>{spr.setFrame(3);this.bob(spr);const b=this.add.image(7,-11,'bubble').setOrigin(0,1);v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:-13,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
+  spawnVillager(o,instant){if(this.vil)this.vil.destroy();const tut=G.st.tut<99,v0=G.vilAt,at=tut||!this.farmer?this.spotFor('vil',STOP_X,PATH_Y,1):instant?(v0&&v0.o===o?this.vilSpot(v0.c,v0.r,1):this.spotFor('vil',STOP_X,PATH_Y,1)):this.vilSpot(...this.fmCR()),key=vill(o.who).key;
+    const v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;const sh=this.add.ellipse(0,0,10,3,0x000000,.22);const spr=this.add.image(0,1,key,0).setScale(.5).setOrigin(.5,1);v.add([sh,spr]);v.spr=spr;v.key=key;this.vil=v;G.vilAt={o,c:at.c,r:at.r};if(this.farmer){this.fmBusy=0;if(tut){if(instant){this.fmStop();const f=this.fmSpot();this.fmPut(f.x,f.y);this.farmer.setFrame(6)}else this.fmHome()}else this.fmGreet(at)}
+    const arrive=()=>{const right=!!this.farmer&&this.farmer.x>v.x+4;/* they look at the farmer, and the bubble opens away from his face */spr.setFrame(right?6:3);this.bob(spr);const b=this.add.image(right?-7:7,-11,'bubble').setOrigin(right?1:0,1).setFlipX(right);v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:-13,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       if(!instant)Snd.villager();spr.setInteractive(new Phaser.Geom.Rectangle(-12,-8,56,60),Phaser.Geom.Rectangle.Contains);
       const vt=(p)=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tweens.add({targets:spr,scaleY:.45,scaleX:.55,duration:70,yoyo:true});Snd.tap(.9);haptic();G.ev.emit('villagerTap')};spr.on('pointerdown',vt);/* FJ-011: the order bubble's right half sat outside the villager's hit box, so tapping it did nothing */b.setInteractive(new Phaser.Geom.Rectangle(-4,-4,b.width+8,b.height+8),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',vt);v.ready=true;G.ev.emit('villagerArrived')};
     if(instant){arrive();return}
     this.poofIn(v,arrive)}
-  /* Rob: farmer adds life. He idles at his spot and strolls onto free tiles near it (Dec 21: no lane is kept clear for him), so he never clips into plots, buildings or decor. Goes home when a villager comes. */
+  /* Rob: farmer adds life. He follows your work and roams in between, only over free tiles, so he never clips into plots, buildings or decor. In the tutorial he keeps to his spot. */
   fmBreathe(){const fm=this.farmer;this.tweens.killTweensOf(fm);fm.setScale(.5);this.tweens.add({targets:fm,scaleY:.51,duration:1200,yoyo:true,repeat:-1,ease:'Sine.InOut'})}
   farmerLife(){const fm=this.farmer;fm.setInteractive(new Phaser.Geom.Rectangle(8,6,16,42),Phaser.Geom.Rectangle.Contains);
     fm.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco||this.fmBusy)return;this.fmBusy=1;this.fmStop();if(fm.frame.name>=9||fm.frame.name<3)fm.setFrame(0);Snd.tap(1.15);haptic();this.fmEmote(Math.random()<.5?'heart':'note');this.tweens.add({targets:fm,y:this.fmY-4,duration:110,yoyo:true,ease:'Quad.Out',onComplete:()=>{fm.y=this.fmY;this.fmBusy=0}})});
@@ -456,28 +456,56 @@ class Farm extends Phaser.Scene{
   fmPut(x,y){const fm=this.farmer;this.fmY=y;fm.setPosition(x,y).setDepth(y);this.fmSh.setPosition(x,y-1)}
   fmAtHome(){const s=this.fmSpot();return Math.abs(this.farmer.x-s.x)<2&&Math.abs(this.fmY-s.y)<2}
   fmTile(c,r){return tileFree(c,r,{k:'_v'})&&!Object.entries(this.vSpots).some(([k,o])=>k!=='fm'&&o.r===r&&c>=o.c&&c<o.c+o.w)}
-  fmPop(){this.fmStop();const s=this.fmSpot();this.poof(this.farmer.x,this.fmY);this.fmPut(s.x,s.y);this.poof(s.x,s.y);this.farmer.setFrame(this.vil?6:0)}
+  fmPop(c,r,done){/* c,r = the tile to appear on; without one, the nearest free tile (in the tutorial, his usual spot) */const fm=this.farmer;this.fmStop();let s;if(G.st.tut<99)s=this.fmSpot();else{if(c==null){const at=nearTile(...this.fmCR(),(a,b)=>this.fmRest(a,b));if(!at)return;[c,r]=at}s=this.fmTake(c,r)}
+    this.poof(fm.x,this.fmY);this.fmPut(s.x,s.y);this.poof(s.x,s.y);fm.setFrame(this.vil&&G.st.tut<99?6:0);done&&done()}
+  fmCR(){return[Math.floor(this.farmer.x/T),Math.floor((this.fmY-1)/T)]}
+  /* a tile he can stop on: free, and not hidden behind a building or a big piece */
+  fmRest(c,r){if(!this.fmTile(c,r))return false;const x=c*T+8,y=r*T+11;/* Hazel's and Pete's own spots stay clear for them */if(r===Math.floor((PATH_Y-1)/T)&&[[CARP_X,2],[PED_X,4]].some(([vx,w])=>{const a=Math.round(vx/T-w/2);return c>=a&&c<a+w}))return false;if(bList().some(([k,bx,by])=>{const b=bBox(k,bx,by);return y<by&&x>b[0]-4&&x<b[2]+4&&y>b[1]+4}))return false;
+    return !(G.st.deco||[]).some(o=>{const d=decoOf(o.k);return bigPiece(d)?c>=o.c&&c<o.c+3&&r<o.r&&r>=o.r-3:d.fruit?Math.abs(c-o.c)<=1&&r<o.r&&r>=o.r-3:false})}
+  /* he owns the tile he is on or walking to, so no visitor appears there; kept in G for the redraw after a building moves */
+  fmTake(c,r){G.fmAt=[c,r];return this.vSpots.fm={c,r,w:1,usual:false,x:c*T+8,y:r*T+11}}
+  /* Rob (Dec 21): villagers appear beside the farmer: his row first, then the nearest free tile, then their usual stop. same = c,r itself will do */
+  vilSpot(c,r,same){const [fc,fr]=this.fmCR(),ok=(a,b)=>!(a===fc&&b===fr)&&this.spotOk('vil',{c:a,r:b,w:1},false)&&this.fmRest(a,b);delete this.vSpots.vil;const at=(same?[0]:[]).concat(1,-1,2,-2).map(a=>[c+a,r]).find(([a,b])=>ok(a,b))||nearTile(c,r,ok,8);
+    if(!at)return this.spotFor('vil',STOP_X,PATH_Y,1);return this.vSpots.vil={c:at[0],r:at[1],w:1,usual:false,x:at[0]*T+8,y:at[1]*T+11}}
+  fmFace(x,y){const dx=x-this.farmer.x,dy=y-this.fmY;this.farmer.setFrame(Math.abs(dx)>=Math.abs(dy)?(dx>0?6:3):dy<0?9:0)}
+  /* a villager came: he stops, turns to them for a few seconds, then goes on with whatever you are working on */
+  fmGreet(at){this.fmStop();const [c,r]=this.fmCR(),near=Math.max(Math.abs(c-at.c),Math.abs(r-at.r))<=3;this.fmTill=now()+4000;if(!near)return;const s=this.fmTake(c,r);this.fmWalk(s.x,s.y,()=>this.fmFace(at.x,at.y))}
+  /* Rob (Dec 21): he goes where you work. b = the tiles [c0,r0,c1,r1] just worked on; he sets off half a second after the last one,
+     once, however long the drag was. Only for show: nothing in the game waits for him or reads where he is. */
+  fmWork(b){if(G.st.tut<99||!this.farmer)return;this.fmJob=b;if(this.fmJobT)this.fmJobT.remove();this.fmJobT=this.time.delayedCall(500,()=>this.fmStart())}
+  fmStart(){this.fmJobT=null;const b=this.fmJob;if(!b)return;const wait=this.fmTill-now();if(wait>0||this.fmBusy||this.moving){this.fmJobT=this.time.delayedCall(Math.min(4000,Math.max(300,wait||0)),()=>this.fmStart());return}this.fmJob=null;this.fmGo(b,44,true)}
+  /* every tile he can reach in `max` steps: 'c,r' -> [steps, came from] */
+  fmReach(max){const [c0,r0]=this.fmCR(),seen=new Map([[c0+','+r0,[0,null]]]);let q=[[c0,r0]];for(let n=1;n<=max&&q.length;n++){const nx=[];q.forEach(([c,r])=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const k=(c+a)+','+(r+b);if(seen.has(k)||!this.fmTile(c+a,r+b))return;seen.set(k,[n,c+','+r]);nx.push([c+a,r+b])}));q=nx}return seen}
+  /* to the best free tile beside the tiles b. far = when there is no way within 25 steps, he poofs there */
+  fmGo(b,sp,far,done){const m=this.fmReach(25),gap=(c,r)=>Math.max(b[0]-c,c-b[2],0)+Math.max(b[1]-r,r-b[3],0);let best=null,bs=1e9;
+    for(let r=b[1]-6;r<=b[3]+6;r++)for(let c=b[0]-6;c<=b[2]+6;c++){const e=m.get(c+','+r);if(!e&&!far)continue;const sc=gap(c,r)*10+(e?e[0]*.2:15);if(sc<bs&&this.fmRest(c,r)){bs=sc;best=[c,r,e]}}
+    if(!best)return false;const [c,r,e]=best,face=()=>{this.fmFace((b[0]+b[2]+1)*T/2,(b[1]+b[3]+1)*T/2+3);done&&done()};if(!e)this.fmPop(c,r,face);else this.fmRoute(m,c,r,sp,face);return true}
+  fmRoute(m,c,r,sp,done){this.fmStop();const path=[];let k=c+','+r;while(k&&m.get(k)[1]){path.unshift(k.split(',').map(Number));k=m.get(k)[1]}const s=this.fmTake(c,r),pts=[];/* corners only, so he walks each straight piece in one go */
+    path.forEach(([a,b],i)=>{const n=path[i+1],p=i?path[i-1]:this.fmCR();if(!n||(n[0]-a!==a-p[0])||(n[1]-b!==b-p[1]))pts.push([a,b])});this.fmPath=path;
+    const step=()=>{const n=pts.shift();if(!n){this.fmPath=null;this.fmPut(s.x,s.y);done&&done();return}this.fmWalk(n[0]*T+8,n[1]*T+11,step,sp)};const [a,b]=this.fmCR();if(path.length)this.fmWalk(a*T+8,b*T+11,step,sp);else step()}
   /* walks home along the row, then the column; pops there when something stands in the way */
   fmHome(){const fm=this.farmer;if(!fm)return;const s=this.fmSpot(),c0=Math.floor(fm.x/T),r0=Math.floor((this.fmY-1)/T),end=()=>fm.setFrame(this.vil?6:0);let ok=true;
     for(let c=Math.min(c0,s.c);c<=Math.max(c0,s.c);c++)if(c!==c0&&!(c===s.c&&r0===s.r)&&!this.fmTile(c,r0))ok=false;for(let r=Math.min(r0,s.r);r<=Math.max(r0,s.r);r++)if(r!==r0&&r!==s.r&&!this.fmTile(s.c,r))ok=false;
     if(!ok){this.fmPop();return}this.fmWalk(s.x,this.fmY,()=>this.fmWalk(s.x,s.y,end))} /* Rob: face the camera unless a villager is there */
   fmAct(){const fm=this.farmer,st=G.st;if(!fm||this.fmBusy||this.fmTw)return;
-    if(st.tut<99||(this.vil&&!this.fmAtHome())){if(!this.fmAtHome())this.fmHome();else fm.setFrame(this.vil?6:0);return}
-    const r=this.vil?.45+Math.random()*.4:Math.random(); /* villager waiting: stay put, idle in place */
-    if(r<.45){const h=this.fmSpot(),[dx,dy]=[[1,0],[-1,0],[1,0],[-1,0],[0,1],[0,-1]][Math.random()*6|0];let c=Math.floor(fm.x/T),q=Math.floor((this.fmY-1)/T),n=1+(Math.random()*4|0);
-      while(n-->0&&Math.abs(c+dx-h.c)<=4&&Math.abs(q+dy-h.r)<=2&&this.fmTile(c+dx,q+dy)){c+=dx;q+=dy}
-      this.fmWalk(dx?c*T+8:fm.x,dy?q*T+11:this.fmY,()=>{const up=Math.random()<.6;fm.setFrame(0);if(Math.random()<.55)this.time.delayedCall(500,()=>{if(!this.fmTw)this.fmEmote(up?'heart':'note')})})}
-    else if(r<.6){fm.setFrame(0);this.time.delayedCall(450,()=>{if(!this.fmTw)this.fmEmote('heart')})}
-    else if(r<.72){this.fmBusy=1;fm.setFrame(0);this.tweens.killTweensOf(fm);this.tweens.add({targets:fm,scaleX:.46,scaleY:.57,duration:380,yoyo:true,hold:350,ease:'Sine.InOut',onComplete:()=>{this.fmBusy=0;this.fmBreathe()}})}
-    else if(r<.84)fm.setFrame(this.vil?6:0);
-    else this.fmHome()}
-  fmStop(){if(this.fmTw){this.fmTw.stop();this.fmTw=null}if(this.fmFt){this.fmFt.remove();this.fmFt=null}}
-  fmWalk(x,y,done){const fm=this.farmer;this.fmStop();const dx=x-fm.x,dy=y-this.fmY,d=Math.hypot(dx,dy);if(d<2){done&&done();return}const base=Math.abs(dx)>=Math.abs(dy)?(dx>0?6:3):dy<0?9:0,o={x:fm.x,y:this.fmY};let f=0;fm.setFrame(base);
+    if(st.tut<99){if(!this.fmAtHome())this.fmHome();else fm.setFrame(this.vil?6:0);return}
+    if(this.fmJob||this.moving||this.fmTill>now())return;if(!this.fmTile(...this.fmCR())){this.fmPop();return}
+    const r=Math.random(),emote=(p,ms)=>{if(Math.random()<p)this.time.delayedCall(ms,()=>{if(!this.fmTw&&!this.fmBusy)this.fmEmote(Math.random()<.6?'heart':'note')})};
+    if(r<.5){/* a stroll, up to 6 tiles */const m=this.fmReach(6),[c0,r0]=this.fmCR(),L=[...m.keys()].map(k=>k.split(',').map(Number)).filter(([c,q])=>Math.abs(c-c0)+Math.abs(q-r0)>1&&this.fmRest(c,q));if(L.length){const [c,q]=L[Math.random()*L.length|0];this.fmRoute(m,c,q,26,()=>{fm.setFrame(0);emote(.4,500)})}}
+    else if(r<.72){const L=this.fmSights();if(L.length)this.fmGo(L[Math.random()*L.length|0],26,false,()=>emote(.7,450))}
+    else if(r<.82){fm.setFrame(0);emote(1,450)}
+    else if(r<.92){this.fmBusy=1;fm.setFrame(0);this.tweens.killTweensOf(fm);this.tweens.add({targets:fm,scaleX:.46,scaleY:.57,duration:380,yoyo:true,hold:350,ease:'Sine.InOut',onComplete:()=>{this.fmBusy=0;this.fmBreathe()}})}
+    else fm.setFrame(0)}
+  /* things worth a look between jobs: a ripe crop, goods waiting in a building, the pet, the shipping bin */
+  fmSights(){const st=G.st,L=[bTiles('bin',BIN_X,BIN_Y)],ripe=st.plots.filter(p=>plotStage(p)===3),s=this.petSpr;if(ripe.length){const p=ripe[Math.random()*ripe.length|0];L.push([p.c,p.r,p.c,p.r])}
+    if(st.mill.built&&st.mill.out>0)L.push(bTiles('mill',MILL_X,MILL_Y));if(st.kitch.built&&kitchOut()>0)L.push(bTiles('kitch',KITCH_X,KITCH_Y));if(s&&s.active){const c=Math.floor(s.x/T),r=Math.floor((s.y-1)/T);L.push([c,r,c,r])}return L}
+  fmStop(){this.fmPath=null;if(this.fmTw){this.fmTw.stop();this.fmTw=null}if(this.fmFt){this.fmFt.remove();this.fmFt=null}}
+  fmWalk(x,y,done,sp=26){const fm=this.farmer,path=this.fmPath;this.fmStop();this.fmPath=path;const dx=x-fm.x,dy=y-this.fmY,d=Math.hypot(dx,dy);if(d<2){done&&done();return}const base=Math.abs(dx)>=Math.abs(dy)?(dx>0?6:3):dy<0?9:0,o={x:fm.x,y:this.fmY};let f=0;fm.setFrame(base);
     this.fmFt=this.time.addEvent({delay:170,loop:true,callback:()=>{f=(f+1)%4;fm.setFrame(base+[1,0,2,0][f])}});
-    this.fmTw=this.tweens.add({targets:o,x,y,duration:d/26*1000,onUpdate:()=>this.fmPut(o.x,o.y),onComplete:()=>{if(this.fmFt){this.fmFt.remove();this.fmFt=null}this.fmTw=null;fm.setFrame(base);done&&done()}})}
+    this.fmTw=this.tweens.add({targets:o,x,y,duration:d/sp*1000,onUpdate:()=>this.fmPut(o.x,o.y),onComplete:()=>{if(this.fmFt){this.fmFt.remove();this.fmFt=null}this.fmTw=null;fm.setFrame(base);done&&done()}})}
   fmEmote(k){const fm=this.farmer,[sh,fr,sc]=k==='heart'?['hearts8',0,.55]:['hud13',26,.3];if(!this.textures.exists(sh))return;const e=this.add.image(fm.x,fm.y-27,sh,fr).setScale(0).setDepth(9400);
     this.tweens.add({targets:e,scale:sc,y:e.y-5,duration:260,ease:'Back.Out',onComplete:()=>this.tweens.add({targets:e,alpha:0,y:e.y-4,delay:700,duration:350,onComplete:()=>e.destroy()})})}
-  villagerLeave(sad){const v=this.vil;delete this.vSpots.vil;if(!v||!v.scene||!v.spr.scene){this.vil=null;return}this.vil=null;v.ready=false;if(v.bub)v.bub.destroy();this.time.delayedCall(900,()=>{const fm=this.farmer;if(fm&&!this.vil&&!this.fmTw&&!this.fmBusy&&fm.frame.name===6)fm.setFrame(0)});v.spr.disableInteractive();if(!sad)this.emHeart.explode(4,v.x,v.y-26);this.tweens.killTweensOf(v.spr);v.spr.setScale(.5).y=1;this.tweens.add({targets:v.spr,y:-3,duration:120,yoyo:true,repeat:1});
+  villagerLeave(sad){const v=this.vil;delete this.vSpots.vil;if(!v||!v.scene||!v.spr.scene){this.vil=null;return}this.vil=null;v.ready=false;if(v.bub)v.bub.destroy();this.time.delayedCall(900,()=>{const fm=this.farmer;if(fm&&!this.vil&&!this.fmTw&&!this.fmBusy&&(fm.frame.name===6||fm.frame.name===3))fm.setFrame(0)});v.spr.disableInteractive();if(!sad)this.emHeart.explode(4,v.x,v.y-26);this.tweens.killTweensOf(v.spr);v.spr.setScale(.5).y=1;this.tweens.add({targets:v.spr,y:-3,duration:120,yoyo:true,repeat:1});
     this.poofOut(v,2100)} /* stays for the goodbye bubble, then pops away */
   // ---------- expansions ----------
   buildExpansionArea(){this.weeds.forEach(w=>w.destroy());this.weeds=[];if(this.sign){this.sign.destroy();this.sign=null}
