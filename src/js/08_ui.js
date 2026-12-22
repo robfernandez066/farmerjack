@@ -87,12 +87,12 @@ class UI extends BaseUI{
       c.add(this.txt(0,h/2-u(32),'Ad-skip makes ad buttons claim instantly. Free packs unlocks the auto-fishing pack. No real ads or store yet.',10,'#6a4a3a',{wrap:w-u(30)}));
     })}
   /* DEV: every part of the redesigned menus on one panel */
-  devParts(tab='a',chk=false){const u=v=>this.u(v),re=(t,k)=>{this.closeModal(true);this.still(()=>this.devParts(t,k))};this.openPanel({title:'Menu parts',icon:'icBuild',bodyH:u(560),footH:u(116),
-    body:(c,b)=>{const y1=b.y0+u(100),L=this.panelList(c,b,y1,b.y1,u(420)),st=[['btnP','Primary','#193d21'],['btnA','Collect','#4a3324'],['btnAd','Watch ad','#214b48'],['btnN','Neutral','#493126'],['btnD','Disabled','#807765'],['btnQ','Text only','#765338']];
+  devParts(tab='a'){const u=v=>this.u(v);this.openPanel({title:'Menu parts',icon:'icBuild',bodyH:u(560),footH:u(116),
+    body:(c,b)=>{const y1=b.y0+u(66),L=this.panelList(c,b,y1,b.y1,u(420)),st=[['btnP','Primary','#193d21'],['btnA','Collect','#4a3324'],['btnAd','Watch ad','#214b48'],['btnN','Neutral','#493126'],['btnD','Disabled','#807765'],['btnQ','Text only','#765338']];
       st.forEach(([s,l,col],i)=>L.add(this.button((i%2?1:-1)*(b.w/4-u(4)),u(30)+Math.floor(i/2)*u(52),b.w/2-u(20),u(44),{label:l,style:s,color:col})));
       ['card2','card2Sel','strip2'].forEach((s,i)=>{L.add(this.slice((i-1)*u(110),u(225),u(100),u(90),s));L.add(this.txt((i-1)*u(110),u(225),['Card','Selected','Strip'][i],14))});
       L.add(this.tag(-u(110),u(300),'Level 3'));L.add(this.tag(0,u(300),'Have 15','G'));L.add(this.tag(u(110),u(300),'Need 4','R'));
-      this.tabRow(c,b,b.y0+u(32),[['a','One'],['b','Two'],['c','Three']],tab,k=>re(k,chk));this.checkRow(c,b.w/2-u(12),b.y0+u(78),'Check box',chk,()=>re(tab,!chk))},
+      this.tabRow(c,b,b.y0+u(32),[['a','One'],['b','Two'],['c','Three']],tab,k=>{this.closeModal(true);this.still(()=>this.devParts(k))})},
     foot:(c,b)=>{c.add(this.button(0,b.y0+u(32),b.w-u(24),u(44),{label:'Footer action',style:'btnP',color:'#193d21'}));c.add(this.button(0,b.y0+u(84),b.w-u(24),u(44),{label:'Second action',style:'btnN'}))}})}
   skipTutorial(){const st=G.st;st.tut=99;st.cam=true;if(st.level<2){st.level=2;st.xp=Math.max(st.xp,xpFor(2))}st.seeds.carrot+=5;st.plots.forEach(p=>p.f=false);st.nextOrder=now()+3000;if(st.order&&!G.farm.vil)G.farm.spawnVillager(st.order,true);
     G.tool=null;this.hideTut();save();this.goldShown=st.gold;this.refreshHud();this.refreshTools();G.farm.buildExpansionArea();G.farm.panTo(CAM0.x,CAM0.y,G.z0*.75,800);this.toast('Tutorial skipped.')}
@@ -137,31 +137,26 @@ class UI extends BaseUI{
       if(on){this.railBtn.icon.setAngle(mini?-90:90);this.railBtn.setPosition(x,y);y+=u(41*RS);const hasDot=b=>b.list&&b.list.some(o=>o.visible&&o!==b.icon&&o.texture&&(ICON.dot?o.texture.key===ICON.dot[0]&&String(o.frame.name)===String(ICON.dot[1]):o.texture.key==='dot'));this.railDot.setVisible(mini&&RB.some(hasDot))}}this.townLock.setVisible(!(G.st.level>=TOWN_UNLOCK||!!(G.st.town&&G.st.town.day)));[this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn].forEach(b=>{if(b.visible){b.setPosition(x,y);y+=S}});if(this.invBtn.visible){this.invBtn.setPosition(x,y);y+=S}if(this.moreBtn.visible){this.moreBtn.setPosition(x,y);y+=S}const cols=[];if(y>Y0)cols.push([x,Y0,y-S]);
     {const lim=this.H-u(120);let cx=x,cy0=y;kids.forEach(b=>{b.setVisible(open&&on);if(open){if(y>lim){if(cx===x&&cols.length)cols[0][2]=y-S;else cols.push([cx,cy0,y-S]);cx-=u(60*RS);y=Y0+(on?u(41*RS):0)+S*([this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn,this.invBtn].filter(q=>q.visible).length);cy0=y}b.setPosition(cx,y);b.homeX=cx;y+=S}});if(open&&kids.length){if(cx===x&&cols.length)cols[0][2]=y-S;else cols.push([cx,cy0,y-S])}}[this.railBtn,this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn,this.invBtn,this.moreBtn].concat(kids).forEach(b=>{if(!b||b===this.devBtn&&!on)return;b.bs=RS;/* the rail is drawn at 90%: size its icons so they still land on whole pixels */if(b.icon&&b!==this.railBtn&&b.icon.frame.width===32){if(b.ic0==null)b.ic0=b.icon.scaleX;b.icon.setScale(Math.max(1,Math.round(b.ic0*RS))/RS)}if(this.pressed!==b&&!this.tweens.isTweening(b))b.setScale(RS)});this.drawRail(G.deco?[]:cols); /* never runs into the seed bag area (Rob's phone, Dec 14) */
     /* Rob (Dec 18): any red dot hidden in the + menu shows on the + button */this.moreDot.setVisible(!open&&(()=>{const ds=Object.keys(this).filter(k=>/Dot$/.test(k)&&k!=='moreDot').map(k=>this[k]).filter(d=>d&&d.visible);return kids.some(b=>b!==this.devBtn&&b.list&&b.list.some(ch=>ds.includes(ch)))})())}
-  /* Every item the player owns or can already get: [icon, count, key, tab]. Crops stay listed at 0, goods once made, unlocked or owned, materials when owned */
-  invRows(){const st=G.st,I=st.items,R=[],seen=new Set(),FR=new Set(DECO.map(d=>d.fruit).filter(Boolean)),has=k=>(I[k]||0)>0;
-    const add=(k,tab,n,ic)=>{if(seen.has(k))return;seen.add(k);R.push([ic||(ICON['item_'+k]||this.textures.exists('item_'+k)?'item_'+k:k),n??(I[k]||0),k,tab])};
-    Object.keys(CROPS).forEach(k=>{if(CROPS[k].unlock<=st.level||has(k))add(k,'crop')});EXO_K.forEach(k=>{if(has(k)||madeOnce(k))add(k,'crop')});
-    const isMat=k=>/^(ore|gem)_/.test(k),open=k=>has(k)||madeOnce(k)||(this.mats[k]?!!this.mats[k].mvVis:k==='flour'&&st.mill.built);
-    Object.keys(GOODS).forEach(k=>{if(!isMat(k)&&open(k))add(k,FR.has(k)?'crop':'good')});
-    if(st.lum.planks>0||st.level>=CARP_UNLOCK)add('plank','mat',st.lum.planks,'iplank');if(st.nails>0||st.level>=CARP_UNLOCK)add('nail','mat',st.nails,'inails');Object.keys(GOODS).forEach(k=>{if(isMat(k)&&has(k))add(k,'mat')});
-    const ord={crop:0,good:1,mat:2};return R.map((r,i)=>[r,i]).sort((a,b)=>ord[a[0][3]]-ord[b[0][3]]||a[1]-b[1]).map(x=>x[0])}
-  /* Menu redesign (Rob, Dec 21): named tiles, tabs, Hide empty, scrolls instead of pages. Tab, toggle and selection last until the game is closed */
-  openInv(){const u=v=>this.u(v),F=this.invF||(this.invF={tab:'all',hide:false,sel:null}),all=this.invRows(),TABS=[['all','All'],['crop','Crops'],['good','Goods'],['mat','Materials']];
-    const nm=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k,vis=all.filter(r=>(F.tab==='all'||r[3]===F.tab)&&(!F.hide||r[1]>0));
-    const W0=Math.min(this.W-u(16),u(380)),cols=3,gap=u(7),cw=Math.floor((W0-u(30)-gap*(cols-1))/cols),top=u(102),foot=u(66);
+  /* Every item the player has right now (Rob, Dec 21: nothing at 0): [icon, count, key, tab] */
+  invRows(){const st=G.st,FR=new Set(DECO.map(d=>d.fruit).filter(Boolean)),isMat=k=>/^(ore|gem)_/.test(k),n=k=>st.items[k]||0,row=(k,tab)=>[ICON['item_'+k]||this.textures.exists('item_'+k)?'item_'+k:k,n(k),k,tab],G1=Object.keys(GOODS).filter(k=>!EXO[k]);
+    return [...Object.keys(CROPS).concat(EXO_K,G1.filter(k=>FR.has(k))).map(k=>row(k,'crop')),...G1.filter(k=>!FR.has(k)&&!isMat(k)).map(k=>row(k,'good')),['iplank',st.lum.planks,'plank','mat'],['inails',st.nails,'nail','mat'],...G1.filter(isMat).map(k=>row(k,'mat'))].filter(r=>r[1]>0)}
+  /* Menu redesign (Rob, Dec 21): named tiles and tabs, scrolls instead of pages. Tab and selection last until the game is closed */
+  openInv(sw){/* sw: redrawn after a tab switch */const u=v=>this.u(v),F=this.invF||(this.invF={tab:'all',sel:null}),all=this.invRows(),TABS=[['all','All'],['crop','Crops'],['good','Goods'],['mat','Materials']];
+    const nm=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k,vis=all.filter(r=>F.tab==='all'||r[3]===F.tab);
+    const W0=Math.min(this.W-u(16),u(380)),cols=3,gap=u(7),cw=Math.floor((W0-u(30)-gap*(cols-1))/cols),top=u(90),foot=u(66);
     /* a row grows by one line when one of its names needs two lines */
     const lay=rows=>{const H=[];for(let i=0;i<rows.length;i+=cols){let m=0;rows.slice(i,i+cols).forEach(r=>{const t=this.txt(0,0,nm(r[2]),14,'#493126',{wrap:cw-u(8)});m=Math.max(m,t.height);t.destroy()});H.push(u(64)+m)}return H},sum=H=>H.reduce((a,b)=>a+b+gap,0);
-    const re=()=>{this.closeModal(true);this.still(()=>this.openInv())},rh=lay(vis);
+    const re=()=>{this.closeModal(true);this.still(()=>this.openInv(true))},rh=lay(vis);
     /* sized for the full list, so the tabs stay put when the filter changes */
-    this.openPanel({title:'Inventory',icon:'icSatchel',bodyH:top+sum(lay(all))+foot,body:(c,b)=>{const y0=b.y0+top,y1=b.y1-foot,L=this.panelList(c,b,y0,y1,sum(rh)),tiles={};
-      const strip=this.add.container(0,b.y1-u(33));c.add(strip);
-      const pick=r=>{if(tiles[F.sel])tiles[F.sel].bg.setTexture('card2');F.sel=r[2];tiles[F.sel].bg.setTexture('card2Sel');strip.removeAll(true);strip.add(this.slice(0,0,b.w-u(24),u(50),'strip2'));const ic=this.img(-b.w/2+u(38),0,r[0],1);if(!r[1])ic.setAlpha(.45);
+    this.openPanel({title:'Inventory',icon:'icSatchel',bodyH:top+Math.max(u(80),sum(lay(all)))+foot,body:(c,b)=>{const y0=b.y0+top,y1=b.y1-foot,L=this.panelList(c,b,y0,y1,sum(rh)),tiles={};
+      const strip=this.add.container(0,b.y1-u(33));if(vis.length)c.add(this.slice(0,b.y1-u(33),b.w-u(24),u(50),'strip2'));c.add(strip);
+      const pick=r=>{if(tiles[F.sel])tiles[F.sel].bg.setTexture('card2');F.sel=r[2];tiles[F.sel].bg.setTexture('card2Sel');strip.removeAll(true);const ic=this.img(-b.w/2+u(38),0,r[0],1);
         const tg=this.tag(b.w/2-u(20),0,r[1]+' owned','',1);strip.add([ic,this.fitW(this.txt(-b.w/2+u(62),-u(1),nm(r[2]),16,'#493126',{ox:0}),b.w-u(90)-tg.width),tg])};
       let y=0;vis.forEach((r,i)=>{const ci=i%cols,h=rh[Math.floor(i/cols)],n=r[1],t=this.button(-W0/2+u(12)+cw/2+ci*(cw+gap),y+h/2,cw,h,{style:'card2',onTap:()=>pick(r)});t.itemKey=r[2];
-        const ic=this.img(0,-h/2+u(23),r[0],1);if(!n)ic.setAlpha(.45);const nh=h-u(64),lb=this.txt(0,-h/2+u(41)+nh/2,nm(r[2]),14,n?'#493126':'#77634e',{wrap:cw-u(8)});
-        t.add([ic,this.fitW(lb,cw-u(8)),this.ntxt(0,h/2-u(13),String(n),14,n?'#4a3725':'#8d7a62')]);tiles[r[2]]=t;L.add(t);if(ci===cols-1)y+=h+gap});L.refresh();
-      if(vis.length)pick(vis.find(r=>r[2]===F.sel)||vis[0]);else c.add(this.txt(0,(y0+y1)/2,'Nothing here yet',14,'#77634e'));
-      this.tabRow(c,b,b.y0+u(34),TABS,F.tab,k=>{F.tab=k;re()});c.add(this.ntxt(-b.w/2+u(13),b.y0+u(79),`${vis.length} item type${vis.length===1?'':'s'}`,14,'#77634e',{ox:0}));this.checkRow(c,b.w/2-u(12),b.y0+u(79),'Hide empty',F.hide,()=>{F.hide=!F.hide;re()})}})}
+        const ic=this.img(0,-h/2+u(23),r[0],1),nh=h-u(64),lb=this.txt(0,-h/2+u(41)+nh/2,nm(r[2]),14,'#493126',{wrap:cw-u(8)});
+        t.add([ic,this.fitW(lb,cw-u(8)),this.ntxt(0,h/2-u(13),String(n),14,'#4a3725')]);t.span=[y,y+h];tiles[r[2]]=t;L.add(t);if(ci===cols-1)y+=h+gap});L.refresh();
+      /* a tab without the selected item starts with nothing selected; otherwise the item is scrolled into view */const cur=vis.find(r=>r[2]===F.sel)||(sw?null:vis[0]);if(cur){pick(cur);L.show(...tiles[cur[2]].span)}else F.sel=null;if(!vis.length)c.add(this.txt(0,(y0+y1)/2,'Nothing here yet',14,'#77634e'));
+      this.tabRow(c,b,b.y0+u(34),TABS,F.tab,k=>{F.tab=k;re()});c.add(this.ntxt(-b.w/2+u(13),b.y0+u(73),`${vis.length} item type${vis.length===1?'':'s'}`,14,'#77634e',{ox:0}));}})}
   invFlash(k,n){const u=v=>this.u(v),b=this.invBtn;if(!b||!b.visible)return;const P=this.invPop;P.removeAll(true);P.setPosition(b.x-u(58),b.y).setVisible(true).setAlpha(1);
     P.add(this.slice(0,0,u(66),u(30),'chip'));P.add(this.img(-u(16),0,k==='plank'?'iplank':k==='nail'?'inails':'item_'+k,.45));P.add(this.ntxt(u(10),0,String(n),14,'#ffffff',{stroke:'#3d2b2e'}));
     this.tweens.killTweensOf(P);this.tweens.add({targets:P,alpha:0,delay:1300,duration:400,onComplete:()=>P.setVisible(false)})}

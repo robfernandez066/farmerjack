@@ -305,8 +305,7 @@ function makeArt(sc){
     const tab=(k,bd,fill,hi,base)=>{const s=new PG(16,16);s.rect(0,0,16,16,bd);s.rect(1,1,14,13,fill);s.rect(1,1,14,1,hi);s.rect(0,14,16,2,base);s.set(0,0,null).set(15,0,null);s.tex(sc,k)};
     tab('tab2','#b79b75','#e3cba1','#f1dfbc','#906a48');tab('tab2On','#6a854d','#dbe5b8','#eef2d2','#6a854d');
     fr('btnP','#365c32','#74a958','#b9d38b','#5a8a44');fr('btnA','#5c3b2b','#d7a953','#f0cf8a','#b98a3a');fr('btnAd','#537e75','#a7c8bf','#d3e1ce','#86aca2');fr('btnN','#5c3b2b','#ecd5ac','#fff1ce','#d0b283');fr('btnD','#ab9c82','#d8cfb8','#efe5cf','#c4b99e');fr('btnX2','#3e281f','#be8f5e','#e7bf82','#93683f');
-    new PG(16,16).tex(sc,'btnQ'); /* text-only button: nothing behind it */
-    {const box=(k,on)=>{const s=new PG(11,11);s.rect(0,0,11,11,'#5c3b2b');s.rect(1,1,9,9,on?'#74a958':'#fff2d7');if(on)[[2,5],[3,6],[4,7],[5,6],[6,5],[7,4],[8,3],[2,4],[3,5],[4,6],[5,5],[6,4],[7,3],[8,2]].forEach(([x,y])=>s.set(x,y,'#fff2d7'));s.tex(sc,k)};box('chk2',0);box('chk2On',1)}}
+    new PG(16,16).tex(sc,'btnQ'); /* text-only button: nothing behind it */}
   // particles
   const p=(k,w,h,fn)=>{const s=new PG(w,h);fn(s);s.tex(sc,k)};
   p('pDirt',2,2,s=>s.rect(0,0,2,2,'s2'));p('pDrop',2,3,s=>{s.rect(0,0,2,3,'wa1');s.set(0,0,'wa3')});p('pLeaf',2,2,s=>{s.rect(0,0,2,2,'wh1');s.set(1,1,'wh2')});p('pGreen',2,2,s=>s.rect(0,0,2,2,'lf'));
