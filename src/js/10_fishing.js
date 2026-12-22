@@ -70,7 +70,7 @@ class FishWorld extends Phaser.Scene{
     seaApply(this,SEA_TEX.fish);
   }
   /* Rob (Dec 21): coming to the water never starts auto-fishing; it runs once the player taps Auto or casts */
-  autoRun(){return !!(this.autoGo&&G.st.fish.autoOn&&ownAuto())}
+  autoRun(){return !!(this.autoGo&&G.st.fish.autoOn&&ownAuto('autoFish'))}
   enter(){this.autoGo=false;if(G.fishDirty){G.fishDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb();if(this.water)this.applyLoc();this.hold=false;this.space=false;if(this.state==='idle')this.setPose('idle')}
   fit(){const S=G.S,W=this.scale.width,H=this.scale.height,top=100*S,bot=112*S,ah=Math.max(120,H-top-bot);const z=Math.max(1.2,Math.min(W/160,ah/150));const c=this.cameras.main;c.setZoom(z);c.centerOn(FOCUS_X,FOCUS_Y-(top-bot)/2/z)}
   setPose(k){this.pose=k;this.pl.setFrame(FF[k])}
@@ -144,7 +144,7 @@ class FishUI extends BaseUI{
     // bottom bar
     this.castBtn=this.button(W/2,H-u(52),u(150),u(60),{label:'Cast',style:'btnG',size:20,color:'#24401a',pitch:1.1,onTap:()=>G.fw.tryCast()});
     this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'token',iconScale:.6,size:15,style:'btnT',color:'#173c3a',onTap:()=>{if(G.fw.state!=='idle'){this.toast('Finish this cast first!');return}this.openMonger()}});
-    this.autoBtn=this.button(W-u(52),H-u(52),u(88),u(56),{label:'Auto',size:15,onTap:()=>this.autoTap()});this.autoLock=this.img(u(32),-u(18),'lock',.45);this.autoBtn.add(this.autoLock);
+    this.autoBtn=this.autoButton('autoFish',autoRunning,()=>this.fishAuto());
     // reel minigame
     const bh=this.bh=Math.max(u(140),Math.min(u(230),H-u(270))),rx=Math.min(W/2+u(118),W-u(46)),ry=H/2-u(6);
     this.reel=this.add.container(rx,ry).setDepth(40).setVisible(false);const ri=this.reelInner=this.add.container(0,0);this.reel.add(ri);
@@ -174,7 +174,7 @@ class FishUI extends BaseUI{
     this.bagTxt.setText(String(Object.values(f.bag).reduce((a,b)=>a+b,0)));this.baitC.setVisible(f.bait>0);this.baitTxt.setText(String(f.bait));
     this.adBtn.setVisible(sta<STA_COST&&!f.adUsed);
     const s=G.fw?G.fw.state:'idle';this.castBtn.setVisible(s==='idle'||s==='cast'||s==='wait');this.castBtn.label.setText(s==='idle'?'Cast':'Waiting...');this.castBtn.setAlpha(s==='idle'&&sta>=STA_COST?1:.55);
-    this.autoLock.setVisible(!ownAuto());this.autoBtn.bg.setTexture(autoRunning()?'btnSel':'btn');this.autoBtn.label.setText(autoRunning()?'Auto on':'Auto')}
+    this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}
     const tg=this.hintTarget&&!this.modal&&this.hintTarget();if(tg){this.hand.setVisible(true);this.handBob+=.12;this.hand.setPosition(tg.x,tg.y+this.u(10)+Math.sin(this.handBob)*this.u(6))}else this.hand.setVisible(false);
     if(this.reeling)this.stepReel(Math.min(.05,dt/1000),t)}
@@ -263,8 +263,8 @@ class FishUI extends BaseUI{
   adRefill(){const st=G.st,f=st.fish;fishDaily();if(f.adUsed){this.toast('Back at midnight ET.');return}
     const give=()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 stamina!');this.refresh()};
     this.watchAd(give)}
-  autoTap(){const st=G.st,f=st.fish;
-    if(!ownAuto()){this.buyStub('autoFish',()=>{f.autoOn=true;if(G.fw)G.fw.autoGo=true;/* bought by tapping Auto: that tap starts it */save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
+  fishAuto(){const st=G.st,f=st.fish;
+    if(!ownAuto('autoFish')){this.buyStub('autoFish',()=>{f.autoOn=true;if(G.fw)G.fw.autoGo=true;/* bought by tapping Auto: that tap starts it */save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
     f.autoOn=!autoRunning();if(G.fw)G.fw.autoGo=f.autoOn;save();this.toast(f.autoOn?'Auto-fishing on.':'Auto-fishing off.');this.refresh()}
   // ---------- Fish Monger ----------
   /* Gus the Fish Monger (menu redesign): who and tokens on top, then Sell, Rod, Boosts and Journal. at = scroll position to come back to */
