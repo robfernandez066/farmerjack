@@ -278,9 +278,10 @@ class LumUI extends BaseUI{
     Snd.buy();Snd.plankSting();haptic(12);this.bump(this.plIc);this.toast(n>1?`Traded for ${n} planks!`:'Traded for a plank!');this.shopTab('trade');this.refresh()}
   secSell(b,y0,y1){const st=G.st,l=st.lum,u=v=>this.u(v),w=this.sW;this.invRow(b,y0+u(20));let y=y0+u(80);
     b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(36),y-u(4),'ilog',1));b.add(this.txt(-w/2+u(68),y-u(14),'Logs',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
-    b.add(this.img(-w/2+u(74),y+u(8),'coin',.4));b.add(this.txt(-w/2+u(84),y+u(8),String(LOG_SELL),11,'#fff3a6',{ox:0,stroke:'#3d2b2e',num:true}));b.add(this.txt(-w/2+u(104),y+u(8),'each',11,'#e2cb9c',{ox:0}));
-    const s10=this.nbtn(w/2-u(108),y+u(16),u(76),u(30),'Sell',Math.min(10,l.logs)||10,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',Math.min(10,l.logs))});this.setEnabled(s10,l.logs>0);b.add(s10);
-    const sa=this.nbtn(w/2-u(38),y+u(16),u(60),u(30),'All',null,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',l.logs)});this.setEnabled(sa,l.logs>0);b.add(sa);}
+    b.add(this.img(-w/2+u(74),y+u(8),'coin',.4));b.add(this.txt(-w/2+u(90),y+u(8),String(LOG_SELL),11,'#fff3a6',{ox:0,stroke:'#3d2b2e',num:true}));b.add(this.txt(-w/2+u(106),y+u(8),'each',11,'#e2cb9c',{ox:0}));
+    const s10=this.nbtn(w/2-u(120),y+u(14),u(76),u(30),'Sell',Math.min(10,l.logs)||10,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',Math.min(10,l.logs))});this.setEnabled(s10,l.logs>0);b.add(s10);
+    const sa=this.nbtn(w/2-u(50),y+u(14),u(60),u(30),'All',null,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',l.logs)});this.setEnabled(sa,l.logs>0);b.add(sa);
+    b.add(this.txt(0,y+u(52),'',11,'#a84a3a',{wrap:w-u(40)}))}
   sell(k,n){const st=G.st,l=st.lum,res=actSellWood(k,n);if(!res.ok)return;const g=res.gold;this.logShown=l.logs;this.plShown=l.planks;save();
     Snd.buy();this.time.delayedCall(80,()=>g>10?Snd.coinsUp():Snd.coin());haptic(10);this.toast(`+${g} gold`);this.shopTab('sell');this.refresh()}
   secAxe(b,y0,y1){const st=G.st,l=st.lum,u=v=>this.u(v),w=this.sW,cur=AXES[l.axe],nx=AXES[l.axe+1];let y=y0+u(34);
