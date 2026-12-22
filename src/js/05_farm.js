@@ -230,7 +230,7 @@ class Farm extends Phaser.Scene{
   edgeFrom(p){this.edge={p,x:p.x,y:p.y,go:false}}
   update(t,dt){/* a finger lifted over a button or panel: the UI scene on top keeps that event, so the farm notices it here */const h=this.fmHeld;if(h&&!h.isDown)this.fmLift(h);
     const e=this.edge;if(!e)return;const p=e.p;if(!(this.moving||this.pvDrag)){this.edge=null;return}if(!p.isDown){this.edge=null;this.pu(p);return}if(!G.st.cam)return;if(!e.go&&Math.hypot(p.x-e.x,p.y-e.y)<14*G.S)return;e.go=true;
-    const S=G.S,W=this.scale.width,H=this.scale.height,z=52*S,push=(v,a,b)=>v<a+z?-Math.min(1,(a+z-v)/z):v>b-z?Math.min(1,(v-b+z)/z):0,vx=push(p.x,0,W),vy=push(p.y,62*S,H-(G.deco?184*S:0));if(!vx&&!vy)return;
+    const S=G.S,W=this.scale.width,H=this.scale.height,z=52*S,push=(v,a,b)=>v<a+z?-Math.min(1,(a+z-v)/z):v>b-z?Math.min(1,(v-b+z)/z):0,vx=push(p.x,0,W),vy=push(p.y,62*S,H-(G.deco?G.ui.decoPH||0:0));if(!vx&&!vy)return;
     const c=this.cameras.main,k=230*S*Math.min(dt,50)/1000/c.zoom,x=c.clampX(c.scrollX+vx*k),y=c.clampY(c.scrollY+vy*k);if(x===c.scrollX&&y===c.scrollY)return;c.scrollX=x;c.scrollY=y;c.preRender();this.camMoved();if(this.moving)this.moveTo(p);else this.pvDragTo(p)}
   moveEnd(){const st=G.st,m=this.moving;if(!m)return;this.moving=null;G.movO=G.movB=G.movP=null;if(m.fp)m.fp.destroy();if(m.gh)m.gh.destroy();if(this.decoGrid)this.decoGrid.clear();
     const c0=m.p?m.p.c:0,r0=m.p?m.p.r:0,res=m.b?actMoveBuilding(m.b,m.c,m.r,m.keep):m.p?actMovePlot(m.p,m.c,m.r):actMoveDeco(m.o,m.c,m.r);if(res.ok){Snd.deco(m.b?{k:'bench'}:m.p?{k:'path_stone',g:1}:m.d,1);haptic()}else if(res.why!=='same')Snd.nope();
