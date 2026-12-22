@@ -43,9 +43,13 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
   if(s.tut>=12&&s.tut<99){s.tut=!s.cam?12:(s.exp===0?13:15);if(s.tut===13&&s.gold<EXPANSIONS[0].cost)s.gold=EXPANSIONS[0].cost}
   if(!s.mill)s.mill=freshMill();if(!s.carp)s.carp=freshCarp();if(s.carp.req&&s.carp.req.lines.some(l=>l.k!=='item'))s.carp.req=null;if(s.nails==null)s.nails=0;if(s.items.bread==null)s.items.bread=0;Object.keys(CROPS).forEach(k=>{if(s.items[k]==null)s.items[k]=0;if(s.seeds[k]==null)s.seeds[k]=0});if(s.mill.lv==null)s.mill.lv=0;
   if(!s.shop)s.shop={day:'',ads:0,own:{}};if(!s.shop.own)s.shop.own={};if(!s.smith)s.smith=freshSmith();if(!s.kitch)s.kitch=freshKitch();if(!s.coop)s.coop=freshCoop();if(!s.friend)s.friend={};if(s.level>1&&s.xp<xpFor(s.level))s.xp=xpFor(s.level);if(!s.deco)s.deco=[];if(!s.barn)s.barn=freshBarn();['custard','stew','pie','cheese','butter','cornbread','bpie','muffin','soap','mocha','cocoacake','vpud','bouquet'].forEach(k=>{if(s.kitch.out[k]==null)s.kitch.out[k]=0});['jam','preserve','egg','custard','stew','pie','milk','cheese','butter','honey','honeycake','apple','peach','cornbread','bpie','muffin','truffle','soap','wool','cloth','rug','sweater','coffee','cocoa','vanilla','orchid','mocha','cocoacake','vpud','bouquet'].forEach(k=>{if(s.items[k]==null)s.items[k]=0});if(s.kitch&&s.kitch.out&&s.kitch.out.honeycake==null)s.kitch.out.honeycake=0;if(!s.fish)s.fish=freshFish(s.toff||0);if(!s.lum)s.lum=freshLum(s.toff||0);if(!Number.isFinite(s.lum.planks))s.lum.planks=0;/* saves from the old Mill build panel can hold null planks (NaN); null nails are reset to 0 above */['bag','log'].forEach(b=>Object.keys(s.fish[b]).forEach(k=>{if(!FISH[k])delete s.fish[b][k]}));
-  /* Free placement (Dec 21): whether a sprinkler blocks a plot is worked out from the sprinkler itself, not stored. Sprinklers from
-     before the new prices are counted once (sprkLg) and give back their 2 planks each, once: sprkLg being set is the guard. */
-  (s.plots||[]).forEach(p=>{delete p.sk});{const n=s.deco.filter(o=>o.k==='sprinkler').length;if(n&&s.sprkLg==null){s.sprkLg=n;s.lum.planks+=n*SPRK_OLD.pl}}
+  /* Free placement (Dec 21): whether a sprinkler blocks a plot is worked out from the sprinkler itself, not stored. */
+  (s.plots||[]).forEach(p=>{delete p.sk});
+  /* Pieces bought before their price ladder: note what was paid, once (oldPaid being set is the guard, so it is always set). sprkLg was the count of
+     such sprinklers; those from before it also give back their 2 planks. */
+  if(!s.oldPaid){const old={};s.deco.forEach(o=>{const d=decoOf(o.k);if(d&&d.lad)(old[d.lad]=old[d.lad]||[]).push(d.was)});
+    if(old.sprk){if(s.sprkLg==null)s.lum.planks+=old.sprk.length*2;else old.sprk.length=Math.min(old.sprk.length,s.sprkLg)}
+    Object.values(old).forEach(l=>l.sort((a,b)=>a-b));s.oldPaid=old;delete s.sprkLg}
   /* The Greenhouse grows exotics only (Rob, Dec 22): an ordinary crop left in a bed from before that goes to the inventory */
   s.deco.forEach(o=>{if(o.k==='greenhouse')(o.s||[]).forEach((x,i)=>{if(x&&CROPS[x.k]){s.items[x.k]+=GH_YIELD;o.s[i]=null}})});
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
