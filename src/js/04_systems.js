@@ -83,7 +83,7 @@ function tileFree(c,r,d){const st=G.st,W=d.w||1,H=d.rows||1,D=(st.deco||[]).filt
   for(let i=0;i<H;i++)for(let j=0;j<W;j++){const cc=c+j,rr=r-i,x=cc*T+8,y=rr*T+8;if(d.shape&&!decoCov(d,c,r,cc,rr))continue;
     if(cc<1||rr<2||cc>=WW/T-1||rr>=WH/T-1||plotAt(cc,rr))return false;
     if(B.some(t=>cc>=t[0]&&cc<=t[2]&&rr>=t[1]&&rr<=t[3]))return false;
-    if(!d.nonat&&!d.road&&DECOR.some(o=>{if(o.k==='house'||o===G.movN)return false;const dx=Math.abs(o.x-x),dy=o.y-y;if(o.k.startsWith('tree')&&!d.g)return dx<22&&dy>-8&&dy<58; /* objects can't hide behind a tree canopy */return dx<10&&dy>-4&&dy<16}))return false;
+    if(!d.nonat&&!d.road&&DECOR.some(o=>{if(o.k==='house'||o===G.movN)return false;const dx=Math.abs(o.x-x),dy=o.y-y;if(o.k.startsWith('tree')&&!d.g&&!d.shape)return dx<22&&dy>-8&&dy<58; /* objects can't hide behind a tree canopy */return dx<10&&dy>-4&&dy<16}))return false;
     if(D.some(o=>{if(!decoOn(o,cc,rr))return false;const od=decoOf(o.k);return d.plot?!od.road:d.road&&od.shape?true:decoLay(od)===decoLay(d)}))return false}
   return true}
 /* Free tiles the game itself leaves alone when it picks a spot (previews, critters, pet digs): the dirt road, the farmhouse's

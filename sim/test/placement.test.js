@@ -466,7 +466,7 @@ test('grass field: road is free, lies under plots, buildings and paths, one to a
 test('grass field: the one pond moves, is put away and comes back for free', () => {
   const s = farm({ deco: [{ k: 'farm_pond', c: 22, r: 30 }] }, 0), g = s.st.gold;
   refused(s, 'max', 'actPlaceDeco', 'farm_pond', 14, 24);
-  assert.ok(s.do('actMoveDeco', s.st.deco[0], 23, 30).ok);
+  assert.ok(s.do('actMoveDeco', s.st.deco[0], 23, 29).ok);
   assert.ok(s.do('actRemoveDeco', s.st.deco[0]).ok);
   assert.ok(s.do('actPlaceDeco', 'farm_pond', 22, 30).ok);
   assert.strictEqual(s.st.gold, g);

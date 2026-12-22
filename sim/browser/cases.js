@@ -273,8 +273,8 @@ const CASES = {
   },
   'pond-move': {
     setup: `${BUILD_READY}st.deco=[{k:'farm_pond',c:22,r:30}];__G.farm.buildDeco()`,
-    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStart(st.deco[0],at(25,28));F.moveTo(at(26,28));F.moveEnd()`,
-    node: (a, st) => a.actMoveDeco(st.deco[0], 23, 30),
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStart(st.deco[0],at(25,28));F.moveTo(at(26,27));F.moveEnd()`,
+    node: (a, st) => a.actMoveDeco(st.deco[0], 23, 29),
   },
   'scenery-move': {
     setup: `${BUILD_READY}`,
