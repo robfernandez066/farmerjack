@@ -993,7 +993,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261222163202';
+const FJ_BUILD='20261222164721';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1404,11 +1404,7 @@ function wagArrive(){const w=wagSt(),cr=[];for(let i=0;i<3;i++)cr.push(wagCrate(
 function wagHere(){const st=G.st;if(!st||st.tut<99||st.level<WAG_UNLOCK)return false;const w=wagSt();if(!w.cr&&now()>=w.t)wagArrive();return !!w.cr}
 const wagPay=c=>Math.round(Math.max(c.n*itemOf(c.k).sell*1.5,200+10*G.st.level)+20);
 function wagBonus(){const w=wagSt();return w.cr?Math.round(w.cr.reduce((a,c)=>a+wagPay(c),0)*.5):0}
-function wagFill(i){const st=G.st,w=wagSt(),c=w.cr&&w.cr[i];if(!c||c.done||(st.items[c.k]||0)<c.n)return 0;st.items[c.k]-=c.n;c.done=1;const g=wagPay(c);st.gold+=g;st.xp+=Math.round(g/20);save();return g}
-function wagSwap(i){const w=wagSt(),c=w.cr&&w.cr[i];if(!c||c.done||c.sw)return;const nc=wagCrate(w.cr.map(x=>x.k));nc.sw=1;w.cr[i]=nc;save()}
 function wagCan(){const st=G.st,w=wagSt();return !!w.cr&&(w.cr.every(c=>c.done)||w.cr.some(c=>!c.done&&(st.items[c.k]||0)>=c.n))}
-function wagSend(){const st=G.st,w=wagSt();if(!w.cr||!w.cr.every(c=>c.done))return null;const g=wagBonus(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),sd=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
-  st.gold+=g;st.xp+=xp;st.seeds[sd]=(st.seeds[sd]||0)+4;w.cr=null;w.t=now()+WAG_AWAY;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;save();return{g,xp,sd}}
 /* the pet digs up one treasure a day near its bed */
 function digSt(){const st=G.st,p=st&&st.pet;if(!p||!p.has||st.tut<99||st.level<DIG_UNLOCK)return null;const dk=dayKey();if(!p.dig||p.dig.day!==dk){let pos=null;const c0=Math.floor(PET_X/T),r0=Math.floor(PET_Y/T);
   for(let t=0;t<40&&!pos;t++){const c=c0+Math.floor(grand()*7)-3,r=r0+Math.floor(grand()*5)-1;if(c<1||r<1||!quietTile(c,r)||(Math.abs(c-c0)<=1&&Math.abs(r-r0)<=1))continue;if(typeof tileFree==='function'&&tileFree(c,r,{k:'_dig'}))pos=[(c+.5)*T,(r+.6)*T]}
@@ -1483,8 +1479,6 @@ function actPlant(p,sd){const st=G.st;if(p.crop||plotBlocked(p))return{ok:false,
   if((st.seeds[sd]||0)<=0)return{ok:false,why:'noSeed',bought};
   const keep=st.tut>=99&&grand()<toolV('dibber')+pb('seed');if(!keep)st.seeds[sd]--;p.crop=sd;p.last=null;p.w=false;p.t=0;p.f=st.tut<99;p.g=st.tut>=99&&grand()<GOLDEN_P?1:0;
   return{ok:true,crop:sd,bought,keep,golden:!!p.g}}
-/* Buy n seeds of an unlocked crop at the table price. All or nothing. */
-function actBuySeeds(k,n){const st=G.st,c=CROPS[k];n=Math.floor(n);if(!c||c.unlock>st.level)return{ok:false,why:'locked'};if(!(n>=1))return{ok:false,why:'none'};const cost=n*c.seedCost;if(st.gold<cost)return{ok:false,why:'cost'};st.gold-=cost;st.seeds[k]=(st.seeds[k]||0)+n;return{ok:true,n,cost}}
 /* Water plot p. The Quick boost also waters the nearest dry plots that this same drag has not touched yet. */
 function actWater(p,touched){const st=G.st;if(!p.crop||p.w)return{ok:false,why:'busy'};p.w=true;p.t=now();if(touched)touched.add(p);const extra=[];
   const qh=fb('quick');if(qh){const dd=q=>Math.abs(q.c-p.c)+Math.abs(q.r-p.r);st.plots.filter(q=>q.crop&&!q.w&&!(touched&&touched.has(q))&&dd(q)<=2).sort((a,b)=>dd(a)-dd(b)).slice(0,qh).forEach(q=>{q.w=true;q.t=now();if(touched)touched.add(q);extra.push(q)})}
@@ -1788,6 +1782,48 @@ function actPetDig(){const d=digSt();if(!d)return{ok:false,why:'locked'};if(d.do
 function actCommission(){const st=G.st;if(!townOpen()||st.level<COMM_UNLOCK)return{ok:false,why:'locked'};const t=townSt();if(t.comm===dayKey())return{ok:false,why:'done'};const l=commList();if(!l.length)return{ok:false,why:'none'};
   if(!l.every(({k,n})=>(st.items[k]||0)>=n))return{ok:false,why:'short'};const rw=commReward(l);l.forEach(({k,n})=>st.items[k]-=n);t.comm=dayKey();st.gold+=rw.gold;st.xp+=rw.xp;let scale=0;if(st.pet&&st.pet.has){st.pet.mats.scale=(st.pet.mats.scale||0)+1;scale=1}
   return{ok:true,list:l,gold:rw.gold,xp:rw.xp,scale}}
+
+/* ---- Phase 3D (simulator, Dec 22): the Market Wagon, the mine and its picks, the Jeweler and the Museum ----
+   Moved from wagFill / wagSwap / wagSend and UI.openWagon, MineWorld.hit / breakRock, MineUI.openGemma / openPick / adRefill,
+   TownUI.openJeweler and UI.openMuseum with behaviour unchanged. Nothing here knows where the wagon, the mine, the Jeweler's
+   stall or the Museum stand. The wagon arrives through wagHere(), the next rock through mineNextRock(). */
+/* Load crate i of the parked wagon: its goods for wagPay gold and a little XP. Each crate pays once. */
+function actWagFill(i){const st=G.st,c=st.wagon&&st.wagon.cr&&st.wagon.cr[i];if(!c)return{ok:false,why:'away'};if(c.done)return{ok:false,why:'done'};if((st.items[c.k]||0)<c.n)return{ok:false,why:'short'};
+  const gold=wagPay(c),xp=Math.round(gold/20);st.items[c.k]-=c.n;c.done=1;st.gold+=gold;st.xp+=xp;qProg('wagon');return{ok:true,k:c.k,n:c.n,gold,xp}}
+/* Swap crate i for another request, once per crate. */
+function actWagSwap(i){const st=G.st,cr=st.wagon&&st.wagon.cr,c=cr&&cr[i];if(!c)return{ok:false,why:'away'};if(c.done)return{ok:false,why:'done'};if(c.sw)return{ok:false,why:'swapped'};
+  const nc=wagCrate(cr.map(x=>x.k));nc.sw=1;cr[i]=nc;return{ok:true,k:nc.k,n:nc.n}}
+/* Send the fully packed wagon to market: the bonus, XP and WAG_SEEDS seeds of one of the three newest crops. It is back after WAG_AWAY. */
+const WAG_SEEDS=4;
+function actWagSend(){const st=G.st,w=st.wagon;if(!w||!w.cr)return{ok:false,why:'away'};if(!w.cr.every(c=>c.done))return{ok:false,why:'unpacked'};
+  const gold=wagBonus(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),seed=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
+  st.gold+=gold;st.xp+=xp;st.seeds[seed]=(st.seeds[seed]||0)+WAG_SEEDS;w.cr=null;w.t=now()+WAG_AWAY;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;return{ok:true,gold,xp,seed}}
+
+/* The rock to break: rolls the next one when the last is gone. */
+function mineNextRock(){const m=mineSt();if(!m.rock)m.rock=mineRoll();return m.rock}
+/* One pick swing. The first swing on a rock costs energy; broke = that was the last one it takes (then call actMineBreak). */
+function actMineHit(){const m=G.st.mine;if(!mineOpen())return{ok:false,why:'locked'};if(!m||!m.rock)return{ok:false,why:'norock'};if(m.hits===0){if(mineEn()<MEN_COST)return{ok:false,why:'energy'};mineDaily();m.en-=MEN_COST}
+  const n=++m.hits;return{ok:true,n,broke:n>=PICKS[m.pick].hits}}
+/* Break the rock once the swings are in: ore, a gem, or gold from plain stone, plus XP. */
+function actMineBreak(){const st=G.st,m=st.mine;if(!m||!m.rock)return{ok:false,why:'norock'};if(m.hits<PICKS[m.pick].hits)return{ok:false,why:'hits'};
+  const rock=m.rock,d=mineDrop(rock);m.hits=0;m.rock=null;m.tot++;st.xp+=d.xp;if(d.gold)st.gold+=d.gold;if(d.item)st.items[d.item]=(st.items[d.item]||0)+d.n;return{ok:true,rock,...d}}
+/* Sell everything held of the listed ores and gems to Gemma. */
+function actSellOre(ks){const st=G.st;if(!ks.every(k=>ORES.includes(k)))return{ok:false,why:'unknown'};const n=ks.reduce((a,k)=>a+(st.items[k]||0),0);if(!n)return{ok:false,why:'none'};
+  let gold=0;ks.forEach(k=>{gold+=(st.items[k]||0)*GOODS[k].sell;st.items[k]=0});st.gold+=gold;return{ok:true,n,gold}}
+function actBuyPick(){const st=G.st;if(!mineOpen())return{ok:false,why:'locked'};const nx=PICKS[((st.mine&&st.mine.pick)||0)+1];if(!nx)return{ok:false,why:'max'};
+  const ks=Object.entries(nx.cost);if(!ks.every(([k,q])=>(k==='gold'?st.gold:(st.items[k]||0))>=q))return{ok:false,why:'cost'};ks.forEach(([k,q])=>{if(k==='gold')st.gold-=q;else st.items[k]-=q});mineSt().pick++;return{ok:true,pick:nx}}
+/* The mine's rewarded energy refill, once a day. */
+function actMineRefill(){const s=G.st.mine;if(!mineOpen())return{ok:false,why:'locked'};if(s&&s.day===dayKey()&&s.adUsed)return{ok:false,why:'today'};const m=mineSt();mineDaily();mineEn();m.en=Math.min(MEN_MAX,m.en+MAD_EN);m.adUsed=true;return{ok:true}}
+
+/* Craft piece t (ring | neck | brooch) from gem g (an index of JW_G), gold ore and gold. Replaces the one worn. */
+function actJewelMake(t,g){const st=G.st,T=JW_T[t],gem=JW_G[g];if(st.tut<99||st.level<JEWEL_UNLOCK)return{ok:false,why:'locked'};if(!T||!gem)return{ok:false,why:'unknown'};
+  if((st.items[gem]||0)<T.gems||(st.items.ore_gold||0)<T.ore||st.gold<T.gold)return{ok:false,why:'cost'};st.items[gem]-=T.gems;st.items.ore_gold-=T.ore;st.gold-=T.gold;return{ok:true,t,piece:jwSt().eq[t]=jwRoll(g)}}
+/* Reroll a worn piece for one more of its own gem: always a different bonus. */
+function actJewelReroll(t){const st=G.st,p=st.jewel&&st.jewel.eq[t];if(!p)return{ok:false,why:'none'};const gem=JW_G[p.g];if((st.items[gem]||0)<1)return{ok:false,why:'gem'};st.items[gem]--;return{ok:true,t,piece:st.jewel.eq[t]=jwRoll(p.g,p.k)}}
+
+/* Put an earned trophy on show in the Museum: more order gold for each (MUS_GOLD). */
+function actPlaceTrophy(id){const st=G.st,t=TROPHIES.find(x=>x.id===id);if(!hasMuseum())return{ok:false,why:'unbuilt'};if(!t)return{ok:false,why:'unknown'};if(st.museum&&st.museum.got[id])return{ok:false,why:'placed'};if(trophyVal(t)<t.n)return{ok:false,why:'unearned'};
+  musSt().got[id]=1;return{ok:true,id}}
 
 /* Nearest tile to (c0,r0) that passes test, searched in growing rings. */
 function nearTile(c0,r0,test,max=40){for(let rad=0;rad<max;rad++)for(let dr=-rad;dr<=rad;dr++)for(let dc=-rad;dc<=rad;dc++){if(Math.max(Math.abs(dr),Math.abs(dc))!==rad)continue;if(test(c0+dc,r0+dr))return[c0+dc,r0+dr]}return null}
@@ -2117,7 +2153,7 @@ class Farm extends Phaser.Scene{
     else if(!r&&this.qbBub){this.qbBub.destroy();this.qbBub=null}}
   // gentle nudge (no popup): broke, nothing growing, no seeds, but crops to sell -> coin bubble bobs over the shipping bin
   binHint(any){const st=G.st,sd=G.seed,need=st.tut>=99&&!any&&(st.seeds[sd]||0)<=0&&st.gold<CROPS[sd].seedCost&&Object.keys(CROPS).some(k=>(st.items[k]||0)>0);
-    if(need&&!this.binBub){const b=this.add.container(artMid(this.bin,undefined,1),artTop(this.bin,null,0,undefined,1)-BUB_GAP).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));b.add(this.add.image(0,-10,'coin').setScale(.6));b.setScale(0);
+    if(need&&!this.binBub){/* 2 px left of centre: clear of the order stand beside it */const b=this.add.container(artMid(this.bin,undefined,1)-2,artTop(this.bin,null,0,undefined,1)-BUB_GAP).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));b.add(this.add.image(0,-10,'coin').setScale(.6));b.setScale(0);
       this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:b.y-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});this.binBub=b}
     else if(!need&&this.binBub){this.binBub.destroy();this.binBub=null}}
   tick(){if(!this.sys.isActive())return;const tn=now();let ripe=0,any=false;this.refreshLate2();if(G.ui&&G.ui.starTick)G.ui.starTick();
@@ -3145,10 +3181,10 @@ class UI extends BaseUI{
       wg.cr.forEach((cr,i)=>{const y=-h/2+u(80)+i*u(64),have=st.items[cr.k]||0;c.add(this.slice(0,y,w-u(24),u(56),'chip'));c.add(this.img(-w/2+u(34),y,cr.done?'crateF':'crateE',.6));c.add(this.img(-w/2+u(74),y-u(6),'item_'+cr.k,.5));
         c.add(this.ntxt(-w/2+u(74),y+u(16),cr.done?String(cr.n):Math.min(have,cr.n)+'/'+cr.n,11,cr.done||have>=cr.n?'#9be08a':'#ffffff',{stroke:'#3d2b2e'}));c.add(this.img(-w/2+u(110),y,'coin',.36));c.add(this.ntxt(-w/2+u(122),y,String(wagPay(cr)),13,'#ffe27a',{ox:0,stroke:'#3d2b2e'}));
         if(cr.done){c.add(this.txt(w/2-u(50),y,'Packed',12,'#9be08a',{stroke:'#3d2b2e'}));return}
-        const b=this.button(w/2-u(46),y,u(62),u(34),{label:'Fill',style:'btnG',size:13,color:'#24401a',onTap:()=>{const m=b.getWorldTransformMatrix(),g=wagFill(i);if(!g)return;haptic(10);this.flyCoins(g,m.tx,m.ty);qProg('wagon');this.refreshHud();this.checkLevel&&this.checkLevel();G.farm.refreshLate2(true);this.closeModal(true);this.still(()=>this.openWagon())}});this.setEnabled(b,have>=cr.n);c.add(b);
-        if(!cr.sw)c.add(this.button(w/2-u(100),y,u(34),u(34),{icon:'icReroll',iconScale:.6,style:'btn',onTap:()=>{wagSwap(i);Snd.select();haptic(6);G.farm.refreshLate2(true);this.closeModal(true);this.still(()=>this.openWagon())}}))});
+        const b=this.button(w/2-u(46),y,u(62),u(34),{label:'Fill',style:'btnG',size:13,color:'#24401a',onTap:()=>{const m=b.getWorldTransformMatrix(),r=actWagFill(i);if(!r.ok)return;save();haptic(10);this.flyCoins(r.gold,m.tx,m.ty);this.refreshHud();this.checkLevel&&this.checkLevel();G.farm.refreshLate2(true);this.closeModal(true);this.still(()=>this.openWagon())}});this.setEnabled(b,have>=cr.n);c.add(b);
+        if(!cr.sw)c.add(this.button(w/2-u(100),y,u(34),u(34),{icon:'icReroll',iconScale:.6,style:'btn',onTap:()=>{if(!actWagSwap(i).ok)return;save();Snd.select();haptic(6);G.farm.refreshLate2(true);this.closeModal(true);this.still(()=>this.openWagon())}}))});
       const all=wg.cr.every(x=>x.done),by=h/2-u(80);c.add(this.img(-u(30),by,'coin',.4));c.add(this.ntxt(-u(16),by,'+'+wagBonus(),15,all?'#ffe27a':'#d8c8a8',{ox:0,stroke:'#3d2b2e'}));
-      const sb=this.button(0,h/2-u(34),u(160),u(44),{label:'Send wagon',style:'btnSel',size:16,onTap:()=>{const r=wagSend();if(!r)return;this.closeModal(true);Snd.level();haptic(20);this.flyCoins(r.g,this.W/2,this.H/2);this.flyStars(this.W/2,this.H/2);this.toast(`+4 ${CROPS[r.sd].name} seeds`);this.refreshHud();this.checkLevel&&this.checkLevel();G.farm.wagLeave()}});this.setEnabled(sb,all);c.add(sb)})}
+      const sb=this.button(0,h/2-u(34),u(160),u(44),{label:'Send wagon',style:'btnSel',size:16,onTap:()=>{const r=actWagSend();if(!r.ok)return;save();this.closeModal(true);Snd.level();haptic(20);this.flyCoins(r.gold,this.W/2,this.H/2);this.flyStars(this.W/2,this.H/2);this.toast(`+${WAG_SEEDS} ${CROPS[r.seed].name} seeds`);this.refreshHud();this.checkLevel&&this.checkLevel();G.farm.wagLeave()}});this.setEnabled(sb,all);c.add(sb)})}
   /* shooting stars cross the night sky now and then; tap one for a small gift */
   starTick(){const st=G.st;if(!st||st.tut<99||st.level<STAR_UNLOCK||this.modal||G.deco||this.star)return;if(nightLevel().d<NIGHT_A*.6){this.starNext=0;return}const tn=Date.now();if(!this.starNext){this.starNext=tn+120000+Math.random()*180000;return}if(tn<this.starNext)return;this.starNext=tn+480000+Math.random()*420000; /* Rob: too frequent, so 8-15 min and at most 3 a night */const nk=new Date(tn-432e5).toDateString(),sn=st.starN&&st.starN.d===nk?st.starN:(st.starN={d:nk,n:0});if(sn.n>=3)return;sn.n++;this.shootStar()}
   shootStar(){const W=this.W,H=this.H,x0=W*(.05+Math.random()*.35),y0=H*(.14+Math.random()*.1),x1=x0+W*.55,y1=y0+H*.14,a=Math.atan2(y1-y0,x1-x0);
@@ -3165,7 +3201,7 @@ class UI extends BaseUI{
       const cw=Math.min(u(98),(w-u(36))/3),ch=u(132);TROPHIES.forEach((t,i)=>{const cx=(i%3-1)*(cw+u(6)),cy=-h/2+u(140)+Math.floor(i/3)*(ch+u(8)),got=!!M.got[t.id],v=Math.min(trophyVal(t),t.n),ready=!got&&v>=t.n;
         c.add(this.slice(cx,cy,cw,ch,'chip'));const im=this.img(cx,cy-u(32),'tr_'+t.id,.9);if(!got)im.setAlpha(ready?.9:.3);c.add(im);c.add(this.txt(cx,cy+u(4),t.name,11,'#f6e7c8',{stroke:'#3d2b2e'}));
         if(got)c.add(this.txt(cx,cy+u(40),'+'+Math.round(MUS_GOLD*100)+'% gold',11,'#9be08a',{stroke:'#3d2b2e'}));
-        else if(ready)c.add(this.button(cx,cy+u(40),cw-u(12),u(28),{label:'Place',style:'btnG',size:12,onTap:()=>{M.got[t.id]=1;save();Snd.level();haptic(15);this.closeModal(true);if(G.farm.refreshHives)G.farm.refreshHives();this.toast(t.name+' placed! Order gold +'+Math.round(MUS_GOLD*100)+'%.');this.time.delayedCall(350,()=>this.openMuseum())}}));
+        else if(ready)c.add(this.button(cx,cy+u(40),cw-u(12),u(28),{label:'Place',style:'btnG',size:12,onTap:()=>{if(!actPlaceTrophy(t.id).ok)return;save();Snd.level();haptic(15);this.closeModal(true);if(G.farm.refreshHives)G.farm.refreshHives();this.toast(t.name+' placed! Order gold +'+Math.round(MUS_GOLD*100)+'%.');this.time.delayedCall(350,()=>this.openMuseum())}}));
         else{c.add(this.txt(cx,cy+u(24),t.d,9,'#d8c8a8',{wrap:cw-u(10)}));c.add(this.ntxt(cx,cy+u(46),v+'/'+t.n,11,'#ffffff',{stroke:'#3d2b2e'}))}})})}
   openGreenhouse(o){gEv('open_greenhouse',this);const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),h=u(392),crops=EXO_K;o.s=o.s||Array(GH_SLOTS).fill(null);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Greenhouse',18,'#4a2f22',{bold:true}));if(GH_UP[(o.lv||0)+1])c.add(this.upBtn(w,h,()=>this.openWsUp(o)));
@@ -3715,8 +3751,8 @@ class TownUI extends BaseUI{
         const ic=this.textures.exists('jewel27')?this.add.image(-w/2+u(36),y,'jewel27',i*3+g).setScale(G.P*ICON_PX/64):this.img(-w/2+u(36),y,JW_G[g],.6);if(!p)ic.setAlpha(.45);c.add(ic);
         if(p){const tc=this.add.rectangle(-w/2+u(78),y-u(16),u(p.t>=8?40:32),u(20),PTIER_COL[p.t]).setStrokeStyle(u(2),0x3d2b2e);c.add(tc);c.add(this.txt(-w/2+u(78),y-u(17),PTIERS[p.t],12,'#ffffff',{bold:true,stroke:'#3d2b2e'}));c.add(this.txt(-w/2+u(100),y-u(17),T.name,12,'#ffffff',{ox:0,bold:true,stroke:'#3d2b2e'}));c.add(this.txt(-w/2+u(62),y+u(10),PASSIVES[p.k].d(pPct(PASSIVES[p.k].b*PTIER_M[p.t])),10,'#f6e7c8',{ox:0,stroke:'#3d2b2e',wrap:w-u(180)}))}
         else{c.add(this.txt(-w/2+u(62),y-u(17),T.name,12,'#ffffff',{ox:0,bold:true,stroke:'#3d2b2e'}));c.add(this.img(-w/2+u(70),y+u(10),JW_G[this.jwG],.32));c.add(this.ntxt(-w/2+u(80),y+u(10),String(T.gems),11,'#ffffff',{ox:0,stroke:'#3d2b2e'}));c.add(this.img(-w/2+u(100),y+u(10),'ore_gold',.32));c.add(this.ntxt(-w/2+u(110),y+u(10),String(T.ore),11,'#ffffff',{ox:0,stroke:'#3d2b2e'}));c.add(this.img(-w/2+u(132),y+u(10),'coin',.3));c.add(this.ntxt(-w/2+u(142),y+u(10),String(T.gold),11,'#fff3a6',{ox:0,stroke:'#3d2b2e'}))}
-        const make=()=>{const g=this.jwG;if(gn(g)<T.gems||(st.items.ore_gold||0)<T.ore||st.gold<T.gold){Snd.nope();this.toast('Need more.');return}st.items[JW_G[g]]-=T.gems;st.items.ore_gold-=T.ore;st.gold-=T.gold;J.eq[t]=jwRoll(g);save();Snd.chime();haptic(12);this.closeModal(true);this.still(()=>this.openJeweler())};
-        const rr=()=>{if(gn(p.g)<1){Snd.nope();this.toast('Need 1 '+GOODS[JW_G[p.g]].name+'.');return}st.items[JW_G[p.g]]--;J.eq[t]=jwRoll(p.g,p.k);save();Snd.chime();haptic(10);this.closeModal(true);this.still(()=>this.openJeweler())};
+        const make=()=>{if(!actJewelMake(t,this.jwG).ok){Snd.nope();this.toast('Need more.');return}save();Snd.chime();haptic(12);this.closeModal(true);this.still(()=>this.openJeweler())};
+        const rr=()=>{if(!actJewelReroll(t).ok){Snd.nope();this.toast('Need 1 '+GOODS[JW_G[p.g]].name+'.');return}save();Snd.chime();haptic(10);this.closeModal(true);this.still(()=>this.openJeweler())};
         if(p){const b=this.button(w/2-u(46),y-u(12),u(70),u(30),{label:'Reroll',size:12,style:'btnG',color:'#24401a',onTap:rr});b.add(this.img(-u(40),u(16),JW_G[p.g],.26));c.add(b);c.add(this.button(w/2-u(46),y+u(20),u(70),u(24),{label:'New',size:11,onTap:make}))}
         else c.add(this.button(w/2-u(46),y,u(70),u(34),{label:'Make',size:13,style:'btnG',color:'#24401a',onTap:make}))})})}
   leave(){if(this.leaving||this.blocking)return;this.closeModal(true);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);G.tw.cameras.main.fadeOut(220,30,20,20);
@@ -4204,15 +4240,15 @@ class MineWorld extends Phaser.Scene{
     this.scale.on('resize',()=>this.fit());}
   fit(){const S=G.S,W=this.scale.width,H=this.scale.height,top=110*S,bot=112*S,ah=Math.max(120,H-top-bot);const z=Math.max(1.2,Math.min(W/122,ah/118));const c=this.cameras.main;c.setZoom(z);c.centerOn(80,MRY-30-(top-bot)/2/z)} /* Rob: tighter, zoomed in mine */
   toScreen(x,y){const c=this.cameras.main;return{x:(x-c.worldView.x)*c.zoom,y:(y-c.worldView.y)*c.zoom}}
-  setRock(){const m=mineSt();if(!m.rock)m.rock=mineRoll();const R=MROCKS.find(r=>r.k===m.rock)||MROCKS[0];this.rock.setFrame(R.f*4+Math.min(2,m.hits)).setAlpha(1).setScale(.5);this.setPips()}
+  setRock(){const m=mineSt();mineNextRock();const R=MROCKS.find(r=>r.k===m.rock)||MROCKS[0];this.rock.setFrame(R.f*4+Math.min(2,m.hits)).setAlpha(1).setScale(.5);this.setPips()}
   setPips(){const m=mineSt(),n=PICKS[m.pick].hits;this.pips.forEach((p,i)=>p.setVisible(m.hits>0&&i<n).setX(MRX+(i-(n-1)/2)*8).setTexture(i<m.hits?'pip1':'pip0'))}
   hit(){const m=mineSt(),mu=G.mui;if(!mu||mu.modal||mu.leaving||this.busy||this.time.now<this.nextSwing)return;
-    if(m.hits===0){if(mineEn()<MEN_COST){Snd.nope();mu.noEnergy();return}mineDaily();m.en-=MEN_COST}
-    this.nextSwing=this.time.now+260;m.hits++;Snd.swing();this.pl.setFrame(this.textures.exists('fmine22')?2:1);this.time.delayedCall(90,()=>{this.pl.setFrame(this.textures.exists('fmine22')?3:2);if(m.hits>=PICKS[m.pick].hits)Snd.rockBreak();else Snd.pickHit();haptic(10);this.emChip.explode(8,MRX,MRY-14);this.tweens.add({targets:this.rock,x:{from:MRX-2,to:MRX},duration:80})});
+    const r=actMineHit();if(!r.ok){if(r.why==='energy'){Snd.nope();mu.noEnergy()}return}
+    this.nextSwing=this.time.now+260;Snd.swing();this.pl.setFrame(this.textures.exists('fmine22')?2:1);this.time.delayedCall(90,()=>{this.pl.setFrame(this.textures.exists('fmine22')?3:2);if(m.hits>=PICKS[m.pick].hits)Snd.rockBreak();else Snd.pickHit();haptic(10);this.emChip.explode(8,MRX,MRY-14);this.tweens.add({targets:this.rock,x:{from:MRX-2,to:MRX},duration:80})});
     this.time.delayedCall(220,()=>this.pl.setFrame(0));
-    if(m.hits>=PICKS[m.pick].hits){this.busy=true;this.setPips(); /* Rob: the last pip fills on the breaking hit */this.time.delayedCall(160,()=>this.breakRock())}else{this.setRock();save()}mu.refresh()}
-  breakRock(){const st=G.st,m=mineSt(),k=m.rock,d=mineDrop(k);const R=MROCKS.find(r=>r.k===k)||MROCKS[0];this.rock.setFrame(R.f*4+3);haptic(18);this.emChip.explode(18,MRX,MRY-10);if(k==='gem'||k==='gold')this.emSpark.explode(16,MRX,MRY-16);
-    m.hits=0;m.rock=null;m.tot++;st.xp+=d.xp;if(d.gold){st.gold+=d.gold}if(d.item){st.items[d.item]=(st.items[d.item]||0)+d.n}save();
+    if(r.broke){this.busy=true;this.setPips(); /* Rob: the last pip fills on the breaking hit */this.time.delayedCall(160,()=>this.breakRock())}else{this.setRock();save()}mu.refresh()}
+  breakRock(){const d=actMineBreak();if(!d.ok){this.busy=false;return}const k=d.rock,R=MROCKS.find(r=>r.k===k)||MROCKS[0];this.rock.setFrame(R.f*4+3);haptic(18);this.emChip.explode(18,MRX,MRY-10);if(k==='gem'||k==='gold')this.emSpark.explode(16,MRX,MRY-16);
+    save();
     const s=this.toScreen(MRX,MRY-20);G.mui.afterBreak(d,s);this.time.delayedCall(650,()=>{this.tweens.add({targets:this.rock,alpha:0,duration:150,onComplete:()=>{this.setRock();this.rock.setAlpha(0).setScale(.4);this.tweens.add({targets:this.rock,alpha:1,scale:.5,duration:220,ease:'Back.Out',onComplete:()=>{this.busy=false;G.mui.refresh()}})}})})}
 }
 class MineUI extends BaseUI{
@@ -4241,17 +4277,17 @@ class MineUI extends BaseUI{
     this.adBtn.setVisible(en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55)}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}}
   noEnergy(){const m=mineSt();this.tweens.add({targets:[this.enBg,this.enFill],x:'+='+this.u(4),duration:40,yoyo:true,repeat:2});this.toast('Not enough energy.')}
-  adRefill(){const m=mineSt();mineDaily();if(m.adUsed){this.toast('Back at midnight ET.');return}this.watchAd(()=>{mineEn();m.en=Math.min(MEN_MAX,m.en+MAD_EN);m.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()})}
+  adRefill(){const m=mineSt();mineDaily();if(m.adUsed){this.toast('Back at midnight ET.');return}this.watchAd(()=>{if(!actMineRefill().ok)return;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()})}
   afterBreak(d,s){const u=v=>this.u(v);this.refresh();if(d.item){const tg=d.item.startsWith('gem')?this.gmIc:this.oreIc,mt=tg.getWorldTransformMatrix();for(let i=0;i<Math.min(d.n,3);i++){const c=this.img(s.x,s.y,d.item,.7).setDepth(95);this.tweens.chain({targets:c,tweens:[{y:s.y-u(26),duration:180,delay:i*60,ease:'Quad.Out'},{x:mt.tx,y:mt.ty,duration:420,ease:'Quad.In',onComplete:()=>{c.destroy();Snd.pop()}}]})}
       if(d.item.startsWith('gem')){Snd.chime();this.toast('A '+GOODS[d.item].name+'!')}else this.gainPop(this.oreC.x+u(40),this.oreC.y+u(25),d.n)}else{const ic=this.img(s.x-u(12),s.y-u(30),'coin',.45).setDepth(80);this.tweens.add({targets:ic,y:ic.y-u(10),alpha:{from:1,to:0},delay:900,duration:450,onComplete:()=>ic.destroy()});this.gainPop(s.x+u(4),s.y-u(38),d.gold,'#ffe6b0')}} /* Rob: the bare 8 was stone gold, so it gets a coin */
   openGemma(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),ks=ORES,rs=u(46),h=u(150)+ks.length*rs;
     this.openModal(w,h,c=>{if(this.textures.exists('portr27')&&this.textures.get('portr27').has(6))c.add(this.add.image(-w/2+u(40),-h/2+u(38),'portr27',6).setScale(Math.max(1,Math.round(u(52)/48))/2));else c.add(this.add.image(-w/2+u(40),-h/2+u(56),'miner22',0).setOrigin(.5,1).setScale(G.P*.8));c.add(this.txt(-w/2+u(76),-h/2+u(30),"Gemma's Ore Shop",16,'#4a2f22',{ox:0,bold:true}));
       let tot=0;ks.forEach((k,i)=>{const y=-h/2+u(92)+i*rs,n=st.items[k]||0;tot+=n*GOODS[k].sell;c.add(this.slice(0,y,w-u(24),rs-u(6),'chip'));c.add(this.img(-w/2+u(34),y,k,.55));c.add(this.txt(-w/2+u(56),y-u(8),GOODS[k].name,12,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));c.add(this.ntxt(-w/2+u(56),y+u(10),'x'+n+' · '+GOODS[k].sell+'g',11,'#fff3a6',{ox:0,stroke:'#3d2b2e'}));
-        const b=this.button(w/2-u(50),y,u(70),u(30),{label:'Sell',style:'btnSel',size:12,onTap:()=>{const q=st.items[k]||0;if(!q)return;st.items[k]=0;st.gold+=q*GOODS[k].sell;save();Snd.coin();this.closeModal(true);this.still(()=>this.openGemma());this.toast('+'+q*GOODS[k].sell+' gold')}});this.setEnabled(b,n>0);c.add(b)});
-      const all=this.button(0,h/2-u(34),u(160),u(44),{label:'Sell all '+tot+'g',style:'btnG',size:15,onTap:()=>{let g=0;ks.forEach(k=>{g+=(st.items[k]||0)*GOODS[k].sell;st.items[k]=0});if(!g)return;st.gold+=g;save();Snd.coin();Snd.chime();this.closeModal(true);this.toast('+'+g+' gold')}});this.setEnabled(all,tot>0);c.add(all)})}
+        const b=this.button(w/2-u(50),y,u(70),u(30),{label:'Sell',style:'btnSel',size:12,onTap:()=>{const r=actSellOre([k]);if(!r.ok)return;save();Snd.coin();this.closeModal(true);this.still(()=>this.openGemma());this.toast('+'+r.gold+' gold')}});this.setEnabled(b,n>0);c.add(b)});
+      const all=this.button(0,h/2-u(34),u(160),u(44),{label:'Sell all '+tot+'g',style:'btnG',size:15,onTap:()=>{const r=actSellOre(ks);if(!r.ok)return;save();Snd.coin();Snd.chime();this.closeModal(true);this.toast('+'+r.gold+' gold')}});this.setEnabled(all,tot>0);c.add(all)})}
   openPick(){const st=G.st,m=mineSt(),nx=PICKS[m.pick+1];if(!nx){this.openCost({title:PICKS[m.pick].name,icon:'hudPick',get:['Max level',`${PICKS[m.pick].hits} hits per rock`]});return}
     this.openCost({title:PICKS[m.pick].name,icon:'hudPick',get:['Next: '+nx.name,`${nx.hits} hits per rock`],rows:Object.entries(nx.cost).map(([k,q])=>k==='gold'?['coin','Gold',q,st.gold,null]:[k,GOODS[k].name,q,st.items[k]||0,null]),verb:'Upgrade',
-      fn:()=>{if(!Object.entries(nx.cost).every(([k,q])=>(k==='gold'?st.gold:(st.items[k]||0))>=q))return;Object.entries(nx.cost).forEach(([k,q])=>{if(k==='gold')st.gold-=q;else st.items[k]-=q});m.pick++;save();Snd.level();haptic(15);this.tapGuard();this.closeModal(true);G.mw.setRock();this.toast(nx.name+'! Rocks break faster.');this.refresh()}})}
+      fn:()=>{if(!actBuyPick().ok)return;save();Snd.level();haptic(15);this.tapGuard();this.closeModal(true);G.mw.setRock();this.toast(nx.name+'! Rocks break faster.');this.refresh()}})}
   leave(){const mw=G.mw;if(this.leaving||mw.busy)return;this.closeModal(true);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);mw.cameras.main.fadeOut(220,30,20,20);
     this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;Snd.stopAmb();Snd.setTrack('farm');sm.sleep('mine');sm.sleep('mineui');sm.wake('farm');sm.wake('ui')})}
 }
@@ -4435,7 +4471,7 @@ const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.da
    Nothing is wrapped when the log is off. */
 if(PlayLog.on){
   actPlant=PlayLog.wrap('actPlant',actPlant);actWater=PlayLog.wrap('actWater',actWater);actHarvest=PlayLog.wrap('actHarvest',actHarvest);
-  actFulfilOrder=PlayLog.wrap('actFulfilOrder',actFulfilOrder);actDeclineOrder=PlayLog.wrap('actDeclineOrder',actDeclineOrder);actSellBin=PlayLog.wrap('actSellBin',actSellBin);actBuySeeds=PlayLog.wrap('actBuySeeds',actBuySeeds);
+  actFulfilOrder=PlayLog.wrap('actFulfilOrder',actFulfilOrder);actDeclineOrder=PlayLog.wrap('actDeclineOrder',actDeclineOrder);actSellBin=PlayLog.wrap('actSellBin',actSellBin);
   actBuyExpansion=PlayLog.wrap('actBuyExpansion',actBuyExpansion);actPlaceBuilding=PlayLog.wrap('actPlaceBuilding',actPlaceBuilding);actCollectFlour=PlayLog.wrap('actCollectFlour',actCollectFlour);actPedDone=PlayLog.wrap('actPedDone',actPedDone);
   actHazel=PlayLog.wrap('actHazel',actHazel);actCast=PlayLog.wrap('actCast',actCast,r=>{const f=G.st.fish;return r&&r.cur?{known:f.tut>=2&&f.log[r.cur.sp]>0}:{}});actCancelCast=PlayLog.wrap('actCancelCast',actCancelCast);actLandFish=PlayLog.wrap('actLandFish',actLandFish);
   actFishMiss=PlayLog.wrap('actFishMiss',actFishMiss);actChest=PlayLog.wrap('actChest',actChest);actSellFish=PlayLog.wrap('actSellFish',actSellFish);actBuyRod=PlayLog.wrap('actBuyRod',actBuyRod);

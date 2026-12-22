@@ -66,9 +66,9 @@ function checkSystems(f, id) {
   const nn = (k, ...fs_) => { for (const f_ of fs_) if (!(Number.isInteger((S[k] || {})[f_]) && S[k][f_] >= 0)) errs.push(`systems ${id}: ${k}.${f_} must be a whole number >= 0`); };
   const tf = (k, ...fs_) => { for (const f_ of fs_) if (typeof (S[k] || {})[f_] !== 'boolean') errs.push(`systems ${id}: ${k}.${f_} must be true or false`); };
   nn('sprk', 'max', 'minPlots', 'goldReserve');
-  nn('comp', 'max', 'goldReserve', 'planksReserve', 'minPlots', 'minMinutesLeft');
+  nn('comp', 'max', 'goldReserve', 'minPlots', 'minMinutesLeft');
   if (!p01((S.comp || {}).useChance)) errs.push(`systems ${id}: comp.useChance must be 0..1`);
-  nn('hive', 'max', 'goldReserve', 'planksReserve'); tf('hive', 'flowers');
+  nn('hive', 'max', 'goldReserve'); tf('hive', 'flowers');
   nn('fruit', 'apple', 'peach', 'goldReserve');
   nn('gh', 'goldReserve', 'keepStock', 'orderWaitHours'); tf('gh', 'upgrades');
   nn('sheep', 'goldReserve', 'planksReserve'); tf('sheep', 'usesLoom', 'upgrades');

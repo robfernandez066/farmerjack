@@ -260,11 +260,11 @@ The Greenhouse grows exotics only (Rob, Dec 22): the rules, ledger and `phase3c-
 **Per-profile settings** (`config/systems/<profile>.json`; every value is an uncalibrated guess, profiles are unchanged):
 - `sprk`: sprinklers by the Dec 21 rules (on plots, 5x5, 1,500 / 3,000 / 6,000 / 12,000, then 20,000 gold), at the spot Build mode suggests, on an empty plot right after a harvest. Bought only if one would reach at least `minPlots` plots nothing waters yet. Plots in reach cost no watering time; each sprinkler takes one plot out of use.
 - `comp`: fills the bins with crops nothing needs (cheapest first) and spreads a ready one when at least `minPlots` crops have `minMinutesLeft` to go.
-- `hive`, `fruit`: how many of each. Since Dec 22 both have the sprinkler's rising prices, each on its own ladder (apple and peach trees share one), and neither hives nor compost bins cost planks, so `planksReserve` no longer holds them back. Honey and fruit are collected when ready, go to orders and recipes, and the rest is sold.
+- `hive`, `fruit`: how many of each. Since Dec 22 both have the sprinkler's rising prices, each on its own ladder (apple and peach trees share one), and neither hives nor compost bins cost planks. Honey and fruit are collected when ready, go to orders and recipes, and the rest is sold.
 - `gh`: replants empty beds (what an order or commission lacks first, then the best gold per hour). Orders for exotics the beds cannot cover within `orderWaitHours` are declined.
 - `sheep`: buys the sheep; `usesLoom` places the free Loom and makes cloth, sweaters and rugs (else the wool is sold).
 
-Purchases come after the main spending list, never while gold is short for something on it, keep `goldReserve` gold (and `planksReserve` planks), and are tried once a session at most (`visitChance`). Greenhouse and Loom upgrades also wait until nothing on the main list lacks planks or nails.
+Purchases come after the main spending list, never while gold is short for something on it, keep `goldReserve` gold (the sheep also `planksReserve` planks), and are tried once a session at most (`visitChance`). Greenhouse and Loom upgrades also wait until nothing on the main list lacks planks or nails.
 Phase 3C metrics (`sprinklers`, `compostSpreads`, `honeyCollected`, `fruitPicked`, `exoticsHarvested`, `loomGoods`, ...) and the split bin lines (`bin: honey and fruit`, `bin: exotics`, `bin: wool goods`) only appear when a 3C system is on, so the Phase 3A + 3B list (without the 3C ids) reproduces Phase 3B exactly.
 
 ## Phase 3D: the Market Wagon, the mine, the Jeweler and the Museum
