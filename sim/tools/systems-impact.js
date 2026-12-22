@@ -22,7 +22,7 @@ const METRICS = [
   ['millActiveMin', 'Mill built (active min)', 'lower'], ['blacksmithDay', 'Blacksmith (day)', 'lower'], ['farmhouseTier2Day', 'Farmhouse tier 2 (day)', 'lower'],
   ['goldEarned', 'Gold earned', 'higher'], ['goldSpent', 'Gold spent', 'higher'], ['goldAtEnd', 'Gold unspent at the end', 'info'],
   ['xpEarned', 'XP earned', 'higher'], ['planksEarned', 'Planks earned', 'higher'], ['nailsEarned', 'Nails earned', 'higher'],
-  ['shortPlanksMin', 'Active min short of planks', 'lower'], ['shortNailsMin', 'Active min short of nails', 'lower'], ['shortGoldMin', 'Active min short of gold', 'lower'],
+  ['shortPlanksMin', 'Length of sessions that ran short of planks (min, not waiting time)', 'info'], ['shortNailsMin', 'Length of sessions that ran short of nails (min, not waiting time)', 'info'], ['shortGoldMin', 'Length of sessions that ran short of gold (min, not waiting time)', 'info'],
   ['boostRanksAtEnd', 'Boost ranks bought', 'info'], ['journalTiersClaimed', 'Journal tiers claimed', 'info'], ['boardsDone', 'Board requests done', 'info'],
   ['wishes', 'Wishes', 'info'], ['townShopBuys', 'Shop offers bought', 'info'], ['townShopSales', 'Wanted-item sales', 'info'],
   ['festPrizes', 'Festival prizes won', 'info'], ['petAdoptDay', 'Pet adopted (day)', 'info'], ['petLevelAtEnd', 'Pet level at the end', 'info'],
@@ -30,6 +30,10 @@ const METRICS = [
   ['sprinklers', 'Sprinklers bought', 'info'], ['sprinkledPlots', 'Plots watered by sprinklers', 'info'], ['compostSpreads', 'Compost spreads', 'info'],
   ['beehives', 'Beehives bought', 'info'], ['honeyCollected', 'Honey collected', 'info'], ['fruitTrees', 'Fruit trees bought', 'info'], ['fruitPicked', 'Fruit picked', 'info'],
   ['greenhouseDay', 'Greenhouse placed (day)', 'info'], ['exoticsHarvested', 'Exotics harvested', 'info'], ['sheepDay', 'Sheep bought (day)', 'info'], ['loomGoods', 'Loom goods made', 'info'],
+  ['wagonVisits', 'Wagon visits looked at', 'info'], ['wagonCrates', 'Wagon crates packed', 'info'], ['wagonsSent', 'Wagons sent', 'info'],
+  ['mineTrips', 'Mine trips', 'info'], ['rocksBroken', 'Rocks broken', 'info'], ['oreMined', 'Ore mined', 'info'], ['gemsMined', 'Gems mined', 'info'], ['pickAtEnd', 'Pick at the end (0 = Copper, 2 = Gold)', 'info'],
+  ['jewelryWorn', 'Jewelry worn at the end', 'info'], ['jewelryBestTier', 'Best jewelry tier (0 = F, 9 = SSS+)', 'info'], ['jewelRerolls', 'Jewelry rerolls', 'info'],
+  ['museumDay', 'Museum placed (day)', 'info'], ['trophiesPlaced', 'Trophies placed', 'info'],
   ['deadlocks', 'Runs with a deadlock', 'sum'], ['invalidStates', 'Invalid states', 'sum'],
 ];
 const { APPROVED } = require('../lib/systems');
@@ -54,6 +58,8 @@ function summarize(rep) {
     }
     const src = (get) => { const keys = [...new Set(rs.flatMap((r) => Object.keys(get(r) || {})))].sort(); return Object.fromEntries(keys.map((k) => [k, q(rs.map((r) => (get(r) || {})[k] || 0), 0.5)])); };
     out[id] = { metrics: m, planks: src((r) => r.resources && r.resources.planks), nails: src((r) => r.resources && r.resources.nails), xp: src((r) => r.resources && r.resources.xp), gold: src((r) => r.economy && r.economy.earned), goldSpent: src((r) => r.economy && r.economy.spent) };
+    const d = require('../lib/batch').delaySummary(rs);
+    if (Object.keys(d).length) out[id].delays = d;
   }
   return out;
 }
@@ -92,6 +98,12 @@ function markdown(R) {
       L.push(`| ${name} | ${cells.join(' | ')} |`);
     }
     L.push('');
+    const rk = [...new Set(R.cols.flatMap((c) => Object.keys(c.sum[id].delays || {})))].sort();
+    if (rk.length) {
+      L.push('**Purchases held up by a missing resource** (per run; median hours from unlocked until it was there)', '', `| Resource | ${R.cols.map((c) => c.label).join(' | ')} |`, `|---|${R.cols.map(() => '---').join('|')}|`);
+      for (const k of rk) L.push(`| ${k} | ${R.cols.map((c) => { const d = (c.sum[id].delays || {})[k]; return d ? `${d.purchasesPerRun} x ${d.medianHours} h` : '0'; }).join(' | ')} |`);
+      L.push('');
+    }
     for (const [key, title] of [['planks', 'Planks earned by source (median)'], ['nails', 'Nails earned by source (median)'], ['xp', 'XP by source (median)'], ['gold', 'Gold earned by source (median)']]) {
       const keys = [...new Set(R.cols.flatMap((c) => Object.keys(c.sum[id][key])))].sort();
       if (!keys.length) continue;

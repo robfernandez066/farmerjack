@@ -4,6 +4,7 @@
    (comm), the Produce Peddler (ped).
    Phase 3C systems (Dec 22), the Build-mode producers: sprinklers (sprk), compost bins (comp), beehives (hive), fruit
    trees (fruit), the greenhouse (gh), sheep and the Loom (sheep).
+   Phase 3D systems (Dec 22): the Market Wagon (wagon), the mine and its picks (mine), the Jeweler (jewel), the Museum (museum).
    Each is switched on separately, per batch, and each profile says how often and how well that kind of player uses
    it (config/systems/<profile>.json). The profile files themselves stay unchanged. No system listed = the historical
    player (Phase 2B / PR 7 behaviour, no extra random draws), kept for regression comparisons. */
@@ -11,7 +12,8 @@ const fs = require('fs');
 const path = require('path');
 const DIR = path.join(__dirname, '..', 'config', 'systems');
 
-const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped', 'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep'];
+const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped', 'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep',
+  'wagon', 'mine', 'jewel', 'museum'];
 const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
 /* Baselines (Rob, Dec 20):
    - 'none' stays the historical regression baseline (Phase 2B / PR 7 player).
@@ -66,6 +68,12 @@ function checkSystems(f, id) {
   nn('fruit', 'apple', 'peach', 'goldReserve');
   nn('gh', 'goldReserve', 'keepStock', 'orderWaitHours'); tf('gh', 'upgrades');
   nn('sheep', 'goldReserve', 'planksReserve'); tf('sheep', 'usesLoom', 'upgrades');
+  /* Phase 3D */
+  tf('wagon', 'plansFor', 'swaps');
+  nn('mine', 'minEnergy', 'goldReserve'); tf('mine', 'buysPicks');
+  if (!((S.mine || {}).rockSeconds >= 0)) errs.push(`systems ${id}: mine.rockSeconds must be >= 0`);
+  nn('jewel', 'targetTier', 'rerollsPerVisit', 'goldReserve');
+  if (!((S.jewel || {}).targetTier <= 9)) errs.push(`systems ${id}: jewel.targetTier must be a tier 0..9 (F..SSS+)`);
   require('./config').scanSettings(f, `systems ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));
   return f;

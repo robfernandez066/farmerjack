@@ -32,10 +32,11 @@
    Phase 3A (optional, per profile, lib/systems.js): Fish Monger boosts, journal claims, the Town Board, the town shop
    and the wishing well. Phase 3B (same switches): festival giving, the pet (adopt, dig, level, lock, reroll) and Mabel's
    commission, and the Produce Peddler (ped). Phase 3C: the Build-mode producers: sprinklers, compost, beehives, fruit
-   trees, the greenhouse, sheep and the Loom. Off unless the run lists them.
+   trees, the greenhouse, sheep and the Loom. Phase 3D: the Market Wagon, the mine and its picks, the Jeweler and the
+   Museum. Off unless the run lists them.
 
-   Not modelled (scene-only or out of scope, README "Limitations"): the tutorial itself (assumed tutorialMinutes), the
-   mine, town restoration, the Market Wagon, the Jeweler, the Museum, friendship gifts. Orders for goods the player cannot make are declined. */
+   Not modelled (scene-only or out of scope, README "Limitations"): the tutorial itself (assumed tutorialMinutes), town
+   restoration, shooting stars, friendship gifts. Orders for goods the player cannot make are declined. */
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
 const { startSave, etMidnight } = require('./starts');
@@ -44,6 +45,7 @@ const SEC = 1000;
 const AREAS = ['farm', 'orders', 'production', 'selling', 'building', 'blacksmith', 'claims', 'fishing', 'woods', 'town', 'waiting'];
 /* Phase 3B areas, listed in a run's time only once used (so runs without Phase 3B systems keep their exact shape). */
 const AREAS_3B = ['festival', 'pet', 'peddler'];
+const AREAS_3D = ['wagon', 'mine', 'jeweler', 'museum']; // Phase 3D, the same way
 
 /* Gold booking: rule -> category. A few rules are split by what they were called with (see book()). */
 const EARN = {
@@ -53,12 +55,14 @@ const EARN = {
   levelUps: 'level-up rewards', actFell: 'woods', actHarvest: 'golden harvests',
   actBoardGive: 'Town Board', actTownSell: 'town shop: wanted item', actWish: 'wishing well',
   actFestGive: 'festival prizes', actPetDig: 'pet dig', actCommission: 'commissions',
+  actWagFill: 'Market Wagon', actWagSend: 'Market Wagon', actMineBreak: 'mine: stone', actSellOre: 'mine: ore and gems',
 };
 const SPEND = {
   actPlant: 'seeds', actBuyExpansion: 'land', actPlaceBuilding: 'buildings', actPlaceDeco: 'buildings', actUpgrade: 'building upgrades',
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
   actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls', actPedBuy: 'Produce Peddler',
   actGhPlant: 'exotic seeds', actBuySheep: 'sheep',
+  actBuyPick: 'picks', actJewelMake: 'jewelry',
 };
 /* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
 const SRC = (rule) => rule.replace(/^act/, '');
@@ -88,11 +92,19 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const log = [];
   const mile = {};
   const upg = {}; // target -> {eligible, affordable, bought} stamps
-  const shortMin = {}, shortSessions = {}; // resource -> active minutes / sessions spent short for the next purchase
+  /* Shortages (what the first purchase the player could not afford lacked), three separate measures; none is time spent
+     waiting, because the player keeps farming meanwhile:
+     - shortMin / shortSessions: whole length and number of the sessions that met such a shortage (the historical numbers);
+     - shortPlay: active play between the spending pass that found the shortage and the next pass, session gaps left out;
+     - upg[id].delay: per purchase, how long it stood unlocked but short of each resource (the real delay). */
+  const shortMin = {}, shortSessions = {}, shortPlay = {};
+  let shortNow = null; // {since, miss}: the shortage found by the last spending pass
+  const closeShort = () => { if (shortNow) for (const [r, n] of Object.entries(shortNow.miss)) if (n > 0) add(shortPlay, r, played - shortNow.since); shortNow = null; };
   const earned = {}, spent = {}, timeBy = Object.fromEntries(AREAS.map((k) => [k, 0]));
   const res = { xp: {}, planks: {}, planksSpent: {}, nails: {}, nailsSpent: {} }; // by source rule
   const sys = systems || {}; // Phase 3A: only the systems listed here are used (each with this profile's settings)
   let commSeen = ''; // Phase 3B: the day the player last saw Mabel's commission
+  let wagSeen = -1; // Phase 3D: the wagon visit (wagon.n) whose crates the player has looked at
   const tally = {}; // Phase 3A counts (boost ranks bought, journal claims, boards done, wishes, shop buys/sales)
   const gold0 = s.st.gold;
   let played = tutMin * MIN; // active play including the (assumed) tutorial
@@ -108,7 +120,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const add = (o, k, n) => { if (n) o[k] = (o[k] || 0) + n; };
 
   /* Phase 3C goods and pieces get their own lines (never reached with those systems off). */
-  const binKind = (k) => (a.EXO[k] || a.EXO_R.includes(k) ? 'bin: exotics' : k === 'honey' || k === 'apple' || k === 'peach' ? 'bin: honey and fruit' : k === 'wool' || a.LOOM_R[k] ? 'bin: wool goods' : 'bin: goods');
+  const binKind = (k) => (a.ORES.includes(k) ? 'bin: ore and gems' : a.EXO[k] || a.EXO_R.includes(k) ? 'bin: exotics' : k === 'honey' || k === 'apple' || k === 'peach' ? 'bin: honey and fruit' : k === 'wool' || a.LOOM_R[k] ? 'bin: wool goods' : 'bin: goods');
   const PIECE = { sprinkler: 'sprinklers', compost: 'compost bins', beehive: 'beehives', flowerbed_red: 'beehives', tree_apple: 'fruit trees', tree_peach: 'fruit trees' };
   function book(rule, args, r, dg) {
     if (!dg) return;
@@ -219,6 +231,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (b && !b.done && canMake(b.k)) want(b.k, b.n - b.got);
     // Phase 3B comm.plansFor: today's commission, once seen on a town trip, is planned for like an order
     if (sys.comm && sys.comm.plansFor && commSeen === a.dayKey() && S.town && S.town.comm !== commSeen) for (const l of a.commList()) if (canMake(l.k)) want(l.k, l.n);
+    // Phase 3D wagon.plansFor: the parked wagon's crates, once seen, come after everything above
+    if (sys.wagon && sys.wagon.plansFor && S.wagon && S.wagon.cr && wagSeen === S.wagon.n) for (const c of S.wagon.cr) if (!c.done && canMake(c.k)) want(c.k, c.n);
     return need;
   }
   /* Items kept back from the bin: the needs, plus feed for idle hens/cows and wheat for empty Mill slots.
@@ -453,6 +467,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     // decisions.keepForOrders (optional, default 0): crops kept in stock for orders instead of going to the bin
     const spare = (k) => (st().items[k] || 0) - Math.max(keep[k] || 0, a.CROPS[k] ? dec.keepForOrders || 0 : 0);
     const list = [...unlocked(), ...goods];
+    // Phase 3D: ore and gems a pick or the Jeweler still wants are kept; what is over goes into the bin (Gemma's button sells a whole kind)
+    if (sys.mine) { const w = oreWanted(); for (const k of a.ORES) if (w[k]) { keep[k] = w[k]; list.push(k); } }
     /* decisions.binOnlyToBuy (optional): the bin is a way to finish a purchase, not the main income. Sell spare stock
        only when it covers the gold the next purchase lacks (goldShort, from the last spending pass), or when gold is
        below dec.cashFloor (seed money). Prices come from the game's own tables. */
@@ -542,6 +558,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     const S = st();
     goldShort = 0;
     matShort = false;
+    closeShort();
     for (const t of targets()) {
       if (!has()) return;
       if (!t.eligible) continue;
@@ -549,6 +566,10 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       if (!u.eligible) u.eligible = stamp();
       // planks: trade logs at the axe's rate when logs cover what is missing
       let miss = missing(t.cost);
+      if (!u.bought) { // hours since the last look at this purchase count for what it lacked then
+        if (u.look) for (const r of u.look.lack) { const d = ((u.delay = u.delay || {})[r] = u.delay[r] || { hours: 0, activeMin: 0 }); d.hours += (s.now - u.look.t) / HOUR; d.activeMin += (played - u.look.p) / MIN; }
+        u.look = { t: s.now, p: played, lack: Object.keys(miss).filter((r) => miss[r] > 0) };
+      }
       if (miss.planks > 0 && S.lum.logs >= a.AXES[S.lum.axe].rate) { go('actTrade', cost.menuOpenSeconds + cost.tapSeconds, miss.planks); miss = missing(t.cost); }
       // nails: from the Blacksmith for gold, when nails are all that is missing (gold left for the target)
       while (dec.buysNails && miss.nails > 0 && !miss.planks && S.level >= a.SMITH_UNLOCK && a.nailsLeft() > 0 && S.gold - a.nailPrice() >= t.cost.gold && has()) {
@@ -570,6 +591,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       }
       if (miss.planks || miss.nails) matShort = true;
       if (!blockedBy) blockedBy = { id: t.id, miss };
+      if (!shortNow) shortNow = { since: played, miss };
       if (!goldShort && miss.gold > 0 && !miss.planks && !miss.nails) goldShort = miss.gold;
       // saving: gold is what lacks for a target the player saves for, so nothing further down the list is bought
       if (miss.gold > 0 && (t.kind !== 'mill' || dec.savesForMill)) return;
@@ -916,6 +938,129 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
   }
 
+  /* ---------- Phase 3D: the Market Wagon (parked on the farm from L19, away WAG_AWAY after each trip) ----------
+     The farm checks on it every tick (wagHere: it arrives once its return time has passed and rolls three crates); here
+     once per pass. visitChance = chance per session that the player looks after the wagon at all. Then: look at the
+     crates once per wagon visit, swap (swaps) each crate for goods the player cannot make, once a crate as the game
+     allows, load every crate that stock covers without touching anything another need keeps, and send the full wagon.
+     plansFor = the crates are planted and made for like an order, after the order, Hazel, board and commission. */
+  let wagOn = false;
+  function wagon() {
+    const S = st(), W = sys.wagon;
+    if (!W || S.tut < 99 || S.level < a.WAG_UNLOCK || !s.do('wagHere')) return;
+    if (!once.has('wagon')) { once.add('wagon'); wagOn = chance(W.visitChance); }
+    if (!wagOn || budget < (cost.menuOpenSeconds + cost.tapSeconds) * SEC) return;
+    area = 'wagon';
+    if (wagSeen !== S.wagon.n) { wagSeen = S.wagon.n; add(tally, 'wagVisits', 1); mark('firstWagon'); spend(menu('wagon') + cost.menuReadSeconds); }
+    if (W.swaps) S.wagon.cr.forEach((c, i) => { if (has() && !c.done && !c.sw && !canMake(c.k) && go('actWagSwap', menu('wagon') + cost.tapSeconds, i).ok) add(tally, 'wagSwaps', 1); });
+    for (let i = 0; i < S.wagon.cr.length && has(); i++) {
+      const c = S.wagon.cr[i];
+      if (c.done || (S.items[c.k] || 0) < c.n) continue;
+      const keep = reserve(false, W.plansFor);
+      if ((S.items[c.k] || 0) - c.n < (keep[c.k] || 0) - (W.plansFor && canMake(c.k) ? c.n : 0)) continue;
+      if (go('actWagFill', menu('wagon') + cost.tapSeconds, i).ok) { add(tally, 'wagCrates', 1); lvUp(); }
+    }
+    if (has() && S.wagon.cr.every((c) => c.done) && go('actWagSend', menu('wagon') + cost.tapSeconds).ok) { add(tally, 'wagSent', 1); mark('firstWagonSent'); lvUp(); }
+  }
+
+  /* ---------- Phase 3D: the mine (L22, its own energy), Gemma's shop and picks ----------
+     At most one trip a session (visitChance), once at least minEnergy energy is stored. Swings cost a tap each,
+     rockSeconds = the wait while a broken rock pays and the next one drops in. Leaves when the energy or the session is
+     used up. Then buys the next pick (buysPicks, keeping goldReserve gold, never while gold is short for a purchase) and
+     sells the kinds of ore and gems nothing wants any more to Gemma. The once-a-day ad refill is not used (nor are the
+     pond's and the woods'). */
+  const pickNext = () => (sys.mine && sys.mine.buysPicks && a.PICKS[((st().mine && st().mine.pick) || 0) + 1]) || null;
+  /* Ore and gems kept: the next pick's, and for a player who uses the Jeweler what jewelTodo still needs. */
+  function oreWanted() {
+    const w = {}, nx = pickNext();
+    if (nx) for (const [k, n] of Object.entries(nx.cost)) if (k !== 'gold') w[k] = n;
+    if (sys.jewel) {
+      const { make, better } = jewelTodo();
+      if (make.length) { w.ore_gold = (w.ore_gold || 0) + make.reduce((n, t) => n + a.JW_T[t].ore, 0); for (const g of a.JW_G) w[g] = Infinity; }
+      for (const t of better) w[a.JW_G[st().jewel.eq[t].g]] = Infinity;
+    }
+    return w;
+  }
+  function mine() {
+    const S = st(), M = sys.mine;
+    if (!M || S.tut < 99 || !a.mineOpen() || once.has('mine')) return;
+    if (a.mineEn() < Math.max(a.MEN_COST, M.minEnergy) && !(S.mine.hits > 0)) return;
+    if (budget < (cost.screenChangeSeconds * 2 + cost.tapSeconds * a.PICKS[S.mine.pick].hits + M.rockSeconds) * SEC || !tryOnce('mine')) return;
+    area = 'mine';
+    spend(cost.screenChangeSeconds);
+    s.do('mineDaily'); // arriving opens the mine's day and shows a rock (MineUI.enter, MineWorld.setRock)
+    s.do('mineNextRock');
+    add(tally, 'mineTrips', 1); mark('firstMine');
+    while (has() && budget > (cost.tapSeconds + cost.screenChangeSeconds) * SEC) {
+      const h = go('actMineHit', cost.tapSeconds);
+      if (!h.ok) break;
+      if (!h.broke) continue;
+      const b = must('actMineBreak', M.rockSeconds);
+      s.do('mineNextRock');
+      add(tally, 'rocks', 1);
+      if (b.item) add(tally, b.item.startsWith('gem_') ? 'gems' : 'ore', b.n);
+      lvUp();
+    }
+    const nx = pickNext();
+    if (nx && has() && !(goldShort > 0) && S.gold - nx.cost.gold >= M.goldReserve && Object.entries(nx.cost).every(([k, n]) => k === 'gold' || (S.items[k] || 0) >= n)) {
+      if (go('actBuyPick', menu('pick') + cost.menuReadSeconds + cost.tapSeconds).ok) { mark(`pick${S.mine.pick}`); s.do('mineNextRock'); }
+    }
+    const w = oreWanted(), ks = a.ORES.filter((k) => (S.items[k] || 0) > 0 && !w[k]);
+    if (ks.length && has()) { // Sell all when nothing is kept, else one button per kind
+      if (a.ORES.every((k) => !(S.items[k] > 0) || !w[k])) go('actSellOre', menu('gemma') + cost.tapSeconds, a.ORES.slice());
+      else for (const k of ks) go('actSellOre', menu('gemma') + cost.tapSeconds, [k]);
+    }
+    spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
+  }
+
+  /* ---------- Phase 3D: the Jeweler (L23) ----------
+     One trip a session (visitChance), only when there is something to make or reroll. Makes the pieces not worn yet from
+     the best gem that covers one, keeping goldReserve gold and never while gold is short for a purchase; then rerolls
+     worn pieces below targetTier with spare gems of their own kind, up to rerollsPerVisit. Knows nothing about where she
+     stands: the trip costs a screen change each way, as today. "New" over a worn piece is not modelled. */
+  function jewelTodo() {
+    const eq = (st().jewel && st().jewel.eq) || {};
+    return { make: a.JW_K.filter((t) => !eq[t]), better: a.JW_K.filter((t) => eq[t] && eq[t].t < sys.jewel.targetTier) };
+  }
+  function jeweler() {
+    const S = st(), J = sys.jewel;
+    if (!J || S.tut < 99 || S.level < a.JEWEL_UNLOCK || once.has('jewel')) return;
+    const n = (k) => S.items[k] || 0;
+    const gemFor = (t) => { const T = a.JW_T[t]; if (n('ore_gold') < T.ore || !canSpend(J, T)) return -1; for (let g = a.JW_G.length - 1; g >= 0; g--) if (n(a.JW_G[g]) >= T.gems) return g; return -1; };
+    const canRoll = (t) => n(a.JW_G[S.jewel.eq[t].g]) > 0;
+    const todo = jewelTodo();
+    if (!todo.make.some((t) => gemFor(t) >= 0) && !(J.rerollsPerVisit > 0 && todo.better.some(canRoll))) return;
+    if (budget < (cost.screenChangeSeconds * 2 + cost.menuOpenSeconds + cost.menuReadSeconds + cost.tapSeconds) * SEC || !tryOnce('jewel')) return;
+    area = 'jeweler';
+    spend(cost.screenChangeSeconds + cost.menuReadSeconds);
+    for (const t of todo.make) {
+      const g = gemFor(t);
+      if (g >= 0 && has() && go('actJewelMake', menu('jewel') + cost.tapSeconds * 2, t, g).ok) { add(tally, 'jewels', 1); mark('firstJewel'); }
+    }
+    for (let i = 0; i < J.rerollsPerVisit && has(); i++) {
+      const t = jewelTodo().better.filter(canRoll).sort((x, y) => S.jewel.eq[x].t - S.jewel.eq[y].t)[0];
+      if (!t || !go('actJewelReroll', menu('jewel') + cost.tapSeconds, t).ok) break;
+      add(tally, 'jewelRerolls', 1);
+    }
+    spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
+  }
+
+  /* ---------- Phase 3D: the Museum (a free Build-mode piece, L13) ----------
+     Placed the first session the player feels like it (visitChance); on later visits every earned trophy goes on show. */
+  function museum() {
+    const S = st();
+    if (!sys.museum || !openPiece('museum') || once.has('museum')) return;
+    if (a.hasMuseum() && !a.musReady()) return;
+    if (!tryOnce('museum')) return;
+    area = 'building';
+    if (!a.hasMuseum()) { if (!placePiece('museum')) return; mark('museumBuilt'); }
+    area = 'museum';
+    for (const t of a.TROPHIES) {
+      if (!has() || (S.museum && S.museum.got[t.id]) || a.trophyVal(t) < t.n) continue;
+      if (go('actPlaceTrophy', menu('museum') + cost.tapSeconds, t.id).ok) { add(tally, 'trophies', 1); mark('firstTrophy'); }
+    }
+  }
+
   /* ---------- session calendar (ET): first session at the save's start time, then check-ins over the active hours ---------- */
   const slots = [];
   for (let d = 0; d < days; d++) {
@@ -946,7 +1091,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) town(); if (has()) sell(); if (has()) spendGold(); if (has()) buyProducers(); if (has()) pet(); if (has()) fish(); if (has()) woods();
+      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) sell(); if (has()) spendGold(); if (has()) buyProducers(); if (has()) museum(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
@@ -959,6 +1104,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       const ms = Math.min(budget, Math.max(5 * SEC, wait));
       played += ms; budget -= ms; timeBy.waiting += ms; s.advance(ms);
     }
+    closeShort();
     const usedMin = (played - p0) / MIN;
     sessions.push({ budgetMin: sl.min, usedMin: +usedMin.toFixed(2), overrunSec: +(overrun / SEC).toFixed(1) });
     if (blockedBy) for (const [res, n] of Object.entries(blockedBy.miss)) if (n > 0) { add(shortSessions, res, 1); add(shortMin, res, usedMin); }
@@ -982,6 +1128,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (A.playedMin > 0 && B.playedMin > 0 && !A.xp && !B.xp && !A.gold && !B.gold) { reasons.push(`soft: no XP or gold on played days ${dk[i - 1]} and ${dk[i]}`); break; }
   }
 
+  for (const u of Object.values(upg)) { delete u.look; for (const d of Object.values(u.delay || {})) { d.hours = +d.hours.toFixed(2); d.activeMin = +d.activeMin.toFixed(2); } }
   const reload = s.checkReload();
   const m = (k, f = 'activeMin') => (mile[k] ? mile[k][f] : null);
   const sum = (o) => Object.values(o).reduce((x, y) => x + y, 0);
@@ -1064,6 +1211,25 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     sheepDay: m('sheepBought', 'day'),
     loomGoods: tally.loomGoods || 0,
   });
+  // Phase 3D: only reported when a 3D system is on
+  if (['wagon', 'mine', 'jewel', 'museum'].some((k) => sys[k])) {
+    const worn = Object.values((S.jewel && S.jewel.eq) || {}).filter(Boolean);
+    Object.assign(metrics, {
+      wagonVisits: tally.wagVisits || 0,
+      wagonCrates: tally.wagCrates || 0,
+      wagonsSent: tally.wagSent || 0,
+      mineTrips: tally.mineTrips || 0,
+      rocksBroken: tally.rocks || 0,
+      oreMined: tally.ore || 0,
+      gemsMined: tally.gems || 0,
+      pickAtEnd: (S.mine && S.mine.pick) || 0,
+      jewelryWorn: worn.length,
+      jewelryBestTier: worn.length ? Math.max(...worn.map((p) => p.t)) : null,
+      jewelRerolls: tally.jewelRerolls || 0,
+      museumDay: m('museumBuilt', 'day'),
+      trophiesPlaced: tally.trophies || 0,
+    });
+  }
   for (const v of Object.values(mile)) delete v.t;
   const round = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +(v / MIN).toFixed(2)]));
   return {
@@ -1073,7 +1239,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     economy: { earned: sorted(earned), spent: sorted(spent), earnedTotal: earnedT, spentTotal: spentT, unbooked: S.gold - gold0 - (earnedT - spentT) },
     resources: Object.fromEntries(Object.entries(res).map(([k, v]) => [k, sorted(v)])),
     systems: Object.keys(sys).sort(),
-    shortages: { minutes: sorted(Object.fromEntries(Object.entries(shortMin).map(([k, v]) => [k, +v.toFixed(2)]))), sessions: sorted(shortSessions) },
+    shortages: { minutes: sorted(Object.fromEntries(Object.entries(shortMin).map(([k, v]) => [k, +v.toFixed(2)]))), sessions: sorted(shortSessions), playMinutes: sorted(Object.fromEntries(Object.entries(shortPlay).map(([k, v]) => [k, +(v / MIN).toFixed(2)]))) },
     upgrades: upg,
     time: { activeMinByArea: round(timeBy) },
     sessions: { count: sessions.length, budgetMin: +sessions.reduce((x, y) => x + y.budgetMin, 0).toFixed(2), usedMin: +sessions.reduce((x, y) => x + y.usedMin, 0).toFixed(2), maxOverrunSec: metrics.sessionOverrunMaxSec },
@@ -1083,4 +1249,4 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   };
 }
 
-module.exports = { runPlayer, AREAS, AREAS_3B };
+module.exports = { runPlayer, AREAS, AREAS_3B, AREAS_3D };

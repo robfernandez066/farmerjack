@@ -236,7 +236,8 @@ const STATE = [
       }
       if (m) {
         if (!api.PICKS[m.pick]) out.push(`pick ${m.pick}`);
-        else if (!(isInt(m.hits) && m.hits >= 0 && m.hits <= api.PICKS[0].hits)) out.push(`${m.hits} swings on one rock`); // a new pick bought mid-rock keeps the swings made
+        // no upper limit: a new pick bought mid-rock, or a save made between the last swing and the break, keeps the swings
+        if (!(isInt(m.hits) && m.hits >= 0)) out.push(`${m.hits} swings on a rock`);
         if (m.rock != null && !api.MROCKS.some((r) => r.k === m.rock)) out.push(`rock ${m.rock}`);
         if (!(isInt(m.tot) && m.tot >= 0)) out.push(`${m.tot} rocks broken`);
       }
