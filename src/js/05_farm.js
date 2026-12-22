@@ -309,9 +309,9 @@ class Farm extends Phaser.Scene{
     (this.decoObjs||[]).forEach(im=>{if(!im.loom||!im.active)return;const o=im.loom,cur=(o.q||[]).filter(x=>x.t>tn).sort((a,b)=>a.t-b.t)[0];let bar=this.wsBarL.find(b=>b.im===im);
       if(!cur){if(bar)bar.setVisible(false);return}if(!bar){bar=this.add.container(im.x,im.y-58).setDepth(9001);bar.add(this.add.image(0,0,'millbar',0).setScale(.5));const f=this.add.image(-12,0,'millbar',1).setScale(.5).setOrigin(0,.5);bar.add(f);bar.fill=f;bar.im=im;this.wsBarL.push(bar)}
       bar.setPosition(im.x-(loomSync(o)>0?10:0),im.y-58);const R=wsR(o)[cur.k],dur=cur.s!=null?cur.t-cur.s:Math.round((R?R.ms:600000)*wsUp(o).mul);const pr=Phaser.Math.Clamp(1-(cur.t-tn)/Math.max(1,dur),0,1);bar.fill.setCrop(0,0,6+36*pr,16);bar.setVisible(true)})}
-  millFx(){const m=G.st.mill;if(!m.built)return;if(m.out>0&&!this.millBub){const b=this.add.image(MILL_X+10,MILL_Y-54,'millui',2).setScale(.5).setOrigin(.3,1).setDepth(9001);
-      b.setScale(0);this.tweens.add({targets:b,scale:.5,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:b.y-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
-      b.setInteractive(new Phaser.Geom.Rectangle(-4,-4,40,40),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tapMill()});this.millBub=b;this.millObjs.push(b)}
+  millFx(){const m=G.st.mill;if(!m.built)return;if(m.out>0&&!this.millBub){const b=this.add.container(MILL_X+10,MILL_Y-54).setDepth(9001),ic=ICON.item_flour;b.add([this.add.image(3,0,'bubbleB').setOrigin(.5,1),this.add.image(3,-10,ic[0],ic[1]).setScale(.36)]); /* the Mill makes flour (its old bubble art had a loaf) */
+      b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:b.y-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
+      b.setSize(22,20);b.setInteractive(new Phaser.Geom.Rectangle(3,-10,22,22),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tapMill()});this.millBub=b;this.millObjs.push(b)}
     if(m.out<=0&&this.millBub){this.millBub.destroy();this.millBub=null}}
   tapMill(){const m=G.st.mill;millSync();if(m.out>0)this.collectBread();else{if(m.built)Snd.bldOpen('mill');G.ui.openMill()}}
   collectBread(){const res=actCollectFlour();if(!res.ok)return;const n=res.n;save();this.millFx();
