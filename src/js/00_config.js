@@ -173,7 +173,7 @@ let MILL_X=25.5*T,MILL_Y=19.6*T;const CARP_X=16*T;
 const AD_ORDER_MAX=10,AD_ORDER_MUL=2;
 const PRODUCTS={
   adSkip:{name:'Ad-skip',price:'$5',ico:'icAdSkip',desc:'Skip every ad for good: rewards are claimed instantly. Daily limits stay the same.'},
-  offline2x:{name:'2x Offline',price:'$5',ico:'icAdSkip',desc:'Goods that finish while you are away (bread, jars, eggs, milk, wool) come out doubled. Forever.'},
+  offline2x:{name:'2x Offline',price:'$5',ico:'ui_bonus_gold',desc:'Goods that finish while you are away (bread, jars, eggs, milk, wool) come out doubled. Forever.'},
   bundle:{name:'Ad-skip + 2x Offline',price:'$7',ico:'icAdSkip',desc:'Both upgrades, for good: no ads, and double goods made while you are away.'},
   autoFish:{name:'Auto-fishing pack',price:'$2.99',ico:'icAuto',desc:'Your farmer casts and reels on their own, landing commons and rares. Epic and legendary bites still need you.'},
   nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5}};
