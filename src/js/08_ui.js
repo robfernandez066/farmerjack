@@ -1,3 +1,4 @@
+const itemName=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k,BIN_GOODS=['flour','bread','apple','peach','egg','milk','honey','jam','preserve','custard','cheese','butter','honeycake','stew','pie'],binSells=k=>!!CROPS[k]||BIN_GOODS.includes(k)||EXO_K.includes(k)||EXO_R.includes(k);
 class UI extends BaseUI{
   constructor(){super('ui')}
   init(){super.init();this.cropTL=null;this.prodL=null} /* scene.restart reuses this object: drop labels from the old run */
@@ -140,23 +141,28 @@ class UI extends BaseUI{
   /* Every item the player has right now (Rob, Dec 21: nothing at 0): [icon, count, key, tab] */
   invRows(){const st=G.st,FR=new Set(DECO.map(d=>d.fruit).filter(Boolean)),isMat=k=>/^(ore|gem)_/.test(k),n=k=>st.items[k]||0,row=(k,tab)=>[ICON['item_'+k]||this.textures.exists('item_'+k)?'item_'+k:k,n(k),k,tab],G1=Object.keys(GOODS).filter(k=>!EXO[k]);
     return [...Object.keys(CROPS).concat(EXO_K,G1.filter(k=>FR.has(k))).map(k=>row(k,'crop')),...G1.filter(k=>!FR.has(k)&&!isMat(k)).map(k=>row(k,'good')),['iplank',st.lum.planks,'plank','mat'],['inails',st.nails,'nail','mat'],...G1.filter(isMat).map(k=>row(k,'mat'))].filter(r=>r[1]>0)}
+  /* 3-column grid of named item tiles for rows from invRows: h = its height, draw(list, tap) = tiles by key. A row grows by one line when one of its names needs two */
+  itemGrid(rows){const u=v=>this.u(v),W0=Math.min(this.W-u(16),u(380)),cols=3,gap=u(7),cw=Math.floor((W0-u(30)-gap*(cols-1))/cols),H=[];
+    for(let i=0;i<rows.length;i+=cols){let m=0;rows.slice(i,i+cols).forEach(r=>{const t=this.txt(0,0,itemName(r[2]),14,'#493126',{wrap:cw-u(8)});m=Math.max(m,t.height);t.destroy()});H.push(u(64)+m)}
+    return{h:H.reduce((a,b)=>a+b+gap,0),draw:(L,tap)=>{const tiles={};let y=0;rows.forEach((r,i)=>{const ci=i%cols,h=H[Math.floor(i/cols)],t=this.button(-W0/2+u(12)+cw/2+ci*(cw+gap),y+h/2,cw,h,{style:'card2',onTap:()=>tap(r)}),nh=h-u(64);t.itemKey=r[2];
+      t.add([this.img(0,-h/2+u(23),r[0],1),this.fitW(this.txt(0,-h/2+u(41)+nh/2,itemName(r[2]),14,'#493126',{wrap:cw-u(8)}),cw-u(8)),this.ntxt(0,h/2-u(13),String(r[1]),14,'#4a3725')]);t.tutKey='any';t.span=[y,y+h];tiles[r[2]]=t;L.add(t);if(ci===cols-1)y+=h+gap});return tiles}}}
   /* Menu redesign (Rob, Dec 21): named tiles and tabs, scrolls instead of pages. Tab and selection last until the game is closed */
   openInv(sw){/* sw: redrawn after a tab switch */const u=v=>this.u(v),F=this.invF||(this.invF={tab:'all',sel:null}),all=this.invRows(),TABS=[['all','All'],['crop','Crops'],['good','Goods'],['mat','Materials']];
-    const nm=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k,vis=all.filter(r=>F.tab==='all'||r[3]===F.tab);
-    const W0=Math.min(this.W-u(16),u(380)),cols=3,gap=u(7),cw=Math.floor((W0-u(30)-gap*(cols-1))/cols),top=u(90),foot=u(66);
-    /* a row grows by one line when one of its names needs two lines */
-    const lay=rows=>{const H=[];for(let i=0;i<rows.length;i+=cols){let m=0;rows.slice(i,i+cols).forEach(r=>{const t=this.txt(0,0,nm(r[2]),14,'#493126',{wrap:cw-u(8)});m=Math.max(m,t.height);t.destroy()});H.push(u(64)+m)}return H},sum=H=>H.reduce((a,b)=>a+b+gap,0);
-    const re=()=>{this.closeModal(true);this.still(()=>this.openInv(true))},rh=lay(vis);
+    const vis=all.filter(r=>F.tab==='all'||r[3]===F.tab);
+    const top=u(90),foot=u(66),GR=this.itemGrid(vis);
+    const re=()=>{this.closeModal(true);this.still(()=>this.openInv(true))};
     /* sized for the full list, so the tabs stay put when the filter changes */
-    this.openPanel({title:'Inventory',icon:'icSatchel',bodyH:top+Math.max(u(80),sum(lay(all)))+foot,body:(c,b)=>{const y0=b.y0+top,y1=b.y1-foot,L=this.panelList(c,b,y0,y1,sum(rh)),tiles={};
-      const strip=this.add.container(0,b.y1-u(33));if(vis.length)c.add(this.slice(0,b.y1-u(33),b.w-u(24),u(50),'strip2'));c.add(strip);
-      const pick=r=>{if(tiles[F.sel])tiles[F.sel].bg.setTexture('card2');F.sel=r[2];tiles[F.sel].bg.setTexture('card2Sel');strip.removeAll(true);const ic=this.img(-b.w/2+u(38),0,r[0],1);
-        const tg=this.tag(b.w/2-u(20),0,r[1]+' owned','',1);strip.add([ic,this.fitW(this.txt(-b.w/2+u(62),-u(1),nm(r[2]),16,'#493126',{ox:0}),b.w-u(90)-tg.width),tg])};
-      let y=0;vis.forEach((r,i)=>{const ci=i%cols,h=rh[Math.floor(i/cols)],n=r[1],t=this.button(-W0/2+u(12)+cw/2+ci*(cw+gap),y+h/2,cw,h,{style:'card2',onTap:()=>pick(r)});t.itemKey=r[2];
-        const ic=this.img(0,-h/2+u(23),r[0],1),nh=h-u(64),lb=this.txt(0,-h/2+u(41)+nh/2,nm(r[2]),14,'#493126',{wrap:cw-u(8)});
-        t.add([ic,this.fitW(lb,cw-u(8)),this.ntxt(0,h/2-u(13),String(n),14,'#4a3725')]);t.span=[y,y+h];tiles[r[2]]=t;L.add(t);if(ci===cols-1)y+=h+gap});L.refresh();
+    this.openPanel({title:'Inventory',icon:'icSatchel',bodyH:top+Math.max(u(80),this.itemGrid(all).h)+foot,body:(c,b)=>{const y0=b.y0+top,y1=b.y1-foot,L=this.panelList(c,b,y0,y1,GR.h);let tiles={};
+      const strip=this.add.container(0,b.y1-u(33));c.add(strip);
+      const pick=r=>{if(tiles[F.sel])tiles[F.sel].bg.setTexture('card2');F.sel=r[2];tiles[F.sel].bg.setTexture('card2Sel');strip.removeAll(true);const hw=(b.w-u(31))/2,can=binSells(r[2]),sb=this.button(hw/2+u(3.5),0,hw,u(44),{label:'Sell',style:can?'btnA':'btnD',color:can?'#4a3324':'#807765',onTap:()=>this.openSell(r[2])});sb.enabled=can;strip.add([this.button(-hw/2-u(3.5),0,hw,u(44),{label:'Info',style:'btnN',onTap:()=>this.openInfo(r[2])}),sb])};
+      tiles=GR.draw(L,r=>pick(r));L.refresh();
       /* a tab without the selected item starts with nothing selected; otherwise the item is scrolled into view */const cur=vis.find(r=>r[2]===F.sel)||(sw?null:vis[0]);if(cur){pick(cur);L.show(...tiles[cur[2]].span)}else F.sel=null;if(!vis.length)c.add(this.txt(0,(y0+y1)/2,'Nothing here yet',14,'#77634e'));
       this.tabRow(c,b,b.y0+u(34),TABS,F.tab,k=>{F.tab=k;re()});c.add(this.ntxt(-b.w/2+u(13),b.y0+u(73),`${vis.length} item type${vis.length===1?'':'s'}`,14,'#77634e',{ox:0}));}})}
+  openInfo(k){this.toast(itemName(k))}
+  openSell(k){const u=v=>this.u(v),back=()=>{this.closeModal(true);this.still(()=>this.openInv())};this.openPanel({title:'Sell '+itemName(k),icon:'item_'+k,bodyH:u(SELL_H+50),onClose:back,body:(c,b)=>{const n=G.st.items[k]||0;
+      c.add(this.ntxt(-b.w/2+u(14),b.y0+u(24),'Have '+n,14,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));this.sellBox(c,b,b.y0+u(44),k,n,(q,bt)=>{if(this.sellGo(k,q,bt))back()})}})}
+  /* one sale through the bin's rule, with coins flying from the button */
+  sellGo(k,n,bt){const st=G.st,res=actSellBin(k,n);if(!res.ok)return null;const c=this.chipOf(k);if(c)c.shown=st.items[k];save();this.refreshHud();const m=bt.getWorldTransformMatrix();this.flyCoins(res.gold,m.tx,m.ty);return res}
   invFlash(k,n){const u=v=>this.u(v),b=this.invBtn;if(!b||!b.visible)return;const P=this.invPop;P.removeAll(true);P.setPosition(b.x-u(58),b.y).setVisible(true).setAlpha(1);
     P.add(this.slice(0,0,u(66),u(30),'chip'));P.add(this.img(-u(16),0,k==='plank'?'iplank':k==='nail'?'inails':'item_'+k,.45));P.add(this.ntxt(u(10),0,String(n),14,'#ffffff',{stroke:'#3d2b2e'}));
     this.tweens.killTweensOf(P);this.tweens.add({targets:P,alpha:0,delay:1300,duration:400,onComplete:()=>P.setVisible(false)})}
@@ -264,19 +270,13 @@ class UI extends BaseUI{
       if(adN){const ab=this.button(0,u(100)+xr/2,u(232),u(34),{label:(ownSkip()?'Give for 2x gold':'Watch ad: 2x gold')+` (${adN} left)`,icon:ownSkip()?'coin':'icPlay',iconScale:.5,style:'btnT',size:13,pitch:1.1,onTap:()=>this.watchAd(()=>this.fulfil(AD_ORDER_MUL))});this.setEnabled(ab,ok);c.add(ab)}
     },{lock:st.tut<99});
     this.tutEvent('villagerTap')}
-  openBin(pg=0){const st=G.st,u=v=>this.u(v);this.binTut=null;if(st.tut<99&&st.tut!==16){this.toast('The shipping bin opens after the tutorial.');return}
-    const ks=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level||st.items[k]>0).concat(['flour','bread'].filter(k=>(k==='flour'?st.mill.built:hasBakery())||st.items[k]>0)).concat(['apple','peach','egg','milk','honey','jam','preserve','custard','cheese','butter','honeycake','stew','pie'].filter(k=>(k==='apple'?(st.deco||[]).some(o=>o.k==='tree_apple'):k==='peach'?(st.deco||[]).some(o=>o.k==='tree_peach'):k==='egg'?st.coop.built:k==='honey'?(st.deco||[]).some(o=>o.k==='beehive'):k==='honeycake'?st.kitch.built&&(st.deco||[]).some(o=>o.k==='beehive'):k==='milk'?st.barn.built:k==='cheese'||k==='butter'?hasCream():k==='custard'?st.kitch.built&&st.coop.built:RECIPES[k]&&RECIPES[k].learn?st.kitch.built&&learned(k):st.kitch.built)||st.items[k]>0)),w=Math.min(this.W-u(16),u(330));EXO_K.concat(EXO_R).forEach(k=>{if(!ks.includes(k)&&((EXO[k]?hasGH():exoGoods().includes(k))||st.items[k]>0))ks.push(k)});
-    /* Rob (Dec 17): bin lists only what you own; fixed row height, pages when it doesn't fit */
-    const own=ks.filter(k=>(st.items[k]||0)>0),rs=u(58),per=Math.max(3,Math.floor((this.H-u(170))/rs)),pages=Math.max(1,Math.ceil(own.length/per));pg=Math.min(Math.max(0,pg),pages-1);const vis=own.slice(pg*per,pg*per+per),pgH=pages>1?u(46):0,h=own.length?u(80)+vis.length*rs+pgH:u(130);
-    this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(26),'Shipping bin',20,'#4a2f22',{bold:true}));if(!own.length)c.add(this.txt(0,u(10),'Nothing to sell',14,'#6a4a3a',{}));
-      if(pages>1){const ay=h/2-u(30);c.add(this.button(-u(64),ay,u(40),u(32),{label:'<',size:16,onTap:()=>{this.closeModal(true);this.still(()=>this.openBin((pg+pages-1)%pages))}}));c.add(this.ntxt(0,ay,`Page ${pg+1} / ${pages}`,14,'#6a4a3a',{}));c.add(this.button(u(64),ay,u(40),u(32),{label:'>',size:16,onTap:()=>{this.closeModal(true);this.still(()=>this.openBin((pg+1)%pages))}}))}
-      vis.forEach((k,i)=>{const y=-h/2+u(68)+rs/2+i*rs;c.add(this.slice(0,y,w-u(24),rs-u(8),'chip'));c.add(this.img(-w/2+u(34),y,'item_'+k,.6));
-        const cnt=this.txt(-w/2+u(54),y-u(8),'x'+st.items[k],14,'#ffffff',{ox:0,stroke:'#3d2b2e'});c.add(cnt);c.add(this.img(-w/2+u(60),y+u(11),'coin',.35));const bb=pb('bin')+jb('bluegill'),bu=Math.round(ITEM(k).sell*bb);c.add(this.bonusTxt(-w/2+u(70),y+u(11),ITEM(k).sell,ITEM(k).sell+bu,11,'#fff3a6',{stroke:'#3d2b2e'},'#9be08a','each'));
-        const b1=this.button(w/2-u(122),y,u(66),u(36),{label:'Sell 1',style:'btnG',size:14,color:'#24401a',onTap:()=>sell(1)}),b2=this.button(w/2-u(50),y,u(70),u(36),{label:'Sell all',style:'btnSel',size:14,onTap:()=>sell(st.items[k])});
-        const upd=()=>{cnt.setText('x'+st.items[k]);this.setEnabled(b1,st.items[k]>0);this.setEnabled(b2,st.items[k]>0)};
-        const sell=n=>{const res=actSellBin(k,n);if(!res.ok)return;{const c=this.chipOf(k);if(c)c.shown=st.items[k]}const g=res.gold;/* what the row shows (binPrice) is what each one pays */save();upd();this.refreshHud();const m=b2.getWorldTransformMatrix();this.flyCoins(g,m.tx,m.ty);if(st.tut===16&&!(st.items.wheat>0))this.time.delayedCall(700,()=>this.tutCycle2())};
-        c.add([b1,b2]);if(k==='wheat'&&st.tut===16)this.binTut=b2;upd()});
-    })}
+  /* Rob (Dec 21): pick an item, the slider starts at max, hit Sell. After a sale the next item is ready */
+  openBin(sel){const st=G.st,u=v=>this.u(v);this.binTut=null;if(st.tut<99&&st.tut!==16){this.toast('The shipping bin opens after the tutorial.');return}
+    const rows=this.invRows().filter(r=>binSells(r[2])),cur=rows.find(r=>r[2]===sel)||rows[0],G0=this.itemGrid(rows),foot=rows.length?u(SELL_H+44):0;
+    this.openPanel({title:'Shipping bin',icon:'item_carrot',bodyH:u(12)+Math.max(u(80),G0.h),footH:foot,body:(c,b)=>{if(!rows.length){c.add(this.txt(0,(b.y0+b.y1)/2,'Nothing to sell',14,'#77634e'));return}
+      const L=this.panelList(c,b,b.y0+u(12),b.y1,G0.h),re=k=>{this.closeModal(true);this.still(()=>this.openBin(k))},tiles=G0.draw(L,r=>{if(r[2]!==cur[2])re(r[2])});tiles[cur[2]].bg.setTexture('card2Sel');L.refresh();L.show(...tiles[cur[2]].span)},
+      foot:(c,b)=>{const k=cur[2],i=rows.indexOf(cur);c.add(this.txt(-b.w/2+u(14),b.y0+u(24),itemName(k),16,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));
+        const nx=(rows[i+1]||rows[i-1]||[])[2],bt=this.sellBox(c,b,b.y0+u(42),k,cur[1],(q,b2)=>{if(!this.sellGo(k,q,b2))return;const left=st.items[k]>0;this.closeModal(true);if(st.tut===16&&!(st.items.wheat>0)){this.time.delayedCall(700,()=>this.tutCycle2());return}this.still(()=>this.openBin(left?k:nx))});if(k==='wheat'&&st.tut===16)this.binTut=bt}})}
   /* Rob (Dec 20): no toast on decline; the villager says an accepting line in a bubble while walking away */
   declineOrder(){const st=G.st;if(st.tut<99)return;const who=st.order&&st.order.who;this.closeModal();actDeclineOrder();const v=G.farm.vil;G.farm.villagerLeave(true);save();if(v&&who){const L=vill(who).bye||[];if(L.length)this.say('vil',()=>v.scene?{x:v.x,y:v.y-40}:null,L[Math.floor(Math.random()*L.length)])}}
   fulfil(mul=1){const st=G.st,o=st.order,prevLv=st.level,res=actFulfilOrder(mul);if(!res.ok)return;const fr=res.fr;if(fr){const v=G.farm.vil;if(v){const p=G.farm.toScreen(v.x,v.y-44);this.time.delayedCall(250,()=>this.heartPop(p.x,p.y,fr.add))}}orderLines(o).forEach(l=>{const c=this.chipOf(l.crop);if(c)c.shown=st.items[l.crop]});const g=res.gold;
