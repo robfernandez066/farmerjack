@@ -145,7 +145,7 @@ class MineUI extends BaseUI{
     this.enTxt=this.txt(this.enX+this.enW/2,u(31),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});this.enSub=this.txt(bx+u(4),u(54),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.gmChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.gmIc=this.img(W-u(122),u(34),'gem_amethyst',.7);this.gmTxt=this.txt(W-u(100),u(33),'0',17,'#e8c8ff',{ox:0,stroke:'#3d2b2e',bold:true});
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
-    this.oreC=this.add.container(u(10),u(84));this.oreC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.oreIc=this.img(u(16),0,'ore_copper',.65);this.oreC.add(this.oreIc);this.oreTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.oreC.add(this.oreTxt);
+    this.countC=this.oreC=this.add.container(u(10),u(84));this.oreC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.oreIc=this.img(u(16),0,'ore_copper',.65);this.oreC.add(this.oreIc);this.oreTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.oreC.add(this.oreTxt);
     this.adBtn=this.button(Math.max(u(176),bx+bw-u(44)),u(84),u(88),u(30),{label:'+30',icon:'tv',iconScale:.5,size:13,style:'btnSel',onTap:()=>this.adRefill()});
     this.mineBtn=this.button(W/2,H-u(52),u(150),u(60),{label:'Mine',style:'btnG',size:20,color:'#24401a',pitch:1.1});this.mineBtn.on('pointerdown',()=>{if(!this.modal)G.mw.hit()});
     this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'gem_emerald',iconScale:.6,size:15,style:'btnO',color:'#3d1f10',onTap:()=>this.openGemma()});
@@ -188,7 +188,7 @@ class LumUI extends BaseUI{
     this.enSub=this.txt(bx+u(4),u(54),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.plChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.plIc=this.img(W-u(122),u(34),'iplank',.8);this.plTxt=this.txt(W-u(100),u(33),'0',17,'#ffe6b0',{ox:0,stroke:'#3d2b2e',bold:true});
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
-    this.logC=this.add.container(u(10),u(84));this.logC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.logIc=this.img(u(16),0,'ilog',.75);this.logC.add(this.logIc);
+    this.countC=this.logC=this.add.container(u(10),u(84));this.logC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.logIc=this.img(u(16),0,'ilog',.75);this.logC.add(this.logIc);
     this.logTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.logC.add(this.logTxt);
     this.adBtn=this.button(Math.max(u(176),bx+bw-u(44)),u(84),u(88),u(30),{label:'+30',icon:'tv',iconScale:.5,size:13,style:'btnSel',onTap:()=>this.adRefill()});
     if(DEV_BUILD)this.devBtn=this.button(W-u(114),u(80),u(44),u(44),{label:'DEV',style:'btnR',size:11,onTap:()=>this.devPanel()});
@@ -226,7 +226,7 @@ class LumUI extends BaseUI{
       this.tweens.chain({targets:c,tweens:[{y:it.y-this.u(26),duration:180,delay:i*40,ease:'Quad.Out'},{x:m.tx,y:m.ty,duration:420,ease:'Quad.In',onComplete:()=>{c.destroy();const l=G.st.lum;
         if(pl)this.plShown=Math.min(l.planks,this.plShown+1);else this.logShown=Math.min(l.logs,this.logShown+1);if(--left===0){this.logShown=l.logs;this.plShown=l.planks}
         this.refresh();Snd.logGet(i);this.bump(tgt);if(left===0)done&&done()}}]})})}
-  afterFell(res){const l=G.st.lum,u=v=>this.u(v);this.refresh();if(res.logs)this.gainPop(this.logC.x+u(40),this.logC.y+u(25),res.logs);if(res.plank)this.gainPop(this.W-u(64),u(60),1,'#ffe6b0');const big=res.plank&&res.first&&!G.lw.auto;/* nothing to close while the helper chops */if(big)this.time.delayedCall(150,()=>this.showPlank(res));else if(res.plank){Snd.plankSting();haptic(15);this.toast(res.glow?`Glowbirch! +${res.logs} logs and a plank`:'Lucky swing! A whole plank!')}else if(res.glow)this.toast(`Glowbirch! +${res.logs} logs`);
+  afterFell(res){const l=G.st.lum,u=v=>this.u(v);this.refresh();if(res.logs)this.gainPop(this.logC.x+u(40),this.logC.y+u(25),res.logs);if(res.plank)this.gainPop(this.W-u(64),u(60),1,'#ffe6b0');const big=res.plank&&res.first&&!G.lw.auto&&!this.whenFree;/* nothing to close while the helper chops or a tap on Farm or Shop is waiting */if(big)this.time.delayedCall(150,()=>this.showPlank(res));else if(res.plank){Snd.plankSting();haptic(15);this.toast(res.glow?`Glowbirch! +${res.logs} logs and a plank`:'Lucky swing! A whole plank!')}else if(res.glow)this.toast(`Glowbirch! +${res.logs} logs`);
     if(l.tut===0&&!big){l.tut=1;save()}}
   showPlank(res){const u=v=>this.u(v),l=G.st.lum,w=Math.min(this.W-u(24),u(300)),h=u(300),t0=Date.now();Snd.plankSting();haptic(20);
     const msg=res.first?'Your first plank!':res.glow?'A Glowbirch plank!':'A whole plank!';
