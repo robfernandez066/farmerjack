@@ -836,12 +836,12 @@ class UI extends BaseUI{
   kitchHint(){this.bldIntro('kitch')}
   openCoopBuild(){this.openCost({title:'Chicken Coop',icon:'b_coop',rows:this.costList(COOP_COST),verb:'Build',fn:()=>this.buildCoopNow()})}
   buildCoopNow(){const st=G.st,cst=COOP_COST;if(st.lum.planks<cst.planks||st.nails<cst.nails||st.gold<cst.gold)return;st.lum.planks-=cst.planks;st.nails-=cst.nails;st.gold-=cst.gold;this.goldShown=st.gold;
-    this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructCoop();
+    this.tapGuard();this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructCoop();
     this.time.delayedCall(1500,()=>{this.guideShown='coop';this.showTutText('Your hens moved in!');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(COOP_X,COOP_Y-20)})}
   openSheepBuy(){const st=G.st,b=st.barn;this.openCost({title:`${SHEEP_N} Sheep`,icon:'b_barn',rows:this.costList(SHEEP_COST),verb:'Buy',fn:()=>{const cs=SHEEP_COST;if(st.lum.planks<cs.planks||st.nails<cs.nails||st.gold<cs.gold)return;st.lum.planks-=cs.planks;st.nails-=cs.nails;st.gold-=cs.gold;b.sheep=Array(SHEEP_N).fill(0);b.wool=0;save();this.goldShown=st.gold;this.tapGuard();this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.buildBarn();this.toast('Two sheep moved in!')}})}
   openBarnBuild(){this.openCost({title:'Dairy Barn',icon:'b_barn',rows:this.costList(BARN_COST),verb:'Build',fn:()=>this.buildBarnNow()})}
   buildBarnNow(){const st=G.st,cst=BARN_COST;if(st.lum.planks<cst.planks||st.nails<cst.nails||st.gold<cst.gold)return;st.lum.planks-=cst.planks;st.nails-=cst.nails;st.gold-=cst.gold;this.goldShown=st.gold;
-    this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructBarn();
+    this.tapGuard();this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructBarn();
     this.time.delayedCall(1500,()=>{this.guideShown='barn';this.showTutText('Cows moved in!');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(BARN_X,BARN_Y-20)})}
   openBarn(){gEv('barn',this);gEv('open_barn',this);const st=G.st,b=st.barn;if(this.guideShown==='barn'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     this.openPen(()=>{barnSync();const nx=BARN_UP[(b.lv||0)+1],pb1=1-pb('prod'),groups=[{head:`Cows, level ${(b.lv||0)+1}`,btn:nx?[nx.cows>b.cows.length?'Add cow':'Faster','btnN',()=>this.openBarnUp()]:null,pic:i=>i%2?'cowW':'cowB',dy:4,list:b.cows,need:BARN_FEED,out:'milk',ms:Math.round(MILK_MS*barnUp().mul*(1-jb('moonfin')-pb('prod')))}];
@@ -853,7 +853,7 @@ class UI extends BaseUI{
   openKitchBuild(){if(this.guideShown==='kitch'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     this.openCost({title:'Jam Kitchen',icon:'b_kitch',rows:this.costList(KITCH_COST),verb:'Build',fn:()=>this.buildKitchNow()})}
   buildKitchNow(){const st=G.st,cst=KITCH_COST;if(st.lum.planks<cst.planks||st.nails<cst.nails||st.gold<cst.gold)return;st.lum.planks-=cst.planks;st.nails-=cst.nails;st.gold-=cst.gold;this.goldShown=st.gold;st.kitch.built=true;save();
-    this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructLate(KITCH_X,KITCH_Y,()=>G.farm.kitchSpr);
+    this.tapGuard();this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructLate(KITCH_X,KITCH_Y,()=>G.farm.kitchSpr);
     this.time.delayedCall(1500,()=>{this.guideShown='kitch';this.showTutText('Jam Kitchen ready!');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(KITCH_X,KITCH_Y-24)})}
   openKitchen(){const st=G.st,k=st.kitch;if(!k.built){if(st.level<KITCH_UNLOCK){this.toast(`Unlocks at level ${KITCH_UNLOCK}.`);return}this.bldIntro('kitch',0,true);return}
     gEv('open_kitch',this);if(this.guideShown==='kitch'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
