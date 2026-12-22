@@ -269,6 +269,8 @@ Phase 3C metrics (`sprinklers`, `compostSpreads`, `honeyCollected`, `fruitPicked
 
 ## Phase 3D: the Market Wagon, the mine, the Jeweler and the Museum
 
+Since Dec 22 the Market Wagon is the Market tab on the quest board (Rob: nothing that comes and goes): the same three crates and pay, new ones at midnight ET after they were sent, unsent ones stay. The save key, rules and settings keep the name `wagon`.
+
 Fourth step of the coverage plan.
 
 **Shared rules** (`src/js/04b_rules.js`, moved from `wagFill` / `wagSwap` / `wagSend` and `UI.openWagon`, `MineWorld.hit` / `breakRock`, `MineUI.openGemma` / `openPick` / `adRefill`, `TownUI.openJeweler` and `UI.openMuseum`, behaviour unchanged):
@@ -378,6 +380,8 @@ runs only as-is vs calibrated on 6 seeds.
 - **Rising hive and tree prices (Dec 22, 20 seeds, approved systems before and after, same seeds):** hives and fruit trees on their own 1,500 / 3,000 / 6,000 / 12,000 / 20,000 ladders, compost bins 1,500 gold, no planks for hives and bins. The simulated players still buy as many as before, so unspent gold at day 14 falls (means: Engaged Casual 194,000 to 166,000, Optimizer 690,000 to 581,000, Idle Checker 33,000 to 29,000). Level timing, building days and gold earned stay within the noise above. Gold still never blocks a purchase; planks and nails still do. The profiles stop at 1 to 4 hives and 2 to 7 trees, so only the Optimizer's trees reach the 20,000 gold step. New approved baseline: results `2b138f8d4e4a4968`.
 
 - **Phase 3D (Dec 22, 20 seeds, uncalibrated, on the game with the price ladders):** with the wagon, mine, Jeweler and Museum on, gold earned over 14 days rises by 15,000 ± 3,000 (4%) for Engaged Casual and 104,000 ± 8,000 (11%) for the Optimizer; nearly all of it stays unspent. The Market Wagon is almost the whole effect (about 23,000 and 110,000 gold; part of it replaces bin sales). The mine pays about 3,300 and 18,900. The Idle Checker ends near level 16 and never reaches the wagon (L19), the mine (L22) or the Jeweler (L23). No milestone, plank or nail change beyond noise. Not acted on. New approved baseline (20 seeds): results `36285f8b`.
+
+- **Market once a day (Dec 22, 20 seeds, uncalibrated, approved systems before and after, same seeds):** trips in 14 days fall from 8 to 6 for Engaged Casual and from 39 to 12 for the Optimizer; the Idle Checker is unchanged. Gold earned does not move beyond noise for Engaged Casual (+600 ± 2,400) and falls by 55,000 ± 6,000 (5%) for the Optimizer, who also ends 0.7 levels lower. Planks, nails and milestones do not move. New approved baseline (20 seeds): results `c06c94b6`. Reports: `farmerjack-sim/market-tab-dec22/`.
 
 - **Proposed Grange Hall (Dec 22, 42 days, 5 seeds, uncalibrated; run at the first amounts, 300,000 gold and 150 bread, before Rob's 450,000 gold and 100 bread):** median day each room was done, counting its build wait: Engaged Casual 7, 13, 21, 30 and about 47 (3 of 5 runs had funded room 5 by day 42); Optimizer 4, 9, 14, 21, 32; Idle Checker 28 and 42 for the first two (3 of 5 runs), later rooms not reached. After room 1 the gold is given within a day or two for the two active profiles, so goods and build waits set the pace: pumpkins, strawberry jam and bread for Engaged Casual, wheat then strawberries for the Idle Checker. Levels do not move.
 

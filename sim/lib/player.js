@@ -968,8 +968,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
   }
 
-  /* ---------- Phase 3D: the Market Wagon (parked on the farm from L19, away WAG_AWAY after each trip) ----------
-     The farm checks on it every tick (wagHere: it arrives once its return time has passed and rolls three crates); here
+  /* ---------- Phase 3D: the Market (a tab on the quest board from L19, new crates the day after each trip) ----------
+     The farm checks on it every tick (wagHere: rolls three crates when the last ones were sent on an earlier day); here
      once per pass. visitChance = chance per session that the player looks after the wagon at all. Then: look at the
      crates once per wagon visit, swap (swaps) each crate for goods the player cannot make, once a crate as the game
      allows, load every crate that stock covers without touching anything another need keeps, and send the full wagon.

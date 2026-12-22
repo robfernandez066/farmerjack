@@ -159,22 +159,25 @@ function musSt(){const st=G.st;if(!st.museum)st.museum={got:{}};return st.museum
 function trophyVal(t){const st=G.st;if(t.id==='petlv')return (st.pet&&st.pet.has)?(st.pet.lv||1):0;return achVal(t.id)}
 /* ---- Loom (Build mode, L21): wool -> cloth -> rugs and sweaters, 2 slots. Numbers are guesses. ---- */
 const LOOM_SLOTS=2,LOOM_R={cloth:{need:{wool:3},ms:600000},sweater:{need:{wool:2,cloth:1},ms:900000},rug:{need:{cloth:2},ms:1200000}};
-/* ===== Dec 16 overnight: Compost Bin, Market Wagon, pet dig spot, shooting stars (all numbers are guesses) ===== */
-const COMP_NEED=10,COMP_MS=600000,COMP_CUT=.5,WAG_UNLOCK=19,WAG_AWAY=5400000,DIG_UNLOCK=10,STAR_UNLOCK=5;
+/* ===== Dec 16 overnight: Compost Bin, the Market's crates, pet dig spot, shooting stars (all numbers are guesses) ===== */
+const COMP_NEED=10,COMP_MS=600000,COMP_CUT=.5,WAG_UNLOCK=19,DIG_UNLOCK=10,STAR_UNLOCK=5;
 const itemOf=k=>CROPS[k]||GOODS[k];
 function compReady(o){return (o.cm||0)>=COMP_NEED&&!!o.ct&&o.ct<=now()}
 function compAdd(o,k,n){const st=G.st;o.cm=o.cm||0;if(o.cm>=COMP_NEED)return 0;n=Math.min(n,COMP_NEED-o.cm,st.items[k]||0);if(n<=0)return 0;st.items[k]-=n;o.cm+=n;if(o.cm>=COMP_NEED)o.ct=now()+Math.round(COMP_MS*(1-pb('prod')));save();return n}
 /* spreading waters every planted crop and cuts its remaining grow time in half */
 function compSpread(o){const st=G.st,tn=now();let n=0;st.plots.forEach(p=>{if(!p.crop||p.f)return;const dur=CROPS[p.crop].grow*1000*growMul(p.crop);if(!p.w){p.w=true;p.t=tn}const rem=p.t+dur-tn;if(rem>0){p.t-=rem*COMP_CUT;n++}});if(!n)return 0;o.cm=0;o.ct=0;st.stats=st.stats||{};st.stats.compost=(st.stats.compost||0)+1;save();return n}
-function wagSt(){const st=G.st;if(!st.wagon)st.wagon={t:0,cr:null,n:0};return st.wagon}
+function wagSt(){const st=G.st;if(!st.wagon)st.wagon={cr:null,n:0};return st.wagon}
 function wagPool(){const st=G.st,D=st.deco||[],P=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),add=(on,...ks)=>{if(on)P.push(...ks)};
   add(st.mill&&st.mill.built,'bread');add(st.coop&&st.coop.built,'egg');add(st.barn&&st.barn.built,'milk');add(D.some(o=>o.k==='beehive'),'honey');add(D.some(o=>o.k==='tree_apple'),'apple');add(D.some(o=>o.k==='tree_peach'),'peach');
   add(D.some(o=>o.k==='creamery'),'cheese','butter');add(st.barn&&st.barn.sheep&&st.barn.sheep.length,'wool');add(st.kitch&&st.kitch.built,'jam');return P}
 function wagCrate(ex){const P=wagPool().filter(k=>!ex.includes(k)),k=P[Math.floor(grand()*P.length)]||'wheat',it=itemOf(k);
   const n=CROPS[k]?Math.max(4,Math.min(24,Math.round(180/it.sell)*2)):Math.max(2,Math.min(8,Math.round(540/it.sell)));return{k,n,done:0,sw:0}}
-function wagArrive(){const w=wagSt(),cr=[];for(let i=0;i<3;i++)cr.push(wagCrate(cr.map(c=>c.k)));w.cr=cr;w.t=0;save()}
-function wagHere(){const st=G.st;if(!st||st.tut<99||st.level<WAG_UNLOCK)return false;const w=wagSt();if(!w.cr&&now()>=w.t)wagArrive();return !!w.cr}
-/* Rob (Dec 22, Phase 3D review): the wagon pays a quarter less gold, and the first one sent each day also brings WAG_PLANKS planks. XP is
+function wagArrive(){const w=wagSt(),cr=[];for(let i=0;i<3;i++)cr.push(wagCrate(cr.map(c=>c.k)));w.cr=cr;save()}
+/* The Market tab of the quest board (Rob, Dec 22: no wagon that comes and goes): one set of crates a day. After Send (w.pd = that day) the next
+   three come at midnight ET; crates that were not sent stay until they are */
+const wagOpen=()=>!!G.st&&G.st.tut>=99&&G.st.level>=WAG_UNLOCK;
+function wagHere(){if(!wagOpen())return false;const w=wagSt();if(!w.cr&&w.pd!==dayKey())wagArrive();return !!w.cr}
+/* Rob (Dec 22, Phase 3D review): the crates pay a quarter less gold, and sending them also brings WAG_PLANKS planks (once a day). XP is
    unchanged, so it still counts from the full price (wagFull) */
 const WAG_GOLD=.75,WAG_PLANKS=2,wagFull=c=>Math.round(Math.max(c.n*itemOf(c.k).sell*1.5,200+10*G.st.level)+20),wagPay=c=>Math.round(wagFull(c)*WAG_GOLD),wagPlanks=()=>wagSt().pd===dayKey()?0:WAG_PLANKS;
 function wagBonus(){const w=wagSt();return w.cr?Math.round(w.cr.reduce((a,c)=>a+wagPay(c),0)*.5):0}
@@ -206,6 +209,8 @@ function achCheck(){const st=G.st;if(st.tut<99||!G.ui||!G.ui.toast)return;st.ach
 function qProg(ev,d={}){const st=G.st;st.stats=st.stats||{};st.stats[ev]=(st.stats[ev]||0)+(d.n||1);achCheck();if(st.tut<99||st.level<QUEST_UNLOCK)return;const q=questDaily();let fin=false;
   q.list.forEach(x=>{if(x.id!==ev||x.claimed||x.p>=x.n)return;if(ev==='harvest'&&d.crop!==x.crop)return;x.p=Math.min(x.n,x.p+(d.n||1));if(x.p>=x.n)fin=true});
   if(fin){save();if(G.ui&&G.ui.toast)G.ui.toast('Quest complete!');if(G.farm&&G.farm.qbFx)G.farm.qbFx()}}
+/* the first tab of the quest board with something to claim, finish or pack ('' = none) */
+const boardNow=()=>{const m=wagHere()&&wagCan();return qReady()?'day':townOpen()&&boardReady()?'town':m?'market':''};
 const qReady=()=>{const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return false;const q=questDaily();return q.list.some(x=>x.p>=x.n&&!x.claimed)||(!q.chest&&q.list.length&&q.list.every(x=>x.claimed))};
 function fishDaily(){const f=G.st.fish,k=dayKey();if(f.day===k)return false;f.day=k;f.adUsed=false;const ks=Object.keys(BOOSTS);f.deal=ks[grand()*ks.length|0];save();return true}
 const boostCost=k=>{const f=G.st.fish,c=BOOSTS[k].costs[f.boost[k]];return c==null?null:Math.round(c*(f.deal===k?DEAL:1))};

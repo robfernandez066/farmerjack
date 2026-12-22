@@ -46,9 +46,9 @@ const CARD = (k) => ERASE.replace('k:null,erase:true', `k:'${k}',erase:false`).r
 const START = Date.parse(require('../fixtures/saves/post-tutorial.json').start) + 3600000;
 const OBJ = (prop, tap) => `const im=__G.farm.decoObjs.find(x=>x.${prop});__G.farm.${tap}(im.${prop},im)`;
 
-/* Phase 3D starting states: the Market Wagon with its crates, the mine mid-visit, gems and gold ore for the Jeweler. */
+/* Phase 3D starting states: the Market with its crates, the mine mid-visit, gems and gold ore for the Jeweler. */
 const CRATES = () => [{ k: 'wheat', n: 24, done: 0, sw: 0 }, { k: 'egg', n: 8, done: 1, sw: 0 }, { k: 'jam', n: 6, done: 0, sw: 1 }];
-const WAGON = (cr, items = {}) => (s) => { Object.assign(s, { level: 19, xp: 0, wagon: { t: 0, cr, n: 2 } }); Object.assign(s.items, items); };
+const WAGON = (cr, items = {}) => (s) => { Object.assign(s, { level: 19, xp: 0, wagon: { cr, n: 2 } }); Object.assign(s.items, items); };
 const MINE = (m, more = {}, items = {}) => (s) => { Object.assign(s, { level: 22, xp: 0, mine: { en: 50, t: START, day: DAY, adUsed: false, pick: 0, hits: 0, rock: 'copper', tot: 4, met: 1, ...m } }, more); Object.assign(s.items, items); };
 const JEWEL = (eq, gold, items) => (s) => { Object.assign(s, { level: 23, xp: 0, gold, jewel: { eq } }); Object.assign(s.items, items); };
 /* Taps the first icon-only reroll button in the open popup (it has no label to press). */
@@ -742,12 +742,12 @@ Object.assign(CASES, {
   },
   /* Phase 3D: the Market Wagon, the mine, the Jeweler and the Museum, captured on the scene code before their rules moved. */
   'wagon-arrive': {
-    pre: (s) => { Object.assign(s, { level: 19, xp: 0, wagon: { t: 9e15, cr: null, n: 0 } }); s.mill.built = true; s.mill.v2 = 1; s.coop.built = true; },
-    run: `st.wagon.t=0;__G.farm.refreshLate2(true)`,
+    pre: (s) => { Object.assign(s, { level: 19, xp: 0, wagon: { cr: null, n: 0, pd: DAY } }); s.mill.built = true; s.mill.v2 = 1; s.coop.built = true; },
+    run: `st.wagon.pd='2000-01-01';__G.farm.qbFx()`,
   },
   'wagon-fill': {
     pre: WAGON(CRATES(), { wheat: 30 }),
-    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { click: 'Fill', nth: 0 }],
+    steps: [{ eval: `__G.ui.openQuests('market')` }, { wait: 600 }, { click: 'Fill', nth: 0 }],
   },
   'wagon-fill-refused-short': {
     pre: WAGON(CRATES(), { jam: 5 }),
@@ -755,15 +755,15 @@ Object.assign(CASES, {
   },
   'wagon-swap': {
     pre: WAGON(CRATES()),
-    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { eval: REROLL_ICON }],
+    steps: [{ eval: `__G.ui.openQuests('market')` }, { wait: 600 }, { eval: REROLL_ICON }],
   },
   'wagon-send': {
     pre: WAGON(CRATES().map((c) => ({ ...c, done: 1 }))),
-    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { click: 'Send wagon' }],
+    steps: [{ eval: `__G.ui.openQuests('market')` }, { wait: 600 }, { click: 'Send crates' }],
   },
   'wagon-send-refused-unpacked': {
     pre: WAGON(CRATES()),
-    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { click: 'Send wagon' }],
+    steps: [{ eval: `__G.ui.openQuests('market')` }, { wait: 600 }, { click: 'Send crates' }],
   },
   'mine-first-hit': { pre: MINE({}), scene: 'mine', run: `__G.mw.hit()` },
   'mine-hit-refused-no-energy': { pre: MINE({ en: 5 }), scene: 'mine', run: `__G.mw.hit()` },
@@ -963,7 +963,7 @@ const NODE = {
   'loom-make-cloth': (a, st) => a.actWsMake(DK(st, 'loom'), 'cloth'),
   'upgrade-greenhouse': (a, st) => a.actUpgrade('deco', DK(st, 'greenhouse')),
   // Phase 3D
-  'wagon-arrive': (a, st) => { st.wagon.t = 0; return a.wagHere(); },
+  'wagon-arrive': (a, st) => { st.wagon.pd = '2000-01-01'; return a.wagHere(); },
   'wagon-fill': (a) => [a.actWagFill(0), a.levelUps()],
   'wagon-fill-refused-short': (a) => a.actWagFill(2),
   'wagon-swap': (a) => a.actWagSwap(0),

@@ -355,11 +355,10 @@ const LEDGER = {
   },
   actWagSend: ({ a, prev, st, res }) => {
     const w = prev.wagon, bonus = Math.round(w.cr.reduce((n, c) => n + a.wagPay(c), 0) * 0.5), out = [];
-    const planks = w.pd === a.dayKey() ? 0 : a.WAG_PLANKS; // the first wagon each day
+    const planks = w.pd === a.dayKey() ? 0 : a.WAG_PLANKS; // once a day
     if (!w.cr.every((c) => c.done)) out.push('wagon sent with an unpacked crate');
-    if (st.wagon.pd !== a.dayKey()) out.push("today's wagon planks not marked paid (could be paid twice)");
+    if (st.wagon.pd !== a.dayKey()) out.push("today's market trip not marked (planks and new crates could come twice)");
     if (st.wagon.cr) out.push('wagon still here after it was sent (could be paid twice)');
-    if (st.wagon.t !== a.now() + a.WAG_AWAY) out.push(`wagon back in ${st.wagon.t - a.now()} ms, table says ${a.WAG_AWAY}`);
     if (!a.CROPS[res.seed] || a.CROPS[res.seed].unlock > st.level) out.push(`wagon brought ${res.seed} seeds`);
     if (res.xp !== 40 + 5 * prev.level) out.push(`wagon gave ${res.xp} XP`);
     return { delta: [['gold', bonus], ['lum.planks', planks], ['xp', res.xp], [`seeds.${res.seed}`, a.WAG_SEEDS], ['wagon.n', 1]], out };
