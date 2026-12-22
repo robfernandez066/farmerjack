@@ -438,11 +438,11 @@ Object.assign(CASES, {
   },
   'pet-reroll': {
     pre: PET(3, { lock: [true, false, false] }),
-    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: UTAP('/^\\d+$/') }],
+    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: UTAP('/^Reroll$/') }],
   },
   'pet-reroll-refused-gold': {
     pre: (s) => { PET(3)(s); s.gold = 10; },
-    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: UTAP('/^\\d+$/') }],
+    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: UTAP('/^Reroll$/') }],
   },
   'pet-auto-reroll': {
     pre: PET(2, { auto: { k: 'any', t: 6, max: 0 } }),
