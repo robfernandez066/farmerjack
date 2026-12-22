@@ -125,6 +125,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `unlock-gates` | Mill, Coop, Barn, Kitchen, expansions, fishing, woods, mine, Blacksmith never used before their unlock level |
 | `claims-within-earned` | Achievement and fish journal rewards never claimed beyond what was earned |
 | `valid-save` | Save version 2, plain JSON, no NaN/Infinity |
+| `nail-cap` | Gold nails bought today never pass the Blacksmith's daily cap |
 | `free-placement` | No two plots, buildings or pieces on one tile, nothing planted under a sprinkler, sane counts of put-away plots and old-price sprinklers |
 | `plots-kept` | Plots on the farm + put away only change by the land bought |
 | `xp-level-monotonic` | XP and level never go down |

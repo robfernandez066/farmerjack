@@ -156,9 +156,12 @@ const LEDGER = {
     const nx = a.HOME_TIERS[((prev.home && prev.home.tier) || 0) + 1];
     return { delta: [['lum.planks', -(nx.pl || 0)], ['nails', -(nx.nl || 0)], ['gold', nx.gold], ['xp', nx.xp], ['home.tier', 1]] };
   },
-  actBuyNail: ({ a, prev, st }) => {
+  actBuyNail: ({ a, prev, st, res }) => {
     const before = prev.shop.day === a.dayKey() ? prev.smith.bought : 0; // a new day resets the count first (shopDaily)
-    return { delta: [['gold', -a.NAIL_GOLD], ['nails', 1]], out: st.smith.bought === before + 1 && st.smith.bought <= a.NAIL_DAY ? [] : [`nails bought today ${st.smith.bought} (cap ${a.NAIL_DAY})`] };
+    const cost = a.NAIL_PRICES[before], out = [];
+    if (st.smith.bought !== before + 1 || st.smith.bought > a.NAIL_DAY) out.push(`nails bought today ${st.smith.bought} (cap ${a.NAIL_DAY})`);
+    if (res.gold !== cost) out.push(`reports ${res.gold} gold paid, nail ${before + 1} of the day costs ${cost}`);
+    return { delta: [['gold', -cost], ['nails', 1]], out };
   },
   actUpgradeTool: ({ a, prev, args: [k] }) => {
     const nx = a.TOOL_COST[prev.smith.tools[k] || 0];
