@@ -42,7 +42,7 @@ class Farm extends Phaser.Scene{
     this.input.on('wheel',(p,o,dx,dy)=>{if(!G.st.cam||G.ui.modal)return;this.zoomAt(this.cameras.main.zoom*(dy>0?.9:1.1),p.x,p.y)});
     this.time.addEvent({delay:250,loop:true,callback:this.tick,callbackScope:this});
     if(st.order&&st.tut>=99)this.spawnVillager(st.order,true);
-    this.buildMill();this.buildLate();this.buildQB();this.buildCoop();this.buildBarn();this.buildPet();this.l2Key=null;this.buildLate2();this.buildTownSign();this.decoObjs=null;this.decoGrid=null;this.buildDeco();this.buildLate2();/* compost bubbles need the deco sprites */this.buildLife();if(carpDue()&&st.carp.req)this.spawnCarp(true);this.ped=null;if(pedHere())this.spawnPed(true);
+    this.buildMill();this.buildLate();this.buildQB();this.buildCoop();this.buildBarn();this.buildPet();this.l2Key=null;this.buildLate2();this.buildTownSign();this.buildStand();this.decoObjs=null;this.decoGrid=null;this.buildDeco();this.buildLate2();/* compost bubbles need the deco sprites */this.buildLife();if(carpDue()&&st.carp.req)this.spawnCarp(true);this.ped=null;if(pedHere())this.spawnPed(true);
     const onWake=()=>{if(G.farmDirty){G.farmDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height)}this.openView(); /* Rob: coming back to the farm recenters at a farm-wide zoom */this.cameras.main.fadeIn(250,30,20,20);this.ptrs.clear();this.tick()};
     this.events.on('wake',onWake);this.events.once('shutdown',()=>this.events.off('wake',onWake));
   }
@@ -126,6 +126,9 @@ class Farm extends Phaser.Scene{
   buildTownSign(){if(this.tSign){this.tSign.destroy();this.tSign=null}const st=G.st;const townOk=townSignOn();if(st.tut<99||!townOk)return;/* Rob (Dec 18): no locked sign on the farm; the side button shows the lock */const c=this.add.container(TSIGN_X,TSIGN_Y).setDepth(TSIGN_Y);this.tSign=c;
     c.add(this.add.image(0,0,'ttiles',1).setOrigin(.5,1).setScale(.6));if(!townOk)c.add(this.add.image(0,-9.5,'lock').setScale(.6));
     c.setSize(22,24);/* hit areas on a sized container start at its top-left (-11,-12) */c.setInteractive(new Phaser.Geom.Rectangle(0,-12,22,24),Phaser.Geom.Rectangle.Contains);c.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('town',()=>{Snd.tap(.9);G.ui.goTown()})})}
+  /* Rob (Dec 22): the order stand. Villagers appear and wait beside it; tapping it opens the waiting villager's order. */
+  buildStand(){const s=this.add.image(STAND_X,STAND_Y,'ostand32').setScale(.5).setOrigin(.5,1).setDepth(STAND_Y);this.standSpr=s;this.add.ellipse(STAND_X,STAND_Y-1,34,5,0x000000,.2).setDepth(-4000);
+    s.setInteractive();s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;const v=this.vil;if(v&&v.ready)this.bldTap('stand',()=>{Snd.tap(.9);haptic();G.ev.emit('villagerTap')})})}
   henStep(){this.hens.forEach(h=>{if(!h.active||h.busy)return;const r=Math.random(),F=c=>h.setFrame(h.dir*5+c);
     if(r<.25){h.busy=true;[3,4,3,0].forEach((c,i)=>this.time.delayedCall(i*120,()=>{if(h.active)F(c);if(i===3)h.busy=false}))}
     else if(r<.5){const nx=Phaser.Math.Clamp(h.x+(Math.random()*20-10),COOP_X-24,COOP_X+26),ny=Phaser.Math.Clamp(h.y+(Math.random()*8-4),COOP_Y+6,COOP_Y+18),dx=nx-h.x,dy=ny-h.y;h.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?1:2):(dy<0?3:0);h.busy=true;
@@ -397,7 +400,7 @@ class Farm extends Phaser.Scene{
   poofOut(v,ms,w=1){this.time.delayedCall(ms,()=>{if(!v.scene)return;this.tweens.add({targets:v,scaleX:1.15,scaleY:.8,duration:120,onComplete:()=>{if(!v.scene)return;this.poof(v.x,v.y,w);this.tweens.add({targets:v,scaleX:.3,scaleY:.1,alpha:0,duration:130,onComplete:()=>v.destroy()})}})})}
   bob(o,y=1,dy=1.2){this.tweens.add({targets:o,y:{from:y,to:y-dy},duration:850,yoyo:true,repeat:-1,ease:'Sine.InOut'})}
   /* someone built on a visitor's spot: they pop over to the nearest free one */
-  visitorsCheck(){[['vil',STOP_X,1,0],['carp',CARP_X,2,0],['ped',PED_X,4,6]].forEach(([k,x,w,dy])=>{const v=this[k];if(!v||!v.scene||!v.spot||this.spotOk(k,v.spot))return;this.poof(v.x,v.y,w>2?3:1);const at=k==='vil'&&G.st.tut>=99&&this.farmer?this.vilSpot(v.spot.c,v.spot.r):this.spotFor(k,x,PATH_Y,w,dy);v.spot=at;v.setPosition(at.x,at.y).setDepth(at.y);this.poof(at.x,at.y,w>2?3:1)});
+  visitorsCheck(){[['vil',STOP_X,1,0],['carp',CARP_X,2,0],['ped',PED_X,4,6]].forEach(([k,x,w,dy])=>{const v=this[k];if(!v||!v.scene||!v.spot||this.spotOk(k,v.spot))return;this.poof(v.x,v.y,w>2?3:1);const at=k==='vil'?this.vilSpot():this.spotFor(k,x,PATH_Y,w,dy);v.spot=at;v.setPosition(at.x,at.y).setDepth(at.y);this.poof(at.x,at.y,w>2?3:1)});
     if(this.wagSpr&&this.vSpots.wagon&&!this.wagGo&&!this.spotOk('wagon',this.vSpots.wagon))this.buildLate2();
     const fm=this.farmer;if(!fm)return;const[c,r]=this.fmCR();if(!tileFree(c,r,{k:'_v',nonat:1})||(G.st.tut>=99&&Object.entries(this.vSpots).some(([k,o])=>k!=='fm'&&o.r===r&&c>=o.c&&c<o.c+o.w))||(this.fmPath||[]).some(([a,b])=>!this.fmTile(a,b)))this.fmPop()}
   // ---------- input ----------
@@ -449,9 +452,9 @@ class Farm extends Phaser.Scene{
       const ghost=this.add.image(v.crop.x,v.crop.y,CROPS[crop].sheet||'crops',CROPS[crop].row*4+3).setScale(.5).setOrigin(.5,1).setDepth(v.crop.depth);this.tweens.add({targets:ghost,y:'-=10',alpha:0,scaleY:.3,duration:300,onComplete:()=>ghost.destroy()});
       this.refresh(p);(crop==='wheat'?this.emLeaf:this.emGreen).explode(8,x,y);this.sfx('harvest');this.fmWork([c,r,c,r]);haptic(8);const s=this.toScreen(x,y);G.ui.flyItem(crop,s.x,s.y);if(dbl){this.emSpark.explode(5,x,y-4);this.time.delayedCall(140,()=>G.ui.flyItem(crop,s.x,s.y))}G.ev.emit('harvested');if(res.bonus){const bonus=res.bonus;this.emSpark.explode(14,x,y-6);G.ui.flyCoins(bonus,s.x,s.y);G.ui.toast(`Golden ${CROPS[crop].name.toLowerCase()}! +${bonus} gold`)}if(st.tut>=99){if(this.lvT)this.lvT.remove();this.lvT=this.time.delayedCall(800,()=>{this.lvT=null;if(!G.ui.modal)G.ui.checkLevel()})} /* level up from harvest XP too, not only orders */}}
   // ---------- villagers ----------
-  spawnVillager(o,instant){if(this.vil)this.vil.destroy();const tut=G.st.tut<99,v0=G.vilAt,at=tut||!this.farmer?this.spotFor('vil',STOP_X,PATH_Y,1):instant?(v0&&v0.o===o?this.vilSpot(v0.c,v0.r,1):this.spotFor('vil',STOP_X,PATH_Y,1)):this.vilSpot(...this.fmCR()),key=vill(o.who).key;
-    const v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;const sh=this.add.ellipse(0,0,10,3,0x000000,.22);const spr=this.add.image(0,1,key,0).setScale(.5).setOrigin(.5,1);v.add([sh,spr]);v.spr=spr;v.key=key;this.vil=v;G.vilAt={o,c:at.c,r:at.r};if(this.farmer){this.fmBusy=0;if(tut){if(instant){this.fmStop();const f=this.fmSpot();this.fmPut(f.x,f.y);this.farmer.setFrame(6)}else this.fmHome()}else this.fmGreet(at)}
-    const arrive=()=>{const right=!!this.farmer&&this.farmer.x>v.x+4;/* they look at the farmer, and the bubble opens away from his face */spr.setFrame(right?6:3);this.bob(spr);const b=this.add.image(right?-7:7,-11,'bubble').setOrigin(right?1:0,1).setFlipX(right);v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:-13,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
+  spawnVillager(o,instant){if(this.vil)this.vil.destroy();const tut=G.st.tut<99,at=this.vilSpot(),key=vill(o.who).key;
+    const v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;const sh=this.add.ellipse(0,0,10,3,0x000000,.22);const spr=this.add.image(0,1,key,0).setScale(.5).setOrigin(.5,1);v.add([sh,spr]);v.spr=spr;v.key=key;this.vil=v;const fb=this.farmer&&!tut&&this.fmBeside(at);if(this.farmer&&(tut||!instant)){this.fmBusy=0;if(!tut)this.fmGreet(at);else if(instant){this.fmStop();const f=this.fmSpot();this.fmPut(f.x,f.y);this.farmer.setFrame(6)}else this.fmHome()}
+    const arrive=()=>{const right=!!fb&&fb[0]>at.c;/* they look where the farmer will stand, and the bubble opens away from his face */spr.setFrame(right?6:3);this.bob(spr);const b=this.add.image(right?-7:7,-11,'bubble').setOrigin(right?1:0,1).setFlipX(right);v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:-13,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       if(!instant)Snd.villager();spr.setInteractive(new Phaser.Geom.Rectangle(-12,-8,56,60),Phaser.Geom.Rectangle.Contains);
       const vt=(p)=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tweens.add({targets:spr,scaleY:.45,scaleX:.55,duration:70,yoyo:true});Snd.tap(.9);haptic();G.ev.emit('villagerTap')};spr.on('pointerdown',vt);/* FJ-011: the order bubble's right half sat outside the villager's hit box, so tapping it did nothing */b.setInteractive(new Phaser.Geom.Rectangle(-4,-4,b.width+8,b.height+8),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',vt);v.ready=true;G.ev.emit('villagerArrived')};
     if(instant){arrive();return}
@@ -461,8 +464,10 @@ class Farm extends Phaser.Scene{
   farmerLife(){const fm=this.farmer;fm.setInteractive(new Phaser.Geom.Rectangle(5,4,22,44),Phaser.Geom.Rectangle.Contains);
     fm.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco||this.fmBusy)return;this.fmStop();Snd.tap(1.15);haptic();const hop=()=>{this.fmBusy=1;if(fm.frame.name>=9||fm.frame.name<3)fm.setFrame(0);this.fmEmote(Math.random()<.5?'heart':'note');this.tweens.add({targets:fm,y:this.fmY-4,duration:110,yoyo:true,ease:'Quad.Out',onComplete:()=>{fm.y=this.fmY;this.fmBusy=0}})};if(G.st.tut<99)hop();else this.fmSettle(hop)});
     const loop=()=>this.time.delayedCall(Phaser.Math.Between(3500,8000),()=>{try{this.fmAct()}catch(e){}loop()});loop()}
-  /* beside the villager when one is here, else his usual spot; the nearest free tile if that is built on */
-  fmSpot(){const v=this.vil;return this.spotFor('fm',(v&&v.scene?v.x:STOP_X)-20,v&&v.spot?v.spot.r*T+11:PATH_Y,1)}
+  /* his usual spot on the road, where he stays during the tutorial; the nearest free tile if that is built on */
+  fmSpot(){return this.spotFor('fm',STOP_X-20,PATH_Y,1)}
+  /* the tile to talk to a villager from: beside them, else in front */
+  fmBeside(at){return[[1,0],[-1,0],[0,1],[1,1],[-1,1]].map(([a,b])=>[at.c+a,at.r+b]).find(([a,b])=>this.fmRest(a,b))||nearTile(at.c,at.r,(a,b)=>this.fmRest(a,b),6)}
   fmPut(x,y){const fm=this.farmer;this.fmY=y;fm.setPosition(x,y).setDepth(y);this.fmSh.setPosition(x,y-1)}
   fmAtHome(){const s=this.fmSpot();return Math.abs(this.farmer.x-s.x)<2&&Math.abs(this.fmY-s.y)<2}
   fmTile(c,r){return tileFree(c,r,{k:'_v'})&&!Object.entries(this.vSpots).some(([k,o])=>k!=='fm'&&o.r===r&&c>=o.c&&c<o.c+o.w)}
@@ -474,14 +479,15 @@ class Farm extends Phaser.Scene{
     return !(G.st.deco||[]).some(o=>{const d=decoOf(o.k)||{};return bigPiece(d)?c>=o.c&&c<o.c+3&&r<o.r&&r>=o.r-3:d.fruit?Math.abs(c-o.c)<=1&&r<o.r&&r>=o.r-3:false})}
   /* he owns the tile he is on or walking to, so no visitor appears there; kept in G for the redraw after a building moves */
   fmTake(c,r){G.fmAt=[c,r];return this.vSpots.fm={c,r,w:1,usual:false,x:c*T+8,y:r*T+11}}
-  /* Rob (Dec 21): villagers appear beside the farmer: his row first, then the nearest free tile, then their usual stop. same = c,r itself will do */
-  vilSpot(c,r,same){const [fc,fr]=this.fmCR(),ok=(a,b)=>!(a===fc&&b===fr)&&this.spotOk('vil',{c:a,r:b,w:1},false)&&this.fmRest(a,b);delete this.vSpots.vil;const at=(same?[0]:[]).concat(1,-1,2,-2).map(a=>[c+a,r]).find(([a,b])=>ok(a,b))||nearTile(c,r,ok,8);
+  /* Rob (Dec 22): villagers wait at the order stand: right of it, left of it, in front, then the nearest free tile, then the road.
+     In the tutorial they come to the road beside the farmer: the camera is fixed there and the stand is at its top edge. */
+  vilSpot(){if(G.st.tut<99)return this.spotFor('vil',STOP_X,PATH_Y,1);const [c0,r,c1]=bTiles('stand',STAND_X,STAND_Y),fc=this.farmer?this.fmCR():[],ok=(a,b)=>!(a===fc[0]&&b===fc[1])&&this.spotOk('vil',{c:a,r:b,w:1},false)&&this.fmRest(a,b);delete this.vSpots.vil;const at=[[c1+1,r],[c0-1,r],[c1,r+1],[c0,r+1]].find(([a,b])=>ok(a,b))||nearTile(c1+1,r,ok,8);
     if(!at)return this.spotFor('vil',STOP_X,PATH_Y,1);return this.vSpots.vil={c:at[0],r:at[1],w:1,usual:false,x:at[0]*T+8,y:at[1]*T+11}}
   fmFace(x,y){const dx=x-this.farmer.x,dy=y-this.fmY;this.farmer.setFrame(Math.abs(dx)>=Math.abs(dy)?(dx>0?6:3):dy<0?9:0)}
   /* stops where he is, on the middle of his tile */
   fmSettle(done){this.fmStop();const s=this.fmTake(...this.fmCR());this.fmWalk(s.x,s.y,()=>{this.fmPut(s.x,s.y);done()},44)}
-  /* a villager came: he stops, turns to them for a few seconds, then goes on with whatever you are working on */
-  fmGreet(at){const [c,r]=this.fmCR(),near=Math.max(Math.abs(c-at.c),Math.abs(r-at.r))<=3;this.fmTill=now()+4000;this.fmSettle(()=>near?this.fmFace(at.x,at.y):this.farmer.setFrame(0))}
+  /* a villager came: he walks over to the stand, turns to them for a few seconds, then goes on with whatever you are working on */
+  fmGreet(at){const to=this.fmBeside(at),face=()=>{this.fmTill=now()+4000;this.fmFace(at.x,at.y)};if(!to)return;this.fmTill=now()+12000;this.fmSettle(()=>{const m=this.fmReach(40),[c,r]=to;if(m.get(c+','+r)&&this.fmTile(c,r))this.fmRoute(m,c,r,52,face);else this.fmPop(c,r,face)})}
   /* Rob (Dec 21): he goes where you work. b = the tiles [c0,r0,c1,r1] just worked on; he sets off half a second after the last one,
      once, however long the drag was. Only for show: nothing in the game waits for him or reads where he is. */
   fmWork(b){if(G.st.tut<99||!this.farmer)return;this.fmJob=b;if(this.fmJobT)this.fmJobT.remove();this.fmJobT=this.time.delayedCall(500,()=>this.fmStart())}

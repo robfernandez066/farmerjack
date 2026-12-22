@@ -1,0 +1,82 @@
+{
+ "case": "order-stand-move",
+ "src": "722de43f0879",
+ "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};__G.farm.buildDeco()",
+ "run": "__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['stand',288,233.6],at(17,14));F.moveTo(at(9,22));F.moveEnd()",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "bpos",
+     "after": {
+      "stand": [
+       160,
+       361.6
+      ]
+     }
+    },
+    {
+     "path": "cleared",
+     "after": []
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "bpos",
+     "after": {
+      "stand": [
+       160,
+       361.6
+      ]
+     }
+    },
+    {
+     "path": "cleared",
+     "after": []
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "bpos",
+     "after": {
+      "stand": [
+       160,
+       361.6
+      ]
+     }
+    },
+    {
+     "path": "cleared",
+     "after": []
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
