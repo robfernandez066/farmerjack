@@ -18,7 +18,7 @@ const GUIDES={
   comm:{s:[{t:'You can now take on big orders!',wp:()=>[TPOS.stall[0]-8,TPOS.stall[1]-20],ev:'market'}],end:'Mabel takes big orders at her stall and pays extra for them.'},
   fount:{s:[{t:'You can now restore the wishing fountain!',wp:()=>[TPOS.well[0],TPOS.well[1]-20],ev:'fount'}],end:'Fix up the old fountain and it grants an extra wish each day.'},
   jewel:{s:[{t:'You can now create jewelry!',wp:()=>[TPOS.jewel[0],TPOS.jewel[1]-20],ev:'jewel'}],end:'Opal crafts jewelry from your gems to help your farm grow.'},
-  wagon:{s:[{t:'You can now send the Market Wagon!',wp:gSpr('wagSpr'),ev:'wagon'}],end:'Fill the wagon with goods and it comes home with gold.'},
+  wagon:{s:[{t:'You can now send goods to market!',wp:gSpr('qb'),ev:'board'},{inm:1,at:u=>u.modal&&u.qTab&&u.qTab.active?u.ptOf(u.qTab):!u.modal&&G.farm.qb?G.farm.toScreen(G.farm.qb.x,G.farm.qb.y-18):null,ev:'wagon'}],end:'Pack the crates with your goods and send them off to market.'},
   mine:{s:[{t:'You can now access the Mine!',at:u=>u.gBtn(u.mineBtn),ev:'mineIn'}],end:'In the Mine you can break rocks for stone, ore and shiny gems.'},
   fest:{s:[{t:'You can now join the festival!',at:u=>u.gBtn(u.seaChip),ev:'fest'}],end:'Bring your best crops to the festival to win special prizes.'},
   sheep:{s:[{t:'You can now raise sheep!',wp:gSpr('barnSpr'),ev:'barn'}],end:'Your sheep grow soft wool you can spin at the Loom.'}};
