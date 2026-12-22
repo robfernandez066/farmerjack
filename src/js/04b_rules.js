@@ -172,7 +172,7 @@ function actCollectKitchen(){const st=G.st,k=st.kitch;if(!k||!k.built)return{ok:
   RK().forEach(r=>{const m=k.out[r];if(!m)return;k.out[r]=0;qProg('jar',{n:m});st.items[r]+=m;noteMade(r,m);st.xp+=GOODS[r].xp*m;xp+=GOODS[r].xp*m;got.push([r,m])});return{ok:true,got,xp}}
 
 /* ---- Build-mode decor (was the state half of UI.placeDecoAt): Creamery, Loom, sprinklers, hives, trees, decor. ---- */
-function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
+function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.k==='bakery'&&!st.mill.built)return{ok:false,why:'locked'};/* it bakes the Mill's flour */if(!setOwned(d))return{ok:false,why:'set'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
   const cost=decoCost(d);if(st.gold<cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
   if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};st.deco.push(o);const lost=d.sprk?clearPlot(c,r):null;
   return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost}}

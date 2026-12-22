@@ -250,6 +250,16 @@ const CASES = {
     run: `__G.ui.decoTap(4,18)`,
     node: (a, st) => a.actRemoveDeco(st.deco[0]),
   },
+  'decor-place-set-piece': {
+    setup: `${BUILD_READY}st.deco=[];st.shop.own.cottage=true;__G.farm.buildDeco();${CARD('koi_pond')}`,
+    run: `__G.ui.placeDecoAt(9,10)`,
+    node: (a) => a.actPlaceDeco('koi_pond', 9, 10),
+  },
+  'decor-place-set-piece-not-owned': {
+    setup: `${BUILD_READY}st.deco=[];__G.farm.buildDeco();${CARD('koi_pond')}`,
+    run: `__G.ui.placeDecoAt(9,10)`,
+    node: (a) => a.actPlaceDeco('koi_pond', 9, 10),
+  },
   'decor-remove-beehive': {
     setup: `${BUILD_READY}st.deco=[{k:'beehive',c:3,r:18,h:0,t:Date.now()}];__G.farm.buildDeco();${ERASE}`,
     run: `__G.ui.decoTap(3,18)`,
