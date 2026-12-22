@@ -12,8 +12,8 @@
     "comm": "Mabel's daily commission (L14), checked on the town trip. plansFor = once seen, the commission's goods are planned and made like an order (else delivered only from spare stock).",
     "ped": "The Produce Peddler, Pete (L10; arrives on his own timer, stays 45 min). visitChance = chance per session to open his wagon while he is here; buys only crops the open order, Hazel or a planned request still lacks (smallest bundle that covers it), keeping goldReserve gold and never while saving for a purchase. sendsOff = taps All done afterwards (restarts his return timer).",
     "sprk": "Sprinklers (L7), placed where the Build menu suggests, on an empty plot right after a harvest. visitChance = chance per session to look for one; max = most ever owned; minPlots = only if it would water at least this many plots no sprinkler reaches; goldReserve = gold kept back. Never while saving gold for a purchase. Plots in reach are not watered by hand.",
-    "comp": "Compost bins (L9). visitChance = chance per session to buy one (up to max), keeping goldReserve gold and planksReserve planks; useChance = chance per session to fill the bins with crops nothing needs (cheapest first) and spread a ready one when at least minPlots crops still have minMinutesLeft minutes to grow.",
-    "hive": "Beehives (L9). visitChance = chance per session to buy one (up to max), keeping goldReserve gold and planksReserve planks; flowers = also puts a flowerbed beside each. Honey is collected whenever it is there.",
+    "comp": "Compost bins (L9). visitChance = chance per session to buy one (up to max), keeping goldReserve gold; useChance = chance per session to fill the bins with crops nothing needs (cheapest first) and spread a ready one when at least minPlots crops still have minMinutesLeft minutes to grow.",
+    "hive": "Beehives (L9). visitChance = chance per session to buy one (up to max), keeping goldReserve gold; flowers = also puts a flowerbed beside each. Honey is collected whenever it is there.",
     "fruit": "Fruit trees (apple L8, peach L10). visitChance = chance per session to buy one (up to apple / peach of each), keeping goldReserve gold. Fruit is picked whenever it is ready.",
     "gh": "The greenhouse (L18). visitChance = chance per session to place it, and later to replant empty beds (what an order or commission needs first, then the best gold per hour), keeping goldReserve gold. keepStock = exotics of each kind kept from the bin for orders; orderWaitHours = an order needing exotics is declined unless stock and beds ripe within this many hours cover it; upgrades = upgrades it once nothing on the main list lacks planks or nails.",
     "sheep": "Sheep (L21) and the Loom. visitChance = chance per session to buy the sheep, keeping goldReserve gold and planksReserve planks; usesLoom = places the free Loom and makes cloth, sweaters and rugs (else the wool is sold); upgrades = upgrades the Loom once nothing on the main list lacks planks or nails.",
@@ -83,7 +83,6 @@
       "visitChance": 0.3,
       "max": 1,
       "goldReserve": 500,
-      "planksReserve": 2,
       "useChance": 0.5,
       "minPlots": 6,
       "minMinutesLeft": 5
@@ -92,7 +91,6 @@
       "visitChance": 0.3,
       "max": 2,
       "goldReserve": 500,
-      "planksReserve": 2,
       "flowers": true
     },
     "fruit": {
