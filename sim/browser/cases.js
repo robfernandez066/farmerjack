@@ -320,8 +320,8 @@ const CASES = {
   },
   'pet-bed-move': {
     setup: `${BUILD_READY}__G.farm.buildDeco()`,
-    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['pet',102,330],at(6,20));F.moveTo(at(9,22));F.moveEnd()`,
-    node: movedB('pet', 9, 22),
+    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['pet',102,330],at(6,20));F.moveTo(at(3,22));F.moveEnd()`,
+    node: movedB('pet', 3, 22),
   },
   'mayor-house-move': {
     setup: `${BUILD_READY}__G.farm.buildDeco()`,
