@@ -307,6 +307,12 @@ const CASES = {
     run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['town',35.2,331.2],at(2,20));F.moveTo(at(5,22));F.moveEnd()`,
     node: (a) => { a.planDecor(); return a.actMoveBuilding('town', 5, 22); },
   },
+  /* QA, Dec 21: Pete could not leave after someone built on his spot (a step that throws fails the case) */
+  'peddler-leaves-after-hop': {
+    setup: `${BUILD_READY}st.gold=5000;${CARD('bench')}`,
+    run: `const F=__G.farm;F.spawnPed(true);const v=F.ped,c=v.spot.c;__G.ui.placeDecoAt(c,22);if(v.spot.c===c&&v.spot.r===22)throw new Error('Pete did not step aside');F.pedLeave();if(F.ped)throw new Error('Pete is still here')`,
+    node: (a) => a.actPlaceDeco('bench', 24, 22),
+  },
 };
 
 
