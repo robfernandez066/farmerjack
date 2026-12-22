@@ -243,55 +243,28 @@ class LumUI extends BaseUI{
   // ---------- Oakley's shop ----------
   tryShop(tab){if(G.lw.felling){this.toast('Timber! One second...');return}this.openShop(tab)}
   // a button whose number is drawn in the readable number font: word + count
-  nbtn(x,y,w,h,word,num,o={}){const b=this.button(x,y,w,h,{label:word,style:o.style||'btnG',size:o.size||14,color:o.color||'#24401a',onTap:o.onTap});
-    if(num!=null){const icw=o.icon?this.u(14):0,gap=this.u(6),L=b.label,t=this.txt(0,0,String(num),(o.size||14),o.color||'#24401a',{ox:0,num:true});
-      const tw=L.width+gap+icw+t.width,x0=-tw/2;L.setOrigin(0,.5);L.x=x0;t.x=x0+L.width+gap+icw;t.y=this.baseY(L,t);b.add(t);
-      if(o.icon){b.add(this.img(x0+L.width+gap+icw/2-this.u(2),0,o.icon,.5))}}return b}
-  openShop(tab='trade'){const u=v=>this.u(v),st=G.st,l=st.lum,w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(24),u(470));lumDaily();this.hint(null);if(l.tut<=1){l.tut=2;save()}
-    const lines=['Need planks? Bring me logs and I\'ll mill you one.','Mind the sap, it\'s sticky this time of year.','Saw a Glowbirch once. Shone like a lantern.','Logs are fine. Planks are treasure.'];
-    this.openModal(w,h,c=>{const port=this.portrait(-w/2+u(38),-h/2+u(54),'oakley',0,u(54));c.add(port);this.tweens.add({targets:port,y:port.y-u(3),duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-      c.add(this.txt(-w/2+u(72),-h/2+u(24),'Oakley the Lumberjack',16,'#4a2f22',{ox:0,bold:true}));
-      /* Rob (Dec 18): no flavor lines *//* long quotes wrap downward, never up into the name */
-      c.add(this.slice(w/2-u(46),-h/2+u(58),u(72),u(28),'chip'));c.add(this.img(w/2-u(70),-h/2+u(58),'coin',.45));this.sGold=this.txt(w/2-u(60),-h/2+u(57),String(st.gold),12,'#fff3a6',{ox:0,stroke:'#3d2b2e',num:true});c.add(this.sGold);
-      const tabs=[['trade','Trade'],['sell','Sell'],['axe','Axe']],tw=(w-u(28))/3;this.sTabs={};
-      tabs.forEach(([k,lb],i)=>{const b=this.button(-w/2+u(14)+tw*i+tw/2,-h/2+u(104),tw-u(4),u(32),{label:lb,size:13,onTap:()=>this.shopTab(k)});c.add(b);this.sTabs[k]=b});
-      this.sBody=this.add.container(0,0);c.add(this.sBody);this.sW=w;this.sH=h;
-    });
-    this.shopTab(tab)}
-  shopTab(tab){const u=v=>this.u(v);this.sTab=tab;Object.entries(this.sTabs).forEach(([k,b])=>b.bg.setTexture(k===tab?'btnSel':'btn'));this.sBody.removeAll(true);this.sGold.setText(String(G.st.gold));
-    const y0=-this.sH/2+u(128),y1=this.sH/2-u(54);({trade:this.secTrade,sell:this.secSell,axe:this.secAxe})[tab].call(this,this.sBody,y0,y1)}
-  invRow(b,y){const l=G.st.lum,u=v=>this.u(v);b.add(this.slice(-u(52),y,u(92),u(30),'chip'));b.add(this.img(-u(80),y,'ilog',.8));b.add(this.txt(-u(57),y,String(l.logs),13,'#ffffff',{ox:0,stroke:'#3d2b2e',num:true}));
-    b.add(this.slice(u(52),y,u(92),u(30),'chip'));b.add(this.img(u(26),y,'iplank',.85));b.add(this.txt(u(50),y,String(l.planks),13,'#ffe6b0',{ox:0,stroke:'#3d2b2e',num:true}))}
-  secTrade(b,y0,y1){const l=G.st.lum,u=v=>this.u(v),w=this.sW,rate=AXES[l.axe].rate,can=Math.floor(l.logs/rate);this.invRow(b,y0+u(20));
-    let y=y0+u(92);b.add(this.slice(0,y,w-u(36),u(84),'panel'));
-    b.add(this.img(-u(70),y-u(8),'ilog',1.6));b.add(this.txt(-u(70),y+u(24),'x'+rate,13,'#4a2f22',{num:true}));
-    const ar=this.img(0,y-u(8),'arrowL',.9).setFlipX(true).setTint(0x7d4f2b);b.add(ar);this.tweens.add({targets:ar,x:u(6),duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    const pi=this.img(u(70),y-u(8),'iplank',1.8);b.add(pi);b.add(this.txt(u(70),y+u(24),'x1',13,'#4a2f22',{num:true}));this.tradeIc=pi;
-    y+=u(68);const one=this.nbtn(-u(66),y,u(118),u(40),'Trade',null,{onTap:()=>this.trade(1)});this.setEnabled(one,can>=1);b.add(one);
-    const all=this.nbtn(u(66),y,u(118),u(40),'All','x'+can,/* FJ-008: shows x0 when nothing left */{onTap:()=>this.trade(can)});this.setEnabled(all,can>=2);b.add(all);
-    y+=u(44);b.add(this.txt(0,y,can>=1?'Oakley mills your logs into planks.':`Chop ${rate-l.logs%rate} more logs for the next plank.`,12,'#6a4a3a',{wrap:w-u(40)}));
-    b.add(this.txt(0,Math.min(y1-u(14),y+u(30)),'',11,'#8a6a5a',{wrap:w-u(40)}))}
+  /* Oakley the Lumberjack (menu redesign): who, gold, logs and planks on top, then Trade, Sell and Axe */
+  openShop(tab='trade'){const st=G.st,l=st.lum,u=v=>this.u(v),GH=u(44),G_=u(6);lumDaily();this.hint(null);if(l.tut<=1){l.tut=2;save()}
+    this.openPanel({title:'Oakley the Lumberjack',icon:'iaxe',bodyH:u(12)+u(WHO_H)+G_+GH+u(8)+u(84)*2+G_+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_;let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'oakley');
+      /* only what this tab uses, so big numbers always fit */({trade:[['ilog',l.logs],['iplank',l.planks]],sell:[['coin',st.gold],['ilog',l.logs]],axe:[['coin',st.gold]]})[tab].forEach(([k,n])=>{const i=this.img(0,b.y0+u(12+WHO_H/2),k,1),t=this.ntxt(0,i.y,String(n),16,'#493126',{ox:0});i.x=hx+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(5);hx=t.x+t.width+u(20);c.add([i,t])});
+      this.tabRow(c,b,yt+GH/2,[['trade','Trade'],['sell','Sell'],['axe','Axe']],tab,k=>this.shopTab(k));
+      ({trade:this.secTrade,sell:this.secSell,axe:this.secAxe})[tab].call(this,{c,b,x0,x1,W:x1-x0,y:yt+GH+u(8),GH,G_,N:'#493126',B:'#77634e',GR:'#3d6b32',RD:'#9b432f'})}})}
+  shopTab(tab){this.closeModal(true);this.still(()=>this.openShop(tab))}
+  secTrade(o){const l=G.st.lum,u=v=>this.u(v),rate=AXES[l.axe].rate,can=Math.floor(l.logs/rate),h=u(110),y=o.y+h/2,part=(x,k,s,col)=>[this.img(x,y-u(12),k,1),this.ntxt(x,y+u(20),s,16,col||o.N)];
+    o.c.add([this.slice(0,y,o.W,h,'card2'),...part(-u(70),'ilog',can?`${rate} logs`:`${l.logs}/${rate} logs`,can?null:o.RD),...part(u(70),'iplank','1 plank'),this.img(0,y-u(12),'arrowL',.6).setFlipX(true).setTint(0x7d4f2b)]);
+    const bw=(o.W-o.G_)/2,by=o.y+h+u(12)+o.GH/2,bt=(x,word,n,on,fn)=>{const q=this.button(x,by,bw,o.GH,{style:on?'btnP':'btnD',onTap:()=>{if(this.modal===o.c&&this.sameSpot(word))fn()}});this.payLab(q,word,n,null,bw,on?'#193d21':'#807765');q.enabled=on;o.c.add(q)};
+    bt(o.x0+bw/2,'Trade',1,can>=1,()=>this.trade(1));bt(o.x1-bw/2,'Trade all',can||null,can>=2,()=>this.trade(can))}
   trade(n){const l=G.st.lum,res=actTrade(n);if(!res.ok)return;n=res.n;this.logShown=l.logs;this.plShown=l.planks;save();
     Snd.buy();Snd.plankSting();haptic(12);this.bump(this.plIc);this.toast(n>1?`Traded for ${n} planks!`:'Traded for a plank!');this.shopTab('trade');this.refresh()}
-  secSell(b,y0,y1){const st=G.st,l=st.lum,u=v=>this.u(v),w=this.sW;this.invRow(b,y0+u(20));let y=y0+u(80);
-    b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(36),y-u(4),'ilog',1));b.add(this.txt(-w/2+u(68),y-u(14),'Logs',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
-    b.add(this.img(-w/2+u(74),y+u(8),'coin',.4));b.add(this.txt(-w/2+u(90),y+u(8),String(LOG_SELL),11,'#fff3a6',{ox:0,stroke:'#3d2b2e',num:true}));b.add(this.txt(-w/2+u(106),y+u(8),'each',11,'#e2cb9c',{ox:0}));
-    const s10=this.nbtn(w/2-u(120),y+u(14),u(76),u(30),'Sell',Math.min(10,l.logs)||10,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',Math.min(10,l.logs))});this.setEnabled(s10,l.logs>0);b.add(s10);
-    const sa=this.nbtn(w/2-u(50),y+u(14),u(60),u(30),'All',null,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',l.logs)});this.setEnabled(sa,l.logs>0);b.add(sa);
-    b.add(this.txt(0,y+u(52),'',11,'#a84a3a',{wrap:w-u(40)}))}
+  secSell(o){const l=G.st.lum,u=v=>this.u(v),h=u(60),y=o.y+h/2,g=this.ntxt(o.x1-u(14),y,`${LOG_SELL} each`,16,o.N,{ox:1}),ic=this.img(0,y,'coin',.3);ic.x=g.x-g.width-u(5)-ic.displayWidth/2;
+    o.c.add([this.slice(0,y,o.W,h,'card2'),this.img(o.x0+u(30),y,'ilog',1),this.txt(o.x0+u(56),y-u(11),'Logs',16,o.N,{ox:0}),this.ntxt(o.x0+u(56),y+u(12),'Have '+l.logs,14,o.B,{ox:0}),ic,g]);
+    if(l.logs>0)/* the same sell slider as the Inventory and the bin (Rob) */this.sellBox(o.c,o.b,o.y+h+u(12),'logs',l.logs,n=>{if(this.sameSpot('logs'+l.logs))this.sell('logs',n)},LOG_SELL)}
   sell(k,n){const st=G.st,l=st.lum,res=actSellWood(k,n);if(!res.ok)return;const g=res.gold;this.logShown=l.logs;this.plShown=l.planks;save();
     Snd.buy();this.time.delayedCall(80,()=>g>10?Snd.coinsUp():Snd.coin());haptic(10);this.toast(`+${g} gold`);this.shopTab('sell');this.refresh()}
-  secAxe(b,y0,y1){const st=G.st,l=st.lum,u=v=>this.u(v),w=this.sW,cur=AXES[l.axe],nx=AXES[l.axe+1];let y=y0+u(34);
-    b.add(this.slice(0,y,w-u(24),u(62),'chip'));b.add(this.img(w/2-u(38),y,'iaxe',1.3).setFrame(cur.ico));b.add(this.txt(-w/2+u(24),y-u(14),'Your axe: '+cur.name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
-    b.add(this.img(-w/2+u(34),y+u(10),'iplank',.6));b.add(this.txt(-w/2+u(54),y+u(10),Math.round(cur.plank*100)+'%',11,'#ffe6b0',{ox:0,stroke:'#3d2b2e',num:true}));
-    b.add(this.img(-w/2+u(110),y+u(10),'ilog',.6));b.add(this.txt(-w/2+u(126),y+u(10),cur.lmin+'-'+cur.lmax,11,'#ffffff',{ox:0,stroke:'#3d2b2e',num:true}));
-    y+=u(88);
-    if(nx){b.add(this.slice(0,y,w-u(24),u(104),'panel'));b.add(this.txt(-w/2+u(24),y-u(34),'Upgrade: '+nx.name,14,'#4a2f22',{ox:0,bold:true}));b.add(this.txt(-w/2+u(24),y-u(12),nx.perk,12,'#367a7c',{ox:0,bold:true,wrap:w-u(150),align:'left'}));
-      b.add(this.img(-w/2+u(30),y+u(22),'coin',.45));b.add(this.txt(-w/2+u(42),y+u(22),String(nx.cost),12,st.gold>=nx.cost?'#4a2f22':'#c0392b',{ox:0,num:true}));
-      if(nx.logs>0){b.add(this.img(-w/2+u(110),y+u(22),'ilog',.65));b.add(this.txt(-w/2+u(128),y+u(22),String(nx.logs),12,l.logs>=nx.logs?'#4a2f22':'#c0392b',{ox:0,num:true}))}
-      const ok=st.gold>=nx.cost&&l.logs>=nx.logs,buy=this.button(w/2-u(54),y+u(8),u(80),u(40),{label:'Buy',style:'btnG',size:15,color:'#24401a',onTap:()=>this.buyAxe()});this.setEnabled(buy,ok);b.add(buy)}
-    else b.add(this.txt(0,y,'Max level',14,'#4a2f22',{bold:true}));
-    b.add(this.txt(0,Math.min(y1-u(16),y+u(78)),'',11,'#8a6a5a'))}
+  secAxe(o){const st=G.st,l=st.lum,u=v=>this.u(v),h=u(84),cur=AXES[l.axe],nx=AXES[l.axe+1],tx=o.x0+u(56),bw=u(100),bx=o.x1-u(8)-bw/2;let y=o.y+h/2;
+    const card=(a)=>o.c.add([this.slice(0,y,o.W,h,'card2'),this.img(o.x0+u(30),y,'iaxe',1).setFrame(a.ico),this.txt(tx,y-u(22),a.name,16,o.N,{ox:0})]);card(cur);o.c.add(this.txt(o.x1-u(12),y-u(22),nx?'Your axe':'Best axe',14,o.GR,{ox:1}));
+    let x=tx;[['iplank',Math.round(cur.plank*100)+'%'],['ilog',cur.lmin+' to '+cur.lmax]].forEach(([k,s])=>{const i=this.img(0,y+u(16),k,1),t=this.ntxt(0,y+u(16),s,16,o.N,{ox:0});i.x=x+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(6);x=t.x+t.width+u(20);o.c.add([i,t])});
+    if(!nx)return;y+=h+o.G_;card(nx);const ok=st.gold>=nx.cost&&l.logs>=nx.logs,q=this.button(bx,y+u(12),bw,o.GH,{style:ok?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===o.c&&this.sameSpot('axe'+l.axe))this.buyAxe()}});this.payLab(q,'',null,nx.cost,bw,ok?'#193d21':'#807765');q.enabled=ok;o.c.add([...this.twoLine(tx,y+u(12),nx.perk,14,o.GR,bx-bw/2-u(6)-tx),q])}
   buyAxe(){const st=G.st,l=st.lum,res=actBuyAxe();if(!res.ok)return;const nx=res.axe;this.logShown=l.logs;save();
     Snd.buy();Snd.level();haptic(15);G.lw.setPose('celebrate');G.lw.time.delayedCall(800,()=>G.lw.setPose('idle'));this.toast(`New axe: ${nx.name}! ${nx.perk}.`);this.shopTab('axe');this.refresh()}
   // ---------- dev ----------

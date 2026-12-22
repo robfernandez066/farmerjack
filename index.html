@@ -989,7 +989,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261222150703';
+const FJ_BUILD='20261222151910';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1882,7 +1882,7 @@ class Farm extends Phaser.Scene{
     const open=st.level>=COOP_UNLOCK;if(!c.built){this.coopSpr=null;return}const s=O(this.add.image(COOP_X,COOP_Y,'coop7',c.built?(c.out>0?3:2):0).setOrigin(.5,80/96).setScale(.5).setDepth(COOP_Y));this.coopSpr=s;O(this.add.ellipse(c.built?COOP_X-1:COOP_X,c.built?COOP_Y-8:COOP_Y-1,c.built?40:40,c.built?7:6,0x000000,c.built?.25:.18).setDepth(-4000)); /* shadow under the stilts so the coop sits on the ground */
     if(!c.built){if(!open)O(this.add.image(COOP_X,COOP_Y-14,'lock').setDepth(COOP_Y+1).setScale(.8));else{const b=O(this.add.image(COOP_X+10,COOP_Y-22,'millui',0).setScale(.5).setOrigin(.3,1).setDepth(9001));this.tweens.add({targets:b,y:b.y-2,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'})}}
     else for(let i=0;i<c.hens.length;i++){const h=O(this.add.image(COOP_X-14+(i%3)*14+(i>=3?7:0),COOP_Y+10+(i%2)*4+(i>=3?9:0),i%2?'henB':'henW',(i%2?1:2)*5).setOrigin(.5,19/24).setScale(.5).setDepth(COOP_Y+10));h.dir=i%2?1:2;h.sh=O(this.add.ellipse(h.x,h.y,7,2,0x000000,.2).setDepth(-4000));this.hens.push(h)}
-    s.setInteractive(new Phaser.Geom.Rectangle(12,20,72,72),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('coop',()=>{this.tweens.add({targets:s,scaleY:.46,scaleX:.53,duration:70,yoyo:true});Snd.tap(.8);haptic();if(!c.built){open?G.ui.openCoopBuild():G.ui.toast(`Unlocks at level ${COOP_UNLOCK}.`);return}if(c.out>0)this.collectEggs();else{Snd.bldOpen('coop');G.ui.openCoop()}})});
+    s.setInteractive(new Phaser.Geom.Rectangle(12,20,72,72),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('coop',()=>{this.tweens.add({targets:s,scaleY:.46,scaleX:.53,duration:70,yoyo:true});Snd.tap(.8);haptic();if(c.out>0)this.collectEggs();else{Snd.bldOpen('coop');G.ui.openCoop()}})});
     if(!this.coopAnim)this.coopAnim=this.time.addEvent({delay:600,loop:true,callback:()=>this.henStep()});this.coopFx()}
   buildPet(arrive){(this.petObjs||[]).forEach(o=>o.destroy());this.petObjs=[];this.petSpr=null;this.petBub=null;const st=G.st;if(st.tut<99||(st.level<PET_UNLOCK&&!(st.pet&&st.pet.has)))return;const p=petSt(),O=o=>{this.petObjs.push(o);return o};
     const bed=O(this.add.image(PET_X,PET_Y+3,'petui',1).setOrigin(.5,.85).setScale(.5).setDepth(PET_Y-8));O(this.add.image(PET_X+15,PET_Y+4,'petui',0).setOrigin(.5,.8).setScale(.34).setDepth(PET_Y-7));this.petBed=null;
@@ -1912,7 +1912,7 @@ class Farm extends Phaser.Scene{
     else for(let i=0;i<b.cows.length;i++){const c=O(this.add.image(BARN_X-12+(i%2)*26-(i>=2?8:0),BARN_Y+14+(i%2)*5+(i>=2?12:0),i%2?'cowW':'cowB',(i%2?1:2)*5).setOrigin(.5,29/32).setScale(.5).setDepth(BARN_Y+14));c.dir=i%2?1:2;c.sh=O(this.add.ellipse(c.x,c.y,12,3,0x000000,.2).setDepth(-4000));
       c.setInteractive(new Phaser.Geom.Rectangle(4,8,24,22),Phaser.Geom.Rectangle.Contains);c.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.moo();haptic(6);const h=this.add.image(c.x,c.y-14,'hearts8',0).setScale(.5).setDepth(9002);this.tweens.add({targets:h,y:h.y-8,alpha:0,duration:700,onComplete:()=>h.destroy()});if(barnReady())this.collectMilk();else{Snd.bldOpen('dairy_barn');G.ui.openBarn()}});this.cows.push(c)}
     if(b.built&&b.sheep){this.sheep=[];for(let i=0;i<b.sheep.length;i++){const sh=O(this.add.image(BARN_X+30+i*14,BARN_Y+20-i*6,'sheep22',i?4:8).setOrigin(.5,29/32).setScale(.5).setDepth(BARN_Y+20));O(this.add.ellipse(sh.x,sh.y,11,3,0x000000,.2).setDepth(-4000));sh.setInteractive(new Phaser.Geom.Rectangle(4,8,24,22),Phaser.Geom.Rectangle.Contains);sh.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.tone({f:520,d:.18,v:.05,type:'triangle'});haptic(6);if(barnReady())this.collectMilk();else{Snd.bldOpen('dairy_barn');G.ui.openBarn()}});this.tweens.add({targets:sh,scaleY:.48,duration:900+i*200,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.time.addEvent({delay:2200+i*700,loop:true,callback:()=>{if(!sh.active)return;const w=(G.st.barn.sheep||[])[i]===0;const bs=Math.random()<.5?4:8;sh.setFrame(bs+(w?3:(Math.random()<.5?0:1+((Math.random()*2)|0))))}});this.sheep.push(sh)}}
-    s.setInteractive(new Phaser.Geom.Rectangle(8,16,80,76),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('barn',()=>{this.tweens.add({targets:s,scaleY:.46,scaleX:.53,duration:70,yoyo:true});Snd.tap(.8);haptic();if(!b.built){open?G.ui.openBarnBuild():G.ui.toast(`Unlocks at level ${BARN_UNLOCK}.`);return}if(barnReady())this.collectMilk();else{Snd.bldOpen('dairy_barn');G.ui.openBarn()}})});
+    s.setInteractive(new Phaser.Geom.Rectangle(8,16,80,76),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('barn',()=>{this.tweens.add({targets:s,scaleY:.46,scaleX:.53,duration:70,yoyo:true});Snd.tap(.8);haptic();if(barnReady())this.collectMilk();else{Snd.bldOpen('dairy_barn');G.ui.openBarn()}})});
     if(!this.barnAnim)this.barnAnim=this.time.addEvent({delay:900,loop:true,callback:()=>this.cowStep()});this.barnFx()}
   cowStep(){(this.cows||[]).forEach(c=>{if(!c.active||c.busy)return;const r=Math.random(),F=k=>c.setFrame(c.dir*5+k);
     if(r<.3){c.busy=true;F(3);this.time.delayedCall(1400+Math.random()*1200,()=>{if(c.active){F(0);c.busy=false}})}
@@ -2387,7 +2387,7 @@ function gEv(name,sc){const st=G.st,g=st&&st.gd;if(!g)return;const D=gDef(g.id);
   gMark(g.id);st.gd=null;save();if(D.end)(sc&&sc.gNote?sc:G.ui).gNote(D.end);else gNext()}
 function gNext(){const st=G.st;if(gBusy())return;while(st.gq&&st.gq.length){const id=st.gq.shift();if(gStart(id))return}save()}
 /* frames of the redesigned menus (01_art.js) */
-const UI2=new Set(['pnl2','hdr2','ftr2','card2','card2Sel','strip2','tag2','tag2G','tag2R','tab2','tab2On','btnP','btnA','btnAd','btnN','btnD','btnX2','btnQ']),HDR_H=56,SELL_H=98; /* panel header and sell controls height, in u() */
+const UI2=new Set(['pnl2','hdr2','ftr2','card2','card2Sel','strip2','tag2','tag2G','tag2R','tab2','tab2On','btnP','btnA','btnAd','btnN','btnD','btnX2','btnQ']),HDR_H=56,SELL_H=98,WHO_H=72; /* panel header and sell controls height, in u() */
 class BaseUI extends Phaser.Scene{
   init(){this.events.off('update',this.gTick,this);this.events.on('update',this.gTick,this);this.gC=null;this.gH=null;this.gK=null}
   /* guide box + hand for the current step, in whichever scene the step belongs to */
@@ -2451,7 +2451,14 @@ class BaseUI extends Phaser.Scene{
   goSrc(fn){this.tapGuard();this.closeModal(true);if(this===G.ui){this.time.delayedCall(0,fn);return}
     /* Rob: from town (or any other spot) go straight to the woods/mine, no stop at the farm */const WK={townui:'town',fishui:'fish',lumui:'lum',mineui:'mine'}[this.scene.key];if(fn.dest&&WK&&!this.leaving){if(this.scene.key===fn.dest[1])return;this.leaving=true;Snd.whoosh(true);this.cameras.main.fadeOut(220,30,20,20);const wc=this.scene.get(WK);wc&&wc.cameras.main.fadeOut(220,30,20,20);this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;/* Rob (Dec 17): mine was black on the next visit: clear the fade before sleeping */this.cameras.main.resetFX();wc&&wc.cameras.main.resetFX();Snd.stopAmb();sm.sleep(WK);sm.sleep(this.scene.key);Snd.weatherAmb('clear');sm.run(fn.dest[0]);sm.run(fn.dest[1])});return}if(this.leave){this.leave();setTimeout(()=>{const u=G.ui;if(u&&u.sys.isActive()&&!u.modal&&!u.leaving)fn()},700)}}
   costList(cost){const st=G.st;return [['iplank','Planks',cost.planks||0,st.lum.planks,this.srcGo('plank')],['inails','Nails',cost.nails||0,st.nails,this.srcGo('nail')],['coin','Gold',cost.gold||0,st.gold,null]].filter(r=>r[2]>0)}
-  fitW(t,maxW){if(t.width>maxW)t.setScale(t.scaleX*maxW/t.width);return t}
+  /* double taps: when a footer button turns into another one (Collect into Bake, Bake into Get), a second tap on the same spot within 0.8 s is ignored, counted from when the new button is on screen. Taps on the same button, or somewhere else, always count */
+  sameSpot(act){const p=this.input.activePointer||{x:0,y:0},t=Date.now(),L=this.footTap;if(L&&L.act!==act&&t-L.t<800&&Math.abs(p.x-L.x)<this.u(40)&&Math.abs(p.y-L.y)<this.u(24))return false;const f=this.footTap={act,t,x:p.x,y:p.y};this.onceShown(()=>{f.t=Date.now()});return true}
+  /* scale that draws a 32px sprite outside the icon sheets (fish, tokens) at the standard icon size, or the small one */
+  img32(small){return this.crispSc(G.P*(small?ICON_SM:ICON_PX)/64)}
+  fitW(t,maxW){maxW=Math.max(1,maxW);if(t.width>maxW)t.setScale(t.scaleX*maxW/t.width);return t}
+  /* left-aligned words and numbers centred on y: one line, or two when wider than mw (broken near the middle, or at brk). Returns the parts to add */
+  twoLine(x,y,s,size,col,mw,brk){const one=this.ntxt(x,y,s,size,col,{ox:0});if(one.width<=mw)return[one];one.destroy();const m=brk?s.indexOf(brk)+brk.length-1:s.lastIndexOf(' ',Math.ceil(s.length/2)+3),dy=this.u(size*.68);if(m<1)return[this.fitW(this.ntxt(x,y,s,size,col,{ox:0}),mw)];
+    return[s.slice(0,m),s.slice(m+1)].map((t,i)=>this.fitW(this.ntxt(x,y+(i?dy:-dy),t,size,col,{ox:0}),mw))}
   /* Cost panel (menu redesign, Dec 22): every build, upgrade and repair in one look: what you get, what it takes, one button.
      o: {title, icon, get:[left, right in green], rows:costList rows or goal rows {ic, t, v, n, go}, pay:[gold, xp] given back, pic(c,y) + picH, note, verb, fn, tutKey, lock, onClose}.
      The rule behind fn checks the price again, so the button only needs to look right */
@@ -2461,7 +2468,7 @@ class BaseUI extends Phaser.Scene{
         if(o.get){const[l,r]=o.get,a=this.ntxt(r?x0+u(12):mx,GH/2,l,16,N,{ox:r?0:.5});L.add([this.slice(mx,GH/2,W,GH,'strip2'),this.fitW(a,(W-u(24))*(r?.6:1))]);if(r){const g=this.ntxt(x1-u(12),GH/2,r,14,'#3d6b32',{ox:1});/* each side always keeps room, however long the other is */L.add(this.fitW(g,W-u(36)-Math.min(a.width,(W-u(24))*.6)))}y+=GH+RG}
         if(o.pic){o.pic(L,y,mx);y+=o.picH}
         rows.forEach(r=>{const goal=r.t!=null,[ic,name,need,have]=goal?[r.ic,r.t,r.n,r.v]:r,go=goal?r.go:r[4],good=have>=need,cy=y+RH/2,tx=x0+u(56),btn=!good&&typeof go==='function',mw=x1-tx-(btn?u(90):u(50));L.add([this.slice(mx,cy,W,RH,'card2'),this.img(x0+u(30),cy,ic,1)]);
-          if(goal){const t=this.ntxt(tx,cy,name,16,N,{ox:0});const p=name.lastIndexOf(' ',Math.ceil(name.length/2)+3);if(t.width<=mw||p<1)L.add(this.fitW(t,mw));else{/* a long goal takes two lines */t.destroy();L.add([this.fitW(this.ntxt(tx,cy-u(11),name.slice(0,p),16,N,{ox:0}),mw),this.fitW(this.ntxt(tx,cy+u(11),name.slice(p+1),16,N,{ox:0}),mw)])}}
+          if(goal)L.add(this.twoLine(tx,cy,name,16,N,mw));
           else L.add([this.fitW(this.ntxt(tx,cy-u(11),need+' '+(need===1?name.replace(/s$/,''):name),16,N,{ox:0}),mw),this.ntxt(tx,cy+u(12),'Have '+have,14,good?'#3d6b32':'#9b432f',{ox:0})]);
           if(good)L.add(this.img(x1-u(26),cy,'recOk',1));else if(btn)L.add(this.button(x1-u(8)-u(38),cy,u(76),GH,{label:goal?'Go':'Get',size:16,style:'btnN',color:N,onTap:once(()=>this.goSrc(go))}));else if(goal)L.add(this.txt(x1-u(14),cy,`${have}/${need}`,16,'#9b432f',{ox:1,num:true}));y+=RH+RG});
         if(o.pay){const ps=[['coin','+'+o.pay[0]],['star',`+${o.pay[1]} XP`]].map(([k,s])=>[this.img(0,y+GH/2,k,1),this.ntxt(0,y+GH/2,s,16,'#3d6b32',{ox:0})]),bw=(W-RG)/2;ps.forEach(([i,t],n)=>{const bx=x0+bw/2+n*(bw+RG),w=i.displayWidth+u(7)+t.width;i.x=bx-w/2+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(7);L.add([this.slice(bx,y+GH/2,bw,GH,'strip2'),i,t])})}
@@ -2474,7 +2481,8 @@ class BaseUI extends Phaser.Scene{
     this.tweens.add({targets:t,alpha:1,y:y+u(5),duration:220,ease:'Quad.Out',onComplete:rec.fade})} /* Rob: small +n under a counter after a gain */
   /* Rob: Stardew-style headshots in dialogs and shops (v16 portraits, 96px cells, col 0 neutral / 1 happy) */
   portrait(x,y,who,happy,sz){const u=v=>this.u(v);sz=sz||u(76);const R={granny:0,kid:1,grandpa:2,florist:3,baker:4,hazel:5,gus:6,oakley:7,greta:8,mabel:9}[who];const c=this.add.container(x,y);
-    c.add(this.slice(0,0,sz,sz,'btn'));if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr',R*2+(happy?1:0));const sc=Math.max(1,Math.round((sz-u(10))/96*2)/2);im.setScale(sc);if(96*sc>sz-u(8))im.setScale((sz-u(8))/96);c.add(im)}c.setSize(sz,sz);return c}
+    c.add(this.slice(0,0,sz,sz,'btn'));/* the newer portraits sit in their own sheet */const R2={bea:3,pete:4,gemma:6}[who];if(R2!=null&&this.textures.exists('portr27')){const im=this.add.image(0,u(1),'portr27',R2),sc=Math.max(1,Math.round((sz-u(10))/im.width*2)/2);im.setScale(im.width*sc>sz-u(8)?(sz-u(8))/im.width:sc);c.add(im);c.setSize(sz,sz);return c}
+if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr',R*2+(happy?1:0));const sc=Math.max(1,Math.round((sz-u(10))/96*2)/2);im.setScale(sc);if(96*sc>sz-u(8))im.setScale((sz-u(8))/96);c.add(im)}c.setSize(sz,sz);return c}
   /* Rob: nothing may be cut off. Every open panel is checked a few times a second: a line that would run past its box, or into a button beside it, is scaled down to fit */
   autoFit(m){if(!m||!m.visible||m.dock)return;const T=[],S=[];const walk=(o,inNt)=>{if(!o.visible)return;if(o.mask)return;if(o.__nt){T.push(o);return}if(o.type==='Text'){if(o.text)T.push(o)}else if(o.type==='NineSlice')S.push(o);if(o.list)o.list.forEach(c=>walk(c))};walk(m);
     if(!S.length)return;const BB=o=>{const b=o.getBounds();return {x:b.x,y:b.y,r:b.x+b.width,b:b.y+b.height,w:b.width,h:b.height}};const sb=S.map(o=>BB(o)),pad=this.u(5);
@@ -2533,12 +2541,12 @@ class BaseUI extends Phaser.Scene{
   /* row of tabs; tabs=[[key,label]], cur = the open one */
   tabRow(c,b,y,tabs,cur,go){const u=v=>this.u(v),g=u(3),tw=(b.w-u(24)-g*(tabs.length-1))/tabs.length;return tabs.map(([k,l],i)=>{const on=k===cur,t=this.button(-b.w/2+u(12)+tw/2+i*(tw+g),y,tw,u(44),{label:l,style:on?'tab2On':'tab2',size:14,color:on?'#36552e':'#755635',onTap:()=>{if(k!==cur)go(k)}});this.fitW(t.label,tw-u(6));t.tabKey=k;t.tutKey='any';c.add(t);return t})}
   /* button text with numbers in line: word, count, an item name (tail), then a coin and the gold (no coin when gold is null). Redraws on every call */
-  payLab(btn,word,n,gold,w,col,tail){const u=v=>this.u(v);if(btn.pay)btn.pay.destroy();const L=btn.pay=this.add.container(0,-u(1)),a=this.txt(0,0,word,16,col,{ox:0,bold:true}),T=[a];btn.label=a;let x=a.width;const y=()=>this.baseY(a,T[T.length-1]);btn.add(L);
-    if(n!=null){const q=this.txt(x+u(5),0,String(n),16,col,{ox:0,num:true});T.push(q);q.y=y();x=q.x+q.width}if(tail){const e=this.txt(x+u(5),0,tail,16,col,{ox:0,bold:true});T.push(e);x=e.x+e.width}if(gold!=null){const ic=this.img(0,0,'coin',.3);ic.x=x+u(12)+ic.displayWidth/2;const g=this.txt(ic.x+ic.displayWidth/2+u(4),0,String(gold),16,col,{ox:0,num:true});T.push(g);g.y=y();T.push(ic);x=g.x+g.width}
+  payLab(btn,word,n,gold,w,col,tail,cur='coin'){const u=v=>this.u(v);if(btn.pay)btn.pay.destroy();const L=btn.pay=this.add.container(0,-u(1)),a=this.txt(0,0,word,16,col,{ox:0,bold:true}),T=[a];btn.label=a;let x=a.width;const y=()=>this.baseY(a,T[T.length-1]);btn.add(L);
+    if(n!=null){const q=this.txt(x+(word?u(5):0),0,String(n),16,col,{ox:0,num:true});T.push(q);q.y=y();x=q.x+q.width}if(tail){const e=this.txt(x+u(5),0,tail,16,col,{ox:0,bold:true});T.push(e);x=e.x+e.width}if(gold!=null){const ic=this.img(0,0,cur,.3);if(cur==='token')ic.setScale(this.img32(true));ic.x=x+(word||n!=null?u(12):0)+ic.displayWidth/2;const g=this.txt(ic.x+ic.displayWidth/2+u(4),0,String(gold),16,col,{ox:0,num:true});T.push(g);g.y=y();T.push(ic);x=g.x+g.width}
     T.forEach(t=>t.x-=x/2);L.add(T);L.setScale(Math.min(1,(w-u(20))/x))}
   /* Sell controls (Rob, Dec 21), shared by the Inventory's Sell popup and the shipping bin: Min, slider, Max, then one Sell button. Starts at max.
      y = top; takes SELL_H. sell(n, button) does the sale. Returns the Sell button */
-  sellBox(c,b,y,k,have,sell){const u=v=>this.u(v),Q=this.q2(),price=binPrice(k),x0=-b.w/2+u(12),x1=b.w/2-u(12),bw=u(50),y1=y+u(22),y2=y+u(74);let n=have;
+  sellBox(c,b,y,k,have,sell,price=binPrice(k)){const u=v=>this.u(v),Q=this.q2(),x0=-b.w/2+u(12),x1=b.w/2-u(12),bw=u(50),y1=y+u(22),y2=y+u(74);let n=have;
     const sx=x0+bw+u(20),sw=x1-x0-bw*2-u(40),kn=this.add.image(0,y1,'knob2').setScale(Q*1),tr=this.slice(sx+sw/2,y1,sw+u(12),u(14),'strip2'),fl=this.add.rectangle(sx-u(4),y1,1,u(6),0x74a958).setOrigin(0,.5);
     const hit=this.add.rectangle(sx+sw/2,y1,sw+u(36),u(44),0xffffff,.001).setInteractive();
     const btn=this.button(0,y2,x1-x0,u(44),{style:'btnP',pitch:1.2,onTap:()=>{/* one sale per popup: no second one while it fades out */if(this.modal===c)sell(n,btn)}}),show=()=>{const f=have>1?(n-1)/(have-1):1;kn.x=sx+sw*f;fl.width=Math.max(1,sw*f+u(4));this.payLab(btn,'Sell',n,n*price,x1-x0,'#193d21')};
@@ -2547,6 +2555,8 @@ class BaseUI extends Phaser.Scene{
     const mb=(x,l,v)=>{const q=this.button(x,y1,bw,u(44),{label:l,size:14,style:'btnN',onTap:()=>set(v)});q.tutKey='any';return q};c.add([tr,fl,kn,hit,mb(x0+bw/2,'Min',1),mb(x1-bw/2,'Max',have),btn]);show();return btn}
   /* price of one item, with the bonus part in green */
   eachTxt(x,y,k,ox=1){const u=v=>this.u(v),c=this.add.container(x,y),ic=this.img(0,0,'coin',.3),t=this.bonusTxt(0,0,ITEM(k).sell,binPrice(k),14,'#493126',{},'#3d6b32','each'),w=ic.displayWidth+u(5)+t.width;ic.x=-w*ox+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(5);c.add([ic,t]);c.width=w;return c}
+  /* top of a trader's panel: a portrait and what matters today. y = top; takes WHO_H. Returns the x where the text starts */
+  whoStrip(c,x0,x1,y,who,happy){const u=v=>this.u(v),h=u(WHO_H),pw=u(WHO_H-12);c.add([this.slice((x0+x1)/2,y+h/2,x1-x0,h,'strip2'),this.portrait(x0+u(6)+pw/2,y+h/2,who,happy,pw)]);return x0+pw+u(18)}
   /* small status label: '' neutral, 'G' good, 'R' short */
   tag(x,y,s,kind='',ox=.5){const u=v=>this.u(v),c=this.add.container(x,y),t=this.ntxt(0,0,s,12,kind==='G'?'#365b30':kind==='R'?'#9b432f':'#644b32'),w=t.width+u(14),h=u(24);c.add([this.slice(0,0,w,h,'tag2'+kind),t]);c.x=x+(.5-ox)*w;c.width=w;return c}
   /* Dec 21 (design review): reusable speech bubble over a farm character. pos() returns a world point (or null once its owner is gone); one bubble per key */
@@ -2894,13 +2904,15 @@ class UI extends BaseUI{
         if(r.got){c.add([this.img(bx,y2-u(8),'recOk',.4),this.txt(bx,y2+u(15),'Done',14,'#3d6b32')]);return}
         if(!done){const Q=this.q2(),sw=bw-Q*4;c.add([this.txt(bx,y2-u(10),`${r.p}/${r.n}`,16,N,{num:true}),this.slice(bx,y2+u(13),bw,u(14),'strip2')]);if(r.p>0)c.add(this.add.rectangle(bx-sw/2,y2+u(13),Math.max(1,sw*r.p/r.n),u(6),0x74a958).setOrigin(0,.5));return}
         const k=this.button(bx,y2,bw,u(44),{label:'Claim',size:14,style:'btnA',color:'#4a3324',pitch:1.2,onTap:()=>{if(this.modal!==c||!this.sameSpot('quest:'+r.id))return;/* the quests changed at midnight while the board was open: show the new ones */if(dayKey()!==day){re();return}const z=r.claim();if(!z.ok)return;save();const m=k.getWorldTransformMatrix(),mx=m.tx,my=m.ty;if(r.id==='all'){Snd.chestOpen();haptic(20);this.flyStars(mx,my)}else haptic(15);this.flyCoins(z.gold,mx,my);this.refreshHud();G.farm.qbFx();re()}});c.add(k)})}});
-    const x=c0.xBtn,t=this.ntxt(x.x-u(30),x.y-u(1),left(),14,'#e9cfa0',{ox:1});c0.add(t);
+    if(!c0)return;/* a locked popup is up: this one waits its turn */const x=c0.xBtn,t=this.ntxt(x.x-u(30),x.y-u(1),left(),14,'#e9cfa0',{ox:1});c0.add(t);
     const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(!t.scene||this.modal!==c0){ev.remove();return}if(dayKey()!==day){ev.remove();re();return}t.setText(left())}})}
   /* a villager's order (menu redesign): who and hearts in the header, what they say, one row per item (all rows must be covered to give), what it pays */
+  /* a button's work when an item is short: a farm crop puts its seeds in hand (Rob, Dec 18), anything else goes to where it comes from; null = nowhere to go */
+  itemGo(k){if(CROPS[k]&&CROPS[k].unlock<=G.st.level)return()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode();this.toast(`${CROPS[k].name} seeds selected.`)};const go=this.itemSrc(k)[1];return go?()=>this.goSrc(go):null}
   onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),tut=st.tut<99,OL=orderLines(o),V=vill(o.who),pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]);
     const pw=Math.min(this.W-u(16),u(380)),short=OL.filter(l=>(st.items[l.crop]||0)<l.qty),ok=!short.length,adN=!tut&&ok?adsLeft():0,G2='#193d21',N='#493126',PW=u(76),sayT=()=>this.txt(0,0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20)),RH=u(56),RG=u(6),GH=u(44);t0.destroy();
     /* short on something = a button that goes to where it comes from; a farm crop puts its seeds in hand (Rob, Dec 18) */
-    const crop=k=>CROPS[k]&&CROPS[k].unlock<=st.level,get=k=>crop(k)?()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode();this.toast(`${CROPS[k].name} seeds selected.`)}:this.itemSrc(k)[1]?()=>this.goSrc(this.itemSrc(k)[1]):null;
+    const crop=k=>CROPS[k]&&CROPS[k].unlock<=st.level,get=k=>this.itemGo(k);
     let c0=null;const once=fn=>()=>{/* a second tap while the panel fades out does nothing */if(this.modal!==c0)return;this.tapGuard();fn()},one=OL.length===1&&!ok&&!tut?get(OL[0].crop):null;
     const c=c0=this.openPanel({title:V.name,rw:tut||st.level<FR_UNLOCK?0:u(92),bodyH:u(12)+qh+u(8)+OL.length*(RH+RG)+GH+u(12),footH:u(20)+GH+(adN?GH+u(7):0),lock:tut,
       body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12);let y=b.y0+u(12)+qh/2;c.add(this.slice(0,y,x1-x0,qh,'strip2'));c.add(this.portrait(x0+u(8)+PW/2,y,V.id,0,PW));/* Rob (Dec 18): villager order lines stay */const q=sayT();q.x=x0+PW+u(20);q.y=y;c.add(q);y+=qh/2+u(8);
@@ -2962,41 +2974,38 @@ class UI extends BaseUI{
     else if(si===0&&this.textures.exists('petal21')){const tx=this.textures.get('petal21');[['pA',18,2,3,4],['pB',14,12,4,4],['pC',27,27,4,3]].forEach(([k,x,y,w,h])=>{if(!tx.has(k))tx.add(k,0,x,y,w,h)});
       this.wxObjs.push(this.add.particles(0,0,'petal21',{frame:['pA','pB','pC'],x:{min:0,max:W},y:-12,lifespan:Math.round(H/36*1000),speedY:{min:24,max:44},speedX:{min:-26,max:6},scale:P*.75,rotate:{start:0,end:360},alpha:{start:.9,end:.6},frequency:3500}).setDepth(-1))}
     else if(si===2&&st.tut>=99)this.wxObjs.push(this.add.particles(0,0,'w8',{frame:[2,3],x:{min:0,max:W},y:-12,lifespan:Math.round(H/40*1000),speedY:{min:28,max:50},speedX:{min:-30,max:10},scale:P*.6,rotate:{start:0,end:540},frequency:1400}).setDepth(-1))}
-  openSeason(){gEv('season',this);const st=G.st,u=v=>this.u(v),si=seasonIdx(),wx=weather(),d=seasonDay(),left=SEASON_DAYS-d+1,w=Math.min(this.W-u(24),u(320));
-    const crops=Object.keys(CROPS).filter(k=>(CROP_SEASONS[k]||[]).includes(si)&&CROPS[k].unlock<=st.level),cr=Math.max(1,Math.ceil(crops.length/2)),ch=cr*u(34)+u(12),h=u(240)+Math.max(0,ch-u(46));
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),SEASON_NAMES[si],22,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(50),`Day ${d} of ${SEASON_DAYS}. ${SEASON_NAMES[(si+1)%4]} in ${left} day${left>1?'s':''}.`,12,'#6a4a3a'));
-      const [ik,isc]=this.seaKey(wx);c.add(this.slice(0,-u(40),w-u(32),u(44),'chip'));c.add(this.img(-w/2+u(38),-u(40),ik,isc*1.3));
-      c.add(this.txt(-w/2+u(62),-u(40),wx==='rain'?'Rainy day!':wx==='snow'?'Snowy day!':'Clear skies!',12,'#ffffff',{ox:0,align:'left',stroke:'#3d2b2e',wrap:w-u(96)}));
-      c.add(this.txt(0,u(10),crops.length>1?'Seasonal Crops':'Seasonal Crop',14,'#4a2f22',{bold:true}));
-      /* Rob (Dec 17): names overlapped the next icon -> 2-column grid, each name fit to its cell */
-      const cy=u(23)+ch/2,cw=(w-u(48))/2;c.add(this.slice(0,cy,w-u(32),ch,'chip'));if(!crops.length)c.add(this.txt(0,cy,'Nothing you grow yet',12,'#ffffff',{stroke:'#3d2b2e'}));
-      crops.forEach((k,i)=>{const col=crops.length===1?.5:i%2,x=-w/2+u(24)+col*cw,y=u(23)+u(6)+u(17)+Math.floor(i/2)*u(34);c.add(this.img(x+u(16),y,'item_'+k,.55));c.add(this.fitW(this.txt(x+u(34),y,CROPS[k].name,13,'#ffffff',{ox:0,stroke:'#3d2b2e'}),cw-u(40)));const hz=this.add.rectangle(x+cw/2,y,cw,u(32),0,0).setInteractive();hz.on('pointerup',()=>this.toast(SEA_TIP));c.add(hz)});
-      })}
+  openSeason(){gEv('season',this);const st=G.st,u=v=>this.u(v),si=seasonIdx(),wx=weather(),d=seasonDay(),left=SEASON_DAYS-d+1,N='#493126',B='#77634e',GH=u(44),RG=u(6),RH=u(50),crops=Object.keys(CROPS).filter(k=>(CROP_SEASONS[k]||[]).includes(si)&&CROPS[k].unlock<=st.level),n=Math.ceil(crops.length/2);
+    this.openPanel({title:SEASON_NAMES[si],icon:['hudSpring','icSun','hudAutumn','hudWinter'][si],bodyH:u(12)+GH+RG+RH+(crops.length?u(34)+n*(RH+RG)-RG:0)+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),W=x1-x0;let y=b.y0+u(12);
+      c.add([this.slice(0,y+GH/2,W,GH,'strip2'),this.fitW(this.ntxt(x0+u(12),y+GH/2,`Day ${d} of ${SEASON_DAYS}`,16,N,{ox:0}),W*.42),this.fitW(this.ntxt(x1-u(12),y+GH/2,`${SEASON_NAMES[(si+1)%4]} in ${left} day${left>1?'s':''}`,14,B,{ox:1}),W*.48)]);y+=GH+RG;
+      c.add([this.slice(0,y+RH/2,W,RH,'card2'),this.img(x0+u(30),y+RH/2,wx==='rain'?'icRain':wx==='snow'?'icSnow':'icSun',1),this.txt(x0+u(56),y+RH/2,wx==='rain'?'Rainy day':wx==='snow'?'Snowy day':'Clear skies',16,N,{ox:0})]);y+=RH;
+      if(!crops.length)return;c.add(this.txt(x0,y+u(18),'In season',14,B,{ox:0}));y+=u(34);const cw=(W-RG)/2;
+      crops.forEach((k,i)=>{const q=this.button(x0+cw/2+(i%2)*(cw+RG),y+RH/2+Math.floor(i/2)*(RH+RG),cw,RH,{style:'card2',onTap:()=>this.toast(SEA_TIP)});q.add([this.img(-cw/2+u(26),0,'item_'+k,1),this.fitW(this.txt(-cw/2+u(48),0,CROPS[k].name,16,N,{ox:0}),cw-u(56))]);c.add(q)})}})}
   // ---------- achievements ----------
-  openAch(pg0=0){const st=G.st,u=v=>this.u(v),per=Math.max(4,Math.min(7,Math.floor((this.H-u(214))/u(52)))),pages=Math.ceil(ACH.length/per),w=Math.min(this.W-u(16),u(340)),h=u(194)+per*u(52);st.achC=st.achC||{};
-    /* Rob: claiming used to close and reopen the book; now rows and pages redraw in place */
-    this.openModal(w,h,c=>{c.add(this.img(-w/2+u(30),-h/2+u(28),'icBook',.7));c.add(this.txt(0,-h/2+u(24),'Achievements',21,'#4a2f22',{bold:true}));
-      c.add(this.txt(0,-h/2+u(48),`Level ${st.level}: ${st.xp-xpFor(st.level)} / ${xpFor(st.level+1)-xpFor(st.level)} XP to level ${st.level+1}`,11,'#6a4a3a'));
-      let dyn=null;const draw=pg=>{if(dyn)dyn.destroy();dyn=this.add.container(0,0);c.add(dyn);const D=o=>{dyn.add(o);return o},list=ACH.slice(pg*per,pg*per+per);
-      list.forEach((a,i)=>{const y=-h/2+u(92)+i*u(52),t=achTier(a),cl=st.achC[a.id]||0,v=achVal(a.id),next=a.g[Math.min(t,2)],done=t>=3&&cl>=3;D(this.slice(0,y,w-u(24),u(46),'chip'));
-        const tr=this.img(-w/2+u(36),y,'icTrophy',.6);if(!t)tr.setTint(0x666666).setAlpha(.6);D(tr);if(t)D(this.txt(-w/2+u(48),y+u(12),ROMAN[t-1],10,'#fff3a6',{stroke:'#3d2b2e',bold:true}));
-        /* FJ-008: while a tier waits to be claimed, the row shows that tier and its finished goal, not the next target */const cq=cl<t;D(this.txt(-w/2+u(62),y-u(10),a.name+(cq?' '+ROMAN[cl]:t?' '+ROMAN[t-1]:''),13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));D(this.txt(-w/2+u(62),y+u(9),done?'All tiers done!':cq?a.d.replace('{n}',a.g[cl])+'  Done!':a.d.replace('{n}',next)+`  (${Math.min(v,next)}/${next})`,10,cq?'#b5ec8f':'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-        if(cl<t){const g=ACH_GOLD[cl],b=this.button(w/2-u(48),y,u(72),u(32),{label:'+'+g,icon:'coin',iconScale:.35,style:'btnSel',size:13,pitch:1.3,onTap:()=>{if(!actClaimAch(a.id).ok)return;save();Snd.achClaim();const m=b.getWorldTransformMatrix();this.flyCoins(g,m.tx,m.ty);this.refreshHud();this.time.delayedCall(0,()=>{if(this.modal===c)draw(pg)})}});D(b)}});
-      if(pages>1){D(this.txt(0,h/2-u(74),`${pg+1} / ${pages}`,12,'#6a4a3a',{num:true}));if(pg>0)D(this.button(-u(70),h/2-u(74),u(56),u(32),{label:'<',style:'btn',size:16,onTap:()=>this.time.delayedCall(0,()=>draw(pg-1))}));if(pg<pages-1)D(this.button(u(70),h/2-u(74),u(56),u(32),{label:'>',style:'btn',size:16,onTap:()=>this.time.delayedCall(0,()=>draw(pg+1))}))}
-      /* Rob (FJ-019): one button claims every finished tier on every page */{let tot=0;ACH.forEach(a=>{const t=achTier(a);for(let i=st.achC[a.id]||0;i<t;i++)tot+=ACH_GOLD[i]});const ca=D(this.button(0,h/2-u(30),u(170),u(40),{label:tot?'Claim all +'+tot:'Claim all',icon:'coin',iconScale:.4,style:'btnSel',size:14,pitch:1.3,onTap:()=>{const r=actClaimAllAch();if(!r.ok)return;const g=r.gold;save();Snd.achClaim();const m=ca.getWorldTransformMatrix();this.flyCoins(g,m.tx,m.ty);this.refreshHud();this.time.delayedCall(0,()=>{if(this.modal===c)draw(pg)})}}));this.setEnabled(ca,tot>0)}};
-      draw(pg0)})}
+  openAch(at){const st=G.st,u=v=>this.u(v),N='#493126',B='#77634e',GH=u(44),RH=u(84),RG=u(6);st.achC=st.achC||{};let L=null,c0=null,tot=0;ACH.forEach(a=>{for(let i=st.achC[a.id]||0,t=achTier(a);i<t;i++)tot+=ACH_GOLD[i]});
+    /* Rob: the book stays open and keeps its place while claiming */const re=()=>{const p=L.pos();this.closeModal(true);this.still(()=>this.openAch(p))},paid=(b,g)=>{save();Snd.achClaim();const m=b.getWorldTransformMatrix();this.flyCoins(g,m.tx,m.ty);this.refreshHud();re()};
+    this.openPanel({title:'Achievements',icon:'icBook',bodyH:this.H,footH:u(20)+GH,body:(c,b)=>{c0=c;const x0=-b.w/2+u(12),x1=b.w/2-u(12),r1=x1-u(8),W=r1-x0,mx=(x0+r1)/2,top=b.y0+u(12)+GH+RG,bw=u(92),bx=r1-u(8)-bw/2,tx=x0+u(56),a0=xpFor(st.level);
+        L=this.panelList(c,b,top,b.y1-u(8),ACH.length*(RH+RG)-RG);const sy=b.y0+u(12)+GH/2;c.add([this.slice(0,sy,x1-x0,GH,'strip2'),this.ntxt(x0+u(12),sy,'Level '+st.level,16,N,{ox:0}),this.ntxt(x1-u(12),sy,`${st.xp-a0}/${xpFor(st.level+1)-a0} XP`,14,B,{ox:1})]);let first=-1;
+        ACH.forEach((a,i)=>{const cy=i*(RH+RG)+RH/2,t=achTier(a),cl=st.achC[a.id]||0,v=achVal(a.id),cq=cl<t,done=cl>=3,k=/* FJ-008: a tier waiting to be claimed shows its own goal, not the next one */Math.min(cl,2),y2=cy+u(12),ic=this.img(x0+u(30),cy,'icTrophy',1);if(!t)ic.setTint(0x666666).setAlpha(.6);if(cq&&first<0)first=i;
+          L.add([this.slice(mx,cy,W,RH,'card2'),ic,this.fitW(this.txt(tx,cy-u(24),a.name+' '+ROMAN[k],16,N,{ox:0}),W-u(56)-u(70))]);
+          if(!done){const g=this.txt(r1-u(12),cy-u(24),String(ACH_GOLD[k]),16,N,{ox:1,num:true}),co=this.img(0,cy-u(24),'coin',.3);co.x=g.x-g.width-u(4)-co.displayWidth/2;L.add([co,g])}
+          const mw=bx-bw/2-u(8)-tx,s=a.d.replace('{n}',a.g[k]).replace(/s$/,a.g[k]===1?'':'s');L.add(this.twoLine(tx,y2,s,14,B,mw));
+          if(cq){const q=this.button(bx,y2,bw,GH,{label:'Claim',size:14,style:'btnA',color:'#4a3324',pitch:1.3,onTap:()=>{if(this.modal!==c||!this.sameSpot('ach:'+a.id+cl)||!actClaimAch(a.id).ok)return;paid(q,ACH_GOLD[cl])}});L.add(q)}
+          else if(done)L.add([this.img(bx,y2-u(8),'recOk',.4),this.txt(bx,y2+u(15),'Done',14,'#3d6b32')]);
+          else{const n=a.g[k],Q=this.q2(),sw=bw-Q*4;L.add([this.txt(bx,y2-u(10),`${Math.min(v,n)}/${n}`,16,N,{num:true}),this.slice(bx,y2+u(13),bw,u(14),'strip2')]);if(v>0)L.add(this.add.rectangle(bx-sw/2,y2+u(13),Math.max(1,sw*Math.min(1,v/n)),u(6),0x74a958).setOrigin(0,.5))}});
+        L.refresh();L.to(at!=null?at:Math.max(0,first)*(RH+RG))},
+      /* Rob (FJ-019): one button claims every finished tier */foot:(c,b)=>{const w=b.w-u(24),q=this.button(0,b.y0+u(10)+GH/2,w,GH,{style:tot?'btnA':'btnD',pitch:1.3,onTap:()=>{if(this.modal!==c||!this.sameSpot('achAll'))return;const r=actClaimAllAch();if(r.ok)paid(q,r.gold)}});this.payLab(q,'Claim all',null,tot||null,w,tot?'#4a3324':'#807765');q.enabled=tot>0;c.add(q)}})}
   // ---------- festival ----------
-  openFest(){gEv('fest',this);const st=G.st,u=v=>this.u(v),F=FEST[seasonIdx()],fs=festState(),ks=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),w=Math.min(this.W-u(16),u(330)),h=Math.min(this.H-u(24),u(196)+ks.length*u(46));
-    const endMs=()=>{const tn=now(),d=new Date(tn),p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour12:false,hour:'2-digit',minute:'2-digit'}).formatToParts(d).map(x=>[x.type,x.value]));return((24-(+p.hour%24))*60-(+p.minute))*60000+(SEASON_DAYS-seasonDay())*864e5};
-    this.openModal(w,h,c=>{c.add(this.img(-w/2+u(30),-h/2+u(28),'icFest',.7));c.add(this.txt(0,-h/2+u(26),F.name,21,'#c2456a',{bold:true}));const sub=this.txt(0,-h/2+u(50),'',11,'#6a4a3a');c.add(sub);
-      c.add(this.txt(0,-h/2+u(76),'In-season crops count double. Orders +25%.',11,'#6a4a3a'));
-      const by=-h/2+u(108),bw=w-u(60);c.add(this.slice(0,by,bw+u(8),u(20),'bar'));const fill=this.add.rectangle(-bw/2,by,0,u(10),0xf29bb0).setOrigin(0,.5);c.add(fill);const nt=this.txt(0,by+u(1),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});c.add(nt);
-      const tierT=[];FEST_TIERS.forEach((t,i)=>{const x=-bw/2+bw*t/FEST_TIERS[2],R=festReward(i);c.add(this.add.rectangle(x,by,u(2),u(14),0x3d2b2e));const ic=this.img(Math.min(x,bw/2-u(12)),by+u(26),R.deco?'d_'+R.deco:'coin',R.deco?.3:.42);c.add(ic);const tt=this.txt(Math.min(x,bw/2-u(12)),by+u(46),R.deco?'Prize':String(R.gold),10,'#4a2f22',{num:!R.deco});c.add(tt);tierT.push(tt)});
-      const rows={};ks.forEach((k,i)=>{const y=by+u(84)+i*u(46);c.add(this.slice(0,y,w-u(28),u(40),'chip'));c.add(this.img(-w/2+u(36),y,'item_'+k,.55));const t=this.txt(-w/2+u(56),y,'',13,'#ffffff',{ox:0,stroke:'#3d2b2e'});c.add(t);
-        if(inSeason(k))c.add(this.txt(-w/2+u(130),y,'x2',12,'#b5ec8f',{ox:0,stroke:'#3d2b2e',bold:true}));const b=this.button(w/2-u(56),y,u(84),u(32),{label:'Give all',style:'btnG',size:13,color:'#24401a',onTap:()=>{/* FJ-002: only take what can still earn a prize (actFestGive, 04b_rules.js) */const r=actFestGive(k);if(!r.ok){Snd.nope();return}{const c=this.chipOf(k);if(c)c.shown=0}this.festGive(r,b);upd()}});c.add(b);rows[k]={t,b}});
-      const upd=()=>{if(this.modal!==c){ev.remove();return}const n=fs.n,top=FEST_TIERS[2];fill.width=bw*Math.min(1,n/top);nt.setText(n>=top?`${n} - all prizes won!`:`${n} / ${FEST_TIERS[Math.min(fs.got,2)]}`);tierT.forEach((t,i)=>t.setColor(fs.got>i?'#3f8a2a':'#4a2f22'));
-        Object.entries(rows).forEach(([k,r])=>{r.t.setText('have '+(st.items[k]||0));const g=festTake(k);r.b.label&&r.b.label.setText(g?'Give '+g:'Give');this.setEnabled(r.b,g>0)});const s=Math.ceil(endMs()/60000);sub.setText(`Ends in ${Math.floor(s/60)}h ${String(s%60).padStart(2,'0')}m (midnight ET)`)};
-      const ev=this.time.addEvent({delay:1000,loop:true,callback:upd});upd()})}
+  openFest(at){gEv('fest',this);const st=G.st,u=v=>this.u(v),F=FEST[seasonIdx()],fs=festState(),ks=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),N='#493126',B='#77634e',GH=u(44),RH=u(60),RG=u(6),PH=u(70),n=fs.n,top3=FEST_TIERS[2],goal=FEST_TIERS[Math.min(fs.got,2)];let L=null;
+    const left=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour12:false,hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(now())).map(x=>[x.type,x.value])),m=(24-(+p.hour%24))*60-(+p.minute)+(SEASON_DAYS-seasonDay())*1440;return `${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`},re=()=>{const p=L.pos();this.closeModal(true);this.still(()=>this.openFest(p))};
+    const c0=this.openPanel({title:F.name,icon:'icFest',rw:u(74),bodyH:u(12)+GH+RG+u(40)+PH+u(10)+ks.length*(RH+RG)-RG+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),W=x1-x0,yl=b.y0+u(12)+GH+RG+u(40)+PH+u(10),H=ks.length*(RH+RG)-RG,fits=yl+H<=b.y1-u(7),r1=fits?x1:x1-u(8),mx=(x0+r1)/2;
+      L=this.panelList(c,b,yl,b.y1-u(8),H);let y=b.y0+u(12);
+      c.add([this.slice(0,y+GH/2,W,GH,'strip2'),this.fitW(this.ntxt(x0+u(12),y+GH/2,'Orders +25%',14,'#3d6b32',{ox:0}),W*.36),this.fitW(this.ntxt(x1-u(12),y+GH/2,'In season counts x2',14,'#3d6b32',{ox:1}),W*.54)]);y+=GH+RG;
+      const Q=this.q2(),num=this.txt(x1,y+u(16),`${Math.min(n,top3)}/${goal}`,16,N,{ox:1,num:true}),bw=W-u(78),sw=bw-Q*4;c.add([num,this.slice(x0+bw/2,y+u(17),bw,u(14),'strip2')]);if(n>0)c.add(this.add.rectangle(x0+Q*2,y+u(17),Math.max(1,sw*Math.min(1,n/goal)),u(6),0x74a958).setOrigin(0,.5));y+=u(40);
+      /* the three prizes: what it is, and how many crops it takes */const pw=(W-RG*2)/3;FEST_TIERS.forEach((t,i)=>{const R=festReward(i),px=x0+pw/2+i*(pw+RG),got=fs.got>i;c.add(this.slice(px,y+PH/2,pw,PH,i===fs.got?'card2Sel':'card2'));if(R.deco)c.add(this.img(px,y+u(24),'d_'+R.deco,.62));else{const g=this.txt(0,y+u(22),String(R.gold),16,N,{ox:0,num:true}),ic=this.img(0,y+u(22),'coin',1),w=ic.displayWidth+u(5)+g.width;ic.x=px-w/2+ic.displayWidth/2;g.x=ic.x+ic.displayWidth/2+u(5);c.add([ic,g])}
+        c.add(got?this.img(px,y+PH-u(16),'recOk',.32):this.ntxt(px,y+PH-u(16),t+' crops',14,B))});
+      ks.forEach((k,i)=>{const cy=i*(RH+RG)+RH/2,g=festTake(k),bw=u(96),tx=x0+u(56),nm=this.fitW(this.txt(tx,cy-u(11),CROPS[k].name,16,N,{ox:0}),r1-u(8)-bw-u(34)-tx);L.add([this.slice(mx,cy,r1-x0,RH,'card2'),this.img(x0+u(30),cy,'item_'+k,1),nm,this.ntxt(tx,cy+u(12),'Have '+(st.items[k]||0),14,B,{ox:0})]);if(inSeason(k))L.add(this.ntxt(nm.x+nm.displayWidth+u(8),cy-u(11),'x2',16,'#3d6b32',{ox:0}));
+        const q=this.button(r1-u(8)-bw/2,cy,bw,GH,{style:g?'btnP':'btnD',onTap:()=>{if(this.modal!==c||!this.sameSpot('fest:'+k))return;/* FJ-002: only take what can still earn a prize (actFestGive, 04b_rules.js) */const r=actFestGive(k);if(!r.ok){Snd.nope();return}const ch=this.chipOf(k);if(ch)ch.shown=0;this.festGive(r,q);re()}});this.payLab(q,'Give',g||null,null,bw,g?'#193d21':'#807765');q.enabled=g>0;L.add(q)});L.refresh();if(at)L.to(at)}});
+    if(!c0)return;/* a locked popup is up: this one waits its turn */const x=c0.xBtn,t=this.ntxt(x.x-u(30),x.y-u(1),left(),14,'#e9cfa0',{ox:1});c0.add(t);const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(!t.scene||this.modal!==c0){ev.remove();return}t.setText(left())}})}
   festGive(r,btn){/* actFestGive (04b_rules.js) paid the prizes; this shows them */Snd.harvest(3);const m=btn.getWorldTransformMatrix();
     r.prizes.forEach(R=>{if(R.gold)this.flyCoins(R.gold,m.tx,m.ty);if(R.deco)this.time.delayedCall(700,()=>{Snd.heartUp();this.toast(`You won the ${decoOf(R.deco).name}! `)});else{Snd.chime();this.toast(`Festival prize: +${R.gold} gold${R.xp?` and ${R.xp} XP`:''}!`)}});
     save();this.refreshHud();this.time.delayedCall(1200,()=>{if(!this.modal)this.checkLevel()})}
@@ -3102,16 +3111,11 @@ class UI extends BaseUI{
       {onClose:()=>{this.closeModal();this.homeAfter(nx)},lock:true,keep:true})}
   homeAfter(nx){const F=G.farm,s=F.houseSpr;if(s){F.panTo(s.x,s.y-24,Math.max(F.cameras.main.zoom,G.z0*.9),700);this.time.delayedCall(700,()=>{const sy=s.scaleY;s.setScale(s.scaleX,sy*.2);F.tweens.add({targets:s,scaleY:sy,duration:500,ease:'Back.Out'});F.emSpark&&F.emSpark.explode(24,s.x,s.y-30);const q=F.toScreen(s.x,s.y-30);this.flyCoins(nx.gold,q.x,q.y);this.flyStars&&this.flyStars(q.x,q.y);Snd.chime&&Snd.chime()})}
     this.time.delayedCall(2000,()=>{if(!this.modal)this.checkLevel()})}
-  openLogin(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=u(360),lg=loginSt();
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Daily Gift',21,'#4a2f22',{bold:true}));const sub=this.txt(0,-h/2+u(50),'',11,'#6a4a3a',{wrap:w-u(40)});c.add(sub);
-      let dyn=null;const draw=()=>{if(dyn)dyn.destroy();dyn=this.add.container(0,0);c.add(dyn);const D=o=>{dyn.add(o);return o},ready=loginReady(),today=lg.n%7,cw=(w-u(32))/4;
-        sub.setText(ready?'Come back daily for a new gift.':'Opened! Next gift at midnight ET.');
-        for(let d=0;d<7;d++){const r=loginGift(d),col=d%4,row=Math.floor(d/4),x=-w/2+u(16)+cw*(col+.5)+(row?cw/2:0),y=-h/2+u(112)+row*u(100),done=d<today||(!ready&&d===today&&lg.n>0&&false),cur=d===today;
-          D(this.slice(x,y,cw-u(6),u(92),cur&&ready?'btnSel':'chip'));D(this.txt(x,y-u(32),'Day '+(d+1),11,cur&&ready?'#4a2f22':'#f6e7c8',{bold:true,stroke:cur&&ready?undefined:'#3d2b2e'}));
-          const ic=D(this.img(x,y-u(7),r.ico,r.big?.75:.6));if(d<today)ic.setAlpha(.45);D(this.txt(x,y+u(23),r.t,9,cur&&ready?'#4a2f22':'#ffffff',{wrap:cw-u(10),stroke:cur&&ready?undefined:'#3d2b2e'}));
-          if(d<today)D(this.img(x+cw/2-u(14),y-u(30),'recOk',.45))}
-        const b=D(this.button(0,h/2-u(34),u(160),u(44),{label:ready?'Open gift':'See you tomorrow',style:'btnG',size:ready?17:13,color:'#24401a',pitch:1.3,onTap:()=>{const res=actClaimLogin();if(!res.ok)return;const r=res.gift;save();Snd.level();haptic(20);const m=b.getWorldTransformMatrix();if(r.gold)this.flyCoins(r.gold,m.tx,m.ty);if(r.big&&this.flyStars)this.flyStars(m.tx,m.ty);this.toast('Daily gift: '+r.t+'!');this.refreshHud();this.refreshTools&&this.refreshTools();this.time.delayedCall(0,()=>{if(this.modal===c)draw()})}}));this.setEnabled(b,ready)};
-      draw()},{onClose:()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})}})}
+  openLogin(){const st=G.st,u=v=>this.u(v),lg=loginSt(),ready=loginReady(),got=!ready&&lg.n>0&&lg.n%7===0?7:lg.n%7,N='#493126',GH=u(44),CH=u(104),G_=u(6);
+    this.openPanel({title:'Daily Gift',icon:'streakGift',bodyH:u(12)+CH*2+G_+u(12),footH:u(20)+GH,onClose:()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})},
+      body:(c,b)=>{const x0=-b.w/2+u(12),W=b.w-u(24),cw=(W-G_*3)/4;for(let d=0;d<7;d++){const r=loginGift(d),w=d===6?cw*2+G_:cw,x=x0+(d%4)*(cw+G_)+w/2,y=b.y0+u(12)+Math.floor(d/4)*(CH+G_)+CH/2,done=d<got,ic=this.img(x,y-u(8),r.ico,1);c.add([this.slice(x,y,w,CH,d===got&&ready?'card2Sel':'card2'),this.ntxt(x,y-u(38),'Day '+(d+1),14,'#77634e'),ic]);
+          if(done){ic.setAlpha(.4);c.add(this.img(x,y+u(30),'recOk',.4));continue}const l=this.ntxt(x,y+u(30),r.t,14,N);if(l.width<=w-u(6))c.add(l);else{/* two lines, broken at the space nearest the middle */l.destroy();const s=r.t,m=s.length/2;let p=s.includes(',')?s.indexOf(', ')+1:-1;if(p<0)for(let i=0;i<s.length;i++)if(s[i]===' '&&(p<0||Math.abs(i-m)<Math.abs(p-m)))p=i;c.add([this.fitW(this.ntxt(x,y+u(22),s.slice(0,p).replace(/,$/,''),14,N),w-u(6)),this.fitW(this.ntxt(x,y+u(39),s.slice(p+1),14,N),w-u(6))])}}},
+      foot:(c,b)=>{const q=this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:ready?'Open gift':'See you tomorrow',size:16,style:ready?'btnA':'btnD',color:ready?'#4a3324':'#807765',pitch:1.3,onTap:()=>{const res=actClaimLogin();if(!res.ok)return;const r=res.gift;save();Snd.level();haptic(20);const m=q.getWorldTransformMatrix();if(r.gold)this.flyCoins(r.gold,m.tx,m.ty);if(r.big&&this.flyStars)this.flyStars(m.tx,m.ty);this.toast('Daily gift: '+r.t+'!');this.refreshHud();this.refreshTools&&this.refreshTools();this.closeModal(true);this.still(()=>this.openLogin())}});q.enabled=ready;c.add(q)}})}
   openComp(o){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),crs=Object.keys(CROPS).filter(k=>(st.items[k]||0)>0),full=(o.cm||0)>=COMP_NEED,rows=full?0:Math.max(1,Math.ceil(crs.length/4)),h=u(176)+rows*u(64);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Compost Bin',20,'#4a2f22',{bold:true}));const by=-h/2+u(62),bw=w-u(64);c.add(this.slice(0,by,bw+u(10),u(26),'chip'));c.add(this.add.rectangle(-bw/2,by,Math.max(2,bw*Math.min(1,(o.cm||0)/COMP_NEED)),u(14),0x7bc45a).setOrigin(0,.5));c.add(this.ntxt(0,by,(o.cm||0)+'/'+COMP_NEED,13,'#ffffff',{stroke:'#3d2b2e'}));
       if(!full){if(!crs.length)c.add(this.txt(0,by+u(52),'Harvest crops to compost',12,'#6a4a3a'));const cw=Math.min(u(70),(w-u(40))/4);crs.forEach((k,i)=>{const x=((i%4)-1.5)*(cw+u(4)),y=by+u(52)+Math.floor(i/4)*u(64);
@@ -3199,98 +3203,73 @@ class UI extends BaseUI{
   // ---------- pet ----------
   tierChip(x,y,t,s=1){const u=v=>this.u(v),c=this.add.container(x,y),w=u(t>=8?40:34)*s,h=u(22)*s,r=this.add.rectangle(0,0,w,h,PTIER_COL[t]).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e);c.add(r);c.add(this.txt(0,-u(1),PTIERS[t],13*s,'#ffffff',{bold:true,stroke:'#3d2b2e'}));
     if(t>=6){const g=this.add.rectangle(0,0,w,h,0xffffff,.0);c.add(g);this.tweens.add({targets:r,alpha:.75,duration:500+200*(9-t),yoyo:true,repeat:-1})}return c}
-  openPetAdopt(){gEv('pet',this);const u=v=>this.u(v),p=petSt(),w=Math.min(this.W-u(16),u(320)),h=u(360);let kind=p.kind||'cat',name=p.name||PET_NAMES[kind][Math.floor(Math.random()*8)];
-    this.openModal(w,h,c=>{let dyn=null;const draw=()=>{if(dyn)dyn.destroy();dyn=this.add.container(0,0);c.add(dyn);
-      dyn.add(this.txt(0,-h/2+u(26),'A stray wandered in!',20,'#4a2f22',{bold:true}));dyn.add(this.txt(0,-h/2+u(52),'',11,'#6a4a3a',{wrap:w-u(40)}));
-      ['cat','dog'].forEach((k,i)=>{const x=(i?1:-1)*u(62),y=-h/2+u(126),b=this.button(x,y,u(100),u(96),{style:kind===k?'btnSel':'btn',onTap:()=>{if(kind===k)return;kind=k;name=PET_NAMES[k][Math.floor(Math.random()*8)];Snd.pet(k);draw()}});
-        b.add(this.add.image(0,-u(8),k==='dog'?'petDog':'petCat',kind===k?5:3).setScale(G.P*.85));b.add(this.txt(0,u(34),k==='dog'?'Puppy':'Kitten',13,'#4a2f22',{bold:true}));dyn.add(b)});
-      dyn.add(this.txt(0,-h/2+u(198),'Name',12,'#6a4a3a'));dyn.add(this.slice(0,-h/2+u(226),u(170),u(36),'chip'));dyn.add(this.txt(0,-h/2+u(225),name,18,'#ffffff',{bold:true,stroke:'#3d2b2e'}));
-      dyn.add(this.button(-u(60),-h/2+u(272),u(104),u(34),{label:'Shuffle',size:13,onTap:()=>{const L=PET_NAMES[kind].filter(n=>n!==name);name=L[Math.floor(Math.random()*L.length)];draw()}}));
-      dyn.add(this.button(u(60),-h/2+u(272),u(104),u(34),{label:'Type name',size:13,onTap:()=>{const v=window.prompt('Name your pet',name);if(v&&v.trim()){name=v.trim().slice(0,12);draw()}}}));
-      dyn.add(this.button(0,h/2-u(34),u(150),u(44),{label:'Adopt!',style:'btnG',size:18,color:'#24401a',onTap:()=>{if(!actPetAdopt(kind,name).ok)return;save();Snd.heartUp();this.closeModal(true);G.farm.buildPet(true);this.refreshHud();
-        this.openPetGuide(0)}}))};draw()})}
-  openPet(first){gEv('pet',this);const u=v=>this.u(v),st=G.st,p=petSt(),w=Math.min(this.W-u(16),u(344)),h=Math.min(this.H-u(20),u(560)),rh=Math.min(u(46),(h-u(250))/PET_MAX);
-    this.openModal(w,h,c=>{let dyn=null;const draw=(fresh=[])=>{if(dyn)dyn.destroy();dyn=this.add.container(0,0);c.add(dyn);const D=o=>{dyn.add(o);return o};
-      D(this.add.image(-w/2+u(42),-h/2+u(48),p.kind==='dog'?'petDog':'petCat',5).setScale(G.P*.9));
-      D(this.txt(-w/2+u(76),-h/2+u(34),p.name,20,'#4a2f22',{ox:0,bold:true}));D(this.img(-w/2+u(86),-h/2+u(60),'pawStar',.42));D(this.txt(-w/2+u(100),-h/2+u(60),`Level ${p.lv} of ${PET_MAX}`,13,'#6a4a3a',{ox:0}));
-      D(this.button(w/2-u(112),-h/2+u(60),u(30),u(26),{label:'?',size:14,style:'btnT',onTap:()=>this.openPetGuide(0)}));D(this.button(w/2-u(54),-h/2+u(60),u(76),u(26),{label:'Rename',size:11,onTap:()=>{const v=window.prompt('Rename your pet',p.name);if(v&&v.trim()){p.name=v.trim().slice(0,12);save();draw()}}}));
-      // level up: rare materials from fishing
-      const ly=-h/2+u(108);D(this.slice(0,ly,w-u(24),u(52),'chip'));
-      if(p.lv<PET_MAX){const cost=PET_COST[p.lv+1],ks=PET_MK.filter(k=>cost[k]);D(this.txt(-w/2+u(24),ly-u(14),`Level ${p.lv+1} opens slot ${p.lv+1}:`,11,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-        ks.forEach((k,i)=>{const x=-w/2+u(34)+i*u(70),hv=p.mats[k]||0;D(this.img(x,ly+u(9),'mat_'+k,.5));D(this.ntxt(x+u(12),ly+u(9),`${hv}/${cost[k]}`,15,hv>=cost[k]?'#b6f28a':'#ffffff',{ox:0,stroke:'#3d2b2e'}))});
-        const lb=D(this.button(w/2-u(56),ly,u(84),u(36),{label:'Level up',style:'btnG',size:13,color:'#24401a',onTap:()=>{if(!actPetLevel().ok)return;save();Snd.heartUp();this.refreshHud();draw([p.lv-1]);this.toast(`${p.name} reached level ${p.lv}!`)}}));this.setEnabled(lb,petCanLevel());if(petCanLevel())D(this.add.circle(w/2-u(56)+u(40),ly-u(17),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff)) /* Rob: red dot when the pet can level */}
-      else D(this.txt(0,ly,'Max level! All 6 slots are open.',13,'#fff3a6',{stroke:'#3d2b2e'}));
-      // passive slots
-      const sy=-h/2+u(146);for(let i=0;i<PET_MAX;i++){const y=sy+(i+.5)*rh,s=p.slots[i],open=i<p.lv;D(this.slice(0,y,w-u(24),rh-u(6),'chip'));
-        if(!open){D(this.img(-w/2+u(36),y,'slotLocked',.5));D(this.txt(-w/2+u(60),y,`Opens at pet level ${i+1}`,12,'#d8c8b0',{ox:0,stroke:'#3d2b2e'}));continue}
-        if(!s){D(this.img(-w/2+u(36),y,'slotOpen',.5));continue}
-        const tc=D(this.tierChip(-w/2+u(38),y,s.t,.9));D(this.txt(-w/2+u(64),y-u(9),PASSIVES[s.k].n,13,'#ffffff',{ox:0,bold:true,stroke:'#3d2b2e'}));D(this.txt(-w/2+u(64),y+u(9),petDesc(s),10,'#fff3a6',{ox:0,stroke:'#3d2b2e'}));
-        const lk=D(this.button(w/2-u(34),y,u(34),u(32),{icon:p.lock[i]?'lockOn':'lockOff',style:p.lock[i]?'btnSel':'btn',iconScale:.48,onTap:()=>{const r=actPetLock(i);if(!r.ok){Snd.nope();this.toast(r.why==='level'?'Level up your pet first.':'Keep one slot open.');return}save();draw()}}));
-        if(fresh.includes(i)){tc.setScale(0);this.tweens.add({targets:tc,scale:1,duration:260,delay:fresh.indexOf(i)*60,ease:'Back.Out'})}}
-      // reroll
-      const cost=petRerollCost(),by=h/2-u(36);D(this.txt(0,by-u(36),petLocks()?`Reroll: locked passives stay, and each lock raises the price.`:'Reroll changes every open, unlocked slot.',10,'#6a4a3a',{wrap:w-u(30)}));
-      const rb=D(this.button(-u(62),by,u(130),u(44),{icon:'coin',label:String(cost),style:'btnG',size:17,color:'#24401a',iconScale:.5,onTap:()=>{const r=actPetReroll();if(!r.ok){Snd.nope();this.toast(`Rerolling costs ${cost} gold.`);return}const out=r.out;save();this.refreshHud();out.forEach((x,j)=>this.time.delayedCall(j*60,()=>Snd.reroll(j)));const best=Math.max(...out.map(x=>p.slots[x].t));if(best>=6)this.time.delayedCall(250,()=>Snd.chime());draw(out)}}));
-      D(this.button(u(62),by,u(110),u(44),{icon:'icReroll',label:'Auto',size:16,iconScale:.5,onTap:()=>this.openPetAuto()}))};
-      draw()});
+  openPetAdopt(pick){gEv('pet',this);const u=v=>this.u(v),p=petSt(),kind=pick?pick[0]:p.kind||'cat',name=pick?pick[1]:p.name||PET_NAMES[kind][Math.floor(Math.random()*8)],N='#493126',GH=u(44),CH=u(104),G_=u(6),re=(k,n)=>{this.closeModal(true);this.still(()=>this.openPetAdopt([k,n]))};
+    this.openPanel({title:'A stray wandered in!',icon:'icPaw',bodyH:u(12)+CH+G_+GH+G_+GH+u(12),footH:u(20)+GH,body:(c,b)=>{const x0=-b.w/2+u(12),W=b.w-u(24),cw=(W-G_)/2;let y=b.y0+u(12);
+        ['cat','dog'].forEach((k,i)=>{const q=this.button(x0+cw/2+i*(cw+G_),y+CH/2,cw,CH,{style:kind===k?'card2Sel':'card2',onTap:()=>{if(kind===k)return;Snd.pet(k);re(k,PET_NAMES[k][Math.floor(Math.random()*8)])}});q.add([this.add.image(0,-u(12),k==='dog'?'petDog':'petCat',kind===k?5:3).setScale(G.P*.85),this.txt(0,u(36),k==='dog'?'Puppy':'Kitten',16,N)]);c.add(q)});y+=CH+G_;
+        c.add([this.slice(0,y+GH/2,W,GH,'strip2'),this.fitW(this.txt(0,y+GH/2,name,20,N,{bold:true}),W-u(24))]);y+=GH+G_;
+        c.add([this.button(x0+cw/2,y+GH/2,cw,GH,{label:'Shuffle',size:16,style:'btnN',color:N,onTap:()=>{const L=PET_NAMES[kind].filter(n=>n!==name);re(kind,L[Math.floor(Math.random()*L.length)])}}),this.button(x0+cw*1.5+G_,y+GH/2,cw,GH,{label:'Type name',size:16,style:'btnN',color:N,onTap:()=>{const v=window.prompt('Name your pet',name);if(v&&v.trim())re(kind,v.trim().slice(0,12))}})])},
+      foot:(c,b)=>c.add(this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'Adopt!',size:16,style:'btnP',color:'#193d21',pitch:1.2,onTap:()=>{if(!actPetAdopt(kind,name).ok)return;save();Snd.heartUp();this.closeModal(true);G.farm.buildPet(true);this.refreshHud();this.openPetGuide(0)}}))})}
+  /* fresh: slots that just changed, so their tier pops in; at: scroll position kept on a redraw */
+  openPet(first,fresh=[],at=0){gEv('pet',this);const u=v=>this.u(v),st=G.st,p=petSt(),N='#493126',B='#77634e',GH=u(44),RH=u(56),SR=u(68),G_=u(6),cost=petRerollCost(),top=p.lv<PET_MAX;let L=null;const re=(f=[])=>{const q=L.pos();this.closeModal(true);this.still(()=>this.openPet(false,f,q))};
+    this.openPanel({title:p.name,icon:'icPaw',bodyH:u(12)+(RH+G_)*(top?2:1)+PET_MAX*(SR+G_)-G_+u(12),footH:u(20)+GH,body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(12)+(RH+G_)*(top?2:1),H=PET_MAX*(SR+G_)-G_,fits=y0+H<=b.y1-u(7),r1=fits?x1:x1-u(8);L=this.panelList(c,b,y0,b.y1-u(8),H);
+        let cy=b.y0+u(12)+RH/2;c.add([this.slice(0,cy,x1-x0,RH,'strip2'),this.add.image(x0+u(30),cy,p.kind==='dog'?'petDog':'petCat',5).setScale(G.P*.6),this.ntxt(x0+u(60),cy,`Level ${p.lv}`,16,N,{ox:0}),
+          this.button(x1-u(8)-u(42),cy,u(84),GH,{label:'Rename',size:14,style:'btnN',color:N,onTap:()=>{const v=window.prompt('Rename your pet',p.name);if(v&&v.trim()){p.name=v.trim().slice(0,12);save();re()}}}),this.button(x1-u(8)-u(84)-G_-u(22),cy,GH,GH,{label:'?',size:16,style:'btnN',color:N,onTap:()=>this.openPetGuide(0)})]);
+        /* level up: rare materials from fishing */if(top){cy+=RH+G_;const need=PET_COST[p.lv+1],can=petCanLevel(),bw=u(96);let x=x0+u(8);c.add(this.slice(0,cy,x1-x0,RH,'card2'));PET_MK.filter(k=>need[k]).forEach(k=>{const hv=p.mats[k]||0,ic=this.img(0,cy,'mat_'+k,1);ic.x=x+ic.displayWidth/2;const t=this.txt(ic.x+ic.displayWidth/2+u(4),cy,`${hv}/${need[k]}`,16,hv>=need[k]?'#3d6b32':'#9b432f',{ox:0,num:true});c.add([ic,t]);x=t.x+t.width+u(12)});
+          const q=this.button(x1-u(8)-bw/2,cy,bw,GH,{label:'Level up',size:14,style:can?'btnP':'btnD',color:can?'#193d21':'#807765',onTap:()=>{if(!this.sameSpot('petUp'+p.lv)||!actPetLevel().ok)return;save();Snd.heartUp();this.refreshHud();const l=p.lv;re([l-1]);this.toast(`${p.name} reached level ${l}!`)}});q.enabled=can;c.add(q)}
+        for(let i=0;i<PET_MAX;i++){const y=i*(SR+G_)+SR/2,s=p.slots[i],tx=x0+u(60);L.add(this.slice((x0+r1)/2,y,r1-x0,SR,'card2'));
+          if(i>=p.lv||!s){L.add([this.img(x0+u(30),y,i<p.lv?'slotOpen':'slotLocked',1),this.ntxt(tx,y,i<p.lv?'Empty':`Pet level ${i+1}`,16,B,{ox:0})]);continue}
+          const tc=this.tierChip(x0+u(30),y,s.t),mw=r1-u(8)-GH-u(8)-tx,D=this.twoLine(tx,y+u(9),petDesc(s),14,B,mw),two=D.length>1;if(two)D.forEach(t=>t.y+=u(1));L.add([tc,this.txt(tx,y-u(two?18:11),PASSIVES[s.k].n,16,N,{ox:0}),...D]);
+          L.add(this.button(r1-u(8)-GH/2,y,GH,GH,{icon:p.lock[i]?'lockOn':'lockOff',style:p.lock[i]?'btnA':'btnN',iconScale:.48,onTap:()=>{const r=actPetLock(i);if(!r.ok){Snd.nope();this.toast(r.why==='level'?'Level up your pet first.':'Keep one slot open.');return}save();re()}}));
+          if(fresh.includes(i)){tc.setScale(0);this.tweens.add({targets:tc,scale:1,duration:260,delay:fresh.indexOf(i)*60,ease:'Back.Out'})}}
+        L.refresh();if(at)L.to(at)},
+      foot:(c,b)=>{const y=b.y0+u(10)+GH/2,W=b.w-u(24),aw=u(100),mw=W-aw-G_,q=this.button(-W/2+mw/2,y,mw,GH,{style:'btnP',onTap:()=>{/* a quick second tap can't pay twice, or replace a good roll unseen */if(this.modal!==c||!this.sameSpot('reroll'+st.gold))return;const r=actPetReroll();if(!r.ok){Snd.nope();this.toast(`Rerolling costs ${cost} gold.`);return}const out=r.out;save();this.refreshHud();out.forEach((x,j)=>this.time.delayedCall(j*60,()=>Snd.reroll(j)));const best=Math.max(...out.map(x=>p.slots[x].t));if(best>=6)this.time.delayedCall(250,()=>Snd.chime());re(out)}});this.payLab(q,'Reroll',null,cost,mw,'#193d21');c.add([q,this.button(W/2-aw/2,y,aw,GH,{label:'Auto',size:16,style:'btnN',color:N,onTap:()=>this.openPetAuto()})])}});
     if(first)this.time.delayedCall(400,()=>this.toast(`${p.name} brought you a Glimmer Scale!`))}
-  openPetGuide(pg=0,back){/* Rob: clearer pet tutorial (levels, where materials come from, slots, rerolls) */const u=v=>this.u(v),p=petSt(),w=Math.min(this.W-u(16),u(330)),h=Math.min(this.H-u(20),u(390)),N=4,nm=p.name||'Your pet';
+  openPetGuide(pg=0,back){/* Rob: clearer pet tutorial (levels, where materials come from, slots, rerolls) */const u=v=>this.u(v),p=petSt(),n4=4,nm=p.name||'Your pet';
     const pages=[
       {t:'Passive slots',b:`${nm} gives you passive bonuses, like faster crops, extra gold or more fish. Each open slot holds one passive.\n\nPassives have tiers from F up to SSS+. Higher tiers are much stronger.`,ic:['slotOpen','pawStar']},
-      {t:'Leveling up',b:`Each level opens one more slot, up to ${PET_MAX} slots at level ${PET_MAX}.\n\nLeveling costs rare materials, shown in the panel. Low levels need Glimmer Scales; higher levels also need Moon Pearls and a Starfish Charm.`,ic:['mat_scale','mat_pearl','mat_charm']},
+      {t:'Leveling up',b:`Each level opens one more slot, until every slot is open.\n\nLeveling costs rare materials, shown in the panel. Low levels need Glimmer Scales; higher levels also need Moon Pearls and a Starfish Charm.`,ic:['mat_scale','mat_pearl','mat_charm']},
       {t:'Finding materials',b:`Materials are fished up! Any catch can bring one along, and rarer fish bring them more often.\n\nGlimmer Scale: any fish\nMoon Pearl: mostly rare fish and up\nStarfish Charm: mostly epic and legendary\n\nMabel's town market sells Glimmer Scales too.`,ic:['hudFish','mat_scale']},
       {t:'Rerolls and locks',b:`Reroll for a little gold to roll new passives in every open, unlocked slot.\n\nLike a passive? Tap its lock to keep it. Each lock raises the reroll price.\n\nAuto rerolls for you until it finds the tier or passive you pick.`,ic:['icReroll','lockOn']}];
-    const P=pages[pg];
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'How pets work',13,'#8a6a4a'));c.add(this.txt(0,-h/2+u(46),P.t,20,'#4a2f22',{bold:true}));
-      P.ic.forEach((k,i)=>c.add(this.img((i-(P.ic.length-1)/2)*u(44),-h/2+u(88),k,.7)));
-      c.add(this.txt(0,-h/2+u(118),P.b,12,'#4a2f22',{wrap:w-u(40),oy:0}));
-      c.add(this.txt(0,h/2-u(64),`${pg+1} of ${N}`,11,'#8a6a4a'));
-      if(pg>0)c.add(this.button(-u(70),h/2-u(34),u(110),u(40),{label:'Back',size:15,onTap:()=>this.openPetGuide(pg-1,back)}));
-      c.add(this.button(pg>0?u(70):0,h/2-u(34),u(120),u(40),{label:pg<N-1?'Next':'Got it',style:'btnG',size:15,color:'#24401a',onTap:()=>{if(pg<N-1)this.openPetGuide(pg+1,back);else{p.guided=1;save();this.openPet()}}}))},{onClose:()=>{p.guided=1;save();this.openPet()}})}
-  openPetAuto(){const u=v=>this.u(v),st=G.st,p=petSt(),w=Math.min(this.W-u(16),u(330)),h=Math.min(this.H-u(20),u(500)),A=p.auto||(p.auto={k:'any',t:6,max:1}),MAXES=[10,25,50,100,250],KS=['any',...PK];
-    let run=null,n=0,spent=0,msg='',hit=-1;
-    this.openModal(w,h,c=>{let dyn=null;const stop=m=>{if(run){run.remove();run=null}msg=m;draw()};
-      const draw=(fresh=[])=>{if(dyn)dyn.destroy();dyn=this.add.container(0,0);c.add(dyn);const D=o=>{dyn.add(o);return o},cost=petRerollCost();
-        D(this.txt(0,-h/2+u(26),'Auto reroll',20,'#4a2f22',{bold:true}));
-        const pick=(y,label,val,f)=>{D(this.txt(-w/2+u(20),y-u(20),label,11,'#6a4a3a',{ox:0}));D(this.slice(0,y+u(2),w-u(110),u(34),'chip'));val();
-          D(this.button(-w/2+u(32),y+u(2),u(34),u(34),{label:'<',size:16,onTap:()=>{if(!run){f(-1);draw()}}}));D(this.button(w/2-u(32),y+u(2),u(34),u(34),{label:'>',size:16,onTap:()=>{if(!run){f(1);draw()}}}))};
-        pick(-h/2+u(98),'Stop when a slot gets',()=>D(this.txt(0,-h/2+u(99),A.k==='any'?'Any passive':PASSIVES[A.k].n,15,'#ffffff',{bold:true,stroke:'#3d2b2e'})),d=>{A.k=KS[(KS.indexOf(A.k)+d+KS.length)%KS.length]});
-        pick(-h/2+u(156),'At this tier or better',()=>D(this.tierChip(0,-h/2+u(158),A.t)),d=>{A.t=(A.t+d+PTIERS.length)%PTIERS.length});
-        pick(-h/2+u(214),'Stop after at most',()=>D(this.ntxt(0,-h/2+u(215),`${MAXES[A.max]} rolls (${MAXES[A.max]*cost} gold)`,15,'#ffffff',{stroke:'#3d2b2e'})),d=>{A.max=(A.max+d+MAXES.length)%MAXES.length});
-        // live view of the open slots
-        const sy=-h/2+u(256),rh=u(24);for(let i=0;i<p.lv;i++){const s=p.slots[i],y=sy+(i+.5)*rh;if(!s)continue;const tc=D(this.tierChip(-w/2+u(42),y,s.t,.75));D(this.txt(-w/2+u(66),y,PASSIVES[s.k].n+(p.lock[i]?'  (locked)':''),12,i===hit?'#2f7a1f':'#4a2f22',{ox:0,bold:i===hit}));if(i===hit)D(this.img(w/2-u(30),y,'star',.4));
-          if(fresh.includes(i)){tc.setScale(.6);this.tweens.add({targets:tc,scale:1,duration:110})}}
-        D(this.ntxt(0,h/2-u(84),`Rolls ${n}   Spent ${spent}`,15,'#4a2f22',{}));if(msg)D(this.txt(0,h/2-u(64),msg,11,'#6a4a3a',{wrap:w-u(30)}));
-        D(this.button(-u(70),h/2-u(30),u(110),u(40),{label:'Back',size:15,onTap:()=>{if(run){run.remove();run=null}this.openPet()}}));
-        D(this.button(u(66),h/2-u(30),u(120),u(40),{label:run?'Stop':'Start',style:run?'btnR':'btnG',size:16,color:run?'#ffffff':'#24401a',onTap:()=>{if(run){stop('Stopped.');return}
+    const P=pages[pg],N='#493126',GH=u(44),W=Math.min(this.W-u(16),u(380))-u(24),body=()=>this.txt(0,0,P.b,14,N,{wrap:W-u(8),oy:0,align:'left',ox:0}),t0=body(),bh=t0.height;t0.destroy();
+    this.openPanel({title:P.t,icon:'icPaw',bodyH:u(12)+GH+u(12)+bh+u(12),footH:u(20)+GH,onClose:()=>{p.guided=1;save();this.openPet()},body:(c,b)=>{const y=b.y0+u(12);P.ic.forEach((k,i)=>c.add(this.img((i-(P.ic.length-1)/2)*u(44),y+GH/2,k,1)));const t=body();t.x=-W/2+u(4);t.y=y+GH+u(12);c.add(t)},
+      foot:(c,b)=>{const y=b.y0+u(10)+GH/2,bw=(W-u(6))/2,go=n=>{this.closeModal(true);this.still(()=>this.openPetGuide(n,back))};if(pg>0)c.add(this.button(-W/2+bw/2,y,bw,GH,{label:'Back',size:16,style:'btnN',color:N,onTap:()=>go(pg-1)}));
+        c.add(this.button(pg>0?W/2-bw/2:0,y,pg>0?bw:W,GH,{label:pg<n4-1?'Next':'Got it',size:16,style:'btnP',color:'#193d21',onTap:()=>{if(pg<n4-1)go(pg+1);else{p.guided=1;save();this.openPet()}}}))}})}
+  openPetAuto(){const u=v=>this.u(v),p=petSt(),A=p.auto||(p.auto={k:'any',t:6,max:1}),MAXES=[10,25,50,100,250],KS=['any',...PK],N='#493126',B='#77634e',GH=u(44),G_=u(6),SH=u(24);let run=null,n=0,spent=0,msg='',hit=-1,dyn=null,ft=null;const halt=()=>{if(run){run.remove();run=null}};
+    this.openPanel({title:'Auto reroll',icon:'icPaw',bodyH:u(8)+3*(u(22)+GH+G_)+u(6)+p.lv*SH+u(54),footH:u(20)+GH,onClose:()=>{halt();save();this.closeModal()},body:()=>{},foot:(c,b)=>{const W=b.w-u(24),x0=-W/2,x1=W/2,top=-c.mh/2+u(HDR_H)+u(8),stop=m=>{halt();msg=m;draw()};
+      const draw=(fresh=[])=>{if(dyn)dyn.destroy();dyn=this.add.container(0,0);c.add(dyn);const D=o=>{dyn.add(o);return o},cost=petRerollCost();let y=top;
+        const pick=(label,val,f)=>{D(this.txt(x0,y+u(10),label,14,B,{ox:0}));y+=u(22);D(this.slice(0,y+GH/2,W-(GH+G_)*2,GH,'strip2'));D(val(y+GH/2));[-1,1].forEach(d=>D(this.button(d*(W/2-GH/2),y+GH/2,GH,GH,{label:d<0?'<':'>',size:20,style:'btnN',color:N,onTap:()=>{if(!run){f(d);draw()}}})));y+=GH+G_};
+        pick('Stop when a slot gets',v=>this.txt(0,v,A.k==='any'?'Any passive':PASSIVES[A.k].n,16,N),d=>{A.k=KS[(KS.indexOf(A.k)+d+KS.length)%KS.length]});
+        pick('At this tier or better',v=>this.tierChip(0,v,A.t),d=>{A.t=(A.t+d+PTIERS.length)%PTIERS.length});
+        pick('Stop after at most',v=>this.ntxt(0,v,`${MAXES[A.max]} rolls, ${MAXES[A.max]*cost} gold`,16,N),d=>{A.max=(A.max+d+MAXES.length)%MAXES.length});y+=u(6);
+        /* live view of the open slots */for(let i=0;i<p.lv;i++){const s=p.slots[i],cy=y+(i+.5)*SH;if(!s)continue;const tc=D(this.tierChip(x0+u(22),cy,s.t,.9));D(this.txt(x0+u(52),cy,PASSIVES[s.k].n,16,i===hit?'#3d6b32':N,{ox:0}));if(i===hit)D(this.img(x1-u(16),cy,'recOk',.4));else if(p.lock[i])D(this.img(x1-u(16),cy,'lockOn',.3));if(fresh.includes(i)){tc.setScale(.6);this.tweens.add({targets:tc,scale:1,duration:110})}}y+=p.lv*SH;
+        D(this.ntxt(x0,y+u(14),'Rolls '+n,16,N,{ox:0}));D(this.ntxt(x1,y+u(14),`Spent ${spent}`,16,N,{ox:1}));if(msg)D(this.fitW(this.txt(0,y+u(36),msg,14,B),W));
+        /* the rows redraw on every roll; the buttons only when the state changes, or a finger pressing Stop would lose its button */if(ft&&ft.run===!!run){c.bringToTop(ft);return}if(ft)ft.destroy();ft=this.add.container(0,0);ft.run=!!run;c.add(ft);const fy=b.y0+u(10)+GH/2,bw=(W-G_)/2;ft.add(this.button(x0+bw/2,fy,bw,GH,{label:'Back',size:16,style:'btnN',color:N,onTap:()=>{halt();this.openPet()}}));
+        ft.add(this.button(x1-bw/2,fy,bw,GH,{label:run?'Stop':'Start',size:16,style:run?'btnA':'btnP',color:run?'#4a3324':'#193d21',onTap:()=>{/* a double tap on Start must not stop it again */if(!this.sameSpot('auto'+!!run))return;if(run){stop('Stopped.');return}
           if(p.lv-petLocks()<1){this.toast('Unlock a slot first.');return}n=0;spent=0;hit=-1;msg='';
-          run=this.time.addEvent({delay:150,loop:true,callback:()=>{if(this.modal!==c){if(run){run.remove();run=null}return}const r=actPetReroll();if(!r.ok){stop('Out of gold.');return}
+          run=this.time.addEvent({delay:150,loop:true,callback:()=>{if(this.modal!==c){halt();return}const r=actPetReroll();if(!r.ok){stop('Out of gold.');return}
             spent+=r.gold;n++;const out=r.out;Snd.reroll(n);const m=petAutoHit(out);
             if(m!=null){hit=m;save();this.refreshHud();Snd.heartUp();stop(`Found ${PTIERS[p.slots[m].t]} ${PASSIVES[p.slots[m].k].n}!`);return}
-            if(n>=MAXES[A.max]){save();this.refreshHud();stop('No match this time. Try again or aim lower.');return}
+            if(n>=MAXES[A.max]){save();this.refreshHud();stop('No match this time.');return}
             if(n%5===0){save();this.refreshHud()}draw(out)}});draw()}}))};
-      draw()},{onClose:()=>{if(run){run.remove();run=null}save();this.closeModal()}})}
-  openFriends(){const st=G.st,u=v=>this.u(v),vs=VILLS.filter(v=>v.lv<=st.level),rh=u(84),w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(30),u(92)+vs.length*rh);const sc=Math.min(1,(h-u(92))/(vs.length*rh));
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Friends',22,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(50),'',11,'#6a4a3a',{wrap:w-u(40)}));
-      vs.forEach((V,i)=>{const y=-h/2+u(70)+(i+.5)*rh*sc,n=hearts(V.id),p=frPts(V.id),row=this.add.container(0,y).setScale(sc);c.add(row);row.add(this.slice(0,0,w-u(24),rh-u(8),'chip'));
-        row.add(this.portrait(-w/2+u(35),u(2),V.id,0,u(50)));row.add(this.txt(-w/2+u(64),-u(24),V.name,13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
-        const hr=this.heartRow(0,-u(24),n,.62);hr.x=w/2-u(20)-hr.list[0].displayWidth*3.5;row.add(hr);
-        const nx=n<5?FR_GIFTS[V.id][n]:null;if(n>=5)row.add(this.img(hr.x-hr.list[0].displayWidth*2.5-u(14),-u(24),'ribbon',.4));row.add(this.txt(-w/2+u(64),-u(4),n<5?`${HEART_PTS[n]-p} more to next heart`:'Best friends! All gifts given.',11,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-        if(nx)row.add(this.txt(-w/2+u(64),u(16),'Next gift: '+(nx.recipe?'a secret recipe':giftText(nx)),10,'#fff3a6',{ox:0,stroke:'#3d2b2e',wrap:w-u(96)}));
+      draw()}})}
+  openFriends(){const st=G.st,u=v=>this.u(v),vs=VILLS.filter(v=>v.lv<=st.level),N='#493126',B='#77634e',PW=u(68),RH=u(104),G_=u(6),H=vs.length*(RH+G_)-G_;
+    this.openPanel({title:'Friends',icon:'heartBig',bodyH:u(12)+H+u(12),body:(c,b)=>{const y0=b.y0+u(12),fits=y0+H<=b.y1-u(7),L=this.panelList(c,b,y0,b.y1-u(8),H),x0=-b.w/2+u(12),r1=b.w/2-u(fits?12:20),tx=x0+u(8)+PW+u(12),x1=r1-u(12);
+      vs.forEach((V,i)=>{const cy=i*(RH+G_)+RH/2,n=hearts(V.id),nx=n<5?FR_GIFTS[V.id][n]:null,hr=this.heartRow(0,cy-u(34),n,.62),hw=hr.list[0].displayWidth;hr.x=x1-hr.list[4].x-hw/2;
+        L.add([this.slice((x0+r1)/2,cy,r1-x0,RH,'card2'),this.portrait(x0+u(8)+PW/2,cy,V.id,n>=5?1:0,PW),this.fitW(this.txt(tx,cy-u(34),V.name,16,N,{ox:0}),hr.x+hr.list[0].x-hw/2-u(8)-tx),hr,n<5?this.ntxt(tx,cy-u(10),`${HEART_PTS[n]-frPts(V.id)} to go`,14,B,{ox:0}):this.txt(tx,cy-u(10),'Best friends',14,'#3d6b32',{ox:0})]);
+        if(nx){const g='Next gift: '+(nx.recipe?'a secret recipe':giftText(nx));L.add(this.twoLine(tx,cy+u(24),g,14,N,x1-tx,g.includes(', ')?', ':null))}
         const lk=V.likes.filter(k=>(CROPS[k]&&CROPS[k].unlock<=st.level)||(GOODS[k]&&st.items[k]!=null&&(k==='bread'?st.mill.built:k==='egg'?st.coop.built:k==='honey'?(st.deco||[]).some(o=>o.k==='beehive'):k==='honeycake'?st.kitch.built&&(st.deco||[]).some(o=>o.k==='beehive'):k==='custard'?st.coop.built&&st.kitch.built:k==='milk'?st.barn.built:k==='cheese'||k==='butter'?hasCream():RECIPES[k]?st.kitch.built&&learned(k):st.kitch.built))).slice(0,5);
-        lk.forEach((k,j)=>row.add(this.img(w/2-u(28)-(lk.length-1-j)*u(18),-u(4),'item_'+k,.36)))})})}
+        lk.forEach((k,j)=>L.add(this.img(x1-u(9)-(lk.length-1-j)*u(20),cy-u(10),'item_'+k,.36)))});L.refresh()}})}
   // ---------- carpenter ----------
   onCarpArrived(){const st=G.st;if(st.carp.intro||st.mill.tut===3)return;if(this.modal||G.deco||this.introPend||gBusy()||(this.guideShown&&this.guideShown!=='carp')||this.pointerTarget){this.time.delayedCall(1000,()=>this.onCarpArrived());return}st.carp.intro=true;save();this.guideShown='carp';
     const cs=G.farm.carp&&G.farm.carp.spot;G.farm.panTo((cs?cs.x:CARP_X)+30,(cs?cs.y:PATH_Y)-30,G.farm.cameras.main.zoom,800);this.showTutText('You can now trade with Hazel!');this.pointerTarget=()=>{const v=G.farm.carp;return v&&v.ready&&!this.modal?G.farm.toScreen(v.x,v.y-24):null}}
   openCarp(){const st=G.st,rq=st.carp.req;if(!rq)return;if(this.guideShown==='carp'){this.hideTut();this.guideShown=null}
-    const u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),h=u(236)+rq.lines.length*u(50);
-    this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(26),st.carp.first?'Hazel the Carpenter':'Daily request',22,'#4a2f22',{bold:true}));
-      const port=this.portrait(-w/2+u(44),-h/2+u(84),'hazel',0,u(72));c.add(port);this.tweens.add({targets:port,y:port.y-u(3),duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-      
-      let ok=true;rq.lines.forEach((l,i)=>{const y=-h/2+u(140)+i*u(50),have=lineHave(l),good=have>=l.n;ok=ok&&good;c.add(this.slice(0,y,w-u(32),u(44),'chip'));c.add(this.img(-w/2+u(42),y,lineIcon(l),.7));
-        c.add(this.txt(-w/2+u(64),y-u(1),`x${l.n} ${lineName(l)}`,15,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));c.add(this.txt(w/2-u(26),y-u(1),`have ${have}`,13,good?'#b5ec8f':'#f6b0a2',{ox:1,stroke:'#3d2b2e'}))});
-      const ry=h/2-u(104);c.add(this.img(-u(96),ry,'inails',.6));c.add(this.txt(-u(80),ry-u(1),'x'+rq.nails,16,'#4a2f22',{ox:0,bold:true}));c.add(this.img(-u(28),ry,'coin',.6));c.add(this.txt(-u(14),ry-u(1),String(rq.gold),16,'#4a2f22',{ox:0,bold:true}));c.add(this.img(u(44),ry,'star',.6));c.add(this.txt(u(58),ry-u(1),rq.xp+' XP',16,'#4a2f22',{ox:0,bold:true}));
-      c.add(this.txt(0,h/2-u(74),'',11,'#6a4a3a',{wrap:w-u(40)}));
-      const give=this.button(0,h/2-u(34),u(140),u(44),{label:'Give',style:'btnG',size:18,pitch:1.2,onTap:()=>this.fulfilCarp()});this.setEnabled(give,ok);this.carpGive=give;c.add(give)})}
+    const u=v=>this.u(v),N='#493126',RH=u(56),G_=u(6),GH=u(44),ok=rq.lines.every(l=>lineHave(l)>=l.n);let c0=null;
+    this.openPanel({title:'Hazel',icon:'icBuild',bodyH:u(12)+u(WHO_H)+G_+rq.lines.length*(RH+G_)+GH+u(12),footH:u(20)+GH,body:(c,b)=>{c0=c;const x0=-b.w/2+u(12),x1=b.w/2-u(12),W=x1-x0;let y=b.y0+u(12);c.add(this.txt(this.whoStrip(c,x0,x1,y,'hazel',ok),y+u(WHO_H/2),'Daily request',16,N,{ox:0}));y+=u(WHO_H)+G_;
+        rq.lines.forEach(l=>{const cy=y+RH/2,have=lineHave(l),good=have>=l.n,k=l.k==='item'?l.id:null,crop=!!CROPS[k],go=!good&&k?this.itemGo(k):null,tx=x0+u(56);c.add([this.slice(0,cy,W,RH,'card2'),this.img(x0+u(30),cy,lineIcon(l),1),this.fitW(this.ntxt(tx,cy-u(11),`${l.n} ${lineName(l)}`,16,N,{ox:0}),x1-tx-u(go?90:42)),this.ntxt(tx,cy+u(12),'Have '+have,14,good?'#3d6b32':'#9b432f',{ox:0})]);
+          if(good)c.add(this.img(x1-u(26),cy,'recOk',1));else if(go)c.add(this.button(x1-u(8)-u(38),cy,u(76),GH,{label:crop?'Plant':'Get',size:16,style:'btnN',color:N,onTap:()=>{if(this.modal!==c)return;this.tapGuard();go()}}));y+=RH+G_});
+        const P=[['inails','+'+rq.nails],['coin','+'+rq.gold],['star',`+${rq.xp} XP`]].map(([k,s])=>{const i=this.img(0,y+GH/2,k,1),t=this.ntxt(0,y+GH/2,s,16,'#3d6b32',{ox:0});return{i,t,w:i.displayWidth+u(5)+t.width}}),pad=(W-G_*2-P.reduce((a,p)=>a+p.w,0))/3;let px=x0;
+        P.forEach(({i,t,w})=>{const bw=w+pad;i.x=px+pad/2+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(5);c.add([this.slice(px+bw/2,y+GH/2,bw,GH,'strip2'),i,t]);px+=bw+G_})},
+      foot:(c,b)=>{const q=this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'Give',size:16,style:ok?'btnP':'btnD',color:ok?'#193d21':'#807765',pitch:1.2,onTap:()=>{if(this.modal===c0){this.tapGuard();this.fulfilCarp()}}});q.enabled=ok;this.carpGive=q;c.add(q)}})}
   fulfilCarp(){const st=G.st,prevLv=st.level,res=actHazel();if(!res.ok)return;const rq=res.req,wasFirst=res.wasFirst;save();const gp=this.carpGive.getWorldTransformMatrix();this.closeModal(true);Snd.buy();Object.values(this.basket).forEach(c=>c.shown=null);this.mats.bread.shown=null;this.refreshHud();
     this.flyCoins(rq.gold,gp.tx,gp.ty,()=>{this.flyStars(this.W/2,this.H/2);this.time.delayedCall(900,()=>this.checkLevel(prevLv))});G.farm.carpLeave();
     const nc=this.mats.nail;this.bump(nc,1.3,120,2);this.toast(wasFirst&&!st.mill.built?`+${rq.nails} nails! Save them for the Mill (level ${MILL_UNLOCK}).`:`+${rq.nails} nails! She'll be back tomorrow.`)}
@@ -3352,8 +3331,6 @@ class UI extends BaseUI{
         else this.payLab(bt('btnD',false),'All fed',null,null,w,'#807765')}});
     if(this.modal===c0)this.prodTick(c0,F,sig,sig0,live,re)}
   /* parts shared by openProd and openPen */
-  /* double taps: when a footer button turns into another one (Collect into Bake, Bake into Get), a second tap on the same spot within 0.8 s is ignored, counted from when the new button is on screen. Taps on the same button, or somewhere else, always count */
-  sameSpot(act){const p=this.input.activePointer||{x:0,y:0},t=Date.now(),L=this.footTap;if(L&&L.act!==act&&t-L.t<800&&Math.abs(p.x-L.x)<this.u(40)&&Math.abs(p.y-L.y)<this.u(24))return false;const f=this.footTap={act,t,x:p.x,y:p.y};this.onceShown(()=>{f.t=Date.now()});return true}
   prodClose(){this.closeModal();/* a level gained by collecting in here shows once the panel is gone */this.time.delayedCall(250,()=>{if(!this.modal)this.checkLevel()})}
   prodTick(c,F,sig,sig0,live,re){const upd=()=>{if(this.modal!==c){ev.remove();return}const X=F();if(X.fx)X.fx();if(sig(X)!==sig0){const p=this.input.activePointer;if(!(p&&p.isDown))re();return}
       live.forEach(o=>{const s=Math.max(0,Math.ceil((o.j.e-now())/1000));o.t.setText(o.j.e<=now()?'Ready':s>=3600?fmtT(s*1000):Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));if(o.fill)o.fill.width=Math.max(1,o.len*Phaser.Math.Clamp(1-(o.j.e-now())/Math.max(1,o.j.ms),0,1))})};const ev=this.time.addEvent({delay:250,loop:true,callback:upd});upd()}
@@ -3367,15 +3344,15 @@ class UI extends BaseUI{
       rec:[['flour',{wheat:FLOUR_WHEAT},millMs(),FLOUR_N]],verb:'Grind',make:()=>millAdd(),started:()=>this.guideEvent('baked'),collect:()=>G.farm.collectBread(),skip:'mill',fx:()=>G.farm.millFx()}});
     this.guideEvent('openMill')}
   /* Produce Peddler shop: 3 crops, bundles of 10/25/50 (25 and 50 a bit cheaper), 100 per crop per visit */
-  openPed(){gEv('ped',this);const st=G.st,p=pedSt(),u=v=>this.u(v);if(!pedHere()){this.toast('The peddler has moved on.');return}st.hints=st.hints||{};
-    const w=Math.min(this.W-u(16),u(340)),rh=u(64),h=u(86)+p.items.length*rh+u(50),bw=u(58);
-    this.openModal(w,h,c=>{const px=-w/2+u(38),py=-h/2+u(44);c.add(this.slice(px,py,u(54),u(54),'btn'));{const pt=this.textures.exists('portr27')&&this.textures.get('portr27').has(4);c.add(pt?this.add.image(px,py+u(1),'portr27',4).setScale((u(54)-u(8))/96):this.add.image(px,py+u(4),'ped28',4).setScale(u(46)/96))}
-      c.add(this.fitW(this.txt(-w/2+u(74),-h/2+u(32),PED_NAME,17,'#4a2f22',{ox:0,bold:true}),w-u(130)));const lv=this.ntxt(-w/2+u(74),-h/2+u(56),'',12,'#6a4a3a',{ox:0});c.add(lv);
-      p.items.forEach((it,i)=>{const y=-h/2+u(104)+i*rh,k=it.k,left=PED_CAP-it.n;c.add(this.slice(0,y,w-u(20),rh-u(6),'chip'));c.add(this.img(-w/2+u(32),y,'item_'+k,.6));
-        const tx=-w/2+u(52),mw=(w/2-u(14)-3*(bw+u(4)))-tx;c.add(this.fitW(this.txt(tx,y-u(10),CROPS[k].name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}),mw));c.add(this.fitW(this.ntxt(tx,y+u(11),`${pedPrice(k)}g · ${left} left`,11,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}),mw));
-        PED_B.forEach(([n,d],j)=>{const cost=pedCost(k,n,d),bx=w/2-u(14)-bw/2-(2-j)*(bw+u(4));const b=this.button(bx,y,bw,u(44),{label:'x'+n+'\n'+cost,size:12,style:d?'btnSel':'btnG',color:'#24401a',pitch:1.1+j*.05,onTap:()=>{const r=actPedBuy(i,n,d);if(!r.ok){Snd.nope();return}save();Snd.buy();haptic(10);this.refreshHud();const m=b.getWorldTransformMatrix();this.flyItem&&this.flyItem(k,m.tx,m.ty);/* Rob (Dec 18): bought out = Pete rides off, no text (actPedBuy already sent him off) */if(r.left){this.closeModal(true);this.time.delayedCall(500,()=>{if(G.farm&&G.farm.ped)G.farm.pedLeave()});return}this.time.delayedCall(0,()=>{if(this.modal===c)this.openPed()})}});if(left<n){/* Rob (Dec 18): sold out = grey */b.bg.setTexture(this.greyKey(b.bg.texture.key));if(b.label)b.label.setColor('#3a3a3a');this.setEnabled(b,false)}else this.setEnabled(b,st.gold>=cost);c.add(b)})});
-      /* Rob (Dec 20): "All done" at the bottom, away from the buy buttons; no confirmation */c.add(this.button(0,h/2-u(30),u(110),u(36),{label:'All done',size:13,style:'btn',onTap:()=>{if(!actPedDone().ok)return;save();this.closeModal(true);this.time.delayedCall(250,()=>{if(G.farm&&G.farm.ped)G.farm.pedLeave()})}}));
-      const upd=()=>{if(this.modal!==c){ev.remove();return}if(!pedHere()){this.closeModal(true);return}const s=Math.max(0,Math.ceil((p.t1-now())/60000));lv.setText(`Leaves in ${s>=60?Math.floor(s/60)+'h '+(s%60)+'m':s+'m'}`)};const ev=this.time.addEvent({delay:1000,loop:true,callback:upd});upd()})}
+  openPed(at){gEv('ped',this);const st=G.st,p=pedSt(),u=v=>this.u(v);if(!pedHere()){this.toast('The peddler has moved on.');return}st.hints=st.hints||{};
+    const N='#493126',B='#77634e',RH=u(104),G_=u(6),GH=u(44),H=p.items.length*(RH+G_)-G_,left=()=>{const s=Math.max(0,Math.ceil((p.t1-now())/60000));return `Leaves in ${s>=60?Math.floor(s/60)+'h '+(s%60)+'m':s+'m'}`};let lv=null,L=null;
+    const c0=this.openPanel({title:PED_NAME,icon:'icShop',bodyH:u(12)+u(WHO_H)+G_+H+u(12),footH:u(20)+GH,body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(12)+u(WHO_H)+G_,fits=y0+H<=b.y1-u(7),r1=fits?x1:x1-u(8);L=this.panelList(c,b,y0,b.y1-u(8),H);const tx0=this.whoStrip(c,x0,x1,b.y0+u(12),'pete');lv=this.ntxt(tx0,b.y0+u(12)+u(WHO_H/2),left(),16,N,{ox:0});c.add(lv);
+        p.items.forEach((it,i)=>{const cy=i*(RH+G_)+RH/2,k=it.k,n0=PED_CAP-it.n,W=r1-x0,bw=(W-u(16)-G_*2)/3,ty=cy-u(28),pr=this.ntxt(r1-u(12),ty,n0+' left',14,n0?B:'#9b432f',{ox:1});const nm=this.txt(x0+u(56),ty,CROPS[k].name,16,N,{ox:0}),co=this.img(0,ty,'coin',.3),each=this.ntxt(0,ty,`${pedPrice(k)} each`,14,B,{ox:0});this.fitW(nm,r1-u(12)-pr.width-u(12)-each.width-u(4)-co.displayWidth-u(12)-nm.x);co.x=nm.x+nm.displayWidth+u(12)+co.displayWidth/2;each.x=co.x+co.displayWidth/2+u(4);
+          L.add([this.slice((x0+r1)/2,cy,W,RH,'card2'),this.img(x0+u(30),ty,'item_'+k,1),nm,co,each,pr]);
+          PED_B.forEach(([n,d],j)=>{const cost=pedCost(k,n,d),on=n0>=n&&st.gold>=cost,q=this.button(x0+u(8)+bw/2+j*(bw+G_),cy+u(22),bw,GH,{style:on?'btnP':'btnD',pitch:1.1+j*.05,onTap:()=>{/* a quick second tap can't buy twice */if(this.modal!==c||!this.sameSpot('ped'+i+':'+n+':'+it.n))return;const r=actPedBuy(i,n,d);if(!r.ok){Snd.nope();return}save();Snd.buy();haptic(10);this.refreshHud();const m=q.getWorldTransformMatrix();this.flyItem&&this.flyItem(k,m.tx,m.ty);/* Rob (Dec 18): bought out = Pete rides off, no text (actPedBuy already sent him off) */if(r.left){this.closeModal(true);this.time.delayedCall(500,()=>{if(G.farm&&G.farm.ped)G.farm.pedLeave()});return}
+              const at=L.pos();this.closeModal(true);this.still(()=>this.openPed(at))}});q.qty=n;this.payLab(q,'',n,cost,bw+u(16),on?'#193d21':'#807765');q.enabled=on;L.add(q)})});L.refresh();if(at)L.to(at)},
+      /* Rob (Dec 20): "All done" at the bottom, away from the buy buttons; no confirmation */foot:(c,b)=>c.add(this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'All done',size:16,style:'btnN',color:N,onTap:()=>{if(!actPedDone().ok)return;save();this.tapGuard();this.closeModal(true);this.time.delayedCall(250,()=>{if(G.farm&&G.farm.ped)G.farm.pedLeave()})}}))});
+    if(!c0)return;const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(this.modal!==c0||!lv.scene){ev.remove();return}if(!pedHere()){this.closeModal(true);return}lv.setText(left())}})}
   // Mill needs planks -> now introduce the woods (Rob: show lumberjacking right when the player needs a plank)
   woodsHint(){gStart('woods')}
   upBtn(w,h,f){const u=v=>this.u(v);return this.button(-w/2+u(30),-h/2+u(28),u(36),u(32),{icon:'icBuild',iconScale:.48,style:'btnO',onTap:()=>{this.closeModal(true);f()}})}
@@ -3421,35 +3398,24 @@ class UI extends BaseUI{
   // ---------- Blacksmith ----------
   smithHint(){const st=G.st;this.hintAt=Date.now();st.smith.intro=true;save();this.guideShown='smith';G.farm.panTo(FORGE_X-16,FORGE_Y-20,Math.max(G.farm.cameras.main.zoom,G.z0*.85),900);
     this.showTutText('Greta\'s forge: nails and better tools!');this.iconsAt(FORGE_X,FORGE_Y-62,['inails','can','scythe','dibber']);this.pointerTarget=()=>this.modal?null:G.farm.toScreen(FORGE_X,FORGE_Y-34)}
-  openSmith(tab){gEv('smith',this);const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(24),u(470));if(st.level<SMITH_UNLOCK)return;shopDaily();
-    if(this.guideShown==='smith'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
-    const lines=['Bring me planks and nails and I\'ll make your tools sing.','Sharp tools, happy farmer.','Short on nails? I forge a few every day.','An Enchanted Scythe hums when the crops are ripe!'];
-    this.openModal(w,h,c=>{const port=this.portrait(-w/2+u(38),-h/2+u(56),'greta',0,u(54));c.add(port);this.tweens.add({targets:port,y:port.y-u(3),duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-      c.add(this.txt(-w/2+u(72),-h/2+u(28),SMITH_NAME,16,'#4a2f22',{ox:0,bold:true}));
-      /* Rob (Dec 18): no flavor lines */
-      const tabs=[['nails','Nails'],['tools','Tools']] /* Rob: Nails first */,tw=(w-u(28))/2;this.sTabs={};
-      tabs.forEach(([k,l],i)=>{const b=this.button(-w/2+u(14)+tw*i+tw/2,-h/2+u(104),tw-u(4),u(32),{label:l,size:13,onTap:()=>this.smithTab(k)});c.add(b);this.sTabs[k]=b});
-      this.sBody=this.add.container(0,0);c.add(this.sBody);this.sW=w;this.sH=h});
-    this.smithTab(tab||'nails')}
-  smithTab(tab){const st=G.st,u=v=>this.u(v),w=this.sW,b=this.sBody;Object.entries(this.sTabs).forEach(([k,bt])=>bt.bg.setTexture(k===tab?'btnSel':'btn'));b.removeAll(true);
-    const y0=-this.sH/2+u(128),y1=this.sH/2-u(14);
-    
-    if(tab==='tools'){const ks=Object.keys(TOOLS_UP),step=(y1-y0-u(24))/ks.length;
-      ks.forEach((k,i)=>{const y=y0+u(24)+step/2+i*step,T_=TOOLS_UP[k],lv=toolLv(k),nx=TOOL_COST[lv];b.add(this.slice(0,y,w-u(24),step-u(6),'chip'));
-        const ic=lv?this.add.image(-w/2+u(36),y-u(8),'tools6',toolFrame(k)).setScale(G.P*.75/2):this.img(-w/2+u(36),y-u(8),T_.icon,.75);b.add(ic);if(lv)b.add(this.add.circle(-w/2+u(50),y+u(6),u(5),Phaser.Display.Color.HexStringToColor(TIER_COL[lv]).color).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e));
-        b.add(this.txt(-w/2+u(62),y-u(20),toolName(k),14,TIER_COL[lv],{ox:0,stroke:'#3d2b2e',bold:true}));
-        if(!nx)b.add(this.ntxt(-w/2+u(62),y+u(2),T_.eff(T_.v[lv-1]),10,'#bff3ee',{ox:0,stroke:'#3d2b2e'}));
-        if(nx){b.add(this.ntxt(-w/2+u(62),y-u(1),`${TOOL_TIERS[lv+1]}: ${T_.eff(T_.v[lv])}`,10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-          const cy=y+u(20);let cx=-w/2+u(62);[['coin',nx.gold,st.gold],['iplank',nx.planks,st.lum.planks],['inails',nx.nails,st.nails]].filter(x=>x[1]>0).forEach(([ik,n,hv])=>{b.add(this.img(cx+u(6),cy,ik,.3));const t=this.txt(cx+u(16),cy,String(n),10,hv>=n?'#b5ec8f':'#f6b0a2',{ox:0,stroke:'#3d2b2e',num:true});b.add(t);cx+=u(28)+t.width});
-          const ok=st.gold>=nx.gold&&st.lum.planks>=nx.planks&&st.nails>=nx.nails;/* Rob (Dec 17): short on planks/nails -> Go instead of a dead button */const sh=!ok&&(st.lum.planks<nx.planks?'plank':st.nails<nx.nails?'nail':null),go=sh&&this.srcGo(sh);const ub=go?this.button(w/2-u(56),y+u(4),u(76),u(34),{label:'Go',style:'btnG',size:14,color:'#24401a',onTap:()=>this.goSrc(go)}):this.button(w/2-u(56),y+u(4),u(76),u(34),{label:'Upgrade',style:'btnG',size:13,color:'#24401a',pitch:1.15,onTap:()=>this.upgradeTool(k)});if(!go)this.setEnabled(ub,ok);b.add(ub)}
-        else b.add(this.txt(w/2-u(56),y,'MAX',14,'#f5c542',{stroke:'#3d2b2e',bold:true}))})}
-    else{let y=y0+u(62);const left=nailsLeft(),price=nailPrice();b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(38),y,'inails',.75));
-      b.add(this.txt(-w/2+u(62),y-u(14),'Forged nail',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.ntxt(-w/2+u(62),y+u(8),`${left} of ${NAIL_DAY} left today`,10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-      const nb=this.button(w/2-u(54),y,u(84),u(34),{...(left?{label:String(price),icon:'coin',iconScale:.4}:{label:'Sold out'}),style:'btnG',size:13,color:'#24401a',pitch:1.15,onTap:()=>this.buyNailGold()});this.setEnabled(nb,left>0&&st.gold>=price);b.add(nb);
-      y+=u(84);b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(38),y,'nails_bundle',.75));
-      b.add(this.txt(-w/2+u(62),y-u(14),'Pouch of 5 nails',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.fitW(this.txt(-w/2+u(62),y+u(8),'Optional real-money pack',10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}),w-u(164)));
-      b.add(this.button(w/2-u(54),y,u(84),u(34),{label:PRODUCTS.nails.price,style:'btnO',size:13,pitch:1.15,onTap:()=>this.buyStub('nails',()=>{this.refreshHud();this.toast(`+${PRODUCTS.nails.n} nails!`);this.openSmith('nails')})}));
-      b.add(this.txt(0,y+u(70),'',11,'#6a4a3a',{wrap:w-u(40)}))}}
+  openSmith(tab='nails'){gEv('smith',this);const st=G.st,u=v=>this.u(v);if(st.level<SMITH_UNLOCK)return;shopDaily();if(this.guideShown==='smith'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
+    const N='#493126',B='#77634e',G2='#193d21',GR='#3d6b32',RD='#9b432f',GH=u(44),G_=u(6),RN=u(66),RT=u(108),ks=Object.keys(TOOLS_UP),H=ks.length*(RT+G_)-G_;
+    this.openPanel({title:SMITH_NAME,icon:'inails',bodyH:u(12)+u(WHO_H)+G_+GH+u(8)+H+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_,y0=yt+GH+u(8),fits=tab==='nails'||y0+H<=b.y1-u(7),r1=fits?x1:x1-u(8),bw=u(92),bx=r1-u(8)-bw/2,tx=x0+u(56),L=this.panelList(c,b,y0,b.y1-u(8),tab==='nails'?RN*2+G_:H);
+      /* what you have to spend */let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'greta');[['iplank',st.lum.planks],['inails',st.nails]].forEach(([k,n])=>{const i=this.img(0,b.y0+u(12)+u(WHO_H/2),k,1),t=this.txt(0,i.y,String(n),16,N,{ox:0,num:true});i.x=hx+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(6);hx=t.x+t.width+u(20);c.add([i,t])});
+      this.tabRow(c,b,yt+GH/2,[['nails','Nails'],['tools','Tools']]/* Rob: Nails first */,tab,k=>this.smithTab(k));
+      const row=(cy,h,ic,name,s)=>{L.add([this.slice((x0+r1)/2,cy,r1-x0,h,'card2'),ic,this.fitW(this.ntxt(tx,cy-(s?u(12):0),name,16,N,{ox:0}),bx-bw/2-u(6)-tx)]);if(s)L.add(this.ntxt(tx,cy+u(12),s,14,B,{ox:0}))};
+      if(tab==='nails'){const left=nailsLeft(),price=nailPrice(),on=left>0&&st.gold>=price;row(RN/2,RN,this.img(x0+u(30),RN/2,'inails',1),'Forged nail',`${left} of ${NAIL_DAY} left today`);
+        const q=this.button(bx,RN/2,bw,GH,{style:on?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===c)this.buyNailGold()}});if(left)this.payLab(q,'',null,price,bw,on?G2:'#807765');else q.add(this.txt(0,-u(1),'Sold out',14,'#807765'));q.enabled=on;L.add(q);
+        const y=RN*1.5+G_;row(y,RN,this.img(x0+u(30),y,'nails_bundle',1),`Pouch of ${PRODUCTS.nails.n} nails`);const p=this.button(bx,y,bw,GH,{style:'btnA',pitch:1.15,onTap:()=>{if(this.modal===c)this.buyStub('nails',()=>{this.refreshHud();this.toast(`+${PRODUCTS.nails.n} nails!`);this.openSmith('nails')},()=>{this.closeModal(true);this.openSmith('nails')})}});p.add(this.txt(0,-u(1),PRODUCTS.nails.price,16,'#4a3324',{num:true}));L.add(p)}
+      else ks.forEach((k,i)=>{const cy=i*(RT+G_)+RT/2,T_=TOOLS_UP[k],lv=toolLv(k),nx=TOOL_COST[lv],ic=lv?this.add.image(x0+u(30),cy,'tools6',toolFrame(k)).setScale(this.crispSc(G.P*ICON_PX/64)):this.img(x0+u(30),cy,T_.icon,1);
+          L.add([this.slice((x0+r1)/2,cy,r1-x0,RT,'card2'),ic,this.txt(tx,cy-u(nx?37:28),toolName(k),16,N,{ox:0})]);if(!nx){L.add([...this.twoLine(tx,cy+u(8),T_.eff(T_.v[lv-1]),14,GR,bx-bw/2-u(6)-tx),this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Max',14,GR)]);return}
+          L.add(this.fitW(this.ntxt(tx,cy-u(14),`${TOOL_TIERS[lv+1]}: ${T_.eff(T_.v[lv])}`,14,B,{ox:0}),r1-u(8)-tx));const cs=[['coin',nx.gold,st.gold],['iplank',nx.planks,st.lum.planks],['inails',nx.nails,st.nails]].filter(x=>x[1]>0);let cx=tx;
+          cs.forEach(([ik,n,hv])=>{const q=this.img(0,cy+u(25),ik,.3),t=this.txt(0,cy+u(25),String(n),16,hv>=n?GR:RD,{ox:0,num:true});q.x=cx+q.displayWidth/2;t.x=q.x+q.displayWidth/2+u(3);cx=t.x+t.width+u(8);L.add([q,t])});
+          const ok=cs.every(x=>x[2]>=x[1]),/* Rob (Dec 17): short on planks/nails: a button to where they come from instead of a dead button */sh=st.lum.planks<nx.planks?'plank':st.nails<nx.nails?'nail':null,go=sh==='nail'?()=>this.smithTab('nails'):sh?this.srcGo(sh):null,on=ok||!!go;
+          const q=this.button(bx,cy+u(25),bw,GH,{label:go?'Get':'Upgrade',size:14,style:ok?'btnP':go?'btnN':'btnD',color:ok?G2:go?N:'#807765',pitch:1.15,onTap:()=>{if(this.modal!==c||!this.sameSpot('tool:'+k+lv))return;if(ok)this.upgradeTool(k);else if(sh==='nail')go();else if(go)this.goSrc(go)}});q.enabled=on;L.add(q)});
+      L.refresh();if(this.smithAt&&tab==='tools')L.to(this.smithAt);this.smithL=tab==='tools'?L:null}});this.smithAt=0}
+  /* redraws the forge in place, keeping the scroll position */
+  smithTab(tab){this.smithAt=tab==='tools'&&this.smithL&&this.smithL.scene?this.smithL.pos():0;this.closeModal(true);this.still(()=>this.openSmith(tab))}
   buyNailGold(){const st=G.st;if(!actBuyNail().ok)return;this.goldShown=st.gold;save();Snd.buy();Snd.anvil();haptic(10);this.refreshHud();
     this.bump(this.mats.nail,1.3,120);G.farm.clink();this.smithTab('nails')}
   upgradeTool(k){const st=G.st,lv=toolLv(k);if(!actUpgradeTool(k).ok)return;this.goldShown=st.gold;save();
@@ -3888,6 +3854,8 @@ class FishWorld extends Phaser.Scene{
 }
 
 /* ================= FISHING: HUD, REEL MINIGAME, FISH MONGER ================= */
+/* rarity colours dark enough to read on the light menu cards */
+const RAR_INK=['#3d6b32','#2b5f86','#6d3f9c','#8a5a0c'];
 class FishUI extends BaseUI{
   constructor(){super('fishui')}
   create(){this.cameras.main.setRoundPixels(true); /* Rob: crisper menus */G.fui=this;this.modal=null;this.blocking=false;this.reeling=false;const W=this.scale.width,H=this.scale.height,u=v=>this.u(v),st=G.st,f=st.fish;this.W=W;this.H=H;
@@ -4033,61 +4001,48 @@ class FishUI extends BaseUI{
     if(!ownAuto()){this.buyStub('autoFish',()=>{f.autoOn=true;if(G.fw)G.fw.autoGo=true;/* bought by tapping Auto: that tap starts it */save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
     f.autoOn=!autoRunning();if(G.fw)G.fw.autoGo=f.autoOn;save();this.toast(f.autoOn?'Auto-fishing on.':'Auto-fishing off.');this.refresh()}
   // ---------- Fish Monger ----------
-  openMonger(tab='sell'){const u=v=>this.u(v),st=G.st,f=st.fish,w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(24),u(500));fishDaily();if(f.tut===2&&f.jHint===1&&tab==='log'){this.hint(null)}else if(f.tut===2&&f.jHint!==1){f.tut=3;save();this.hint(null)}
-    const lines=['Fresh catch? I pay in Fishy Tokens!','The pond\'s lively today.','Folks say a Sunscale Koi glows near the reeds...','A better rod makes your green bar bigger!',`Today's deal: ${BOOSTS[f.deal].name} is on sale!`];
-    this.openModal(w,h,c=>{const port=this.portrait(-w/2+u(38),-h/2+u(54),'gus',0,u(54));c.add(port);this.tweens.add({targets:port,y:port.y-u(3),duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-      c.add(this.txt(-w/2+u(72),-h/2+u(28),'Gus the Fish Monger',16,'#4a2f22',{ox:0,bold:true}));
-      /* Rob (Dec 18): no flavor lines *//* long quotes wrap downward, never up into the name */
-      c.add(this.slice(w/2-u(46),-h/2+u(58),u(72),u(28),'chip'));c.add(this.img(w/2-u(70),-h/2+u(58),'token',.45));this.mTok=this.txt(w/2-u(60),-h/2+u(57),String(f.tok),13,'#bff3ee',{ox:0,stroke:'#3d2b2e',bold:true});c.add(this.mTok);
-      const tabs=[['sell','Sell'],['rod','Rod'],['boost','Boosts'],['log','Journal']],tw=(w-u(28))/4;this.mTabs={};
-      tabs.forEach(([k,l],i)=>{const b=this.button(-w/2+u(14)+tw*i+tw/2,-h/2+u(104),tw-u(4),u(32),{label:l,size:13,onTap:()=>this.monTab(k)});c.add(b);this.mTabs[k]=b;if(k==='log'){const d=this.add.circle(tw/2-u(8),-u(12),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff);b.add(d);b.dot=d;d.setVisible(jAny())}});
-      this.mBody=this.add.container(0,0);c.add(this.mBody);this.mW=w;this.mH=h;
-    });
-    this.monTab(tab)}
-  monTab(tab){const u=v=>this.u(v);this.mTab=tab;if(this.mTabs&&this.mTabs.log&&this.mTabs.log.dot)this.mTabs.log.dot.setVisible(jAny());Object.entries(this.mTabs).forEach(([k,b])=>b.bg.setTexture(k===tab?'btnSel':'btn'));this.mBody.removeAll(true);this.mTok.setText(String(G.st.fish.tok));
-    const y0=-this.mH/2+u(128),y1=this.mH/2-u(14);({sell:this.secSell,rod:this.secRod,boost:this.secBoost,log:this.secLog})[tab].call(this,this.mBody,y0,y1)}
-  secSell(b,y0,y1){const f=G.st.fish,u=v=>this.u(v),w=this.mW,ks=Object.keys(FISH).filter(k=>(f.bag[k]||0)>0);
-    if(!ks.length){b.add(this.txt(0,(y0+y1)/2-u(10),'Your bucket is empty.',14,'#6a4a3a',{wrap:w-u(40)}));return}
-    const total=ks.reduce((a,k)=>a+f.bag[k]*FISH[k].tok,0);
-    const all=this.button(0,y0+u(20),w-u(40),u(38),{style:'btnG',onTap:()=>this.sellFish(ks,all)});const al=this.ntxt(-u(8),-u(1),`Sell all for ${total}`,15,'#24401a',{bold:true});all.add(al);all.add(this.img(al.width/2+u(6),0,'token',.5));b.add(all);
-    const step=Math.min(u(36),(y1-y0-u(52))/ks.length);
-    ks.forEach((k,i)=>{const y=y0+u(62)+i*step,fd=FISH[k];b.add(this.slice(0,y,w-u(24),step-u(4),'chip'));b.add(this.img(-w/2+u(32),y,'fish_'+k,.75));
-      b.add(this.txt(-w/2+u(54),y-u(1),fd.name,13,RAR[fd.r].col,{ox:0,stroke:'#3d2b2e',bold:true}));
-      b.add(this.txt(u(26),y,'x'+f.bag[k],13,'#ffffff',{ox:0,stroke:'#3d2b2e'}));b.add(this.img(u(66),y,'token',.35));b.add(this.txt(u(74),y,String(fd.tok),12,'#bff3ee',{ox:0,stroke:'#3d2b2e'}));
-      const sb=this.button(w/2-u(42),y,u(56),Math.min(u(26),step-u(8)),{label:'Sell',style:'btnSel',size:13,onTap:()=>this.sellFish([k],sb)});b.add(sb)})}
-  sellFish(ks,btn){const res=actSellFish(ks);if(!res.ok)return;const n=res.tok,m=btn.getWorldTransformMatrix();save();Snd.buy();haptic(10);this.flyTokens(n,m.tx,m.ty);this.monTab('sell');this.refresh()}
-  oddsRow(b,y,odds,dark){const w=this.mW,u=v=>this.u(v),sp=(w-u(48))/4;odds.forEach((o,i)=>{const x=-w/2+u(24)+sp*i;b.add(this.add.rectangle(x+u(6),y,u(9),u(9),RAR[i].hex).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e));b.add(this.txt(x+u(14),y,o+'%',10,dark?'#4a2f22':'#ffffff',{ox:0,num:true,stroke:dark?undefined:'#3d2b2e'}))})}
-  secRod(b,y0,y1){const f=G.st.fish,u=v=>this.u(v),w=this.mW,cur=RODS[f.rod],nx=RODS[f.rod+1];let y=y0+u(34);
-    b.add(this.slice(0,y,w-u(24),u(62),'chip'));b.add(this.img(w/2-u(34),y-u(14),'fitems',0).setFrame([0,0,1,1,2][f.rod]).setScale(G.P*.45));b.add(this.txt(-w/2+u(24),y-u(15),'Your rod: '+cur.name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));this.oddsRow(b,y+u(12),cur.odds);
-    y+=u(84);
-    if(nx){b.add(this.slice(0,y,w-u(24),u(96),'panel'));b.add(this.txt(-w/2+u(24),y-u(30),'Upgrade: '+nx.name,14,'#4a2f22',{ox:0,bold:true}));b.add(this.ntxt(-w/2+u(24),y-u(8),nx.perk,12,'#367a7c',{ox:0,bold:true}));this.oddsRow(b,y+u(22),nx.odds,true);
-      const buy=this.button(w/2-u(56),y-u(18),u(84),u(34),{label:String(nx.cost),icon:'token',iconScale:.45,style:'btnG',size:14,color:'#24401a',onTap:()=>this.buyRod()});this.setEnabled(buy,f.tok>=nx.cost);b.add(buy)}
-    else b.add(this.txt(0,y,'Max level',14,'#4a2f22',{bold:true}));
-    y+=u(98);b.add(this.slice(0,y,w-u(24),u(62),'chip'));b.add(this.img(-w/2+u(34),y,'bait',.8));b.add(this.txt(-w/2+u(54),y-u(11),'Shiny Bait',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
-    b.add(this.ntxt(-w/2+u(54),y+u(11),'Rare or better · own '+f.bait,11,'#e2cb9c',{ox:0}));
-    const bb=this.button(w/2-u(50),y,u(72),u(32),{label:String(BAIT_COST),icon:'token',iconScale:.4,style:'btnG',size:13,color:'#24401a',onTap:()=>this.buyBait()});this.setEnabled(bb,f.tok>=BAIT_COST);b.add(bb)}
+  /* Gus the Fish Monger (menu redesign): who and tokens on top, then Sell, Rod, Boosts and Journal. at = scroll position to come back to */
+  openMonger(tab='sell',at){const st=G.st,f=st.fish,u=v=>this.u(v),GH=u(44),G_=u(6);fishDaily();if(f.tut===2&&f.jHint===1&&tab==='log'){this.hint(null)}else if(f.tut===2&&f.jHint!==1){f.tut=3;save();this.hint(null)}
+    const ks=Object.keys(FISH).filter(k=>(f.bag[k]||0)>0),tot=ks.reduce((a,k)=>a+f.bag[k]*FISH[k].tok,0);this.mTab=tab;this.mL=null;
+    this.openPanel({title:'Gus the Fish Monger',icon:'hudFish',bodyH:this.H,footH:tab==='sell'?u(20)+GH:0,body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_,loc=this.logLoc||fishLoc(),yl=yt+GH+u(8),y=yl+(tab==='log'&&riverOpen()?GH+u(8):0),y1=b.y1-u(8),n={sell:ks.length,rod:3,boost:4,log:locKs(loc).length}[tab],RH=u({sell:60,rod:110,boost:100,log:84}[tab]),H=tab==='rod'?(RODS[f.rod+1]?2:1)*(RH+G_)+u(84):n*(RH+G_)-G_,r1=H<=y1-y?x1:x1-u(8),L=this.mL=this.panelList(c,b,y,y1,H);let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'gus');
+        const has=(ic,n)=>{const t=this.ntxt(0,b.y0+u(12+WHO_H/2),String(n),16,'#493126',{ox:0});ic.y=t.y;ic.x=hx+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(6);hx=t.x+t.width+u(20);c.add([ic,t])};has(this.img(0,0,'token',1).setScale(this.img32()),f.tok);
+        const T=this.tabRow(c,b,yt+GH/2,[['sell','Sell'],['rod','Rod'],['boost','Boosts'],['log','Journal']],tab,k=>this.monTab(k));if(tab!=='log'&&jAny())T[3].add(this.add.circle(T[3].width/2-u(9),-T[3].height/2+u(9),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));
+        if(tab==='log'){has(this.img(0,0,'icBook',1),`${locGot(loc)}/${n}`);
+          /* the river's tab shows once it is open; the lake's is locked until then */if(riverOpen()){const lk=!lakeOpen(),q=this.tabRow(c,b,yl+GH/2,LOCS.map(l=>[l,l==='lake'&&st.level<LAKE_UNLOCK&&lk?`Lv ${LAKE_UNLOCK}`:FLOC[l].name]),loc,l=>{if(!locOk(l)){this.toast('Catch every Willow River fish to open Misty Lake.');return}this.logLoc=l;this.monTab('log')});if(lk){const l0=q[2].label,i=this.img(0,0,'lock',.3),t=this.ntxt(0,l0.y,l0.text,14,'#755635',{bold:true}),d=(i.displayWidth+u(4))/2;l0.setVisible(false);t.x=d;i.x=d-t.width/2-u(4)-i.displayWidth/2;q[2].add([t,i])}}}
+                if(tab==='sell'&&!n)c.add(this.txt(0,(y+y1)/2,'Your bucket is empty',16,'#77634e'));
+        const o={c,L,x0,r1,mx:(x0+r1)/2,W:r1-x0,RH,G_,GH,tx:x0+u(64),ic:x0+u(33),N:'#493126',B:'#77634e',GR:'#3d6b32'};({sell:this.secSell,rod:this.secRod,boost:this.secBoost,log:this.secLog})[tab].call(this,o,ks);L.refresh();if(at)L.to(at)},
+      foot:(c,b)=>{const w=b.w-u(24),q=this.button(0,b.y0+u(10)+GH/2,w,GH,{style:tot?'btnP':'btnD',onTap:()=>{if(this.modal===c&&this.sameSpot('fish:all'))this.sellFish(ks,q)}});this.payLab(q,'Sell all',null,tot||null,w,tot?'#193d21':'#807765',null,'token');q.enabled=tot>0;c.add(q)}})}
+  /* redraws the panel in place; the same tab keeps its scroll position */
+  monTab(tab,at){if(at==null)at=0;this.closeModal(true);this.still(()=>this.openMonger(tab,at))}
+  monAgain(){this.monTab(this.mTab,this.mL&&this.mL.scene?this.mL.pos():0)}
+  /* a button with a price in tokens */
+  tokBtn(o,x,y,w,word,n,cost,on,key,fn){const q=this.button(x,y,w,o.GH,{style:on?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===o.c&&this.sameSpot(key))fn(q)}});this.payLab(q,word,n,cost,w,on?'#193d21':'#807765',null,'token');q.enabled=on;o.L.add(q);return q}
+  secSell(o,ks){const f=G.st.fish,u=v=>this.u(v),bw=u(126);
+    ks.forEach((k,i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,fd=FISH[k],n=f.bag[k];o.L.add([this.slice(o.mx,cy,o.W,o.RH,'card2'),this.img(o.ic,cy,'fish_'+k,1).setScale(this.crispSc(this.img32()*1.4)),this.fitW(this.txt(o.tx,cy-u(11),fd.name,16,o.N,{ox:0}),o.r1-u(14)-bw-o.tx),this.txt(o.tx,cy+u(12),RAR[fd.r].name,14,RAR_INK[fd.r],{ox:0})]);
+      this.tokBtn(o,o.r1-u(8)-bw/2,cy,bw,'Sell',n,n*fd.tok,true,'fish:'+k,q=>this.sellFish([k],q))})}
+  sellFish(ks,btn){const res=actSellFish(ks);if(!res.ok)return;const n=res.tok,m=btn.getWorldTransformMatrix();save();Snd.buy();haptic(10);this.flyTokens(n,m.tx,m.ty);this.monAgain();this.refresh()}
+  /* chance of each rarity, side by side */
+  oddsRow(o,y,odds){const u=v=>this.u(v),sp=(o.W-u(16))/4;odds.forEach((p,i)=>{const x=o.x0+u(8)+sp*(i+.5);o.L.add([this.fitW(this.txt(x,y-u(9),RAR[i].name,14,RAR_INK[i]),sp-u(4)),this.ntxt(x,y+u(9),p+'%',14,o.N)])})}
+  secRod(o){const f=G.st.fish,u=v=>this.u(v),cur=RODS[f.rod],nx=RODS[f.rod+1],bw=u(92),bx=o.r1-u(8)-bw/2;let cy=o.RH/2;
+    const rod=(i,s)=>o.L.add([this.slice(o.mx,cy,o.W,o.RH,'card2'),this.img(o.ic,cy-u(24),'fitems',0).setFrame([0,0,1,1,2][i]).setScale(this.img32()),this.txt(o.tx,cy-u(s?39:24),RODS[i].name,16,o.N,{ox:0})]);
+    rod(f.rod);const yr=this.txt(o.r1-u(12),cy-u(24),nx?'Your rod':'Best rod',14,o.GR,{ox:1});o.L.add(yr);this.oddsRow(o,cy+u(26),cur.odds);cy+=o.RH+o.G_;
+    if(nx){rod(f.rod+1,1);o.L.add(this.twoLine(o.tx,cy-u(12),nx.perk,14,o.GR,bx-bw/2-u(6)-o.tx));this.tokBtn(o,bx,cy-u(24),bw,'',null,nx.cost,f.tok>=nx.cost,'rod:'+f.rod,()=>this.buyRod());this.oddsRow(o,cy+u(32),nx.odds);cy+=o.RH+o.G_}
+    const h=u(84);cy+=h/2-o.RH/2;o.L.add([this.slice(o.mx,cy,o.W,h,'card2'),this.img(o.ic,cy,'bait',1).setScale(this.img32()),this.txt(o.tx,cy-u(23),'Shiny Bait',16,o.N,{ox:0}),this.txt(o.tx,cy,'Rare or better',14,o.GR,{ox:0}),this.ntxt(o.tx,cy+u(22),'Have '+f.bait,14,o.B,{ox:0})]);this.tokBtn(o,bx,cy,bw,'',null,BAIT_COST,f.tok>=BAIT_COST,'bait',()=>this.buyBait())}
   buyRod(){const f=G.st.fish,res=actBuyRod();if(!res.ok)return;const nx=res.rod;this.tokShown=f.tok;save();Snd.buy();Snd.level();haptic(15);this.toast(`New rod: ${nx.name}! ${nx.perk}.`);this.monTab('rod');this.refresh()}
   buyBait(){const f=G.st.fish;if(f.tok<BAIT_COST)return;f.tok-=BAIT_COST;f.bait++;this.tokShown=f.tok;save();Snd.buy();this.monTab('rod');this.refresh()}
-  secBoost(b,y0,y1){const f=G.st.fish,u=v=>this.u(v),w=this.mW,now_={green:r=>`-${r*4}% grow time`,lucky:r=>`${r*4}% double harvest`,friendly:r=>`+${r*5}% order gold`,quick:r=>`+${r} extra plots`};
-    const step=Math.min(u(66),(y1-y0)/4);
-    Object.entries(BOOSTS).forEach(([k,bd],i)=>{const y=y0+step/2+i*step,rk=f.boost[k];b.add(this.slice(0,y,w-u(24),step-u(6),'chip'));
-      b.add(this.txt(-w/2+u(24),y-u(10),bd.name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.ntxt(-w/2+u(24),y+u(10),bd.eff,10,'#e2cb9c',{ox:0}));
-      for(let j=0;j<5;j++)b.add(this.add.rectangle(u(14)+j*u(12),y-u(10),u(9),u(9),j<rk?0xf5c542:0x5b3f33).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e));
-      if(rk<5){const cost=boostCost(k);const bb=this.button(w/2-u(50),y+u(9),u(72),u(30),{label:String(cost),icon:'token',iconScale:.4,style:'btnG',size:13,color:'#24401a',onTap:()=>this.buyBoost(k)});this.setEnabled(bb,f.tok>=cost);b.add(bb);
-        if(f.deal===k)b.add(this.ntxt(w/2-u(50),y-u(16),'Deal -20%',10,'#ffffff',{stroke:'#d9534f',bold:true}))}
-      else b.add(this.txt(w/2-u(50),y+u(6),'MAX',14,'#f5c542',{stroke:'#3d2b2e',bold:true}))})}
-  buyBoost(k){const f=G.st.fish,r=actBuyBoost(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();haptic(12);this.toast(`${BOOSTS[k].name} is now rank ${r.rank}!`);this.monTab('boost');this.refresh()}
-  secLog(b,y0,y1){const f=G.st.fish,u=v=>this.u(v),w=this.mW,L=this.logLoc||fishLoc(),ks=Object.keys(FISH).filter(k=>(FISH[k].loc||'pond')===L),got=ks.filter(k=>f.log[k]>0).length;
-    if(riverOpen()||L!=='pond'){const o=nextLoc(L);if(o!==L)b.add(this.button(w/2-u(56),y0+u(8),u(92),u(24),{label:FLOC[o].name+' >',size:10,onTap:()=>{this.logLoc=o;this.monTab('log')}}));b.add(this.fitW(this.ntxt(-w/2+u(16),y0+u(8),L==='river'&&!lakeOpen()?`River ${got}/${ks.length}, then Lv ${LAKE_UNLOCK}: Misty Lake`:`${FLOC[L].name}: ${got} of ${ks.length}`,11,'#4a2f22',{ox:0,bold:true}),w-u(140)))}
-    else b.add(this.fitW(this.txt(0,y0+u(8),`Caught ${got} of ${ks.length}`,11,'#4a2f22',{bold:true}),w-u(24)));
-    const step=(y1-y0-u(22))/ks.length;
-    ks.forEach((k,i)=>{const y=y0+u(22)+step/2+i*step,has=f.log[k]>0,fd=FISH[k],J=JOURNAL[k],t=jTier(k),n=f.log[k]||0;b.add(this.slice(0,y,w-u(24),step-u(4),'chip'));
-      const im=this.img(-w/2+u(32),y,'fish_'+k,.8);if(!has)im.setTintFill(0x2a1d1a);b.add(im);
-      b.add(this.txt(-w/2+u(54),y-u(9),has?fd.name:'???',12,has?RAR[fd.r].col:'#9a8a80',{ox:0,stroke:'#3d2b2e',bold:true}));
-      b.add(this.ntxt(-w/2+u(54),y+u(9),has?J.eff(jPct(jb(k)||(jCan(k)?jTier(k)*J.per:J.per))):fd.cond==='rain'?'Bites only in the rain':fd.cond==='night'?'Bites only at night':fd.cond==='morn'?'Bites only in the morning':'Catch one to reveal its bonus',10,t?'#bff3ee':'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-      const tc=jCl(k);for(let p=0;p<JT.length;p++)b.add(this.add.rectangle(w/2-u(84)+p*u(11),y-u(9),u(8),u(8),p<tc?0xf5c542:p<t?0xfff3a6:0x5b3f33).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e));
-      if(jCan(k)){/* Rob (Dec 18): Claim covers the 5 tier boxes and the count, flush inside its row */const cb=this.button(w/2-u(53),y,u(74),Math.min(u(40),step-u(12)),{label:'Claim',style:'btnG',size:12,color:'#24401a',onTap:()=>{if(!actClaimJournal(k).ok)return;save();Snd.chime();Snd.level();haptic(15);const m=cb.getWorldTransformMatrix();this.flyStars&&this.flyStars(m.tx,m.ty);this.toast(J.eff(jPct(jb(k))));this.monTab('log');this.refresh()}});b.add(cb);this.tweens.add({targets:cb,scale:1.06,duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'})}
-      else b.add(this.ntxt(w/2-u(18),y+u(9),t>=JT.length?'MAX':`${n}/${JT[t]}`,10,'#ffffff',{ox:1,stroke:'#3d2b2e'}))})}
+  secBoost(o){const f=G.st.fish,u=v=>this.u(v),bw=u(92),bx=o.r1-u(8)-bw/2,tx=o.x0+u(14),Q=this.q2();
+    Object.entries(BOOSTS).forEach(([k,bd],i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,rk=f.boost[k],cost=boostCost(k);o.L.add([this.slice(o.mx,cy,o.W,o.RH,'card2'),this.txt(tx,cy-u(33),bd.name,16,o.N,{ox:0}),...this.twoLine(tx,cy,bd.eff,14,o.B,bx-bw/2-u(6)-tx)]);
+      for(let j=0;j<5;j++)o.L.add(this.add.rectangle(tx+u(6)+j*u(17),cy+u(35),u(12),u(10),j<rk?0x74a958:0xd9c39a).setStrokeStyle(Math.max(1,Q),0x6e5338));
+      if(cost==null){o.L.add([this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Max',14,o.GR)]);return}
+      if(f.deal===k)o.L.add(this.ntxt(o.r1-u(12),cy-u(33),'20% off today',14,o.GR,{ox:1}));this.tokBtn(o,bx,cy+u(10),bw,'',null,cost,f.tok>=cost,'boost:'+k+rk,()=>this.buyBoost(k))})}
+  buyBoost(k){const f=G.st.fish,r=actBuyBoost(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();haptic(12);this.toast(`${BOOSTS[k].name} is now rank ${r.rank}!`);this.monAgain();this.refresh()}
+  secLog(o){const f=G.st.fish,u=v=>this.u(v),bw=u(92),bx=o.r1-u(8)-bw/2,Q=this.q2(),mw=bx-bw/2-u(8)-o.tx;
+    locKs(this.logLoc||fishLoc()).forEach((k,i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,y2=cy+u(12),n=f.log[k]||0,has=n>0,fd=FISH[k],J=JOURNAL[k],t=jTier(k),tc=jCl(k),im=this.img(o.ic,cy,'fish_'+k,1).setScale(this.crispSc(this.img32()*1.4)),when={rain:'Bites in the rain',night:'Bites at night',morn:'Bites in the morning'}[fd.cond];if(!has)im.setTintFill(0x6e5338);
+      o.L.add([this.slice(o.mx,cy,o.W,o.RH,'card2'),im,this.txt(o.tx,cy-u(24),has?fd.name:'???',16,has?o.N:o.B,{ox:0})]);if(has)o.L.add(this.txt(o.r1-u(12),cy-u(24),RAR[fd.r].name,14,RAR_INK[fd.r],{ox:1}));
+      if(has)o.L.add(this.twoLine(o.tx,y2,J.eff(jPct(jb(k)||(jCan(k)?t*J.per:J.per))),14,tc?o.GR:o.B,mw));else if(when)o.L.add(this.twoLine(o.tx,y2,when,14,o.B,mw));
+      if(jCan(k)){/* Rob (Dec 18): Claim covers the 5 tier boxes and the count, inside its row */const q=this.button(bx,y2,bw,o.GH,{label:'Claim',size:14,style:'btnA',color:'#4a3324',onTap:()=>{if(this.modal!==o.c||!this.sameSpot('log:'+k+tc)||!actClaimJournal(k).ok)return;save();Snd.chime();Snd.level();haptic(15);const m=q.getWorldTransformMatrix();this.flyStars&&this.flyStars(m.tx,m.ty);this.toast(J.eff(jPct(jb(k))));this.monAgain();this.refresh()}});o.L.add(q);return}
+      if(t>=JT.length)o.L.add([this.img(bx,y2-u(8),'recOk',.4),this.txt(bx,y2+u(15),'Max',14,o.GR)]);
+      else{o.L.add(this.ntxt(bx,y2-u(8),`${n}/${JT[t]}`,16,o.N));for(let p=0;p<JT.length;p++)o.L.add(this.add.rectangle(bx+(p-2)*u(17),y2+u(14),u(12),u(10),p<t?0x74a958:0xd9c39a).setStrokeStyle(Math.max(1,Q),0x6e5338))}})}
   // ---------- dev ----------
   devPanel(){const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
     const items=[
@@ -4353,55 +4308,28 @@ class LumUI extends BaseUI{
   // ---------- Oakley's shop ----------
   tryShop(tab){if(G.lw.felling){this.toast('Timber! One second...');return}this.openShop(tab)}
   // a button whose number is drawn in the readable number font: word + count
-  nbtn(x,y,w,h,word,num,o={}){const b=this.button(x,y,w,h,{label:word,style:o.style||'btnG',size:o.size||14,color:o.color||'#24401a',onTap:o.onTap});
-    if(num!=null){const icw=o.icon?this.u(14):0,gap=this.u(6),L=b.label,t=this.txt(0,0,String(num),(o.size||14),o.color||'#24401a',{ox:0,num:true});
-      const tw=L.width+gap+icw+t.width,x0=-tw/2;L.setOrigin(0,.5);L.x=x0;t.x=x0+L.width+gap+icw;t.y=this.baseY(L,t);b.add(t);
-      if(o.icon){b.add(this.img(x0+L.width+gap+icw/2-this.u(2),0,o.icon,.5))}}return b}
-  openShop(tab='trade'){const u=v=>this.u(v),st=G.st,l=st.lum,w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(24),u(470));lumDaily();this.hint(null);if(l.tut<=1){l.tut=2;save()}
-    const lines=['Need planks? Bring me logs and I\'ll mill you one.','Mind the sap, it\'s sticky this time of year.','Saw a Glowbirch once. Shone like a lantern.','Logs are fine. Planks are treasure.'];
-    this.openModal(w,h,c=>{const port=this.portrait(-w/2+u(38),-h/2+u(54),'oakley',0,u(54));c.add(port);this.tweens.add({targets:port,y:port.y-u(3),duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-      c.add(this.txt(-w/2+u(72),-h/2+u(24),'Oakley the Lumberjack',16,'#4a2f22',{ox:0,bold:true}));
-      /* Rob (Dec 18): no flavor lines *//* long quotes wrap downward, never up into the name */
-      c.add(this.slice(w/2-u(46),-h/2+u(58),u(72),u(28),'chip'));c.add(this.img(w/2-u(70),-h/2+u(58),'coin',.45));this.sGold=this.txt(w/2-u(60),-h/2+u(57),String(st.gold),12,'#fff3a6',{ox:0,stroke:'#3d2b2e',num:true});c.add(this.sGold);
-      const tabs=[['trade','Trade'],['sell','Sell'],['axe','Axe']],tw=(w-u(28))/3;this.sTabs={};
-      tabs.forEach(([k,lb],i)=>{const b=this.button(-w/2+u(14)+tw*i+tw/2,-h/2+u(104),tw-u(4),u(32),{label:lb,size:13,onTap:()=>this.shopTab(k)});c.add(b);this.sTabs[k]=b});
-      this.sBody=this.add.container(0,0);c.add(this.sBody);this.sW=w;this.sH=h;
-    });
-    this.shopTab(tab)}
-  shopTab(tab){const u=v=>this.u(v);this.sTab=tab;Object.entries(this.sTabs).forEach(([k,b])=>b.bg.setTexture(k===tab?'btnSel':'btn'));this.sBody.removeAll(true);this.sGold.setText(String(G.st.gold));
-    const y0=-this.sH/2+u(128),y1=this.sH/2-u(54);({trade:this.secTrade,sell:this.secSell,axe:this.secAxe})[tab].call(this,this.sBody,y0,y1)}
-  invRow(b,y){const l=G.st.lum,u=v=>this.u(v);b.add(this.slice(-u(52),y,u(92),u(30),'chip'));b.add(this.img(-u(80),y,'ilog',.8));b.add(this.txt(-u(57),y,String(l.logs),13,'#ffffff',{ox:0,stroke:'#3d2b2e',num:true}));
-    b.add(this.slice(u(52),y,u(92),u(30),'chip'));b.add(this.img(u(26),y,'iplank',.85));b.add(this.txt(u(50),y,String(l.planks),13,'#ffe6b0',{ox:0,stroke:'#3d2b2e',num:true}))}
-  secTrade(b,y0,y1){const l=G.st.lum,u=v=>this.u(v),w=this.sW,rate=AXES[l.axe].rate,can=Math.floor(l.logs/rate);this.invRow(b,y0+u(20));
-    let y=y0+u(92);b.add(this.slice(0,y,w-u(36),u(84),'panel'));
-    b.add(this.img(-u(70),y-u(8),'ilog',1.6));b.add(this.txt(-u(70),y+u(24),'x'+rate,13,'#4a2f22',{num:true}));
-    const ar=this.img(0,y-u(8),'arrowL',.9).setFlipX(true).setTint(0x7d4f2b);b.add(ar);this.tweens.add({targets:ar,x:u(6),duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    const pi=this.img(u(70),y-u(8),'iplank',1.8);b.add(pi);b.add(this.txt(u(70),y+u(24),'x1',13,'#4a2f22',{num:true}));this.tradeIc=pi;
-    y+=u(68);const one=this.nbtn(-u(66),y,u(118),u(40),'Trade',null,{onTap:()=>this.trade(1)});this.setEnabled(one,can>=1);b.add(one);
-    const all=this.nbtn(u(66),y,u(118),u(40),'All','x'+can,/* FJ-008: shows x0 when nothing left */{onTap:()=>this.trade(can)});this.setEnabled(all,can>=2);b.add(all);
-    y+=u(44);b.add(this.txt(0,y,can>=1?'Oakley mills your logs into planks.':`Chop ${rate-l.logs%rate} more logs for the next plank.`,12,'#6a4a3a',{wrap:w-u(40)}));
-    b.add(this.txt(0,Math.min(y1-u(14),y+u(30)),'',11,'#8a6a5a',{wrap:w-u(40)}))}
+  /* Oakley the Lumberjack (menu redesign): who, gold, logs and planks on top, then Trade, Sell and Axe */
+  openShop(tab='trade'){const st=G.st,l=st.lum,u=v=>this.u(v),GH=u(44),G_=u(6);lumDaily();this.hint(null);if(l.tut<=1){l.tut=2;save()}
+    this.openPanel({title:'Oakley the Lumberjack',icon:'iaxe',bodyH:u(12)+u(WHO_H)+G_+GH+u(8)+u(84)*2+G_+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_;let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'oakley');
+      /* only what this tab uses, so big numbers always fit */({trade:[['ilog',l.logs],['iplank',l.planks]],sell:[['coin',st.gold],['ilog',l.logs]],axe:[['coin',st.gold]]})[tab].forEach(([k,n])=>{const i=this.img(0,b.y0+u(12+WHO_H/2),k,1),t=this.ntxt(0,i.y,String(n),16,'#493126',{ox:0});i.x=hx+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(5);hx=t.x+t.width+u(20);c.add([i,t])});
+      this.tabRow(c,b,yt+GH/2,[['trade','Trade'],['sell','Sell'],['axe','Axe']],tab,k=>this.shopTab(k));
+      ({trade:this.secTrade,sell:this.secSell,axe:this.secAxe})[tab].call(this,{c,b,x0,x1,W:x1-x0,y:yt+GH+u(8),GH,G_,N:'#493126',B:'#77634e',GR:'#3d6b32',RD:'#9b432f'})}})}
+  shopTab(tab){this.closeModal(true);this.still(()=>this.openShop(tab))}
+  secTrade(o){const l=G.st.lum,u=v=>this.u(v),rate=AXES[l.axe].rate,can=Math.floor(l.logs/rate),h=u(110),y=o.y+h/2,part=(x,k,s,col)=>[this.img(x,y-u(12),k,1),this.ntxt(x,y+u(20),s,16,col||o.N)];
+    o.c.add([this.slice(0,y,o.W,h,'card2'),...part(-u(70),'ilog',can?`${rate} logs`:`${l.logs}/${rate} logs`,can?null:o.RD),...part(u(70),'iplank','1 plank'),this.img(0,y-u(12),'arrowL',.6).setFlipX(true).setTint(0x7d4f2b)]);
+    const bw=(o.W-o.G_)/2,by=o.y+h+u(12)+o.GH/2,bt=(x,word,n,on,fn)=>{const q=this.button(x,by,bw,o.GH,{style:on?'btnP':'btnD',onTap:()=>{if(this.modal===o.c&&this.sameSpot(word))fn()}});this.payLab(q,word,n,null,bw,on?'#193d21':'#807765');q.enabled=on;o.c.add(q)};
+    bt(o.x0+bw/2,'Trade',1,can>=1,()=>this.trade(1));bt(o.x1-bw/2,'Trade all',can||null,can>=2,()=>this.trade(can))}
   trade(n){const l=G.st.lum,res=actTrade(n);if(!res.ok)return;n=res.n;this.logShown=l.logs;this.plShown=l.planks;save();
     Snd.buy();Snd.plankSting();haptic(12);this.bump(this.plIc);this.toast(n>1?`Traded for ${n} planks!`:'Traded for a plank!');this.shopTab('trade');this.refresh()}
-  secSell(b,y0,y1){const st=G.st,l=st.lum,u=v=>this.u(v),w=this.sW;this.invRow(b,y0+u(20));let y=y0+u(80);
-    b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(36),y-u(4),'ilog',1));b.add(this.txt(-w/2+u(68),y-u(14),'Logs',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
-    b.add(this.img(-w/2+u(74),y+u(8),'coin',.4));b.add(this.txt(-w/2+u(90),y+u(8),String(LOG_SELL),11,'#fff3a6',{ox:0,stroke:'#3d2b2e',num:true}));b.add(this.txt(-w/2+u(106),y+u(8),'each',11,'#e2cb9c',{ox:0}));
-    const s10=this.nbtn(w/2-u(120),y+u(14),u(76),u(30),'Sell',Math.min(10,l.logs)||10,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',Math.min(10,l.logs))});this.setEnabled(s10,l.logs>0);b.add(s10);
-    const sa=this.nbtn(w/2-u(50),y+u(14),u(60),u(30),'All',null,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',l.logs)});this.setEnabled(sa,l.logs>0);b.add(sa);
-    b.add(this.txt(0,y+u(52),'',11,'#a84a3a',{wrap:w-u(40)}))}
+  secSell(o){const l=G.st.lum,u=v=>this.u(v),h=u(60),y=o.y+h/2,g=this.ntxt(o.x1-u(14),y,`${LOG_SELL} each`,16,o.N,{ox:1}),ic=this.img(0,y,'coin',.3);ic.x=g.x-g.width-u(5)-ic.displayWidth/2;
+    o.c.add([this.slice(0,y,o.W,h,'card2'),this.img(o.x0+u(30),y,'ilog',1),this.txt(o.x0+u(56),y-u(11),'Logs',16,o.N,{ox:0}),this.ntxt(o.x0+u(56),y+u(12),'Have '+l.logs,14,o.B,{ox:0}),ic,g]);
+    if(l.logs>0)/* the same sell slider as the Inventory and the bin (Rob) */this.sellBox(o.c,o.b,o.y+h+u(12),'logs',l.logs,n=>{if(this.sameSpot('logs'+l.logs))this.sell('logs',n)},LOG_SELL)}
   sell(k,n){const st=G.st,l=st.lum,res=actSellWood(k,n);if(!res.ok)return;const g=res.gold;this.logShown=l.logs;this.plShown=l.planks;save();
     Snd.buy();this.time.delayedCall(80,()=>g>10?Snd.coinsUp():Snd.coin());haptic(10);this.toast(`+${g} gold`);this.shopTab('sell');this.refresh()}
-  secAxe(b,y0,y1){const st=G.st,l=st.lum,u=v=>this.u(v),w=this.sW,cur=AXES[l.axe],nx=AXES[l.axe+1];let y=y0+u(34);
-    b.add(this.slice(0,y,w-u(24),u(62),'chip'));b.add(this.img(w/2-u(38),y,'iaxe',1.3).setFrame(cur.ico));b.add(this.txt(-w/2+u(24),y-u(14),'Your axe: '+cur.name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
-    b.add(this.img(-w/2+u(34),y+u(10),'iplank',.6));b.add(this.txt(-w/2+u(54),y+u(10),Math.round(cur.plank*100)+'%',11,'#ffe6b0',{ox:0,stroke:'#3d2b2e',num:true}));
-    b.add(this.img(-w/2+u(110),y+u(10),'ilog',.6));b.add(this.txt(-w/2+u(126),y+u(10),cur.lmin+'-'+cur.lmax,11,'#ffffff',{ox:0,stroke:'#3d2b2e',num:true}));
-    y+=u(88);
-    if(nx){b.add(this.slice(0,y,w-u(24),u(104),'panel'));b.add(this.txt(-w/2+u(24),y-u(34),'Upgrade: '+nx.name,14,'#4a2f22',{ox:0,bold:true}));b.add(this.txt(-w/2+u(24),y-u(12),nx.perk,12,'#367a7c',{ox:0,bold:true,wrap:w-u(150),align:'left'}));
-      b.add(this.img(-w/2+u(30),y+u(22),'coin',.45));b.add(this.txt(-w/2+u(42),y+u(22),String(nx.cost),12,st.gold>=nx.cost?'#4a2f22':'#c0392b',{ox:0,num:true}));
-      if(nx.logs>0){b.add(this.img(-w/2+u(110),y+u(22),'ilog',.65));b.add(this.txt(-w/2+u(128),y+u(22),String(nx.logs),12,l.logs>=nx.logs?'#4a2f22':'#c0392b',{ox:0,num:true}))}
-      const ok=st.gold>=nx.cost&&l.logs>=nx.logs,buy=this.button(w/2-u(54),y+u(8),u(80),u(40),{label:'Buy',style:'btnG',size:15,color:'#24401a',onTap:()=>this.buyAxe()});this.setEnabled(buy,ok);b.add(buy)}
-    else b.add(this.txt(0,y,'Max level',14,'#4a2f22',{bold:true}));
-    b.add(this.txt(0,Math.min(y1-u(16),y+u(78)),'',11,'#8a6a5a'))}
+  secAxe(o){const st=G.st,l=st.lum,u=v=>this.u(v),h=u(84),cur=AXES[l.axe],nx=AXES[l.axe+1],tx=o.x0+u(56),bw=u(100),bx=o.x1-u(8)-bw/2;let y=o.y+h/2;
+    const card=(a)=>o.c.add([this.slice(0,y,o.W,h,'card2'),this.img(o.x0+u(30),y,'iaxe',1).setFrame(a.ico),this.txt(tx,y-u(22),a.name,16,o.N,{ox:0})]);card(cur);o.c.add(this.txt(o.x1-u(12),y-u(22),nx?'Your axe':'Best axe',14,o.GR,{ox:1}));
+    let x=tx;[['iplank',Math.round(cur.plank*100)+'%'],['ilog',cur.lmin+' to '+cur.lmax]].forEach(([k,s])=>{const i=this.img(0,y+u(16),k,1),t=this.ntxt(0,y+u(16),s,16,o.N,{ox:0});i.x=x+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(6);x=t.x+t.width+u(20);o.c.add([i,t])});
+    if(!nx)return;y+=h+o.G_;card(nx);const ok=st.gold>=nx.cost&&l.logs>=nx.logs,q=this.button(bx,y+u(12),bw,o.GH,{style:ok?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===o.c&&this.sameSpot('axe'+l.axe))this.buyAxe()}});this.payLab(q,'',null,nx.cost,bw,ok?'#193d21':'#807765');q.enabled=ok;o.c.add([...this.twoLine(tx,y+u(12),nx.perk,14,o.GR,bx-bw/2-u(6)-tx),q])}
   buyAxe(){const st=G.st,l=st.lum,res=actBuyAxe();if(!res.ok)return;const nx=res.axe;this.logShown=l.logs;save();
     Snd.buy();Snd.level();haptic(15);G.lw.setPose('celebrate');G.lw.time.delayedCall(800,()=>G.lw.setPose('idle'));this.toast(`New axe: ${nx.name}! ${nx.perk}.`);this.shopTab('axe');this.refresh()}
   // ---------- dev ----------
