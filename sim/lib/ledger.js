@@ -10,7 +10,8 @@ const g = (o, p) => p.split('.').reduce((x, k) => (x == null ? undefined : x[k])
 const num = (o, p) => g(o, p) || 0;
 const plotsOf = (s) => s.plots.length + (s.plotStock || 0); // on the farm + put away in Build mode
 
-const sprk = (s) => (s.deco || []).filter((o) => o.k === 'sprinkler');
+const ladder = (a, s, d) => (s.deco || []).filter((o) => d.lad && (a.decoOf(o.k) || {}).lad === d.lad).length; // owned pieces on d's price ladder
+const paidOld = (s, d) => (d.lad && (s.oldPaid || {})[d.lad]) || []; // what was paid for those bought before the ladders
 /* what no move may touch, and every planted plot's crop, water and timer whatever its tile */
 const STILL = [['gold', 0], ['xp', 0], ['lum.planks', 0], ['nails', 0]];
 const growing = (s) => JSON.stringify(s.plots.filter((p) => p.crop).map((p) => [p.crop, p.w, p.t, p.g || 0]).sort());
@@ -127,11 +128,11 @@ const LEDGER = {
     };
   },
   actPlaceDeco: ({ a, prev, st, args: [k, c, r], res }) => {
-    const d = a.decoOf(k), own = sprk(prev).length;
-    const cost = d.costs ? d.costs[Math.min(own, d.costs.length - 1)] : d.cost; // sprinklers: the price step for the next one
+    const d = a.decoOf(k);
+    const cost = d.lad ? d.costs[Math.min(ladder(a, prev, d), d.costs.length - 1)] : d.cost; // the price step for the next one
     const p = d.sprk && st.plots.find((x) => x.c === c && x.r === r);
     const out = !d.sprk ? [] : !p ? ['sprinkler placed off the plots'] : p.crop ? ['sprinkler placed but the crop under it is still growing'] : [];
-    if (d.sprk && (prev.sprkLg || 0) !== (st.sprkLg || 0)) out.push('buying a sprinkler changed the count of old-price ones');
+    if (JSON.stringify(prev.oldPaid || {}) !== JSON.stringify(st.oldPaid || {})) out.push('buying a piece changed the list of old-price ones');
     return { delta: d.fest ? [[`festOwn.${k}`, -1], ['deco.length', 1]] : [['gold', -cost], ['lum.planks', -(d.pl || 0)], ['deco.length', 1]], out: out.concat(res.cost === (d.fest ? 0 : cost) ? [] : [`reports ${res.cost} paid, table price ${cost}`]) };
   },
   /* Dec 21, free placement. Moves and plots never move a resource; a removal refunds exactly what the table says. */
@@ -144,12 +145,16 @@ const LEDGER = {
     const wet = (s) => s.plots.filter((p) => p.crop && p.w).length;
     return { delta: STILL, out: wet(st) - wet(prev) === res.plots.length ? [] : [`sprinklers watered ${wet(st) - wet(prev)} plots, the action says ${res.plots.length}`] };
   },
-  actRemoveDeco: ({ a, prev, res }) => {
-    const d = res.d, n = sprk(prev).length, old = d.costs && n <= (prev.sprkLg || 0);
-    const gold = d.costs ? (old ? a.SPRK_OLD.cost : d.costs[Math.min(n, d.costs.length) - 1]) : d.cost;
-    return { delta: d.fest ? [['gold', 0], [`festOwn.${d.k}`, 1], ['deco.length', -1]] : [['gold', gold], ['lum.planks', d.pl || 0], ['nails', 0], ['deco.length', -1], ['sprkLg', old ? -1 : 0]] };
+  actRemoveDeco: ({ a, prev, st, res }) => {
+    const d = res.d, n = ladder(a, prev, d), l = paidOld(prev, d), old = l.length > 0 && n <= l.length;
+    const gold = !d.lad ? d.cost : old ? Math.max(...l) : d.costs[Math.min(n, d.costs.length) - 1];
+    const left = paidOld(st, d).length === l.length - (old ? 1 : 0) ? [] : ['the list of old-price pieces is wrong after a removal'];
+    return { delta: d.fest ? [['gold', 0], [`festOwn.${d.k}`, 1], ['deco.length', -1]] : [['gold', gold], ['lum.planks', d.pl || 0], ['nails', 0], ['deco.length', -1]], out: left };
   },
-  actRestoreDeco: ({ args: [rc] }) => ({ delta: rc.d.fest ? [['gold', 0], [`festOwn.${rc.d.k}`, -1], ['deco.length', 1]] : [['gold', -rc.gold], ['lum.planks', -rc.planks], ['deco.length', 1], ['sprkLg', rc.old ? 1 : 0]] }),
+  actRestoreDeco: ({ prev, st, args: [rc] }) => ({
+    delta: rc.d.fest ? [['gold', 0], [`festOwn.${rc.d.k}`, -1], ['deco.length', 1]] : [['gold', -rc.gold], ['lum.planks', -rc.planks], ['deco.length', 1]],
+    out: paidOld(st, rc.d).length === paidOld(prev, rc.d).length + (rc.old ? 1 : 0) ? [] : ['the list of old-price pieces is wrong after an undo'],
+  }),
   actUpgrade: ({ a, prev, st, args: [k, o] }) => {
     let path, T, x0;
     if (k === 'deco') {

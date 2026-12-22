@@ -166,12 +166,9 @@ class MineUI extends BaseUI{
       let tot=0;ks.forEach((k,i)=>{const y=-h/2+u(92)+i*rs,n=st.items[k]||0;tot+=n*GOODS[k].sell;c.add(this.slice(0,y,w-u(24),rs-u(6),'chip'));c.add(this.img(-w/2+u(34),y,k,.55));c.add(this.txt(-w/2+u(56),y-u(8),GOODS[k].name,12,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));c.add(this.ntxt(-w/2+u(56),y+u(10),'x'+n+' · '+GOODS[k].sell+'g',11,'#fff3a6',{ox:0,stroke:'#3d2b2e'}));
         const b=this.button(w/2-u(50),y,u(70),u(30),{label:'Sell',style:'btnSel',size:12,onTap:()=>{const r=actSellOre([k]);if(!r.ok)return;save();Snd.coin();this.closeModal(true);this.still(()=>this.openGemma());this.toast('+'+r.gold+' gold')}});this.setEnabled(b,n>0);c.add(b)});
       const all=this.button(0,h/2-u(34),u(160),u(44),{label:'Sell all '+tot+'g',style:'btnG',size:15,onTap:()=>{const r=actSellOre(ks);if(!r.ok)return;save();Snd.coin();Snd.chime();this.closeModal(true);this.toast('+'+r.gold+' gold')}});this.setEnabled(all,tot>0);c.add(all)})}
-  openPick(){const st=G.st,m=mineSt(),u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(330),nx=PICKS[m.pick+1];
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),PICKS[m.pick].name,20,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(52),`${PICKS[m.pick].hits} hits per rock`,13,'#6a4a3a'));
-      if(!nx){c.add(this.txt(0,0,'Max level',14,'#4a2f22',{wrap:w-u(40)}));return}
-      c.add(this.txt(0,-h/2+u(80),`Next: ${nx.name} (${nx.hits} hits, rarer finds)`,12,'#6a4a3a',{wrap:w-u(40)}));
-      const rows=Object.entries(nx.cost).map(([k,q])=>k==='gold'?['coin','Gold',q,st.gold,'']:[k,GOODS[k].name,q,st.items[k]||0,null]);const ok=this.costRows(c,w,-h/2+u(124),rows);
-      const b=this.button(0,h/2-u(34),u(140),u(44),{label:'Upgrade',style:'btnG',size:18,onTap:()=>{if(!actBuyPick().ok)return;save();Snd.level();haptic(15);this.closeModal(true);G.mw.setRock();this.toast(nx.name+'! Rocks break faster.');this.refresh()}});this.setEnabled(b,ok);c.add(b)})}
+  openPick(){const st=G.st,m=mineSt(),nx=PICKS[m.pick+1];if(!nx){this.openCost({title:PICKS[m.pick].name,icon:'hudPick',get:['Max level',`${PICKS[m.pick].hits} hits per rock`]});return}
+    this.openCost({title:PICKS[m.pick].name,icon:'hudPick',get:['Next: '+nx.name,`${nx.hits} hits per rock`],rows:Object.entries(nx.cost).map(([k,q])=>k==='gold'?['coin','Gold',q,st.gold,null]:[k,GOODS[k].name,q,st.items[k]||0,null]),verb:'Upgrade',
+      fn:()=>{if(!actBuyPick().ok)return;save();Snd.level();haptic(15);this.tapGuard();this.closeModal(true);G.mw.setRock();this.toast(nx.name+'! Rocks break faster.');this.refresh()}})}
   leave(){const mw=G.mw;if(this.leaving||mw.busy)return;this.closeModal(true);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);mw.cameras.main.fadeOut(220,30,20,20);
     this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;Snd.stopAmb();Snd.setTrack('farm');sm.sleep('mine');sm.sleep('mineui');sm.wake('farm');sm.wake('ui')})}
 }
