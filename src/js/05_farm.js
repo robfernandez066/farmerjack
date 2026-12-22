@@ -12,7 +12,7 @@ function decoPulse(sc,s,k,duration,repeat=0){if(s.pulse)s.pulse.stop();s.scaleX=
 class Farm extends Phaser.Scene{
   constructor(){super('farm')}
   create(){
-    G.farm=this;const st=G.st;G.movO=G.movB=G.movP=null;applyBpos();spotsSettle();dropCleared();{const h=DECOR.find(d=>d.k==='house');if(h){h.x=HOME_X;h.y=HOME_Y}}if(bakeryMigrate())save();
+    G.farm=this;const st=G.st;G.movO=G.movB=G.movP=null;applyBpos();spotsSettle();dropCleared();{const h=DECOR.find(d=>d.k==='house');if(h){h.x=HOME_X;h.y=HOME_Y}}if(G.groundKey!==groundKey())bakeGround(this);if(bakeryMigrate())save();
     // scene.restart (Start over) reuses this object: drop references to objects destroyed by the old run
     this.vil=null;this.carp=null;this.ped=null;this.moving=null;this.vSpots={};this.wagOn=null;this.binBub=null;this.qb=null;this.qbBub=null;this.coopObjs=[];this.coopBub=null;this.coopSpr=null;this.hens=[];this.coopAnim=null;this.millAnim=null;this.millObjs=[];this.millBub=null;this.millBar=null;this.millSpr=null;this.millBody=null;this.millSite=null;this.millBuilding=false;this.sign=null;this.lateObjs=[];this.kitchBub=null;this.lateAnim=null;this.kitchBuilding=false;this.dragTool=false;this.ctxTool=null;
     this.groundImg=this.add.image(0,0,'ground').setOrigin(0).setDepth(-10000);this.decorImgs=[];this.wxKey=null;
@@ -222,7 +222,7 @@ class Farm extends Phaser.Scene{
     if(m.ok)m.gh.clearTint();else m.gh.setTint(0xff8a8a)}
   moveEnd(){const st=G.st,m=this.moving;if(!m)return;this.moving=null;G.movO=G.movB=G.movP=null;if(m.fp)m.fp.destroy();if(m.gh)m.gh.destroy();if(this.decoGrid)this.decoGrid.clear();
     const c0=m.p?m.p.c:0,r0=m.p?m.p.r:0,res=m.b?actMoveBuilding(m.b,m.c,m.r):m.p?actMovePlot(m.p,m.c,m.r):actMoveDeco(m.o,m.c,m.r);if(res.ok){Snd.deco(m.b?{k:'bench'}:m.p?{k:'path_stone',g:1}:m.d,1);haptic()}else if(res.why!=='same')Snd.nope();
-    if(m.b){if(res.ok){if(m.b==='home'){this.groundImg.setTexture('px');bakeGround(this)}save();if(st.cam)this.camMoved();this.scene.restart();G.ui.time.delayedCall(80,()=>{if(G.deco)G.farm.drawDecoGrid()});return}}
+    if(m.b){if(res.ok){save();if(st.cam)this.camMoved();this.scene.restart();G.ui.time.delayedCall(80,()=>{if(G.deco)G.farm.drawDecoGrid()});return}}
     else if(m.p){this.delPlot(m.p,c0,r0);this.addPlot(m.p,false);if(res.o)this.buildDeco();else if(res.ok)this.afterBuild()}
     else{this.buildDeco();if(res.ok&&m.d.sprk)this.plotRefreshAt(m.c,m.r)}
     if(G.deco)this.drawDecoGrid();save()}
@@ -362,13 +362,13 @@ class Farm extends Phaser.Scene{
     if(instant){arrive();return}this.poofIn(v,arrive)}
   /* Produce Peddler: the whole wagon pops in on its parking spot, with Pete beside it and a crate bubble */
   spawnPed(instant){if(this.ped)this.ped.destroy();const at=this.spotFor('ped',PED_X,PATH_Y,4,6);
-    const v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;/* Rob (Dec 17): shadows sit under the wheels and hooves of the real art */const sh=this.add.ellipse(8,.5,22,4,0x000000,.22),sh2=this.add.ellipse(-9,-3.5,18,3,0x000000,.2);const w=this.add.image(0,1,'ped28',4).setScale(.5).setOrigin(.5,1);v.add([sh,sh2,w]);v.w=w;this.ped=v;
+    const v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;/* Rob (Dec 17): shadows sit under the wheels and hooves of the real art */const sh=this.add.ellipse(8,.5,22,4,0x000000,.22),sh2=this.add.ellipse(-9,-3.5,18,3,0x000000,.2);const w=this.add.image(0,1,'ped28',4).setScale(.5).setOrigin(.5,1);v.add([sh,sh2,w]);v.cart=w/* not v.w: Phaser's setPosition writes that */;this.ped=v;
     const tap=p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.tap(.85);haptic();this.tweens.add({targets:v.npc||w,scaleY:(v.npc||w).scaleY*.92,duration:70,yoyo:true});G.ui.openPed()};
     const arrive=()=>{if(!v.scene)return;const pa=this.textures.exists('ped28p'),n=pa?this.add.image(30,2.5,'ped28p',1).setScale(.5).setOrigin(.5,1):this.add.image(30,1,vill('grandpa').key,0).setScale(.5).setOrigin(.5,1).setTint(0xf0dcc0);v.addAt(this.add.ellipse(30,.5,13,3,0x000000,.22),0);v.add(n);v.npc=n;if(pa){this.time.delayedCall(900,()=>{if(n.scene)n.setFrame(0)});v.idle=this.time.addEvent({delay:1400,loop:true,callback:()=>{if(!n.scene){v.idle.remove();return}n.setFrame(n.frame.name===2?0:2)}})}
       /* Rob (Dec 17): plain bubble (bubbleS has a nail drawn in it) right above Pete's head, wheat centered inside */const b=this.add.container(30,-24),bg=this.add.graphics();bg.fillStyle(0x3d2b2e,1).fillRoundedRect(-8.5,-15.5,17,14,3).fillTriangle(-3,-2,3,-2,0,1.5);bg.fillStyle(0xffffff,1).fillRoundedRect(-7.5,-14.5,15,12,2.5).fillTriangle(-2,-2.6,2,-2.6,0,.4);b.add(bg);{const ic=ICON.item_wheat;b.add(ic?this.add.image(0,-8.5,ic[0],ic[1]).setDisplaySize(10,10):this.add.image(0,-8.5,'item_wheat').setDisplaySize(10,10))}v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:-26,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       [w,n].forEach(o=>{o.setInteractive();o.on('pointerdown',tap)});b.setSize(18,16);b.setInteractive(new Phaser.Geom.Rectangle(0,-8,18,18),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',tap);this.bob(n,2.5,1.5);v.ready=true};
     arrive();if(!instant)this.poofIn(v,null,3)}
-  pedLeave(){const v=this.ped;this.ped=null;delete this.vSpots.ped;if(!v||!v.scene)return;v.ready=false;if(v.bub)v.bub.destroy();if(G.ui&&G.ui.say)G.ui.say('ped',()=>v.scene?{x:v.x+(v.npc&&v.npc.scene?v.npc.x:0),y:v.y-30}:null,"I'll be back later!",2400);if(v.idle)v.idle.remove();v.w.disableInteractive();
+  pedLeave(){const v=this.ped;this.ped=null;delete this.vSpots.ped;if(!v||!v.scene)return;v.ready=false;if(v.bub)v.bub.destroy();if(G.ui&&G.ui.say)G.ui.say('ped',()=>v.scene?{x:v.x+(v.npc&&v.npc.scene?v.npc.x:0),y:v.y-30}:null,"I'll be back later!",2400);if(v.idle)v.idle.remove();v.cart.disableInteractive();
     if(v.npc&&v.npc.scene){v.npc.disableInteractive();if(v.npc.frame&&this.textures.exists('ped28p'))v.npc.setFrame(0)}this.poofOut(v,2500,3)}
   carpLeave(){const v=this.carp;this.carp=null;delete this.vSpots.carp;if(!v||!v.scene||!v.spr.scene)return;v.ready=false;if(v.bub)v.bub.destroy();v.spr.disableInteractive();this.emHeart.explode(4,v.x,v.y-24);this.poofOut(v,900)}
   /* ---- visitors (Rob, Dec 21): nobody walks in or out any more, so no lane is kept free for them. Everyone has a usual spot; if

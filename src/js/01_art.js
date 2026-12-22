@@ -135,7 +135,9 @@ function fjAddFarmGroundSeasonMap(map,hex,season){
 }
 /* The painted farm ground. The dirt walk to the farmhouse door is only there while the house stands on its first spot; the random
    stream is drawn either way, so everything else on the ground stays the same. Baked again when the farmhouse moves. */
-function bakeGround(sc){
+/* what the baked ground depends on: cleared trees and rocks (their shadows) and where the farmhouse stands */
+const groundKey=()=>JSON.stringify([(G.st&&G.st.cleared)||[],(G.st&&G.st.bpos&&G.st.bpos.home)||0]);
+function bakeGround(sc){G.groundKey=groundKey();
   {const h=DECOR.find(d=>d.k==='house');if(h)[h.x,h.y]=(G.st&&G.st.bpos&&G.st.bpos.home)||BDEF.home} /* its shadow is baked in: use where the farmhouse is now */
   const walk=!(G.st&&G.st.bpos&&G.st.bpos.home);['ground','ground_spring','ground_fall','ground_winter'].forEach(k=>{if(sc.textures.exists(k))sc.textures.remove(k)});
   // ---- ground ----

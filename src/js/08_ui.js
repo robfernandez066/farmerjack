@@ -504,7 +504,7 @@ class UI extends BaseUI{
     if(D.erase){const o=st.deco.find(o=>decoOn(o,c,r)&&!decoOf(o.k).g)||st.deco.find(o=>decoOn(o,c,r));
       if(!o){const p=plotAt(c,r);if(p){const res=actStorePlot(p);if(!res.ok){Snd.nope();F.flashTile(c,r,false);if(res.why==='crop')this.toast('Harvest it first.');return}(this.undo=this.undo||[]).push({t:'plot-',c,r});F.delPlot(p);F.emDirt.explode(8,c*T+8,r*T+8);F.afterBuild();F.drawDecoGrid();Snd.decoRemove();haptic(8);save();this.enterDeco(true);return}
         const n=natAt(c,r);if(n){this.openClear(n);return}Snd.nope();F.flashTile(c,r,false);return}
-      const rc=actRemoveDeco(o);if(!rc.ok){Snd.nope();return}(this.undo=this.undo||[]).push({t:'rm',rc});F.buildDeco();F.drawDecoGrid();Snd.decoRemove();save();if(rc.d.fest){this.enterDeco(true);return}this.refreshHud();this.decoSel();const s=F.toScreen(c*T+8,r*T);this.flyCoins(rc.gold,s.x,s.y);return}
+      const rc=actRemoveDeco(o);if(!rc.ok){Snd.nope();return}(this.undo=this.undo||[]).push({t:'rm',rc});F.buildDeco();F.drawDecoGrid();Snd.decoRemove();save();if(rc.d.fest){this.enterDeco(true);return}this.refreshHud();if(rc.d.costs)this.enterDeco(true);else this.decoSel();const s=F.toScreen(c*T+8,r*T);this.flyCoins(rc.gold,s.x,s.y);return}
     {const it=D.k&&bItem(D.k);if(!it)return;if(needConf(it)){if(it.lv>st.level)return;F.pvSet(D.k,c,r);Snd.tap(1.1);this.decoSel();return}}
     this.placeDecoAt(c,r)}
   placeDecoAt(c,r){const st=G.st,D=G.deco,F=G.farm;if(!D)return;
@@ -514,7 +514,7 @@ class UI extends BaseUI{
     const o=res.o;(this.undo=this.undo||[]).push({t:'add',o,d});const spr=F.decoSprite(o);F.decoObjs.push(spr);const sy=spr.scaleY;spr.setScale(spr.scaleX,0);F.tweens.add({targets:spr,scaleY:sy,duration:220,ease:'Back.Out'});F.emGreen&&F.emGreen.explode(4,c*T+8,r*T+10);
     this.decoN=(this.decoN||0)+1;clearTimeout(this.decoNT);this.decoNT=setTimeout(()=>this.decoN=0,1500);Snd.deco(d,this.decoN);haptic();if(d.sprk)F.plotRefreshAt(c,r);F.afterBuild();F.drawDecoGrid();achCheck();F.buildGlows();if(d.fest){save();this.enterDeco(true);return}const s=F.toScreen(c*T+8,r*T);this.spendPop(s.x,s.y-this.u(10),res.cost);save();this.refreshHud();
     {const it=bItem(d.k);if(needConf(it)&&(bigPiece(d)||this.guideShown==='bld')){/* Rob: after Build on a prompted building, close Build mode and move to its next step */if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}this.exitDeco();const px=c*T+8*(d.w||1),py=r*T-8*((d.rows||1)-1),id='b_'+d.k;if(!st.gd&&!(st.gdone||{})[id]&&G_BW[d.k])st.gd={id,i:0};if(gIs(id)){st.gd.p=[px,py-10];gEv('built_'+d.k,this)}if(!gIs(id))gMark(id);save();return}}
-    this.decoSel();if(bOwned(bItem(d.k)))this.enterDeco(true)}
+    this.decoSel();if(bOwned(bItem(d.k))||d.costs/* the next one costs more */)this.enterDeco(true)}
   // ---------- friendship ----------
   heartRow(x,y,n,s=.8){const c=this.add.container(x,y);for(let i=0;i<5;i++)c.add(this.img(0,0,i<n?'heartF':'heartE',.3)); /* hearts are a small inline icon (ICON_SM) */const gap=c.list[0].displayWidth+this.u(2);c.list.forEach((h,i)=>h.x=(i-2)*gap);return c}
   heartPop(sx,sy,n){const u=v=>this.u(v),c=this.add.container(sx,sy).setDepth(85);const t=this.txt(u(4),0,'+'+n,15,'#ffb3c6',{stroke:'#3d2b2e',num:true,ox:0});c.add([this.img(-u(6),0,'heartF',1.1),t]);Snd.heart();

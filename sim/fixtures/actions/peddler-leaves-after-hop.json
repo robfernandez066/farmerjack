@@ -1,0 +1,82 @@
+{
+ "case": "peddler-leaves-after-hop",
+ "src": "6c10204875ec",
+ "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};st.gold=5000;if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:'bench',erase:false,b:1,tab:'farm',pv:null};__G.ui.enterDeco(true)}",
+ "run": "const F=__G.farm;F.spawnPed(true);const v=F.ped,c=v.spot.c;__G.ui.placeDecoAt(c,22);if(v.spot.c===c&&v.spot.r===22)throw new Error('Pete did not step aside');F.pedLeave();if(F.ped)throw new Error('Pete is still here')",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 5000,
+     "after": 4800
+    },
+    {
+     "path": "deco.0",
+     "after": {
+      "k": "bench",
+      "c": 24,
+      "r": 22
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 5000,
+     "after": 4800
+    },
+    {
+     "path": "deco.0",
+     "after": {
+      "k": "bench",
+      "c": 24,
+      "r": 22
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 5000,
+     "after": 4800
+    },
+    {
+     "path": "deco.0",
+     "after": {
+      "k": "bench",
+      "c": 24,
+      "r": 22
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
