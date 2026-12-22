@@ -9,7 +9,7 @@ Object.assign(Farm.prototype,{
       sh=(x,y,w)=>O(this.add.ellipse(x,y-1,w,5,0x000000,.18).setDepth(-4000)),
       person=(x,y,key,d)=>{sh(x,y,10);const n=O(this.add.image(x,y,key,0).setOrigin(.5,1).setDepth(d));this.breathe(n);return n};
     if(townPieceOn('mayor')){const [x,y]=TPOS.mayor;sh(x,y,44);const s=this.townSpr.mayor=O(this.add.image(x,y,'mayorH31',mayorHome()?1:0).setScale(.5).setOrigin(.5,BGHOST.mayor[2]).setDepth(y));s.setInteractive(new Phaser.Geom.Rectangle(4,33,88,60),Phaser.Geom.Rectangle.Contains);tap(s,'mayor',()=>G.ui.openMayor())}
-    if(townPieceOn('stall')){const [x,y]=TPOS.stall,m=person(x-T,y+1,'mabel',y+1),s=this.townSpr.stall=O(this.add.image(x,y,'tprops',0).setScale(.5).setOrigin(BGHOST.stall[4],1).setDepth(y));sh(x+T/2,y,34);
+    if(townPieceOn('stall')){const [x,y]=TPOS.stall,m=person(x+T,y+1,'mabel',y+1),s=this.townSpr.stall=O(this.add.image(x,y,'tprops',0).setScale(.5).setOrigin(BGHOST.stall[4],1).setDepth(y));sh(x-T/2,y,34);
       tap(s.setInteractive(new Phaser.Geom.Rectangle(0,0,64,64),Phaser.Geom.Rectangle.Contains),'stall',()=>G.ui.openMarket());tap(m.setInteractive(),'stall',()=>G.ui.openMarket())}
     if(townPieceOn('well')){const [x,y]=TPOS.well,fo=!!(st.town&&st.town.fount),s=this.townSpr.well=O(this.add.image(x,y,...(fo?['fount21',0]:['tprops',1])).setScale(.5).setOrigin(.5,1).setDepth(y));sh(x,y,26);
       if(fo)this.fountEv=this.time.addEvent({delay:400,loop:true,callback:()=>s.setFrame(s.frame.name===0?1:0)});tap(s.setInteractive(new Phaser.Geom.Rectangle(8,8,48,56),Phaser.Geom.Rectangle.Contains),'well',()=>G.ui.wish())}

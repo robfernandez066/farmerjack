@@ -260,7 +260,7 @@ class UI extends BaseUI{
     const rows=q.list.map((x,i)=>({id:x.id,ico:QUESTS[x.id].ico(x),t:QUESTS[x.id].txt(x),p:x.p,n:x.n,got:x.claimed,pay:R,claim:()=>actClaimQuest(i)}));
     rows.push({id:'all',ico:'chestC',t:`Finish all ${q.list.length}`,p:q.list.filter(x=>x.claimed).length,n:q.list.length,got:q.chest,pay:C,claim:actClaimQuestChest});
     const re=()=>{this.closeModal(true);this.still(()=>this.openQuests(tab))},left=()=>{const et=new Date(new Date(now()).toLocaleString('en-US',{timeZone:'America/New_York'})),m=Math.ceil((86400-(et.getHours()*3600+et.getMinutes()*60+et.getSeconds()))/60);return `${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`};
-    const c0=this.openPanel({title:two?'Quest Board':'Daily Quests',icon:'icBoard',rw:u(62),bodyH:u(12)+TH+rows.length*(RH+RG)-RG+u(12),onClose:()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})},body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),bw=u(92),bx=x1-u(8)-bw/2,tx=x0+u(56);
+    const c0=this.openPanel({title:two?'Quest Board':'Daily Quests',icon:'icBoard',rw:u(62),bodyH:u(12)+TH+(town?RH+RG+u(44):rows.length*(RH+RG)-RG)+u(12),onClose:()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})},body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),bw=u(92),bx=x1-u(8)-bw/2,tx=x0+u(56);
       if(two)this.tabRow(c,b,b.y0+u(12)+u(22),[['day','Daily'],['town','Town']],tab,k=>{this.closeModal(true);this.still(()=>this.openQuests(k))});
       if(town){this.boardTab(c,b,b.y0+u(12)+TH,re);return}
       rows.forEach((r,i)=>{const cy=b.y0+u(12)+TH+i*(RH+RG)+RH/2,y2=cy+u(12),done=r.p>=r.n;
