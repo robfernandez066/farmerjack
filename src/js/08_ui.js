@@ -478,7 +478,7 @@ class UI extends BaseUI{
       const ry=hy+Math.min(u(240),W*.7)/160*72+u(22);c.add(this.img(-u(92),ry,'coin',.5));c.add(this.ntxt(-u(76),ry,'+'+nx.gold,22,'#f5c542',{ox:0,stroke:'#3d2b2e'}));c.add(this.img(u(28),ry,'star',.5));c.add(this.ntxt(u(44),ry,'+'+nx.xp,22,'#b5ec8f',{ox:0,stroke:'#3d2b2e'}));
       c.add(this.txt(0,ry+u(34),'Orders pay +5% more',13,'#f6e7c8',{stroke:'#3d2b2e'}));
       const cols=[0xf5c542,0xe8524a,0x6fc3df,0x9be08a,0xf6a6c8,0xffffff];for(let i=0;i<70;i++){const p=this.add.rectangle((Math.random()-.5)*W,top-u(20)-Math.random()*H*.5,u(5),u(9),cols[i%cols.length]).setAngle(Math.random()*360);c.add(p);this.tweens.add({targets:p,y:H/2+u(30),x:p.x+(Math.random()-.5)*u(120),angle:p.angle+360+Math.random()*360,duration:2200+Math.random()*1800,delay:Math.random()*700,ease:'Sine.In',onComplete:()=>p.destroy()})}
-      c.add(this.button(0,Math.min(H/2-u(50),ry+u(84)),u(170),u(44),{label:'Wonderful!',style:'btnG',size:17,color:'#24401a',pitch:1.2,onTap:()=>{this.closeModal();this.homeAfter(nx)}}))},
+      const ok=this.button(0,Math.min(H/2-u(50),ry+u(84)),u(170),u(44),{label:'Wonderful!',style:'btnG',size:17,color:'#24401a',pitch:1.2,onTap:()=>{this.closeModal();this.homeAfter(nx)}});c.add(ok);/* a double tap on Upgrade house must not close the celebration: the button takes taps once it has been on screen for 0.9 s */ok.input.enabled=false;this.onceShown(()=>setTimeout(()=>{if(ok.scene)ok.input.enabled=true},900))},
       {onClose:()=>{this.closeModal();this.homeAfter(nx)},lock:true,keep:true})}
   homeAfter(nx){const F=G.farm,s=F.houseSpr;if(s){F.panTo(s.x,s.y-24,Math.max(F.cameras.main.zoom,G.z0*.9),700);this.time.delayedCall(700,()=>{const sy=s.scaleY;s.setScale(s.scaleX,sy*.2);F.tweens.add({targets:s,scaleY:sy,duration:500,ease:'Back.Out'});F.emSpark&&F.emSpark.explode(24,s.x,s.y-30);const q=F.toScreen(s.x,s.y-30);this.flyCoins(nx.gold,q.x,q.y);this.flyStars&&this.flyStars(q.x,q.y);Snd.chime&&Snd.chime()})}
     this.time.delayedCall(2000,()=>{if(!this.modal)this.checkLevel()})}
@@ -834,15 +834,7 @@ class UI extends BaseUI{
     Snd.buy();Snd.level();haptic(15);this.refreshHud();G.farm.clink();G.farm.emSpark.explode(10,FORGE_X,FORGE_Y-30);const T_=TOOLS_UP[k];this.toast(`${toolName(k)}! ${T_.eff(T_.v[lv])[0].toUpperCase()+T_.eff(T_.v[lv]).slice(1)}.`);this.smithTab('tools');this.refreshTools()}
   // ---------- Jam Kitchen ----------
   kitchHint(){this.bldIntro('kitch')}
-  openCoopBuild(){this.openCost({title:'Chicken Coop',icon:'b_coop',rows:this.costList(COOP_COST),verb:'Build',fn:()=>this.buildCoopNow()})}
-  buildCoopNow(){const st=G.st,cst=COOP_COST;if(st.lum.planks<cst.planks||st.nails<cst.nails||st.gold<cst.gold)return;st.lum.planks-=cst.planks;st.nails-=cst.nails;st.gold-=cst.gold;this.goldShown=st.gold;
-    this.tapGuard();this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructCoop();
-    this.time.delayedCall(1500,()=>{this.guideShown='coop';this.showTutText('Your hens moved in!');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(COOP_X,COOP_Y-20)})}
   openSheepBuy(){const st=G.st;this.openCost({title:`${SHEEP_N} Sheep`,icon:'b_barn',rows:this.costList(SHEEP_COST),verb:'Buy',fn:()=>{if(!actBuySheep().ok)return;save();this.goldShown=st.gold;this.tapGuard();this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.buildBarn();this.toast('Two sheep moved in!')}})}
-  openBarnBuild(){this.openCost({title:'Dairy Barn',icon:'b_barn',rows:this.costList(BARN_COST),verb:'Build',fn:()=>this.buildBarnNow()})}
-  buildBarnNow(){const st=G.st,cst=BARN_COST;if(st.lum.planks<cst.planks||st.nails<cst.nails||st.gold<cst.gold)return;st.lum.planks-=cst.planks;st.nails-=cst.nails;st.gold-=cst.gold;this.goldShown=st.gold;
-    this.tapGuard();this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructBarn();
-    this.time.delayedCall(1500,()=>{this.guideShown='barn';this.showTutText('Cows moved in!');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(BARN_X,BARN_Y-20)})}
   openBarn(){gEv('barn',this);gEv('open_barn',this);const st=G.st,b=st.barn;if(this.guideShown==='barn'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     this.openPen(()=>{barnSync();const nx=BARN_UP[(b.lv||0)+1],pb1=1-pb('prod'),groups=[{head:`Cows, level ${(b.lv||0)+1}`,btn:nx?[nx.cows>b.cows.length?'Add cow':'Faster','btnN',()=>this.openBarnUp()]:null,pic:i=>i%2?'cowW':'cowB',dy:4,list:b.cows,need:BARN_FEED,out:'milk',ms:Math.round(MILK_MS*barnUp().mul*(1-jb('moonfin')-pb('prod')))}];
       /* Rob (Dec 17): cows and sheep each have their own section and button */if(st.level>=SHEEP_UNLOCK)groups.push(b.sheep?{head:'Sheep',pic:()=>'sheep22',dy:2,list:b.sheep,need:SHEEP_FEED,out:'wool',ms:Math.round(WOOL_MS*pb1)}:{head:'Sheep',btn:['Buy','btnP',()=>this.openSheepBuy(),SHEEP_N]});
@@ -850,11 +842,6 @@ class UI extends BaseUI{
   openCoop(){gEv('open_coop',this);const c=G.st.coop;if(this.guideShown==='coop'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     this.openPen(()=>{coopSync();return{title:'Chicken Coop',icon:'b_coop',groups:[{head:'Level '+((c.lv||0)+1),btn:COOP_UP[(c.lv||0)+1]?['Upgrade','btnN',()=>this.openCoopUp()]:null,pic:i=>i%2?'henB':'henW',list:c.hens,need:1,out:'egg',ms:Math.round(EGG_MS*coopUp().mul*(1-jb('moonfin')-pb('prod')))}],
       done:c.out>0?[['egg',c.out]]:[],feed:()=>{const n=actFeedCoop().n||0;if(n)Snd.plant(1);return n},collect:()=>G.farm.collectEggs(),fx:()=>G.farm.coopFx()}})}
-  openKitchBuild(){if(this.guideShown==='kitch'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
-    this.openCost({title:'Jam Kitchen',icon:'b_kitch',rows:this.costList(KITCH_COST),verb:'Build',fn:()=>this.buildKitchNow()})}
-  buildKitchNow(){const st=G.st,cst=KITCH_COST;if(st.lum.planks<cst.planks||st.nails<cst.nails||st.gold<cst.gold)return;st.lum.planks-=cst.planks;st.nails-=cst.nails;st.gold-=cst.gold;this.goldShown=st.gold;st.kitch.built=true;save();
-    this.tapGuard();this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.constructLate(KITCH_X,KITCH_Y,()=>G.farm.kitchSpr);
-    this.time.delayedCall(1500,()=>{this.guideShown='kitch';this.showTutText('Jam Kitchen ready!');this.pointerTarget=()=>this.modal?null:G.farm.toScreen(KITCH_X,KITCH_Y-24)})}
   openKitchen(){const st=G.st,k=st.kitch;if(!k.built){if(st.level<KITCH_UNLOCK){this.toast(`Unlocks at level ${KITCH_UNLOCK}.`);return}this.bldIntro('kitch',0,true);return}
     gEv('open_kitch',this);if(this.guideShown==='kitch'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     this.openProd(()=>{kitchSync();const len=r=>Math.round(RECIPES[r].ms*kitchMul()*(1-jb('moonfin')-pb('prod')));/* same length as kitchAdd gives a new batch */return{key:'kitch',title:'Jam Kitchen',icon:'b_kitch',slots:kitchSlots(),lv:k.lv||0,up:KITCH_UP[(k.lv||0)+1]?()=>this.openKitchUp():null,book:true,jobs:k.q.map(q=>({k:q.r,e:q.e,ms:len(q.r)})),
