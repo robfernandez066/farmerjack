@@ -51,6 +51,8 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
     if(old.sprk){if(s.sprkLg==null)s.lum.planks+=old.sprk.length*2;else old.sprk.length=Math.min(old.sprk.length,s.sprkLg)}
     Object.values(old).forEach(l=>l.sort((a,b)=>a-b));s.oldPaid=old;delete s.sprkLg}
   /* The Greenhouse grows exotics only (Rob, Dec 22): an ordinary crop left in a bed from before that goes to the inventory */
+  /* The town moved onto the farm (Rob, Dec 22): the town sign is gone */
+  if(s.bpos)delete s.bpos.town;
   s.deco.forEach(o=>{if(o.k==='greenhouse')(o.s||[]).forEach((x,i)=>{if(x&&CROPS[x.k]){s.items[x.k]+=GH_YIELD;o.s[i]=null}})});
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
   return s}
@@ -138,24 +140,27 @@ function creamInfo(e){const st=G.st,o=creamObj(),R=CREAM_R[e.r],ms=Math.round(R.
   if(!st.barn.built)hint=`Build the dairy barn (level ${BARN_UNLOCK})`;else if(!o)hint=`Place a Creamery (Build, level ${decoOf('creamery').lv})`;
   const full=!!o&&(o.q||[]).length>=wsUp(o).slots,can=!hint&&!full&&Object.entries(R.need).every(([n,q])=>(st.items[n]||0)>=q);
   return{name:GOODS[e.r].name,need:R.need,ms,bld:'Creamery',known:!hint,hint,can,full:!hint&&full,likes:VILLS.filter(v=>v.likes.includes(e.r)).map(v=>v.name.includes(' the ')?v.name.split(' ')[0]:v.name.split(' ').pop())}}
-/* ---- town (round 6, L6): villager cottages, Mabel's market stall (daily stock + one wanted good), wishing well. Numbers are guesses. ---- */
-const TOWN_UNLOCK=9,TW=20*16,TH=24*16,THOUSE=[['granny',4,7],['kid',10,7],['grandpa',16,7],['florist',4.5,14],['baker',15.5,14]],T_STALL=[10,20.2],T_WELL=[10,13.4],T_SIGN=[1.6,22.4],T_HELLO=5,T_WANT=1.5,T_WANT_MAX=10,FOUNT_UNLOCK=16,FOUNT_COST={gold:2500,planks:8,nails:2};
-function townSt(){const st=G.st;if(!st.town)st.town={day:'',bought:{},sold:0,hello:{},wish:''};const t=st.town;if(t.day!==dayKey()){t.day=dayKey();t.bought={};t.sold=0}return t}
-/* ---- Maple Town revamp (Rob, Dec 17: all 5) [numbers are guesses] ---- */
-const RESTO={cafe:{name:'Cafe',x:3.6,y:20.4,row:-1,cost:{gold:1500,planks:8,nails:3},perk:'Bea buys cooked food'},garden:{name:'Flower Garden',x:3.6,y:12.2,row:1,cost:{gold:800,planks:4,gems:1},perk:'Friendship +10%',pk:['fr',.1]},
-  lamps:{name:'Lamp Posts',x:7.4,y:12.4,row:3,cost:{gold:600,planks:3,nails:1},perk:'Shipping bin +5%',pk:['bin',.05]},band:{name:'Bandstand',x:16.2,y:19.6,row:2,cost:{gold:2000,planks:12,nails:4,gems:2},perk:'Order gold +5%',pk:['gold',.05]},
-  bridge:{name:'Old Bridge',x:5.4,y:22.7,row:0,cost:{gold:1000,planks:10,nails:2},perk:'Order XP +5%',pk:['xp',.05]}},RESTO_K=Object.keys(RESTO),T_BOARD=[7.4,23.4],CAFE_MUL=1.25,CAFE_SPEC=2,CAFE_SPEC_MAX=5;
-const restDone=k=>!!(G.st.town&&G.st.town.rest&&G.st.town.rest[k]),gemN=()=>['gem_amethyst','gem_emerald','gem_ruby'].reduce((a,k)=>a+(G.st.items[k]||0),0);
-function restPerk(k){if(!G||!G.st||!G.st.town||!G.st.town.rest)return 0;let v=0;RESTO_K.forEach(r=>{const p=RESTO[r].pk;if(p&&p[0]===k&&G.st.town.rest[r])v+=p[1]});return v}
+/* ---- the town pieces on the farm: Mabel's stall (daily stock + one wanted good), the wishing well, the town request on the quest board, Mayor Maple. Numbers are guesses. ---- */
+const TOWN_UNLOCK=9,T_WANT=1.5,T_WANT_MAX=10,FOUNT_UNLOCK=16,FOUNT_COST={gold:2500,planks:8,nails:2};
+function townSt(){const st=G.st;if(!st.town)st.town={day:'',bought:{},sold:0,wish:''};const t=st.town;if(t.day!==dayKey()){t.day=dayKey();t.bought={};t.sold=0}return t}
+/* The same facts without opening the day's state, for bubbles that are checked all the time */
+const wishLeft=()=>{const t=G.st.town||{};return t.wish!==dayKey()||(t.wishN||0)<(t.fount?2:1)},
+  wantLeft=()=>{const t=G.st.town||{};return (t.day===dayKey()?t.sold:0)<T_WANT_MAX&&(G.st.items[townWant()]||0)>0},
+  boardReady=()=>{const b=G.st.town&&G.st.town.board;return !!b&&!b.done&&(G.st.items[b.k]||0)>=b.n-b.got};
+/* Mayor Maple (Rob, Dec 22): st.mayor={met}. Her house is a building site until she has been greeted; past her level it is up anyway, so a farm that already had the town finds it built */
+const mayorMet=()=>!!(G.st.mayor&&G.st.mayor.met),mayorHome=()=>mayorMet()||G.st.level>TOWN_UNLOCK;
+/* Perks of finished Grange Hall rooms (st.hall.done), and Bruno's daily special: the hall itself is not in the game yet, only the simulator's proposal sets st.hall */
+const HALL_PERK={rose:['gold',.05],pip:['xp',.05],fern:['fr',.1]},CAFE_SPEC=2,CAFE_SPEC_MAX=5;
+function hallPerk(k){const d=G&&G.st&&G.st.hall&&G.st.hall.done;if(!d)return 0;let v=0;Object.entries(HALL_PERK).forEach(([r,p])=>{if(p[0]===k&&d[r])v+=p[1]});return v}
 const cafeGoods=()=>['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].filter(k=>GOODS[k]);
 function cafeSpec(){const R=tRng('cafe'),a=cafeGoods();return a[Math.floor(R()*a.length)]}
 function boardSt(){const st=G.st,t=townSt();if(!t.board||(t.board.done&&t.board.day!==dayKey())){/* Dec 20: only items the player has made at least once */const R=tRng('board'),c=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level&&madeOnce(k)).map(k=>[k,30]);if(madeOnce('bread'))c.push(['bread',8]);if(madeOnce('egg'))c.push(['egg',12]);if(madeOnce('milk'))c.push(['milk',10]);if(madeOnce('jam'))c.push(['jam',6]);if(!c.length)c.push(['wheat',30]);const p=c[Math.floor(R()*c.length)];t.board={k:p[0],n:p[1],got:0,done:0,day:dayKey()}}return t.board}
 const boardPay=b=>{const v=ITEM(b.k).sell*b.n;return{gold:Math.round(v*1.5/10)*10,xp:Math.round(20+v/20),planks:3}};
 function tRng(salt){let h=0;const s=dayKey()+salt;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return()=>{h=(h*1103515245+12345)|0;return((h>>>8)&0xffff)/0x10000}}
 function townStock(){const st=G.st,R=tRng('stock'),crops=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),out=[];
-  const pick=a=>a.splice(Math.floor(R()*a.length),1)[0],cs=crops.slice();for(let i=0;i<2&&cs.length;i++){const k=pick(cs);out.push({id:'seed_'+k,ico:'seed_'+k,t:`10 ${CROPS[k].name||k} seeds`,s:'20% off today',cost:Math.max(5,Math.round(CROPS[k].seedCost*10*.8)),give:()=>{st.seeds[k]=(st.seeds[k]||0)+10}})}
-  if(st.level>=FISH_UNLOCK)out.push({id:'bait',ico:'bait',t:'3 Shiny Bait',s:'Better odds on your next 3 casts',cost:150,give:()=>{st.fish.bait=(st.fish.bait||0)+3}});
-  if(st.pet&&st.pet.has)out.push({id:'scale',ico:'mat_scale',t:'Glimmer Scale',s:'For leveling your pet',cost:600,give:()=>{st.pet.mats.scale=(st.pet.mats.scale||0)+1}});
+  const pick=a=>a.splice(Math.floor(R()*a.length),1)[0],cs=crops.slice();for(let i=0;i<2&&cs.length;i++){const k=pick(cs);out.push({id:'seed_'+k,ico:'seed_'+k,t:`10 ${CROPS[k].name||k} seeds`,s:'20% off',cost:Math.max(5,Math.round(CROPS[k].seedCost*10*.8)),give:()=>{st.seeds[k]=(st.seeds[k]||0)+10}})}
+  if(st.level>=FISH_UNLOCK)out.push({id:'bait',ico:'bait',t:'3 Shiny Bait',s:'Luckier casts',cost:150,give:()=>{st.fish.bait=(st.fish.bait||0)+3}});
+  if(st.pet&&st.pet.has)out.push({id:'scale',ico:'mat_scale',t:'Glimmer Scale',s:'For your pet',cost:600,give:()=>{st.pet.mats.scale=(st.pet.mats.scale||0)+1}});
   return out}
 function townWant(){const st=G.st,R=tRng('want'),c=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level).concat(['bread','egg','milk','jam','preserve']).filter(k=>madeOnce(k));if(!c.length)c.push('wheat');return c[Math.floor(R()*c.length)]}/* Dec 20: Mabel only wants items made at least once */
 /* Mabel's daily commission (L19): 3 goods you make on the farm, paid at 2x value + XP (+1 Glimmer Scale with a pet) [numbers are guesses] */

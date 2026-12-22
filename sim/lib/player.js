@@ -1096,7 +1096,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
      the next room opens when the wait ends. The player looks in once a session (visitChance): gives goods nothing else
      needs and gold above goldReserve plus the price of the next purchase it is saving for, in gifts of at least
      minGiftShare of a line. Changes go through Simulation#act, so every general invariant still checks them. Room perks
-     use the game's own code: the old restoration flags (restPerk) and the cafe special (cafeSpec). */
+     use the game's own code: finished rooms (hallPerk) and the cafe special (cafeSpec). */
   const hallDay = (t) => +((t - dayStart) / DAY).toFixed(2);
   function grangeHall() {
     if (!hall || st().tut < 99) return;
@@ -1104,7 +1104,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (!hall.revealed) { if (!a.madeOnce(HALL.reveal)) return; hall.revealed = true; mark('hallRevealed'); hall.opened = s.now; }
     if (hall.ready && s.now >= hall.ready) { // the build is over: perk, thank-you, next room
       const R = HALL.rooms[hall.cur], T = HALL.thanks;
-      s.act('hallRoom', (api, S1) => { S1.lum.planks += T.planks; S1.nails += T.nails; if (R.perk) { const t = api.townSt(); (t.rest = t.rest || {})[R.perk] = 1; } return true; });
+      s.act('hallRoom', (api, S1) => { S1.lum.planks += T.planks; S1.nails += T.nails; if (R.perk) { const h = (S1.hall = S1.hall || { done: {} }); h.done[R.perk] = 1; } return true; });
       add(res.planks, 'GrangeHall', T.planks); add(res.nails, 'GrangeHall', T.nails);
       if (R.hazelNail) hall.hazelNail = R.hazelNail;
       if (R.cafe) hall.cafe = true;

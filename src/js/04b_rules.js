@@ -196,11 +196,12 @@ function actRestoreDeco(rc){const st=G.st;if(!rc||!rc.ok||rc.back||st.deco.inclu
 /* Move a building (farmhouse, bin and quest board included) so its anchor tile (bCell) is c,r. */
 function actMoveBuilding(k,c,r,keep){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};const c0=bCell(k,b[1],b[2]);if(c0[0]===c&&c0[1]===r)return{ok:false,why:'same'};
   const [x,y]=bAt(k,c,r),m=G.movB;G.movB=k;const free=bFree(k,x,y,keep);G.movB=m;if(!free)return{ok:false,why:'blocked'};st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);return{ok:true,x,y}}
-/* The Blacksmith, the pet bed and the town sign turn up by themselves at their levels, the order stand on farms from before it: where the player already built on the usual
+/* The Blacksmith, the pet bed and the town pieces turn up by themselves at their levels, the order stand on farms from before it: where the player already built on the usual
    spot, each takes the nearest free one. A stand moved before it had its own front row does the same when something stands there. */
-function spotsSettle(){const st=G.st,m=G.movB;[['stand',true],['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()],['town',townSignOn()]].forEach(([k,on])=>{const own=st.bpos&&st.bpos[k];if(!on||(own&&k!=='stand'))return;const [x,y]=own||BDEF[k],t=bTiles(k,x,y);G.movB=k;
+function spotsSettle(){const st=G.st,m=G.movB;[...TOWN_K.map(k=>[k,townPieceOn(k)])/* first: they give way to a stand the player moved */,['stand',true],['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()]].forEach(([k,on])=>{const own=st.bpos&&st.bpos[k];if(!on||(own&&k!=='stand'))return;const [x,y]=own||BDEF[k],t=bTiles(k,x,y);G.movB=k;
     let ok=true;for(let r=t[1];r<=t[3];r++)for(let c=t[0];c<=t[2];c++)if(!tileFree(c,r,{k:'_b',nonat:1}))ok=false; /* a tree beside the usual spot was always there */
-    if(!ok){const at=nearTile(...bCell(k,x,y),(c,r)=>bFree(k,...bAt(k,c,r)));if(at){st.bpos=st.bpos||{};st.bpos[k]=bAt(k,at[0],at[1]);bClearNat(k,...st.bpos[k]);applyBpos()}}});G.movB=m}
+    if(!ok){const at=nearTile(...bCell(k,x,y),(c,r)=>bFree(k,...bAt(k,c,r)));if(at){st.bpos=st.bpos||{};st.bpos[k]=bAt(k,at[0],at[1]);bClearNat(k,...st.bpos[k]);applyBpos()}}
+    else if(TOWN_K.includes(k))bClearNat(k,x,y)/* free, no prompt (Rob's plan) */});G.movB=m}
 /* ---- plots (Rob, Dec 21): move them anywhere, crop, water and timer included; put empty ones away and set them down again, free ---- */
 function actMovePlot(p,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!p||!st.plots.includes(p))return{ok:false,why:'unknown'};if(p.c===c&&p.r===r)return{ok:false,why:'same'};
   const o=sprkAt(p.c,p.r),mp=G.movP,mo=G.movO;G.movP=p;if(o)G.movO=o;const free=tileFree(c,r,PLOT_D);G.movP=mp;G.movO=mo;if(!free)return{ok:false,why:'blocked'};p.c=c;p.r=r;if(o){o.c=c;o.r=r}return{ok:true,o:o||null}}
@@ -269,17 +270,18 @@ function actClaimLogin(){if(!loginReady())return{ok:false,why:G.st.tut<99||G.st.
 
 /* ---- Phase 3A (simulator, Dec 20): Fish Monger boosts, journal claims, the Town Board, Mabel's shop and the wishing well ----
    Location-independent on purpose (Rob, Dec 20): nothing here knows where the board, the shop or the well stand, so these
-   rules keep working when the town redesign moves them onto the farm. Moved from FishUI.buyBoost, the journal's Claim
-   button and TownUI.openBoard / openMarket / wish with behaviour unchanged, except that the well now rolls on grand()
-   (same chances; it used Math.random). Restoration and the wishing fountain's build stay in the town scene until the
-   Grange Hall design is final. */
-/* The town's services are open after the tutorial from TOWN_UNLOCK, or once the town has been visited (goTown's rule). */
+   rules kept working when the town moved onto the farm (Dec 22). Moved from FishUI.buyBoost, the journal's Claim
+   button and the town's board, shop and well with behaviour unchanged, except that the well now rolls on grand()
+   (same chances; it used Math.random). The wishing fountain's build is still in its panel (09_town.js). */
+/* The town pieces are there after the tutorial from TOWN_UNLOCK, or on a farm that already used the town. */
 const townOpen=()=>{const st=G.st;return st.tut>=99&&(st.level>=TOWN_UNLOCK||!!(st.town&&st.town.day))};
 /* Buy the next rank of a Fish Monger boost with tokens (today's deal is 20% off; fishDaily sets it when the pond opens). */
 function actBuyBoost(k){const st=G.st,f=st.fish;if(st.level<FISH_UNLOCK)return{ok:false,why:'locked'};if(!BOOSTS[k])return{ok:false,why:'unknown'};const c=boostCost(k);if(c==null)return{ok:false,why:'max'};if(f.tok<c)return{ok:false,why:'tokens'};
   f.tok-=c;f.boost[k]++;return{ok:true,k,rank:f.boost[k],tok:c}}
 /* Claim a species' journal tiers: its bonus only counts once claimed (jb). */
 function actClaimJournal(k){if(!JOURNAL[k]||!FISH[k])return{ok:false,why:'unknown'};if(!jCan(k))return{ok:false,why:'nothing'};const f=G.st.fish,c=jcSt();c[k]=jTier(k);if(f.jHint===1)f.jHint=2;return{ok:true,k,tier:c[k]}}
+/* Greet Mayor Maple: she moves in and her house goes up. */
+function actMeetMayor(){if(!townOpen())return{ok:false,why:'locked'};if(mayorMet())return{ok:false,why:'done'};const first=!mayorHome();G.st.mayor={met:1};return{ok:true,first}}
 /* Give what you have toward today's Town Board request; finishing it pays gold, XP and planks (one request a day). */
 function actBoardGive(){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,b=boardSt();if(b.done)return{ok:false,why:'done'};const n=Math.min(st.items[b.k]||0,b.n-b.got);if(!n)return{ok:false,why:'none'};
   const R=boardPay(b);st.items[b.k]-=n;b.got+=n;if(b.got<b.n)return{ok:true,k:b.k,n,done:false};b.done=1;b.day=dayKey();st.gold+=R.gold;st.xp+=R.xp;st.lum.planks+=R.planks;return{ok:true,k:b.k,n,done:true,gold:R.gold,xp:R.xp,planks:R.planks}}

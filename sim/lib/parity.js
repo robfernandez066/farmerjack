@@ -22,6 +22,7 @@ const UI_ONLY = {
   hints: 'hint queue (UI)',
   hintQ: 'hint queue (UI)',
   guide: 'guide state (UI)',
+  gdone: 'guides already shown (UI)',
 };
 /* The HUD creates today's quest board the moment the board unlocks (a level-up to QUEST_UNLOCK). Only that creation is
    UI-side; every quest progress, claim and chest change is compared (cases start from a pinned board, browser/cases.js). */
@@ -47,7 +48,6 @@ function replay(c, r) {
   // travelling there runs the scene's enter(): fishDaily() / lumDaily() (10_fishing.js, 11_lumber_mine.js)
   if (c.scene === 'fish') sim.api.fishDaily();
   if (c.scene === 'woods') sim.api.lumDaily();
-  if (c.scene === 'town') sim.api.townSt(); // TownWorld.create opens today's town state (03_state.js townSt)
   if (c.scene === 'mine') { sim.api.mineSt(); sim.api.mineDaily(); sim.api.mineNextRock(); } // MineUI.enter, MineWorld.setRock
   if (c.sceneSetup) require('vm').runInContext(`(()=>{const st=__G.st;${c.sceneSetup};})()`, ctx); // after travel, as in the browser
   sim.sync();

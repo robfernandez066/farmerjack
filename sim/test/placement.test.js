@@ -280,7 +280,7 @@ test('the order stand is there from the start, moves, and steps aside on farms w
 });
 
 test('a stand moved before it had its own front row steps aside only when something stands there', () => {
-  const s = farm({ level: 20 }), a = s.api;
+  const s = farm({ level: 8 }), a = s.api;
   assert.ok(s.do('actPlaceDeco', 'fence_h', 9, 23).ok);
   const load = (c, r) => { const o = farm(Object.assign(copy(s.st), { bpos: { stand: [(c + 0.5) * 16, (r + 0.6) * 16] } }), 0); o.api.spotsSettle(); o.sync(); return o; }; // saved when it was 3 wide
   const at = (o) => copy(o.api.bCell('stand', ...o.st.bpos.stand));
@@ -293,25 +293,59 @@ test('a stand moved before it had its own front row steps aside only when someth
   assert.ok(hit.do('actClaimLogin').ok); // every invariant on the settled farm
 });
 
-test('the pet bed and town sign move, never vanish, and step aside when their usual spot is built on', () => {
+test('the pet bed and the town pieces move, never vanish, and step aside when their usual spot is built on', () => {
   const s = farm(), a = s.api;
-  for (const [k, c, r] of [['pet', 9, 22], ['town', 5, 22]]) {
+  for (const [k, c, r] of [['pet', 3, 22], ['stall', 8, 25], ['well', 14, 22], ['mayor', 13, 11]]) {
     assert.deepStrictEqual(copy(a.bAt(k, ...a.bCell(k, ...a.BDEF[k]))), copy(a.BDEF[k]), 'the default spot must not shift');
     const res = s.do('actMoveBuilding', k, c, r);
     assert.ok(res.ok, `${k} ${res.why}`);
     assert.deepStrictEqual(copy(a.bCell(k, res.x, res.y)), [c, r]);
   }
-  refused(s, 'blocked', 'actMoveBuilding', 'town', 10, 22); // the bowl's tile
-  refused(s, 'blocked', 'actPlaceDeco', 'bench', 9, 22);
+  refused(s, 'blocked', 'actMoveBuilding', 'well', 4, 22); // the bowl's tile
+  refused(s, 'blocked', 'actPlaceDeco', 'bench', 3, 22);
   const t = farm({ level: 8 }), b = t.api;
   t.st.xp = b.xpFor(8);
-  refused(t, 'unbuilt', 'actMoveBuilding', 'pet', 9, 22);
-  refused(t, 'unbuilt', 'actMoveBuilding', 'town', 5, 22);
-  for (const c of [2, 6]) assert.ok(t.do('actPlaceDeco', 'bench', c, 20).ok);
+  refused(t, 'unbuilt', 'actMoveBuilding', 'pet', 3, 22);
+  for (const k of a.TOWN_K) refused(t, 'unbuilt', 'actMoveBuilding', k, 5, 22);
+  for (const [c, r] of [[6, 20], [10, 23]]) assert.ok(t.do('actPlaceDeco', 'bench', c, r).ok);
   t.st.xp = b.xpFor(10); b.levelUps();
-  assert.ok(t.st.bpos.pet && t.st.bpos.town);
+  assert.ok(t.st.bpos.pet && t.st.bpos.stall && !t.st.bpos.well, 'only the ones that were built on step aside');
   t.sync();
   assert.ok(t.do('actClaimLogin').ok); // every invariant on the settled farm
+});
+
+test("the Mayor's house clears the trees on its spot when it appears, for free, and only once", () => {
+  const s = farm({ level: 8 }), a = s.api;
+  a.planDecor();
+  const under = a.bNatUnder('mayor', ...a.BDEF.mayor), gold = s.st.gold;
+  assert.ok(under.length > 0, 'trees stand there on a new farm');
+  s.st.xp = a.xpFor(9); a.levelUps();
+  assert.ok(under.every((id) => s.st.cleared.includes(id)));
+  assert.strictEqual(s.st.gold, gold);
+  const n = s.st.cleared.length;
+  a.spotsSettle();
+  assert.strictEqual(s.st.cleared.length, n);
+});
+
+test('Mayor Maple: greeted once, from the town level on; a farm that already had the town finds her house built', () => {
+  const s = farm({ level: 8 });
+  refused(s, 'locked', 'actMeetMayor');
+  const t = farm({ level: 9 });
+  assert.strictEqual(t.api.mayorHome(), false);
+  assert.ok(t.do('actMeetMayor').first);
+  assert.ok(t.api.mayorHome());
+  refused(t, 'done', 'actMeetMayor');
+  const o = farm({ level: 12 });
+  assert.ok(o.api.mayorHome() && !o.api.mayorMet());
+  assert.strictEqual(o.do('actMeetMayor').first, false);
+});
+
+test('a stand the player moved keeps its spot when the town pieces arrive on it', () => {
+  const s = farm({ level: 8 }), a = s.api;
+  assert.ok(s.do('actMoveBuilding', 'stand', 9, 22).ok);
+  s.st.xp = a.xpFor(9); a.levelUps();
+  assert.deepStrictEqual(copy(a.bCell('stand', ...s.st.bpos.stand)), [9, 22]);
+  assert.ok(s.st.bpos.stall && s.do('actClaimLogin').ok);
 });
 
 test('land: plots land on their usual tiles, or on the nearest free ones when something was built there', () => {

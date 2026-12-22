@@ -136,6 +136,7 @@ const LEDGER = {
   },
   /* Dec 21, free placement. Moves and plots never move a resource; a removal refunds exactly what the table says. */
   actMoveDeco: () => ({ delta: [...STILL, ['deco.length', 0], ['plots.length', 0]] }),
+  actMeetMayor: ({ st }) => ({ delta: STILL, out: st.mayor && st.mayor.met ? [] : ['the Mayor was greeted but would ask again'] }),
   actMoveBuilding: ({ st, args: [k], res }) => ({ delta: STILL, out: st.bpos && st.bpos[k] && st.bpos[k][0] === res.x && st.bpos[k][1] === res.y ? [] : [`${k} moved but its spot was not saved`] }),
   actMovePlot: ({ prev, st }) => ({ delta: [...STILL, ['plots.length', 0], ['plotStock', 0]], out: growing(prev) === growing(st) ? [] : ['a moved plot lost or changed its crop, water or timer'] }),
   actStorePlot: ({ prev, st }) => ({ delta: [...STILL, ['plots.length', -1], ['plotStock', 1]], out: growing(prev) === growing(st) ? [] : ['a stored plot took a crop with it'] }),
