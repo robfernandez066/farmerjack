@@ -114,6 +114,8 @@ function freshSmith(){return{tools:{can:0,scythe:0,dibber:0},bought:0,intro:fals
 const toolLv=k=>(G.st&&G.st.smith&&G.st.smith.tools[k])||0,toolV=k=>{const l=toolLv(k);return l?TOOLS_UP[k].v[l-1]:0};
 const toolName=k=>(toolLv(k)?TOOL_TIERS[toolLv(k)]+' ':'')+TOOLS_UP[k].name;
 const nailsLeft=()=>{shopDaily();return Math.max(0,NAIL_DAY-G.st.smith.bought)};
+/* what today's next gold nail costs (the last price once they are sold out) */
+const nailPrice=()=>{shopDaily();return NAIL_PRICES[Math.min(G.st.smith.bought,NAIL_DAY-1)]};
 function freshKitch(){return{built:false,q:[],out:{honeycake:0,jam:0,preserve:0,custard:0,stew:0,pie:0,cheese:0,butter:0},first:true}}
 /* ---- recipe book (round 6): every recipe in the game, in the order the player meets them ---- */
 const BOOK=[{r:'bread',b:'bake'},{r:'jam',b:'kitch'},{r:'preserve',b:'kitch'},{r:'stew',b:'kitch'},{r:'pie',b:'bake'},{r:'custard',b:'kitch',need:'coop'},{r:'butter',b:'cream'},{r:'cheese',b:'cream'},{r:'honeycake',b:'bake',need:'hive'},{r:'cornbread',b:'bake'},{r:'bpie',b:'bake'},{r:'muffin',b:'bake',need:'coop'},{r:'soap',b:'kitch',need:'hive'}];

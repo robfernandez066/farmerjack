@@ -197,7 +197,7 @@ const PRODUCTS={
   autoFish:{name:'Auto-fishing pack',price:'$2.99',ico:'icAuto',desc:'Your farmer casts and reels on their own, landing commons and rares. Epic and legendary bites still need you.'},
   nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5}};
 /* ---- Blacksmith (L12): nails for gold + tool upgrades, a planks/nails sink [all guesses] ---- */
-let FORGE_X=30.5*T,FORGE_Y=19.8*T;const SMITH_UNLOCK=12,NAIL_GOLD=250,NAIL_DAY=3,SMITH_NAME='Greta the Blacksmith';
+let FORGE_X=30.5*T,FORGE_Y=19.8*T;const SMITH_UNLOCK=12,NAIL_PRICES=[250,250,250,500,1000,2000],NAIL_DAY=NAIL_PRICES.length/* Rob (Dec 21): 6 gold nails a day, each priced by how many were bought today (was 3 at 250) */,SMITH_NAME='Greta the Blacksmith';
 const TOOL_TIERS=['Basic','Copper','Iron','Enchanted'],TIER_COL=['#f6e7c8','#f0a060','#cfd8e0','#d9b8ff'];
 const TOOLS_UP={can:{name:'Watering Can',icon:'can',v:[.05,.1,.15],eff:v=>`+${Math.round(v*100)}% grow speed`},
   scythe:{name:'Scythe',icon:'scythe',v:[.05,.1,.15],eff:v=>`${Math.round(v*100)}% double harvest`},
@@ -980,7 +980,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261222022911';
+const FJ_BUILD='20261222024141';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1092,6 +1092,8 @@ function freshSmith(){return{tools:{can:0,scythe:0,dibber:0},bought:0,intro:fals
 const toolLv=k=>(G.st&&G.st.smith&&G.st.smith.tools[k])||0,toolV=k=>{const l=toolLv(k);return l?TOOLS_UP[k].v[l-1]:0};
 const toolName=k=>(toolLv(k)?TOOL_TIERS[toolLv(k)]+' ':'')+TOOLS_UP[k].name;
 const nailsLeft=()=>{shopDaily();return Math.max(0,NAIL_DAY-G.st.smith.bought)};
+/* what today's next gold nail costs (the last price once they are sold out) */
+const nailPrice=()=>{shopDaily();return NAIL_PRICES[Math.min(G.st.smith.bought,NAIL_DAY-1)]};
 function freshKitch(){return{built:false,q:[],out:{honeycake:0,jam:0,preserve:0,custard:0,stew:0,pie:0,cheese:0,butter:0},first:true}}
 /* ---- recipe book (round 6): every recipe in the game, in the order the player meets them ---- */
 const BOOK=[{r:'bread',b:'bake'},{r:'jam',b:'kitch'},{r:'preserve',b:'kitch'},{r:'stew',b:'kitch'},{r:'pie',b:'bake'},{r:'custard',b:'kitch',need:'coop'},{r:'butter',b:'cream'},{r:'cheese',b:'cream'},{r:'honeycake',b:'bake',need:'hive'},{r:'cornbread',b:'bake'},{r:'bpie',b:'bake'},{r:'muffin',b:'bake',need:'coop'},{r:'soap',b:'kitch',need:'hive'}];
@@ -1656,8 +1658,8 @@ function actUpgradeHome(){const st=G.st,nx=homeNext();if(!nx)return{ok:false,why
   st.lum.planks-=nx.pl||0;st.nails-=nx.nl||0;st.home=st.home||{tier:0};st.home.tier++;st.gold+=nx.gold;st.xp+=nx.xp;return{ok:true,tier:st.home.tier,gold:nx.gold,xp:nx.xp,planks:nx.pl||0,nails:nx.nl||0}}
 
 /* ---- Blacksmith (was UI.buyNailGold / UI.upgradeTool) ---- */
-function actBuyNail(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const left=st.shop.day!==dayKey()?NAIL_DAY:Math.max(0,NAIL_DAY-st.smith.bought);if(left<=0)return{ok:false,why:'today'};if(st.gold<NAIL_GOLD)return{ok:false,why:'gold'};shopDaily();
-  st.gold-=NAIL_GOLD;st.nails++;st.smith.bought++;return{ok:true,gold:NAIL_GOLD}}
+function actBuyNail(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const n=st.shop.day!==dayKey()?0:st.smith.bought;if(n>=NAIL_DAY)return{ok:false,why:'today'};const cost=NAIL_PRICES[n];if(st.gold<cost)return{ok:false,why:'gold'};shopDaily();
+  st.gold-=cost;st.nails++;st.smith.bought++;return{ok:true,gold:cost}}
 function actUpgradeTool(k){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};if(!TOOLS_UP[k])return{ok:false,why:'unknown'};const lv=toolLv(k),nx=TOOL_COST[lv];if(!nx)return{ok:false,why:'max'};
   if(st.gold<nx.gold||st.lum.planks<nx.planks||st.nails<nx.nails)return{ok:false,why:'cost'};st.gold-=nx.gold;st.lum.planks-=nx.planks;st.nails-=nx.nails;st.smith.tools[k]=lv+1;return{ok:true,lv:lv+1,gold:nx.gold,planks:nx.planks,nails:nx.nails}}
 
@@ -3238,11 +3240,11 @@ class UI extends BaseUI{
           const cy=y+u(20);let cx=-w/2+u(62);[['coin',nx.gold,st.gold],['iplank',nx.planks,st.lum.planks],['inails',nx.nails,st.nails]].filter(x=>x[1]>0).forEach(([ik,n,hv])=>{b.add(this.img(cx+u(6),cy,ik,.3));const t=this.txt(cx+u(16),cy,String(n),10,hv>=n?'#b5ec8f':'#f6b0a2',{ox:0,stroke:'#3d2b2e',num:true});b.add(t);cx+=u(28)+t.width});
           const ok=st.gold>=nx.gold&&st.lum.planks>=nx.planks&&st.nails>=nx.nails;/* Rob (Dec 17): short on planks/nails -> Go instead of a dead button */const sh=!ok&&(st.lum.planks<nx.planks?'plank':st.nails<nx.nails?'nail':null),go=sh&&this.srcGo(sh);const ub=go?this.button(w/2-u(56),y+u(4),u(76),u(34),{label:'Go',style:'btnG',size:14,color:'#24401a',onTap:()=>this.goSrc(go)}):this.button(w/2-u(56),y+u(4),u(76),u(34),{label:'Upgrade',style:'btnG',size:13,color:'#24401a',pitch:1.15,onTap:()=>this.upgradeTool(k)});if(!go)this.setEnabled(ub,ok);b.add(ub)}
         else b.add(this.txt(w/2-u(56),y,'MAX',14,'#f5c542',{stroke:'#3d2b2e',bold:true}))})}
-    else{let y=y0+u(62);const left=nailsLeft();b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(38),y,'inails',.75));
+    else{let y=y0+u(62);const left=nailsLeft(),price=nailPrice();b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(38),y,'inails',.75));
       b.add(this.txt(-w/2+u(62),y-u(14),'Forged nail',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.ntxt(-w/2+u(62),y+u(8),`${left} of ${NAIL_DAY} left today`,10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-      const nb=this.button(w/2-u(54),y,u(84),u(34),{label:String(NAIL_GOLD),icon:'coin',iconScale:.4,style:'btnG',size:13,color:'#24401a',pitch:1.15,onTap:()=>this.buyNailGold()});this.setEnabled(nb,left>0&&st.gold>=NAIL_GOLD);b.add(nb);
+      const nb=this.button(w/2-u(54),y,u(84),u(34),{...(left?{label:String(price),icon:'coin',iconScale:.4}:{label:'Sold out'}),style:'btnG',size:13,color:'#24401a',pitch:1.15,onTap:()=>this.buyNailGold()});this.setEnabled(nb,left>0&&st.gold>=price);b.add(nb);
       y+=u(84);b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(38),y,'nails_bundle',.75));
-      b.add(this.txt(-w/2+u(62),y-u(14),'Pouch of 5 nails',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.txt(-w/2+u(62),y+u(8),'Optional real-money pack',10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
+      b.add(this.txt(-w/2+u(62),y-u(14),'Pouch of 5 nails',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.fitW(this.txt(-w/2+u(62),y+u(8),'Optional real-money pack',10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}),w-u(164)));
       b.add(this.button(w/2-u(54),y,u(84),u(34),{label:PRODUCTS.nails.price,style:'btnO',size:13,pitch:1.15,onTap:()=>this.buyStub('nails',()=>{this.refreshHud();this.toast(`+${PRODUCTS.nails.n} nails!`);this.openSmith('nails')})}));
       b.add(this.txt(0,y+u(70),'',11,'#6a4a3a',{wrap:w-u(40)}))}}
   buyNailGold(){const st=G.st;if(!actBuyNail().ok)return;this.goldShown=st.gold;save();Snd.buy();Snd.anvil();haptic(10);this.refreshHud();

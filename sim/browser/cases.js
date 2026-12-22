@@ -591,8 +591,12 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 300, nails: 0 }); s.smith.intro = true; },
     steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 600 }, { eval: `__G.ui.buyNailGold()` }],
   },
-  'smith-buy-nail-refused-daily-cap': {
+  'smith-buy-nail-fourth': {
     pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.smith.bought = 3; },
+    steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 600 }, { eval: `__G.ui.buyNailGold()` }],
+  },
+  'smith-buy-nail-refused-daily-cap': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.smith.bought = 6; },
     steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 600 }, { eval: `__G.ui.buyNailGold()` }],
   },
   'smith-upgrade-tool': {
@@ -702,6 +706,7 @@ const NODE = {
   'home-upgrade-cottage': (a) => [a.actUpgradeHome(), a.levelUps()],
   'home-upgrade-refused-goals': (a) => a.actUpgradeHome(),
   'smith-buy-nail': (a) => a.actBuyNail(),
+  'smith-buy-nail-fourth': (a) => a.actBuyNail(),
   'smith-buy-nail-refused-daily-cap': (a) => a.actBuyNail(),
   'smith-upgrade-tool': (a) => a.actUpgradeTool('can'),
   'smith-upgrade-tool-refused-nails': (a) => a.actUpgradeTool('scythe'),

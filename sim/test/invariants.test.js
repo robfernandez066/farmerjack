@@ -36,6 +36,7 @@ const BAD = {
   'free-placement (crop under a sprinkler)': (st) => { st.deco = [{ k: 'sprinkler', c: st.plots[0].c, r: st.plots[0].r }]; st.plots[0].crop = 'wheat'; },
   'free-placement (bad plot stock)': (st) => { st.plotStock = -1; },
   'free-placement (more old sprinklers than sprinklers)': (st) => { st.sprkLg = 2; },
+  'nail-cap': (st) => { st.smith.bought = 7; },
   'valid-save': (st) => { st.gold2 = Infinity; },
 };
 for (const [name, breakIt] of Object.entries(BAD)) {
