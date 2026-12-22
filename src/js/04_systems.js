@@ -48,6 +48,8 @@ const QUEST_UNLOCK=3;
    planks. Compost bins are flat. was = the price before the ladders (refunds of pieces bought then). */
 const RISE=[1500,3000,6000,12000,20000];
 const DECO_UNLOCK=6,DECO=[
+  /* the farm's own road and pond (Rob, Dec 22): free. road = the bottom layer, under everything else; shape = tiles in each row of the footprint, top to bottom, centred */
+  {k:'path_dirt',name:'Dirt Road',sh:'dirt35',f:0,cost:0,lv:3,g:1,road:1,own:1},{k:'farm_pond',name:'Pond',sh:'farmpond',f:0,cost:0,lv:3,w:8,rows:6,shape:[2,6,8,8,6,2],max:1,own:1},
   {k:'path_gravel',name:'Gravel Path',sh:'paths8',f:2,cost:5,lv:3,g:1},{k:'path_stone',name:'Stone Path',sh:'paths8',f:0,cost:10,lv:3,g:1},{k:'path_wood',name:'Wood Path',sh:'paths8',f:1,cost:15,lv:3,g:1},
   {k:'fence_h',name:'Fence',sh:'deco8',f:0,cost:20,lv:3},{k:'fence_v',name:'Side Fence',sh:'deco8',f:1,cost:20,lv:3},{k:'fence_post',name:'Fence Post',sh:'deco8',f:2,cost:15,lv:3},
   {k:'flowerbed_red',name:'Red Flowers',sh:'deco8',f:3,cost:40,lv:4},{k:'flowerbed_yellow',name:'Yellow Flowers',sh:'deco8',f:4,cost:40,lv:4},{k:'flowerbed_blue',name:'Blue Flowers',sh:'deco8',f:5,cost:40,lv:4},
@@ -57,30 +59,36 @@ const DECO_UNLOCK=6,DECO=[
   /* paid sets (PRODUCTS, set): free once owned, up to max of each. an = [frames, ms a frame], foot = the row of the picture on the footprint's bottom edge, glow = lanterns at night (from the bottom centre, size) */
   {k:'koi_pond',name:'Koi Pond',sh:'koi35',f:0,cost:0,lv:3,w:3,rows:3,max:6,set:'cottage',an:[32,160],foot:104/112,glow:[[-19.5,-25.5,.5],[19.5,-25.5,.5]]}];
 const ICON_PX=19,ICON_SM=10,ICON_UNI=new Set(['rain29','hud13','hammer26','pick26','seedbag26','bldic26','hearts32','exo26','exoseed26','exog26','jewel27','mineup34','townic27','satchel26','wish26']),ICON_UK=new Set(['icMayorH','icHall','icCrate','icVane','bld_bakery','b_barn','b_coop','b_kitch','b_mill','bld_creamery','bld_greenhouse','bld_loom','bld_mill','bld_museum','crateE','crateF','heart','heartBig','heartE','heartF','icAdSkip','icAuto','icComp','icWagon','ljack','mat_charm','mat_pearl','mat_scale','pawStar','petBed','petBowl','recCook','recNo','recOk','recUnknown','slotLocked','slotOpen','ui_bonus_gold','ui_refill_fish','ui_refill_lumber','can','chestC','chestO','dibber','gem_amethyst','gem_emerald','gem_ruby','giftBox','gold_carrot','gold_pumpkin','gold_strawberry','gold_turnip','gold_wheat','iaxe','iaxe1','iaxe2','icBasket','icBook','icCal','icFest','icTrophy','ilog','inails','iplank','item_apple','item_blueberry','item_bpie','item_bread','item_butter','item_carrot','item_cheese','item_cloth','item_comm','item_corn','item_cornbread','item_cream','item_custard','item_egg','item_flour','item_gem_amethyst','item_gem_emerald','item_gem_ruby','item_hay','item_honey','item_honeycake','item_jam','item_lavender','item_milk','item_muffin','item_ore_copper','item_ore_gold','item_ore_iron','item_peach','item_pie','item_preserve','item_pumpkin','item_rug','item_soap','item_stew','item_strawberry','item_sunflower','item_sweater','item_truffle','item_turnip','item_wheat','item_wool','nails_box','nails_bundle','ore_copper','ore_gold','ore_iron','pickaxe','recipeCard','ribbon','scythe','seed_blueberry','seed_carrot','seed_corn','seed_lavender','seed_pumpkin','seed_strawberry','seed_sunflower','seed_turnip','seed_wheat','streakGift','ui_quest']); /* v26 batch 2 redrawn keys */ /* Rob: one icon size everywhere (ICON_PX), plus one small size for inline cost/price badges */
-const decoOf=k=>DECO.find(d=>d.k===k),isBuild=d=>!!(d&&(d.sprk||d.hive||d.fruit||d.gh||d.mus||d.loom||d.comp)),BUILD_UNLOCK=7;ICON.icBuild=['hammer21',0];DECO.forEach(d=>ICON['d_'+d.k]=[d.sh,d.f]);ICON.d_plot=['ploticon',0];ICON.d_bakery=['bakeic30',0,3.33];ICON.bld_bakery=['bakeic30',0];/* 32px icon drawn at the other Build cards' size */ICON.icDeco=['deco8',3];/* v13 HUD icon pass (replaces procedural icons) */Object.assign(ICON,{gear:['hud13',0],hudFish:['hud13',1],hudAxe:['hud13',2],icShop:['hud13',3],heartBig:['hud13',4],icDeco:['hud13',5],icPaw:['hud13',6],recBook:['hud13',7],icX:['hud13',9],icXr:['hud13',10],arrowL:['hud13',11],tv:['hud13',12],icPlay:['hud13',13],lock:['hud13',14],lockOn:['hud13',14],lockOff:['hud13',15],icReroll:['hud13',16],reset:['hud13',17],star:['hud13',18],coin:['hud13',19],hudSpring:['hud13',20],icSun:['hud13',21],hudAutumn:['hud13',22],hudWinter:['hud13',23],plus:['hud13',24],dot:['hud13',25],note:['hud13',26],hudSound:['hud13',27],hand:['hud13',28]});Object.assign(ICON,{icLantern:['mineup34',0],icSifter:['mineup34',1],icSatchel:['satchel26',0],icWish:['wish26',0],icBoard:['townic27',0],icJewel:['townic27',3],icBuild:['hammer26',0],hudPick:['pick26',0],icSeedBag:['seedbag26',0],b_mill:['bldic26',0],b_coop:['bldic26',1],b_barn:['bldic26',2],b_kitch:['bldic26',3],ljack:['bldic26',4],heartF:['hearts32',0],heartH:['hearts32',1],heartE:['hearts32',2]}); /* v26 icon pass batch 3 */ /* v26 icon pass */
+const DECO_BY=new Map(DECO.map(d=>[d.k,d])),decoOf=k=>DECO_BY.get(k),isBuild=d=>!!(d&&(d.sprk||d.hive||d.fruit||d.gh||d.mus||d.loom||d.comp)),BUILD_UNLOCK=7;ICON.icBuild=['hammer21',0];DECO.forEach(d=>ICON['d_'+d.k]=[d.sh,d.f]);ICON.d_plot=['ploticon',0];ICON.d_bakery=['bakeic30',0,3.33];ICON.bld_bakery=['bakeic30',0];/* 32px icon drawn at the other Build cards' size */ICON.icDeco=['deco8',3];/* v13 HUD icon pass (replaces procedural icons) */Object.assign(ICON,{gear:['hud13',0],hudFish:['hud13',1],hudAxe:['hud13',2],icShop:['hud13',3],heartBig:['hud13',4],icDeco:['hud13',5],icPaw:['hud13',6],recBook:['hud13',7],icX:['hud13',9],icXr:['hud13',10],arrowL:['hud13',11],tv:['hud13',12],icPlay:['hud13',13],lock:['hud13',14],lockOn:['hud13',14],lockOff:['hud13',15],icReroll:['hud13',16],reset:['hud13',17],star:['hud13',18],coin:['hud13',19],hudSpring:['hud13',20],icSun:['hud13',21],hudAutumn:['hud13',22],hudWinter:['hud13',23],plus:['hud13',24],dot:['hud13',25],note:['hud13',26],hudSound:['hud13',27],hand:['hud13',28]});Object.assign(ICON,{icLantern:['mineup34',0],icSifter:['mineup34',1],icSatchel:['satchel26',0],icWish:['wish26',0],icBoard:['townic27',0],icJewel:['townic27',3],icBuild:['hammer26',0],hudPick:['pick26',0],icSeedBag:['seedbag26',0],b_mill:['bldic26',0],b_coop:['bldic26',1],b_barn:['bldic26',2],b_kitch:['bldic26',3],ljack:['bldic26',4],heartF:['hearts32',0],heartH:['hearts32',1],heartE:['hearts32',2]}); /* v26 icon pass batch 3 */ /* v26 icon pass */
 Object.assign(ICON,{icCal:['items14',9],item_honey:['items14',0],item_honeycake:['items14',1],gold_turnip:['items14',2],gold_carrot:['items14',3],gold_wheat:['items14',4],gold_pumpkin:['items14',5],gold_strawberry:['items14',6],chestC:['items14',7],chestO:['items14',8],streakGift:['items14',10],item_apple:['items14',11],item_peach:['items14',12]});
 Object.assign(ICON,{lk_m:['lkui',0],lk_f:['lkui',1],lk_hair:['lkui',2],lk_hat:['lkui',3],lk_shirt:['lkui',4],lk_over:['lkui',5],lk_boots:['lkui',6],lk_dice:['lkui',7]});Object.assign(ICON,{crateE:['wui24',0],crateF:['wui24',1],icWagon:['wui24',2],icComp:['wui24',3]});Object.assign(ICON,{icRain:['rain29',0],icSnow:['w8',0],icLeaf:['w8',2],icFest:['fui9',0],icBasket:['fui9',1],icTrophy:['fui9',2],icBook:['fui9',3]});
 /* ---- Free placement (Rob, Dec 21): one rule for every tile. A tile is free unless something solid owns it: a plot, a building's
    footprint (farmhouse, bin and quest board included), another piece on the same layer, the pond, or a tree, rock or fence that
    is not cleared yet. Nothing is reserved for visitors or for land that is not bought. Ground pieces (g) and solid pieces are
-   two layers, so a bench can stand on a path. G.movO / G.movB / G.movP = the piece, building or plot being moved: it never
+   two layers, so a bench can stand on a path; Dirt Road lies under both, and under plots, buildings and scenery. G.movO / G.movB / G.movP = the piece, building or plot being moved: it never
    blocks itself. d = a DECO entry, PLOT_D, or a made-up piece ({k:'_b',nonat:1} = clears trees and rocks under it). ---- */
 const plotAt=(c,r)=>G.st.plots.find(p=>p.c===c&&p.r===r&&p!==G.movP),sprkAt=(c,r)=>(G.st.deco||[]).find(o=>o.k==='sprinkler'&&o.c===c&&o.r===r);
 /* a sprinkler standing on a plot keeps it from being planted */
 const plotBlocked=p=>!!sprkAt(p.c,p.r);
-const decoOn=(o,c,r)=>{const od=decoOf(o.k);return r<=o.r&&r>o.r-(od.rows||1)&&c>=o.c&&c<o.c+(od.w||1)};
-function tileFree(c,r,d){const st=G.st,D=(st.deco||[]).filter(o=>o!==G.movO),B=bList().filter(([k])=>k!==G.movB).map(([k,x,y])=>bTiles(k,x,y));
+/* does piece d, standing with its bottom left tile at c0,r0, cover the tile c,r */
+const decoCov=(d,c0,r0,c,r)=>{const w=d.w||1,n=d.rows||1;return r<=r0&&r>r0-n&&c>=c0&&c<c0+w&&(!d.shape||Math.abs(c-c0-(w-1)/2)<d.shape[r-r0+n-1]/2)};
+const decoOn=(o,c,r)=>decoCov(decoOf(o.k),o.c,o.r,c,r);
+const roadAt=(c,r)=>(G.st.deco||[]).some(o=>o.c===c&&o.r===r&&o.k==='path_dirt');
+/* the path on a tile, or the road under it */
+const groundAt=(c,r)=>{const l=(G.st.deco||[]).filter(o=>o.c===c&&o.r===r&&decoOf(o.k).g);return l.find(o=>!decoOf(o.k).road)||l[0]};
+/* pieces share a tile when they lie on different layers: road, paths, everything that stands */
+const decoLay=d=>d.road?2:d.g?1:0;
+function tileFree(c,r,d){const st=G.st,W=d.w||1,H=d.rows||1,D=(st.deco||[]).filter(o=>o!==G.movO&&o.r>r-H&&o.r<r+8&&o.c>c-8&&o.c<c+W)/* only what can reach these tiles: the biggest piece is 8 x 6 */,B=d.road?[]:bList().filter(([k])=>k!==G.movB).map(([k,x,y])=>bTiles(k,x,y));
   /* Rob: sprinklers go on plots only, one each */if(d.sprk)return !!plotAt(c,r)&&!D.some(o=>decoOn(o,c,r));
-  for(let i=0;i<(d.rows||1);i++)for(let j=0;j<(d.w||1);j++){const cc=c+j,rr=r-i,x=cc*T+8,y=rr*T+8;
+  for(let i=0;i<H;i++)for(let j=0;j<W;j++){const cc=c+j,rr=r-i,x=cc*T+8,y=rr*T+8;if(d.shape&&!decoCov(d,c,r,cc,rr))continue;
     if(cc<1||rr<2||cc>=WW/T-1||rr>=WH/T-1||plotAt(cc,rr))return false;
     if(B.some(t=>cc>=t[0]&&cc<=t[2]&&rr>=t[1]&&rr<=t[3]))return false;
-    {const dx=(x-26*T)/64,dy=(y-28*T)/42;if(dx*dx+dy*dy<1)return false}/* the pond */
-    if(!d.nonat&&DECOR.some(o=>{if(o.k==='house')return false;const dx=Math.abs(o.x-x),dy=o.y-y;if(o.k.startsWith('tree')&&!d.g)return dx<22&&dy>-8&&dy<58; /* objects can't hide behind a tree canopy */return dx<10&&dy>-4&&dy<16}))return false;
-    if(D.some(o=>decoOn(o,cc,rr)&&(d.plot||!!decoOf(o.k).g===!!d.g)))return false}
+    if(!d.nonat&&!d.road&&DECOR.some(o=>{if(o.k==='house'||o===G.movN)return false;const dx=Math.abs(o.x-x),dy=o.y-y;if(o.k.startsWith('tree')&&!d.g)return dx<22&&dy>-8&&dy<58; /* objects can't hide behind a tree canopy */return dx<10&&dy>-4&&dy<16}))return false;
+    if(D.some(o=>{if(!decoOn(o,cc,rr))return false;const od=decoOf(o.k);return d.plot?!od.road:d.road&&od.shape?true:decoLay(od)===decoLay(d)}))return false}
   return true}
 /* Free tiles the game itself leaves alone when it picks a spot (previews, critters, pet digs): the dirt road, the farmhouse's
    front walk and land that is not bought yet. The player can still build there. */
-function quietTile(c,r){const [hc,hr]=bCell('home',HOME_X,HOME_Y);return !(r>=21&&r<=23)&&!(Math.abs(c-hc)<=1&&r>hr&&r<=hr+6)&&!EXPANSIONS.some((e,i)=>i>=(G.st.exp||0)&&c>=e.c0&&c<=e.c1&&r>=e.r0&&r<=e.r1)}
+function quietTile(c,r){const [hc,hr]=bCell('home',HOME_X,HOME_Y);return !roadAt(c,r)&&!(Math.abs(c-hc)<=1&&r>hr&&r<=hr+6)&&!EXPANSIONS.some((e,i)=>i>=(G.st.exp||0)&&c>=e.c0&&c<=e.c1&&r>=e.r0&&r<=e.r1)}
 /* What the next one costs. Pieces with a price ladder (lad) get dearer with each one of that ladder owned; the last price
    repeats. Apple and peach trees share one ladder (Rob, Dec 22). */
 const ladN=l=>(G.st.deco||[]).filter(o=>(decoOf(o.k)||{}).lad===l).length;
@@ -118,6 +126,12 @@ function giveLogin(r){const st=G.st;if(r.gold)st.gold+=r.gold;if(r.xp)st.xp+=r.x
 /* Rob (Dec 20): clearing trees, bushes, rocks and stumps is free (was tree 60, bush 15, rock 30, stump 30) */const CLEAR_COST={tree:0,bush:0,rock:0,stump:0};
 CLEAR_COST.fence=0;/* Rob (Dec 21): every tile can be freed, so the old fence pieces clear like rocks */
 const natKind=d=>d.k.startsWith('tree')?'tree':d.k;
+const natHere=(c,r)=>DECOR.find(d=>natKind(d) in CLEAR_COST&&Math.floor(d.x/T)===c&&Math.floor(d.y/T)===r);
+/* the building (or bin, board, stand...) whose footprint covers a tile */
+const bAtTile=(c,r)=>bList().find(([k,x,y])=>{const t=bTiles(k,x,y);return c>=t[0]&&c<=t[2]&&r>=t[1]&&r<=t[3]});
+/* Can this tree, bush, rock, stump or fence piece stand on tile c,r (Rob, Dec 22: scenery moves too). Like any piece it needs a free tile, and a tree must not hide a
+   plot, a building or a piece behind it: the same tiles those may not be placed on. */
+function natFree(d,c,r){const m=G.movN;G.movN=d;let ok=tileFree(c,r,{k:'_n'});if(ok&&natKind(d)==='tree')for(let rr=r-3;ok&&rr<=r;rr++)for(let cc=c-1;cc<=c+1;cc++)if(rr>=2&&cc>=1&&cc<WW/T-1&&!tileFree(cc,rr,{k:'_n',nonat:1}))ok=false;G.movN=m;return ok}
 function natAt(c,r){/* Rob: let the player clear trees, bushes, rocks and stumps (Decorate > remove) */let best=null,bd=1e9;DECOR.forEach(d=>{if(!(natKind(d) in CLEAR_COST))return;const dc=Math.floor(d.x/T),dr=Math.floor(d.y/T),tall=natKind(d)==='tree';if(Math.abs(dc-c)>(tall?1:0))return;if(r>dr||r<dr-(tall?3:0))return;const dist=Math.abs(d.x-(c*T+8))+Math.abs(dr-r)*2;if(dist<bd){bd=dist;best=d}});return best}
 /* Greenhouse (L18): 4 beds, exotic crops only (Rob, Dec 22), no watering, 3 crops per seed [numbers are guesses] */
 const GH_SLOTS=4,GH_YIELD=3,GH_SPEED=.8;
@@ -203,7 +217,7 @@ const ACH=[
   {id:'deco',name:'Decorator',d:'Place {n} decorations',g:[10,50,150]},{id:'festival',name:'Festival Star',d:'Win {n} festival prizes',g:[1,4,12]},
   {id:'honey',name:'Busy Bee',d:'Collect {n} honey',g:[10,100,400]},{id:'fruit',name:'Orchard Keeper',d:'Pick {n} fruit',g:[15,150,600]},{id:'chest',name:'Treasure Hunter',d:'Fish up {n} treasure chests',g:[1,10,40]},{id:'golden',name:'Midas Touch',d:'Harvest {n} golden crops',g:[1,10,50]},{id:'level',name:'Seasoned Farmer',d:'Reach level {n}',g:[10,15,20]}];
 const ACH_GOLD=[60,200,600],ROMAN=['I','II','III'];
-function achVal(id){const st=G.st,S=st.stats||{};if(id==='species')return Object.keys(st.fish.log||{}).filter(k=>st.fish.log[k]>0).length;if(id==='friends')return VILLS.filter(v=>hearts(v.id)>=5).length;if(id==='deco')return (st.deco||[]).length;if(id==='level')return st.level;if(id==='festival')return S.festival||0;return S[id]||0}
+function achVal(id){const st=G.st,S=st.stats||{};if(id==='species')return Object.keys(st.fish.log||{}).filter(k=>st.fish.log[k]>0).length;if(id==='friends')return VILLS.filter(v=>hearts(v.id)>=5).length;if(id==='deco')return (st.deco||[]).filter(o=>!decoOf(o.k)?.own).length;/* the farm's own road and pond don't count */if(id==='level')return st.level;if(id==='festival')return S.festival||0;return S[id]||0}
 const achTier=a=>a.g.filter(n=>achVal(a.id)>=n).length;
 const achClaimable=()=>ACH.reduce((s,a)=>s+Math.max(0,achTier(a)-((G.st.achC||{})[a.id]||0)),0);
 // toast once for every newly reached tier

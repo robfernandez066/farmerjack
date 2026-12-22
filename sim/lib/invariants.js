@@ -171,16 +171,18 @@ const STATE = [
   },
   {
     /* Dec 21 free placement: one solid thing per tile. Sprinklers share a plot's tile; ground pieces (paths) are their own
-       layer under decor. Sprinklers from before Dec 21 may stand off the plots. */
+       layer under decor, and Dirt Road (Dec 22) lies under everything. Sprinklers from before Dec 21 may stand off the plots. */
     id: 'free-placement', desc: 'No two plots, buildings or pieces share a tile; no plot is planted under a sprinkler; put-away plots are counted',
     check: ({ api, st }) => {
-      const out = [], solid = new Map(), ground = new Set(), plots = new Map();
+      const out = [], solid = new Map(), ground = new Set(), road = new Set(), plots = new Map();
       const put = (c, r, what) => { const k = `${c},${r}`; if (solid.has(k)) out.push(`${what} and ${solid.get(k)} share tile ${k}`); solid.set(k, what); };
       for (const p of st.plots || []) { const k = `${p.c},${p.r}`; if (plots.has(k)) out.push(`two plots on tile ${k}`); plots.set(k, p); }
       for (const o of st.deco || []) {
         const d = api.decoOf(o.k);
         if (!d) { out.push(`unknown piece ${o.k}`); continue; }
+        if (d.road) { const k = `${o.c},${o.r}`; if (road.has(k)) out.push(`two road pieces on tile ${k}`); road.add(k); continue; } // the bottom layer: it may lie under anything
         for (let i = 0; i < (d.w || 1); i++) for (let j = 0; j < (d.rows || 1); j++) {
+          if (!api.decoCov(d, o.c, o.r, o.c + i, o.r - j)) continue; // the pond's corners are free
           const k = `${o.c + i},${o.r - j}`, p = plots.get(k);
           if (p && !d.sprk) out.push(`${o.k} stands on the plot at ${k}`);
           if (p && d.sprk && p.crop) out.push(`${p.crop} planted under the sprinkler at ${k}`);

@@ -34,6 +34,9 @@ const TAP_SCENES=new Set(['farm']);
 const DECOR=[];
 /* trees, rocks and fences cleared since the farm was planned (a building was put on them) leave the farm at once */
 function dropCleared(){const cl=new Set(G.st.cleared||[]);for(let i=DECOR.length-1;i>=0;i--)if(cl.has(DECOR[i].id))DECOR.splice(i,1)}
+/* Where a tree, bush, rock, stump or fence piece stands on tile c,r. st.moved = {id: [c, r]} for the ones the player moved; the id keeps the first spot. */
+const natXY=(d,c,r)=>[c*T+8,r*T+(d.k==='fence'?11:14)];
+function natMoved(){const m=(G.st&&G.st.moved)||{};DECOR.forEach(d=>{const p=m[d.id];if(p)[d.x,d.y]=natXY(d,...p)})}
 function planDecor(){
   const R=rng(7);
   const blocked=(c,r)=>(c>=13&&c<=24&&r>=15&&r<=23)||(r>=21&&r<=23)||(c>=8&&c<=16&&r>=8&&r<=15)||(c>=11&&c<=13&&r>=14&&r<=22)||(c>=20&&c<=31&&r>=24&&r<=32);
@@ -45,7 +48,7 @@ function planDecor(){
     DECOR.push({k:kind,x:c*T+8+Math.floor(R()*5-2),y:r*T+14})}
   for(let i=DECOR.length-1;i>=0;i--){const d=DECOR[i];const mg=d.k.startsWith('tree')?16:8,inExp=EXPANSIONS.some(e=>d.x>e.c0*T-mg&&d.x<(e.c1+1)*T+mg&&d.y>e.r0*T-2&&d.y<(e.r1+1)*T+(d.k.startsWith('tree')?52:18)); /* trees are tall: clear any whose canopy would cover a plot (Rob) */if(inExp||(d.x>MILL_X-48&&d.x<MILL_X+44&&d.y>MILL_Y-40&&d.y<MILL_Y+26)||[[FORGE_X-12,FORGE_Y],[KITCH_X,KITCH_Y],[QB_X,QB_Y+20],[COOP_X,COOP_Y+16],[BARN_X,BARN_Y+16]].some(([x,y])=>d.x>x-44&&d.x<x+44&&d.y>y-64&&d.y<y+28))DECOR.splice(i,1)}
   for(let c=14;c<=22;c++)DECOR.push({k:"fence",x:c*T+8,y:16*T+11}); /* Rob: up 4px so it clears the plots */
-  {const cl=new Set((G.st&&G.st.cleared)||[]);DECOR.forEach(d=>d.id=d.k+'@'+d.x+','+d.y);for(let i=DECOR.length-1;i>=0;i--)if(cl.has(DECOR[i].id))DECOR.splice(i,1)}
+  {const cl=new Set((G.st&&G.st.cleared)||[]);DECOR.forEach(d=>d.id=d.k+'@'+d.x+','+d.y);natMoved();for(let i=DECOR.length-1;i>=0;i--)if(cl.has(DECOR[i].id))DECOR.splice(i,1)}
   {const h=(G.st&&G.st.bpos&&G.st.bpos.home)||BDEF.home;DECOR.push({k:'house',x:h[0],y:h[1]})}
 }
 // FarmerJack: art-only farm ground treatment. Does not touch global PAL,
@@ -60,12 +63,9 @@ const FJ_FARM_GROUND_PALETTES = {
 function fjRefineFarmGround(g, decor) {
   const W=g.w,H=g.h,src=g.d.slice(),P=FJ_FARM_GROUND_PALETTES.summer;
   const grass=new Set(['g1','g2','g3','g4','g5'].map(k=>PAL[k]));
-  const paths=new Set(['path','path2','path3','gr','gr2'].map(k=>PAL[k]));
   const shadow=new PG(W,H);
   for(const d of decor) {
-    if(d.k.startsWith('tree')) shadow.ell(d.x,d.y-1,10,3,'#ffffff');
-    else if(d.k==='house') shadow.ell(d.x,d.y-1,30,4,'#ffffff');
-    else if(d.k!=='fence') shadow.ell(d.x,d.y-1,6,2,'#ffffff');
+    shadow.ell(d.x,d.y-1,30,4,'#ffffff');
   }
   const hash=(x,y,s)=>{let n=Math.imul(x+701,374761393)^Math.imul(y+983,668265263)^Math.imul(s,69069);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296};
   // Precompute tiny lattice corner values once; cache full-resolution fields.
@@ -79,11 +79,10 @@ function fjRefineFarmGround(g, decor) {
       for(let x=0;x<W;x++){const a=xs[x],f=xf[x],lo=cells[r0+a]+(cells[r0+a+1]-cells[r0+a])*f,hi=cells[r1+a]+(cells[r1+a+1]-cells[r1+a])*f;out[offset+x]=lo+(hi-lo)*h}}
     return out;
   };
-  const meadow=field(29,21,41),grain=field(9,7,73),dirt=field(12,7,17),tufts=field(34,23,90);
-  const water={ [PAL.wa1]:"#659da7",[PAL.wa2]:"#477f91",[PAL.wa3]:"#a5c9ca",[PAL.wa4]:"#3d6d83",[PAL.sand]:"#cab98b"};
+  const meadow=field(29,21,41),grain=field(9,7,73),tufts=field(34,23,90);
   const at=(x,y)=>x>=0&&x<W&&y>=0&&y<H?src[y*W+x]:null;
-  const isPath=(x,y)=>paths.has(at(x,y)),isGrass=(x,y)=>grass.has(at(x,y));
-  // No geometry changes: preserve all source grass/shadow/path/pond/soil/flower silhouettes.
+  const isGrass=(x,y)=>grass.has(at(x,y));
+  // No geometry changes: preserve the source grass, shadow and flower silhouettes.
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){
     const i=y*W+x,c=src[i];
     if(grass.has(c)){
@@ -97,18 +96,6 @@ function fjRefineFarmGround(g, decor) {
         if(hash(x,y,109)<.025)p=v<.48?1:2;
         g.d[i]=P[p];
       }
-    } else if(paths.has(c)){
-      const edge=!isPath(x,y-1)||!isPath(x,y+1)||!isPath(x-1,y)||!isPath(x+1,y);
-      const above=!isPath(x,y-1),below=!isPath(x,y+1);
-      if(c===PAL.gr)g.d[i]='#b2a189';
-      else if(c===PAL.gr2)g.d[i]='#91836f';
-      else if(edge)g.d[i]=below?'#ad8a5e':above?'#d4bb8f':'#bd9b6e';
-      else {
-        const v=dirt[i];
-        g.d[i]=c===PAL.path2?'#c0a072':c===PAL.path3?'#d6bc90':v<.3?'#c8a97c':v>.75?'#d0b38a':'#cdb084';
-      }
-    } else {
-      if(water[c])g.d[i]=water[c];
     }
   }
   // Irregular small pixel clumps in the meadow, never crossing the original grass mask
@@ -133,37 +120,45 @@ function fjAddFarmGroundSeasonMap(map,hex,season){
   const a=FJ_FARM_GROUND_PALETTES.summer,b=FJ_FARM_GROUND_PALETTES[season];
   if(b) a.forEach((c,i)=>map.set(hex(c).join(),hex(b[i])));
 }
-/* The painted farm ground. The dirt walk to the farmhouse door is only there while the house stands on its first spot; the random
-   stream is drawn either way, so everything else on the ground stays the same. Baked again when the farmhouse moves. */
-/* what the baked ground depends on: cleared trees and rocks (their shadows) and where the farmhouse stands */
-const groundKey=()=>JSON.stringify([(G.st&&G.st.cleared)||[],(G.st&&G.st.bpos&&G.st.bpos.home)||0]);
+/* The painted farm ground: one grass field (Rob, Dec 22). The road, the pond, the trees and their shadows are pieces that stand on it,
+   so only the farmhouse's shadow is baked in, and the ground is painted again when the farmhouse moves. */
+const groundKey=()=>JSON.stringify((G.st&&G.st.bpos&&G.st.bpos.home)||0);
 function bakeGround(sc){G.groundKey=groundKey();
-  {const h=DECOR.find(d=>d.k==='house');if(h)[h.x,h.y]=(G.st&&G.st.bpos&&G.st.bpos.home)||BDEF.home} /* its shadow is baked in: use where the farmhouse is now */
-  const walk=!(G.st&&G.st.bpos&&G.st.bpos.home);['ground','ground_spring','ground_fall','ground_winter'].forEach(k=>{if(sc.textures.exists(k))sc.textures.remove(k)});
-  // ---- ground ----
+  const h=DECOR.find(d=>d.k==='house');if(h)[h.x,h.y]=(G.st&&G.st.bpos&&G.st.bpos.home)||BDEF.home;
+  ['ground','ground_spring','ground_fall','ground_winter'].forEach(k=>{if(sc.textures.exists(k))sc.textures.remove(k)});
   const R=rng(42),g=new PG(WW,WH);
   for(let i=0;i<g.d.length;i++){const r=R();g.d[i]=PAL[r<.07?'g2':r<.11?'g3':'g1']}
   for(let i=0;i<1400;i++){const x=R()*WW|0,y=R()*WH|0,c=R()<.5?'g2':'g4';g.set(x-1,y-1,c).set(x,y,c).set(x+1,y-1,c);if(R()<.4)g.set(x,y-2,'g3')}
-  // shadows under decor
-  DECOR.forEach(d=>{if(d.k.startsWith('tree'))g.ell(d.x,d.y-1,10,3,'g5');else if(d.k==='house')g.ell(d.x,d.y-1,30,4,'g5');else if(d.k!=='fence')g.ell(d.x,d.y-1,6,2,'g4')});
-  // paths
-  const pathPx=(x,y,on=true)=>{const r=R();if(on)g.set(x,y,r<.08?'path2':r<.12?'path3':'path')};
-  for(let x=0;x<WW;x++)for(let y=21*T+4;y<23*T+12;y++){const e=Math.sin(x*.31)*1.5+Math.sin(x*.07)*1.2;if(y>21*T+6+e&&y<23*T+9-e)pathPx(x,y)}
-  for(let y=15*T;y<22*T;y++)for(let x=11.3*T;x<13.7*T;x++){const e=Math.sin(y*.4)*1.2;if(x>11.4*T+e&&x<13.6*T-e)pathPx(x|0,y,walk||y>21*T+6)}
-  for(let i=0;i<120;i++){const x=R()*WW|0,y=21*T+8+R()*24|0;g.set(x,y,'gr').set(x+1,y,'gr2')}
-  // (a soil border was painted round the first 6 plots; plots move now, so each brings its own edge. The rolls stay.)
-  for(let i=0;i<(3*T+4)*(2*T+4);i++)R();
-  // pond
-  const px=26*T,py=28*T;
-  g.ell(px,py,58,36,'sand');g.ell(px,py,54,32,'wa1');g.ell(px+2,py+4,44,24,'wa2');g.ell(px+4,py+7,30,15,'wa4');
-  for(let i=0;i<40;i++){const x=px-44+R()*88|0,y=py-24+R()*48|0,l=2+R()*5|0;const dx=(x-px)/50,dy=(y-py)/28;if(dx*dx+dy*dy<.8)g.rect(x,y,l,1,'wa3')}
-  [[px-30,py-12],[px+24,py+8],[px+33,py-14],[px-10,py+18]].forEach(([x,y])=>{g.ell(x,y,4,2.5,'lf');g.set(x+3,y,'wa2').set(x+4,y,'wa2');g.set(x-2,y-1,'lf3')});
+  if(h)g.ell(h.x,h.y-1,30,4,'g5');
   // flowers
-  for(let i=0;i<260;i++){const x=R()*WW|0,y=R()*WH|0;if(y>20*T&&y<24*T)continue;if(x>14*T&&x<22*T&&y>15*T&&y<22*T)continue;const pc=['wt','pink','go','#b7a6f2'][R()*4|0];g.set(x,y,pc).set(x-1,y,pc).set(x+1,y,pc).set(x,y-1,pc).set(x,y+1,pc).set(x,y,'go');if(pc==='go')g.set(x,y,'#e07a2c')}
-  fjRefineFarmGround(g,DECOR);
+  for(let i=0;i<260;i++){const x=R()*WW|0,y=R()*WH|0;if(x>14*T&&x<22*T&&y>15*T&&y<22*T)continue;const pc=['wt','pink','go','#b7a6f2'][R()*4|0];g.set(x,y,pc).set(x-1,y,pc).set(x+1,y,pc).set(x,y-1,pc).set(x,y+1,pc).set(x,y,'go');if(pc==='go')g.set(x,y,'#e07a2c')}
+  fjRefineFarmGround(g,DECOR.filter(d=>d.k==='house'));
   g.tex(sc,'ground')}
+/* ---- the farm's movable ground art (Rob, Dec 22): today's pond and dirt road, painted as pieces ---- */
+/* the pond, on its 8 x 6 tiles; the grass round it stays see-through */
+function paintPond(sc){const R=rng(26),g=new PG(8*T,6*T),px=4*T,py=3*T,W={wa1:'#659da7',wa2:'#477f91',wa3:'#a5c9ca',wa4:'#3d6d83',sand:'#cab98b'};
+  g.ell(px,py,58,36,W.sand);g.ell(px,py,54,32,W.wa1);g.ell(px+2,py+4,44,24,W.wa2);g.ell(px+4,py+7,30,15,W.wa4);
+  for(let i=0;i<40;i++){const x=px-44+R()*88|0,y=py-24+R()*48|0,l=2+R()*5|0,dx=(x-px)/50,dy=(y-py)/28;if(dx*dx+dy*dy<.8)g.rect(x,y,l,1,W.wa3)}
+  [[-30,-12],[24,8],[33,-14],[-10,18]].forEach(([a,b])=>{const x=px+a,y=py+b;g.ell(x,y,4,2.5,'lf');g.set(x+3,y,W.wa2).set(x+4,y,W.wa2);g.set(x-2,y-1,'lf3')});
+  g.tex(sc,'farmpond')}
+/* The contact shadow under a tree (r = 10) or a bush, rock or stump (r = 6), in the season's grass */
+function natShade(sc,big,si){const k='natsh'+(big?'T':'S')+si;if(sc.textures.exists(k))return k;const w=big?10:6,h=big?3:2,P=FJ_FARM_GROUND_PALETTES[SEASONS[si]],m=new PG(w*2+5,h*2+5),g=new PG(m.w,m.h);m.ell(w+2,h+2,w,h,'#ffffff');
+  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.get(x,y))g.set(x,y,P[!m.get(x-1,y)||!m.get(x+1,y)||!m.get(x,y-1)||!m.get(x,y+1)?6:5]);g.tex(sc,k);return k}
+/* Dirt Road pixels. has(c,r) = is there road on this tile. The edge waves with the world position and joins on to neighbours, so tiles side by side
+   read as one soft-edged road; a road three or more tiles wide keeps a wider grass verge, like the farm's own road. */
+function roadOn(has,x,y){const c=x>>4,r=y>>4;if(!has(c,r))return false;const run=(dc,dr)=>{let n=1;for(let i=1;i<3&&has(c+dc*i,r+dr*i);i++)n++;for(let i=1;i<3&&has(c-dc*i,r-dr*i);i++)n++;return n},
+    lx=x&15,ly=y&15,N=has(c,r-1),S=has(c,r+1),W=has(c-1,r),E=has(c+1,r),v=(run(0,1)>2?6:2.5)+Math.sin(x*.31)*1.5+Math.sin(x*.07)*1.2,h=(run(1,0)>2?6:2.5)+Math.sin(y*.4)*1.2,l=lx-h,t=ly-v,q=15-lx-h,b=15-ly-v,
+    side=(on,d)=>on||d>=0,out=(a,e,d1,d2)=>!a&&!e&&d1<4&&d2<4&&Math.hypot(4-d1,4-d2)>4.5,inn=(a,e,x2,d1,d2)=>a&&e&&!x2&&d1<0&&d2<0;
+  return side(N,t)&&side(S,b)&&side(W,l)&&side(E,q)&&!out(N,W,t,l)&&!out(N,E,t,q)&&!out(S,W,b,l)&&!out(S,E,b,q)&&!inn(N,W,has(c-1,r-1),t,l)&&!inn(N,E,has(c+1,r-1),t,q)&&!inn(S,W,has(c-1,r+1),b,l)&&!inn(S,E,has(c+1,r+1),b,q)}
+const roadHash=(x,y,s)=>{let n=Math.imul(x+701,374761393)^Math.imul(y+983,668265263)^Math.imul(s,69069);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296};
+function roadColor(on,x,y){const u=on(x,y-1),d=on(x,y+1);if(!u||!d||!on(x-1,y)||!on(x+1,y))return !d?'#ad8a5e':!u?'#d4bb8f':'#bd9b6e';
+  if(roadHash(x,y,5)<.007)return'#b2a189';if(roadHash(x-1,y,5)<.007)return'#91836f';const n=roadHash(x,y,11);if(n<.08)return'#c0a072';if(n<.12)return'#d6bc90';
+  const a=x/12,b=y/7,i=Math.floor(a),j=Math.floor(b),s=k=>k*k*(3-2*k),f=s(a-i),e=s(b-j),L=(p,q,k)=>p+(q-p)*k,v=L(L(roadHash(i,j,17),roadHash(i+1,j,17),f),L(roadHash(i,j+1,17),roadHash(i+1,j+1,17),f),e);return v<.3?'#c8a97c':v>.75?'#d0b38a':'#cdb084'}
+/* Paint a set of road tiles into g, whose top left pixel is the world pixel ox,oy */
+function paintRoad(g,has,tiles,ox=0,oy=0){const memo=new Map(),on=(x,y)=>{const k=x*4096+y;let v=memo.get(k);if(v===undefined)memo.set(k,v=roadOn(has,x,y));return v};
+  tiles.forEach(([c,r])=>{for(let y=r*16;y<r*16+16;y++)for(let x=c*16;x<c*16+16;x++)if(on(x,y))g.set(x-ox,y-oy,roadColor(on,x,y))});return g}
 function makeArt(sc){
-  bakeGround(sc);
+  bakeGround(sc);paintPond(sc);{/* one Dirt Road tile: the Build card and the piece in hand */const t=paintRoad(new PG(16,16),(c,r)=>c===4&&r===4,[[4,4]],64,64),g=new PG(32,32);for(let y=0;y<32;y++)for(let x=0;x<32;x++)g.set(x,y,t.get(x>>1,y>>1));g.tex(sc,'dirt35')}
 
   // ---- soil ----
   const soil=(k,a,b,c,l)=>{const s=new PG(16,16),Rs=rng(k.length*11);s.rect(0,0,16,16,a);s.rect(0,0,16,1,c);s.rect(0,0,1,15,c);
