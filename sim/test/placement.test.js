@@ -410,3 +410,23 @@ test('removing a greenhouse keeps ripe crops, loses growing ones without a refun
   assert.ok(s.do('actRestoreDeco', rc).ok);
   assert.strictEqual(s.api.ghGrowing(gh).length, 0);
 });
+
+test('paid set pieces: refused until the set is owned, then free, 3x3 and at most 6; removing one gives nothing back', () => {
+  const s = farm({ gold: 50 }), a = s.api, d = a.decoOf('koi_pond'), at = () => { const [c, r] = a.autoSpot('koi_pond', 18, 26); return [c - 1, r]; }; // Build mode centres a wide piece on the tile
+  refused(s, 'set', 'actPlaceDeco', 'koi_pond', ...at());
+  s.st.shop.own[d.set] = true;
+  s.sync();
+  for (let i = 0; i < d.max; i++) assert.strictEqual(s.do('actPlaceDeco', 'koi_pond', ...at()).cost, 0);
+  refused(s, 'max', 'actPlaceDeco', 'koi_pond', ...at());
+  const o = s.st.deco.find((x) => x.k === 'koi_pond');
+  for (let i = 0; i < 9; i++) assert.ok(!a.tileFree(o.c + (i % 3), o.r - Math.floor(i / 3), a.decoOf('bench')), 'a bench fits on the pond');
+  const rc = s.do('actRemoveDeco', o);
+  assert.ok(rc.ok && s.do('actRestoreDeco', rc).ok);
+  assert.strictEqual(s.st.gold, 50);
+});
+
+test('the Bakery needs a built Mill', () => {
+  const s = farm();
+  s.st.mill.built = false;
+  refused(s, 'locked', 'actPlaceDeco', 'bakery', ...s.api.autoSpot('bakery', 18, 26));
+});
