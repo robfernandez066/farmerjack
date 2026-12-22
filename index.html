@@ -986,7 +986,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261222140744';
+const FJ_BUILD='20261222142300';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1027,9 +1027,13 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
   if(s.tut>=12&&s.tut<99){s.tut=!s.cam?12:(s.exp===0?13:15);if(s.tut===13&&s.gold<EXPANSIONS[0].cost)s.gold=EXPANSIONS[0].cost}
   if(!s.mill)s.mill=freshMill();if(!s.carp)s.carp=freshCarp();if(s.carp.req&&s.carp.req.lines.some(l=>l.k!=='item'))s.carp.req=null;if(s.nails==null)s.nails=0;if(s.items.bread==null)s.items.bread=0;Object.keys(CROPS).forEach(k=>{if(s.items[k]==null)s.items[k]=0;if(s.seeds[k]==null)s.seeds[k]=0});if(s.mill.lv==null)s.mill.lv=0;
   if(!s.shop)s.shop={day:'',ads:0,own:{}};if(!s.shop.own)s.shop.own={};if(!s.smith)s.smith=freshSmith();if(!s.kitch)s.kitch=freshKitch();if(!s.coop)s.coop=freshCoop();if(!s.friend)s.friend={};if(s.level>1&&s.xp<xpFor(s.level))s.xp=xpFor(s.level);if(!s.deco)s.deco=[];if(!s.barn)s.barn=freshBarn();['custard','stew','pie','cheese','butter','cornbread','bpie','muffin','soap','mocha','cocoacake','vpud','bouquet'].forEach(k=>{if(s.kitch.out[k]==null)s.kitch.out[k]=0});['jam','preserve','egg','custard','stew','pie','milk','cheese','butter','honey','honeycake','apple','peach','cornbread','bpie','muffin','truffle','soap','wool','cloth','rug','sweater','coffee','cocoa','vanilla','orchid','mocha','cocoacake','vpud','bouquet'].forEach(k=>{if(s.items[k]==null)s.items[k]=0});if(s.kitch&&s.kitch.out&&s.kitch.out.honeycake==null)s.kitch.out.honeycake=0;if(!s.fish)s.fish=freshFish(s.toff||0);if(!s.lum)s.lum=freshLum(s.toff||0);if(!Number.isFinite(s.lum.planks))s.lum.planks=0;/* saves from the old Mill build panel can hold null planks (NaN); null nails are reset to 0 above */['bag','log'].forEach(b=>Object.keys(s.fish[b]).forEach(k=>{if(!FISH[k])delete s.fish[b][k]}));
-  /* Free placement (Dec 21): whether a sprinkler blocks a plot is worked out from the sprinkler itself, not stored. Sprinklers from
-     before the new prices are counted once (sprkLg) and give back their 2 planks each, once: sprkLg being set is the guard. */
-  (s.plots||[]).forEach(p=>{delete p.sk});{const n=s.deco.filter(o=>o.k==='sprinkler').length;if(n&&s.sprkLg==null){s.sprkLg=n;s.lum.planks+=n*SPRK_OLD.pl}}
+  /* Free placement (Dec 21): whether a sprinkler blocks a plot is worked out from the sprinkler itself, not stored. */
+  (s.plots||[]).forEach(p=>{delete p.sk});
+  /* Pieces bought before their price ladder: note what was paid, once (oldPaid being set is the guard, so it is always set). sprkLg was the count of
+     such sprinklers; those from before it also give back their 2 planks. */
+  if(!s.oldPaid){const old={};s.deco.forEach(o=>{const d=decoOf(o.k);if(d&&d.lad)(old[d.lad]=old[d.lad]||[]).push(d.was)});
+    if(old.sprk){if(s.sprkLg==null)s.lum.planks+=old.sprk.length*2;else old.sprk.length=Math.min(old.sprk.length,s.sprkLg)}
+    Object.values(old).forEach(l=>l.sort((a,b)=>a-b));s.oldPaid=old;delete s.sprkLg}
   /* The Greenhouse grows exotics only (Rob, Dec 22): an ordinary crop left in a bed from before that goes to the inventory */
   s.deco.forEach(o=>{if(o.k==='greenhouse')(o.s||[]).forEach((x,i)=>{if(x&&CROPS[x.k]){s.items[x.k]+=GH_YIELD;o.s[i]=null}})});
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
@@ -1261,12 +1265,15 @@ function seasonGround(sc,si){const key=si===1?'ground':'ground_'+SEASONS[si];if(
 /* ---- daily quest board (L3): 3 small goals a day, reset at midnight ET, gold+XP rewards [numbers are guesses] ---- */
 const QUEST_UNLOCK=3;
 // ---- decorations (round 3): buy and place on free farm tiles; refunded in full when removed [prices/levels are guesses] ----
+/* Rob (Dec 21-22): sprinklers, beehives and fruit trees each have their own ladder: 1st to 4th, then 20,000 each, no max, no
+   planks. Compost bins are flat. was = the price before the ladders (refunds of pieces bought then). */
+const RISE=[1500,3000,6000,12000,20000];
 const DECO_UNLOCK=6,DECO=[
   {k:'path_gravel',name:'Gravel Path',sh:'paths8',f:2,cost:5,lv:3,g:1},{k:'path_stone',name:'Stone Path',sh:'paths8',f:0,cost:10,lv:3,g:1},{k:'path_wood',name:'Wood Path',sh:'paths8',f:1,cost:15,lv:3,g:1},
   {k:'fence_h',name:'Fence',sh:'deco8',f:0,cost:20,lv:3},{k:'fence_v',name:'Side Fence',sh:'deco8',f:1,cost:20,lv:3},{k:'fence_post',name:'Fence Post',sh:'deco8',f:2,cost:15,lv:3},
   {k:'flowerbed_red',name:'Red Flowers',sh:'deco8',f:3,cost:40,lv:4},{k:'flowerbed_yellow',name:'Yellow Flowers',sh:'deco8',f:4,cost:40,lv:4},{k:'flowerbed_blue',name:'Blue Flowers',sh:'deco8',f:5,cost:40,lv:4},
   {k:'barrel_planter',name:'Barrel Planter',sh:'deco8',f:6,cost:60,lv:5},{k:'scarecrow',name:'Scarecrow',sh:'decoT8',f:1,cost:100,lv:5,h:64},{k:'bench',name:'Bench',sh:'bench8',f:0,cost:200,lv:6,w:2},
-  {k:'lamppost',name:'Lamppost',sh:'decoT8',f:0,cost:150,lv:8,h:64},{k:'birdbath',name:'Birdbath',sh:'deco8',f:7,cost:120,lv:10},{k:'sprinkler',name:'Sprinkler',sh:'sprk',f:0,costs:[1500,3000,6000,12000,20000]/* Rob (Dec 21): 1st to 4th, then 20,000 each, no max, no planks (was 500 gold + 2 planks) */,lv:7,sprk:1},{k:'beehive',name:'Beehive',sh:'hive',f:0,cost:600,pl:3,lv:9,hive:1},{k:'compost',name:'Compost Bin',sh:'comp24',f:0,cost:400,pl:2,lv:9,comp:1,max:2},{k:'tree_apple',name:'Apple Tree',sh:'ftree14',f:0,cost:800,lv:8,h:96,fruit:'apple'},{k:'tree_peach',name:'Peach Tree',sh:'ftree14',f:4,cost:1000,lv:10,h:96,fruit:'peach'},{k:'greenhouse',name:'Greenhouse',sh:'gh19',f:1,cost:0,lv:18,w:3,rows:2,gh:1,max:1}/* Rob (Dec 20): big pieces are free too (Greenhouse was 2000, Museum 1500, Loom 1500, Creamery 600) */,{k:'museum',name:'Museum',sh:'mus21',f:1,cost:0,lv:13,w:3,rows:2,mus:1,max:1},{k:'loom',name:'Loom',sh:'loom22',f:1,cost:0,lv:21,w:3,rows:2,loom:1,max:1,chain:'wool'},{k:'creamery',name:'Creamery',sh:'cream23',f:1,cost:0,lv:11,w:3,rows:2,loom:1,max:1,chain:'milk'},{k:'bakery',name:'Bakery',sh:'bake30',f:1,cost:0,lv:MILL_UNLOCK,w:3,rows:2,loom:1,max:1,chain:'flour'},
+  {k:'lamppost',name:'Lamppost',sh:'decoT8',f:0,cost:150,lv:8,h:64},{k:'birdbath',name:'Birdbath',sh:'deco8',f:7,cost:120,lv:10},{k:'sprinkler',name:'Sprinkler',sh:'sprk',f:0,lad:'sprk',costs:RISE,was:500,lv:7,sprk:1},{k:'beehive',name:'Beehive',sh:'hive',f:0,lad:'hive',costs:RISE,was:600,lv:9,hive:1},{k:'compost',name:'Compost Bin',sh:'comp24',f:0,lad:'comp',costs:[1500],was:400,lv:9,comp:1,max:2},{k:'tree_apple',name:'Apple Tree',sh:'ftree14',f:0,lad:'tree',costs:RISE,was:800,lv:8,h:96,fruit:'apple'},{k:'tree_peach',name:'Peach Tree',sh:'ftree14',f:4,lad:'tree',costs:RISE,was:1000,lv:10,h:96,fruit:'peach'},{k:'greenhouse',name:'Greenhouse',sh:'gh19',f:1,cost:0,lv:18,w:3,rows:2,gh:1,max:1}/* Rob (Dec 20): big pieces are free too (Greenhouse was 2000, Museum 1500, Loom 1500, Creamery 600) */,{k:'museum',name:'Museum',sh:'mus21',f:1,cost:0,lv:13,w:3,rows:2,mus:1,max:1},{k:'loom',name:'Loom',sh:'loom22',f:1,cost:0,lv:21,w:3,rows:2,loom:1,max:1,chain:'wool'},{k:'creamery',name:'Creamery',sh:'cream23',f:1,cost:0,lv:11,w:3,rows:2,loom:1,max:1,chain:'milk'},{k:'bakery',name:'Bakery',sh:'bake30',f:1,cost:0,lv:MILL_UNLOCK,w:3,rows:2,loom:1,max:1,chain:'flour'},
   {k:'fest_arch',name:'Blossom Arch',sh:'fest9',f:0,cost:0,lv:1,h:64,fest:1},{k:'fest_lantern',name:'Sun Lantern',sh:'fest9',f:1,cost:0,lv:1,h:64,fest:1},{k:'fest_pumpkins',name:'Harvest Pile',sh:'fest9',f:2,cost:0,lv:1,h:64,fest:1},{k:'fest_snowman',name:'Snowman',sh:'fest9',f:3,cost:0,lv:1,h:64,fest:1}];
 const ICON_PX=19,ICON_SM=10,ICON_UNI=new Set(['rain29','hud13','hammer26','pick26','seedbag26','bldic26','hearts32','exo26','exoseed26','exog26','jewel27','townic27','satchel26','wish26']),ICON_UK=new Set(['bld_bakery','b_barn','b_coop','b_kitch','b_mill','bld_creamery','bld_greenhouse','bld_loom','bld_mill','bld_museum','crateE','crateF','heart','heartBig','heartE','heartF','icAdSkip','icAuto','icComp','icWagon','ljack','mat_charm','mat_pearl','mat_scale','pawStar','petBed','petBowl','recCook','recNo','recOk','recUnknown','slotLocked','slotOpen','townSign','ui_bonus_gold','ui_refill_fish','ui_refill_lumber','can','chestC','chestO','dibber','gem_amethyst','gem_emerald','gem_ruby','giftBox','gold_carrot','gold_pumpkin','gold_strawberry','gold_turnip','gold_wheat','iaxe','iaxe1','iaxe2','icBasket','icBook','icCal','icFest','icTrophy','ilog','inails','iplank','item_apple','item_blueberry','item_bpie','item_bread','item_butter','item_carrot','item_cheese','item_cloth','item_comm','item_corn','item_cornbread','item_cream','item_custard','item_egg','item_flour','item_gem_amethyst','item_gem_emerald','item_gem_ruby','item_hay','item_honey','item_honeycake','item_jam','item_lavender','item_milk','item_muffin','item_ore_copper','item_ore_gold','item_ore_iron','item_peach','item_pie','item_preserve','item_pumpkin','item_rug','item_soap','item_stew','item_strawberry','item_sunflower','item_sweater','item_truffle','item_turnip','item_wheat','item_wool','nails_box','nails_bundle','ore_copper','ore_gold','ore_iron','pickaxe','recipeCard','ribbon','scythe','seed_blueberry','seed_carrot','seed_corn','seed_lavender','seed_pumpkin','seed_strawberry','seed_sunflower','seed_turnip','seed_wheat','streakGift','ui_quest']); /* v26 batch 2 redrawn keys */ /* Rob: one icon size everywhere (ICON_PX), plus one small size for inline cost/price badges */
 const decoOf=k=>DECO.find(d=>d.k===k),isBuild=d=>!!(d&&(d.sprk||d.hive||d.fruit||d.gh||d.mus||d.loom||d.comp)),BUILD_UNLOCK=7;ICON.icBuild=['hammer21',0];DECO.forEach(d=>ICON['d_'+d.k]=[d.sh,d.f]);ICON.d_plot=['ploticon',0];ICON.d_bakery=['bakeic30',0,3.33];ICON.bld_bakery=['bakeic30',0];/* 32px icon drawn at the other Build cards' size */ICON.icDeco=['deco8',3];/* v13 HUD icon pass (replaces procedural icons) */Object.assign(ICON,{gear:['hud13',0],hudFish:['hud13',1],hudAxe:['hud13',2],icShop:['hud13',3],heartBig:['hud13',4],icDeco:['hud13',5],icPaw:['hud13',6],recBook:['hud13',7],hudTown:['hud13',8],icX:['hud13',9],icXr:['hud13',10],arrowL:['hud13',11],tv:['hud13',12],icPlay:['hud13',13],lock:['hud13',14],lockOn:['hud13',14],lockOff:['hud13',15],icReroll:['hud13',16],reset:['hud13',17],star:['hud13',18],coin:['hud13',19],hudSpring:['hud13',20],icSun:['hud13',21],hudAutumn:['hud13',22],hudWinter:['hud13',23],plus:['hud13',24],dot:['hud13',25],note:['hud13',26],hudSound:['hud13',27],hand:['hud13',28]});Object.assign(ICON,{icSatchel:['satchel26',0],icWish:['wish26',0],icBoard:['townic27',0],icCafe:['townic27',1],icRestore:['townic27',2],icJewel:['townic27',3],icBuild:['hammer26',0],hudPick:['pick26',0],icSeedBag:['seedbag26',0],b_mill:['bldic26',0],b_coop:['bldic26',1],b_barn:['bldic26',2],b_kitch:['bldic26',3],ljack:['bldic26',4],townSign:['bldic26',5],heartF:['hearts32',0],heartH:['hearts32',1],heartE:['hearts32',2]}); /* v26 icon pass batch 3 */ /* v26 icon pass */
@@ -1293,14 +1300,17 @@ function tileFree(c,r,d){const st=G.st,D=(st.deco||[]).filter(o=>o!==G.movO),B=b
 /* Free tiles the game itself leaves alone when it picks a spot (previews, critters, pet digs): the dirt road, the farmhouse's
    front walk and land that is not bought yet. The player can still build there. */
 function quietTile(c,r){const [hc,hr]=bCell('home',HOME_X,HOME_Y);return !(r>=21&&r<=23)&&!(Math.abs(c-hc)<=1&&r>hr&&r<=hr+6)&&!EXPANSIONS.some((e,i)=>i>=(G.st.exp||0)&&c>=e.c0&&c<=e.c1&&r>=e.r0&&r<=e.r1)}
-/* What the next one costs. Sprinklers get dearer with each one owned; the last price repeats. */
-const sprkN=()=>(G.st.deco||[]).filter(o=>o.k==='sprinkler').length;
-const decoCost=d=>d.costs?d.costs[Math.min(sprkN(),d.costs.length-1)]:d.cost;
-/* Sprinklers bought before Dec 21 cost 500 gold; st.sprkLg counts them. They fill the lowest price steps, so while only
-   those are left a removal gives back the 500 really paid; otherwise it gives back the dearest step owned. Buying and
+/* What the next one costs. Pieces with a price ladder (lad) get dearer with each one of that ladder owned; the last price
+   repeats. Apple and peach trees share one ladder (Rob, Dec 22). */
+const ladN=l=>(G.st.deco||[]).filter(o=>(decoOf(o.k)||{}).lad===l).length;
+const decoCost=d=>d.lad?d.costs[Math.min(ladN(d.lad),d.costs.length-1)]:d.cost;
+/* Pieces bought before the ladders: st.oldPaid[lad] lists the gold really paid for each. They fill the lowest price steps, so
+   while only those are left a removal gives back one of these; otherwise it gives back the dearest step owned. Buying and
    removing in any order can never earn gold. */
-const SPRK_OLD={cost:500,pl:2};
-const decoRefund=d=>{if(!d.costs)return d.cost;const n=sprkN();return n<=(G.st.sprkLg||0)?SPRK_OLD.cost:d.costs[Math.min(n,d.costs.length)-1]};
+const oldPaid=d=>{const l=d.lad&&G.st.oldPaid[d.lad]||[];return ladN(d.lad)<=l.length?l:[]};
+/* Where a ladder stands: pieces owned and how many of them are old-price ones. */
+const ladAt=d=>d.lad?ladN(d.lad)+'/'+(G.st.oldPaid[d.lad]||[]).length:'';
+const decoRefund=d=>{if(!d.lad)return d.cost;const l=oldPaid(d);return l.length?l[l.length-1]:d.costs[Math.min(ladN(d.lad),d.costs.length)-1]};
 /* ---- Farmhouse milestones (Rob): tap the house for tiered goals; finishing a tier upgrades the house [numbers are guesses] ---- */
 const SPRK_R=2/* Rob (Dec 21): waters 5x5, was 4 = 9x9 */,HOME_UNLOCK=3,HOME_GOLD=.05;
 const hS=k=>(G.st.stats||{})[k]||0,maxHearts=()=>Math.max(0,...VILLS.map(v=>hearts(v.id))),bestTool=()=>Math.max(0,...Object.values(G.st.smith.tools||{})),riverFish=()=>Object.keys(FISH).filter(k=>FISH[k].loc==='river'&&(G.st.fish.log||{})[k]>0).length;
@@ -1619,24 +1629,25 @@ function actCollectKitchen(){const st=G.st,k=st.kitch;if(!k||!k.built)return{ok:
 /* ---- Build-mode decor (was the state half of UI.placeDecoAt): Creamery, Loom, sprinklers, hives, trees, decor. ---- */
 function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
   const cost=decoCost(d);if(st.gold<cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
-  if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};st.deco.push(o);let lost=null;if(d.sprk){if(st.sprkLg==null)st.sprkLg=0;lost=clearPlot(c,r)}
+  if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};st.deco.push(o);const lost=d.sprk?clearPlot(c,r):null;
   return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost}}
 /* A sprinkler landing on a plot: whatever grows there is gone, crop and seed (Rob, Dec 21: no refund). Returns the lost crop. */
 function clearPlot(c,r){const p=plotAt(c,r);if(!p)return null;const k=p.crop;p.crop=null;p.last=null;p.w=false;p.t=0;p.g=0;return k}
 /* Pick a placed piece up and set it down with its left tile at c,r. Free; it keeps everything it holds. */
 function actMoveDeco(o,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};if(o.c===c&&o.r===r)return{ok:false,why:'same'};const d=decoOf(o.k);
   const m=G.movO;G.movO=o;const free=tileFree(c,r,d);G.movO=m;if(!free)return{ok:false,why:'blocked'};o.c=c;o.r=r;return{ok:true,lost:d.sprk?clearPlot(c,r):null}}
-/* Take a placed piece away: full refund (sprinklers: decoRefund). A greenhouse hands over ripe crops; those still growing are
+/* Take a placed piece away: full refund (price ladders: decoRefund). A greenhouse hands over ripe crops; those still growing are
    lost with no refund, and the game asks first (Rob, Dec 21).
    The result is the receipt actRestoreDeco needs to undo it. */
-function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const i=(st.deco||[]).indexOf(o);if(i<0)return{ok:false,why:'unbuilt'};const d=decoOf(o.k),gold=d.fest?0:decoRefund(d),planks=d.fest?0:(d.pl||0),old=!!d.sprk&&sprkN()<=(st.sprkLg||0);
+function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const i=(st.deco||[]).indexOf(o);if(i<0)return{ok:false,why:'unbuilt'};const d=decoOf(o.k),gold=d.fest?0:decoRefund(d),planks=d.fest?0:(d.pl||0),old=oldPaid(d).length>0;
   st.deco.splice(i,1);if(d.gh&&o.s){ghCollect(o);o.s=null}
-  if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1}else{st.gold+=gold;st.lum.planks+=planks;if(old)st.sprkLg--}
-  return{ok:true,o,d,gold,planks,old,at:now()}}
-/* Undo a removal: rc is the result actRemoveDeco gave. Pays back exactly what that removal refunded. A beehive comes back with the
+  if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1}else{st.gold+=gold;st.lum.planks+=planks;if(old)st.oldPaid[d.lad].pop()}
+  return{ok:true,o,d,gold,planks,old,lad:ladAt(d),at:now()}}
+/* Undo a removal: rc is the result actRemoveDeco gave. Pays back exactly what that removal refunded, so it is refused
+   ('ladder') while its price ladder stands anywhere else than right after the removal. A beehive comes back with the
    honey and progress it had, a fruit tree with its growth and fruit: their clocks stood still while they were away. */
-function actRestoreDeco(rc){const st=G.st;if(!rc||!rc.ok||rc.back||st.deco.includes(rc.o))return{ok:false,why:'none'};const {o,d}=rc;if(!tileFree(o.c,o.r,d))return{ok:false,why:'blocked'};if(d.fest?!((st.festOwn||{})[d.k]>0):st.gold<rc.gold||st.lum.planks<rc.planks)return{ok:false,why:'cost'};
-  if(d.fest)st.festOwn[d.k]--;else{st.gold-=rc.gold;st.lum.planks-=rc.planks;if(rc.old)st.sprkLg++}{const away=now()-rc.at;if(d.hive&&o.t)o.t+=away;if(d.fruit&&o.p!=null){o.p+=away;o.f+=away}}st.deco.push(o);rc.back=1;if(d.sprk)clearPlot(o.c,o.r);return{ok:true,o}}
+function actRestoreDeco(rc){const st=G.st;if(!rc||!rc.ok||rc.back||st.deco.includes(rc.o))return{ok:false,why:'none'};const {o,d}=rc;if(ladAt(d)!==rc.lad)return{ok:false,why:'ladder'};if(!tileFree(o.c,o.r,d))return{ok:false,why:'blocked'};if(d.fest?!((st.festOwn||{})[d.k]>0):st.gold<rc.gold||st.lum.planks<rc.planks)return{ok:false,why:'cost'};
+  if(d.fest)st.festOwn[d.k]--;else{st.gold-=rc.gold;st.lum.planks-=rc.planks;if(rc.old)st.oldPaid[d.lad].push(rc.gold)}{const away=now()-rc.at;if(d.hive&&o.t)o.t+=away;if(d.fruit&&o.p!=null){o.p+=away;o.f+=away}}st.deco.push(o);rc.back=1;if(d.sprk)clearPlot(o.c,o.r);return{ok:true,o}}
 /* Move a building (farmhouse, bin and quest board included) so its anchor tile (bCell) is c,r. */
 function actMoveBuilding(k,c,r,keep){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};const c0=bCell(k,b[1],b[2]);if(c0[0]===c&&c0[1]===r)return{ok:false,why:'same'};
   const [x,y]=bAt(k,c,r),m=G.movB;G.movB=k;const free=bFree(k,x,y,keep);G.movB=m;if(!free)return{ok:false,why:'blocked'};st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);return{ok:true,x,y}}

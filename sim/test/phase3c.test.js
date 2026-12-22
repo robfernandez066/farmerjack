@@ -131,6 +131,7 @@ test('sheep: L21, a barn, the full price, once; wool feeds the Loom', () => {
 test('saves with 3C progress reload unchanged and stay collected', () => {
   const s = barn(at(21));
   s.do('actBuySheep');
+  s.st.gold = 20000; // a hive, a tree and a bin are 1,500 each
   const h = place(s, 'beehive'); place(s, 'tree_apple'); const g = place(s, 'greenhouse'); place(s, 'compost');
   s.do('actGhPlant', g, 'cocoa');
   s.advance(3 * HOUR);

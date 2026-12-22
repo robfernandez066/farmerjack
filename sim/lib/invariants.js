@@ -191,8 +191,11 @@ const STATE = [
         for (let c = t[0]; c <= t[2]; c++) for (let r = t[1]; r <= t[3]; r++) { put(c, r, k); if (plots.has(`${c},${r}`)) out.push(`${k} stands on the plot at ${c},${r}`); }
       }
       if (st.plotStock != null && !(isInt(st.plotStock) && st.plotStock >= 0)) out.push(`${st.plotStock} plots put away`);
-      const n = (st.deco || []).filter((o) => o.k === 'sprinkler').length;
-      if (st.sprkLg != null && !(isInt(st.sprkLg) && st.sprkLg >= 0 && st.sprkLg <= n)) out.push(`${st.sprkLg} old-price sprinklers counted, ${n} on the farm`);
+      for (const [lad, l] of Object.entries(st.oldPaid || {})) {
+        const ds = (st.deco || []).map((o) => api.decoOf(o.k)).filter((d) => d && d.lad === lad);
+        if (l.length > ds.length) out.push(`${l.length} old-price pieces listed on the ${lad} ladder, ${ds.length} on the farm`);
+        if (!l.every((g) => api.DECO.some((d) => d.lad === lad && d.was === g))) out.push(`${lad} ladder lists old prices ${l}`);
+      }
       return out;
     },
   },
