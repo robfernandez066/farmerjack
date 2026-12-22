@@ -1,0 +1,58 @@
+{
+ "case": "plot-move",
+ "src": "06cd082805ce",
+ "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};Object.assign(st.plots[0],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});__G.farm.buildDeco()",
+ "run": "const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),p=st.plots[0];F.moveStartP(p,at(p.c,p.r));F.moveTo(at(18,22));F.moveEnd()",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "plots.0.c",
+     "before": 16,
+     "after": 18
+    },
+    {
+     "path": "plots.0.r",
+     "before": 17,
+     "after": 22
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "plots.0.c",
+     "before": 16,
+     "after": 18
+    },
+    {
+     "path": "plots.0.r",
+     "before": 17,
+     "after": 22
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "plots.0.c",
+     "before": 16,
+     "after": 18
+    },
+    {
+     "path": "plots.0.r",
+     "before": 17,
+     "after": 22
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

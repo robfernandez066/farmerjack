@@ -169,6 +169,34 @@ const STATE = [
     },
   },
   {
+    /* Dec 21 free placement: one solid thing per tile. Sprinklers share a plot's tile; ground pieces (paths) are their own
+       layer under decor. Sprinklers from before Dec 21 may stand off the plots. */
+    id: 'free-placement', desc: 'No two plots, buildings or pieces share a tile; no plot is planted under a sprinkler; put-away plots are counted',
+    check: ({ api, st }) => {
+      const out = [], solid = new Map(), ground = new Set(), plots = new Map();
+      const put = (c, r, what) => { const k = `${c},${r}`; if (solid.has(k)) out.push(`${what} and ${solid.get(k)} share tile ${k}`); solid.set(k, what); };
+      for (const p of st.plots || []) { const k = `${p.c},${p.r}`; if (plots.has(k)) out.push(`two plots on tile ${k}`); plots.set(k, p); }
+      for (const o of st.deco || []) {
+        const d = api.decoOf(o.k);
+        if (!d) { out.push(`unknown piece ${o.k}`); continue; }
+        for (let i = 0; i < (d.w || 1); i++) for (let j = 0; j < (d.rows || 1); j++) {
+          const k = `${o.c + i},${o.r - j}`, p = plots.get(k);
+          if (p && !d.sprk) out.push(`${o.k} stands on the plot at ${k}`);
+          if (p && d.sprk && p.crop) out.push(`${p.crop} planted under the sprinkler at ${k}`);
+          if (d.g) { if (ground.has(k)) out.push(`two ground pieces on tile ${k}`); ground.add(k); } else put(o.c + i, o.r - j, o.k);
+        }
+      }
+      for (const [k, x, y] of api.bList()) {
+        const t = api.bTiles(k, x, y);
+        for (let c = t[0]; c <= t[2]; c++) for (let r = t[1]; r <= t[3]; r++) { put(c, r, k); if (plots.has(`${c},${r}`)) out.push(`${k} stands on the plot at ${c},${r}`); }
+      }
+      if (st.plotStock != null && !(isInt(st.plotStock) && st.plotStock >= 0)) out.push(`${st.plotStock} plots put away`);
+      const n = (st.deco || []).filter((o) => o.k === 'sprinkler').length;
+      if (st.sprkLg != null && !(isInt(st.sprkLg) && st.sprkLg >= 0 && st.sprkLg <= n)) out.push(`${st.sprkLg} old-price sprinklers counted, ${n} on the farm`);
+      return out;
+    },
+  },
+  {
     id: 'gold-nonneg', desc: 'Gold is a whole number and never negative',
     check: ({ st }) => (!Number.isFinite(st.gold) || st.gold < 0 || !isInt(st.gold) ? [`gold is ${st.gold}`] : []),
   },
@@ -242,6 +270,15 @@ const STATE = [
 ];
 
 const TRANSITION = [
+  {
+    id: 'plots-kept', desc: 'Plots only come from land: farm plots + put-away plots change by exactly the land bought',
+    check: ({ api, st, prev }) => {
+      const n = (s) => (s.plots || []).length + (s.plotStock || 0);
+      let want = n(prev);
+      for (let i = prev.exp || 0; i < (st.exp || 0); i++) { const e = api.EXPANSIONS[i]; want += (e.c1 - e.c0 + 1) * (e.r1 - e.r0 + 1); }
+      return n(st) === want ? [] : [`plots went ${n(prev)} -> ${n(st)}, expected ${want}`];
+    },
+  },
   {
     id: 'xp-level-monotonic', desc: 'XP and level never go down',
     check: ({ st, prev }) => {

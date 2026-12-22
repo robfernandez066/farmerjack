@@ -125,6 +125,8 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `unlock-gates` | Mill, Coop, Barn, Kitchen, expansions, fishing, woods, mine, Blacksmith never used before their unlock level |
 | `claims-within-earned` | Achievement and fish journal rewards never claimed beyond what was earned |
 | `valid-save` | Save version 2, plain JSON, no NaN/Infinity |
+| `free-placement` | No two plots, buildings or pieces on one tile, nothing planted under a sprinkler, sane counts of put-away plots and old-price sprinklers |
+| `plots-kept` | Plots on the farm + put away only change by the land bought |
 | `xp-level-monotonic` | XP and level never go down |
 | `no-duplicate-rewards` | Claimed quests, quest chest, achievement tiers, journal tiers, daily gift never become claimable again |
 | `passive-time-takes-nothing` | Time alone never removes gold, XP or items, never changes level |
@@ -293,7 +295,8 @@ runs only as-is vs calibrated on 6 seeds.
 
 ## Limitations (after Phase 3B)
 
-- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), wagon, greenhouse planting, decor moves/removal, town restoration, the wishing fountain's build, jeweler, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler.)
+- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), wagon, greenhouse planting, town restoration, the wishing fountain's build, jeweler, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
+- **Callable, but not used by the simulated players:** buying sprinklers, moving or removing decor, moving buildings (the farmhouse, pet bed and town sign included), and moving or putting away plots (`actPlaceDeco`, `actMoveDeco`, `actRemoveDeco`, `actRestoreDeco`, `actMoveBuilding`, `actMovePlot`, `actStorePlot`, `actPlacePlot`, `actSprinkle`). Covered by `test/placement.test.js`; when a player should buy sprinklers is Phase 3C.
 - **Not modelled by the player yet** (rules exist or are scene-only): sprinklers, compost, beehives, fruit trees, greenhouse, sheep and Loom (Phase 3C); Market Wagon, mine, Jeweler, Museum (3D); shooting stars; decor.
 - **Gameplay rolls still on `Math.random` in scenes:** fishing bite delay and reel fish movement (`10_fishing.js`; they shape the minigame, which profiles model as a success chance), shooting-star timing (`08_ui.js` `starTick`). Everything else left on `Math.random` in scenes is visual.
 - **Guides and tutorials** (Mill guide steps, woods/fishing intro flags, hint queue) are scene state; headless runs set the end-of-guide flags directly.

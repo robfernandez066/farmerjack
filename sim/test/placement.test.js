@@ -1,0 +1,201 @@
+'use strict';
+/* Free placement (Rob, Dec 21): any tile, sprinklers on plots with rising prices, moving and storing plots, and
+   nothing in Build mode that can earn gold or lose a plot. Every call goes through Simulation#do, so the ledger and
+   the invariants (free-placement, plots-kept) check each step too. */
+const test = require('node:test');
+const assert = require('node:assert');
+const { Simulation } = require('../lib/sim');
+const { createStreams } = require('../lib/rng');
+const { leafDiff } = require('../lib/diff');
+const SAVE = require('../fixtures/saves/post-tutorial.json');
+
+const COSTS = [1500, 3000, 6000, 12000, 20000]; // Rob, Dec 21
+const copy = (x) => JSON.parse(JSON.stringify(x));
+function farm(set = {}, land = 6) {
+  const save = Object.assign(copy(SAVE.save), { level: 20, gold: 200000 }, set);
+  const s = new Simulation({ seed: 3, start: Date.parse(SAVE.start) + 3600000, save });
+  s.st.xp = Math.max(s.st.xp, s.api.xpFor(s.st.level));
+  for (let i = s.st.exp; i < land; i++) s.api.expandLand();
+  s.sync();
+  return s;
+}
+const near = (o, p, R) => Math.abs(o.c - p.c) <= R && Math.abs(o.r - p.r) <= R;
+const refused = (s, why, ...call) => { s.sync(); const b = JSON.stringify(s.st), r = s.do(...call); assert.strictEqual(r.ok, false, call[0]); assert.strictEqual(r.why, why); assert.strictEqual(JSON.stringify(s.st), b); };
+
+test('sprinklers: price steps, no planks, no max, and 4 water the whole farm where Build mode suggests them', () => {
+  const s = farm(), a = s.api;
+  s.st.lum.planks = 0;
+  assert.strictEqual(s.st.plots.length, 52);
+  for (let i = 0; i < 7; i++) {
+    if (i === 4) {
+      const sp = s.st.deco.filter((o) => o.k === 'sprinkler');
+      assert.strictEqual(s.st.plots.filter((p) => !sp.some((o) => near(o, p, a.SPRK_R))).length, 0, 'plots left dry by 4 sprinklers');
+    }
+    const g = s.st.gold, [c, r] = a.autoSpot('sprinkler', 18, 20);
+    assert.ok(s.do('actPlaceDeco', 'sprinkler', c, r).ok);
+    assert.strictEqual(g - s.st.gold, COSTS[Math.min(i, 4)]);
+  }
+});
+
+test('sprinklers: plots only, one each, 5x5, the crop under it is lost and the plot cannot be planted', () => {
+  const s = farm(), a = s.api;
+  refused(s, 'blocked', 'actPlaceDeco', 'sprinkler', 18, 22);
+  s.st.seeds.wheat = 60;
+  for (const p of s.st.plots) s.do('actPlant', p, 'wheat');
+  const seeds = s.st.seeds.wheat, p = s.st.plots.find((q) => q.c === 18 && q.r === 18);
+  assert.strictEqual(s.do('actPlaceDeco', 'sprinkler', 18, 18).lost, 'wheat');
+  assert.strictEqual(p.crop, null);
+  assert.strictEqual(s.st.seeds.wheat, seeds, 'the seed must not come back');
+  refused(s, 'busy', 'actPlant', p, 'wheat');
+  refused(s, 'blocked', 'actPlaceDeco', 'sprinkler', 18, 18);
+  s.do('actSprinkle');
+  for (const q of s.st.plots) if (q !== p) assert.strictEqual(q.w, near(q, p, 2), `plot ${q.c},${q.r}`);
+  assert.strictEqual(a.plotMode(p), null);
+});
+
+test('sprinklers: buying, removing, undoing and moving in any order never earns gold or planks', () => {
+  for (let run = 0; run < 60; run++) {
+    const R = createStreams(`sprk:${run}`).gameplay.random, old = run % 4;
+    const save = copy(SAVE.save);
+    save.deco = [[16, 17], [17, 17], [18, 18]].slice(0, old).map(([c, r]) => ({ k: 'sprinkler', c, r }));
+    const s = farm({ deco: save.deco });
+    const g0 = s.st.gold, p0 = s.st.lum.planks, undo = [];
+    assert.strictEqual(s.st.sprkLg || 0, old);
+    for (let i = 0; i < 60; i++) {
+      const sp = s.st.deco, x = R(), pl = s.st.plots[Math.floor(R() * 52)];
+      if (x < 0.4) { const r = s.do('actPlaceDeco', 'sprinkler', pl.c, pl.r); if (r.ok) undo.push(['actRemoveDeco', r.o]); }
+      else if (x < 0.65 && sp.length) { const r = s.do('actRemoveDeco', sp[Math.floor(R() * sp.length)]); undo.push(['actRestoreDeco', r]); }
+      else if (x < 0.85 && undo.length) s.do(...undo.pop());
+      else if (sp.length) s.do('actMoveDeco', sp[Math.floor(R() * sp.length)], pl.c, pl.r);
+    }
+    while (s.st.deco.length) s.do('actRemoveDeco', s.st.deco[0]);
+    assert.ok(s.st.gold - g0 <= 500 * old, `run ${run}: earned ${s.st.gold - g0} with ${old} old sprinklers`);
+    if (!old) assert.strictEqual(s.st.gold, g0);
+    assert.strictEqual(s.st.lum.planks, p0);
+  }
+});
+
+test('old saves: sprinklers stay, 2 planks each come back once, removing one gives back the 500 gold paid', () => {
+  const save = copy(SAVE.save);
+  save.deco = [{ k: 'sprinkler', c: 12, r: 25 }, { k: 'sprinkler', c: 17, r: 17 }];
+  Object.assign(save.plots.find((p) => p.c === 17 && p.r === 17), { crop: null, sk: 1 });
+  save.lum.planks = 3;
+  const s = farm({ deco: save.deco, plots: save.plots, lum: save.lum }, 0);
+  assert.strictEqual(s.st.lum.planks, 7);
+  assert.strictEqual(s.st.sprkLg, 2);
+  assert.deepStrictEqual(copy(s.st.deco.map((o) => [o.c, o.r])), [[12, 25], [17, 17]]);
+  assert.ok(!s.st.plots.some((p) => 'sk' in p));
+  const again = farm(copy(s.st), 0); // loading the migrated save again pays nothing more
+  assert.strictEqual(again.st.lum.planks, 7);
+  assert.strictEqual(again.do('actRemoveDeco', again.st.deco[0]).gold, 500);
+  assert.strictEqual(again.st.lum.planks, 7);
+  assert.strictEqual(farm(copy(again.st), 0).st.lum.planks, 7);
+  // bought new after the change: a reload must not mistake it for an old one
+  const n = farm({}, 0);
+  assert.ok(n.do('actPlaceDeco', 'sprinkler', 16, 17).ok);
+  const p1 = n.st.lum.planks, m = farm(copy(n.st), 0);
+  assert.strictEqual(m.st.lum.planks, p1);
+  assert.strictEqual(m.do('actRemoveDeco', m.st.deco[0]).gold, 1500);
+});
+
+test('plots: move with crop, water and timer; a sprinkler rides along; store only when empty; free to set down again', () => {
+  const s = farm();
+  s.st.seeds.wheat = 5;
+  const p = s.st.plots[0], q = s.st.plots[1];
+  s.do('actPlant', p, 'wheat'); s.do('actWater', p);
+  const t = p.t;
+  assert.ok(s.do('actMovePlot', p, 18, 22).ok); // the old villager road
+  assert.deepStrictEqual([p.c, p.r, p.crop, p.w, p.t], [18, 22, 'wheat', true, t]);
+  refused(s, 'blocked', 'actMovePlot', p, q.c, q.r);
+  refused(s, 'crop', 'actStorePlot', p);
+  s.do('actPlaceDeco', 'sprinkler', q.c, q.r);
+  refused(s, 'sprinkler', 'actStorePlot', q);
+  assert.ok(s.do('actMovePlot', q, 19, 22).ok);
+  assert.deepStrictEqual([s.st.deco[0].c, s.st.deco[0].r], [19, 22]);
+  const n = s.st.plots.length;
+  assert.ok(s.do('actStorePlot', s.st.plots[5]).ok);
+  assert.strictEqual(s.st.plotStock, 1);
+  assert.ok(s.do('actPlacePlot', 20, 22).ok);
+  assert.strictEqual(s.st.plots.length, n);
+  refused(s, 'none', 'actPlacePlot', 21, 22);
+  refused(farm({ tut: 5 }, 0), 'locked', 'actMovePlot', null, 1, 1);
+});
+
+test('buildings: the farmhouse, bin, board and Mill move anywhere free, keep the save field, and never overlap', () => {
+  const s = farm();
+  s.st.mill.built = true;
+  for (const [k, c, r] of [['home', 18, 23], ['bin', 12, 21], ['board', 11, 13], ['mill', 12, 18]]) {
+    const res = s.do('actMoveBuilding', k, c, r);
+    assert.ok(res.ok, `${k} ${res.why}`);
+    assert.deepStrictEqual(copy(s.api.bCell(k, res.x, res.y)), [c, r]);
+  }
+  refused(s, 'blocked', 'actMoveBuilding', 'mill', 18, 23);
+  refused(s, 'unbuilt', 'actMoveBuilding', 'coop', 5, 30);
+  refused(s, 'blocked', 'actMoveBuilding', 'home', 18, 18); // on the plots
+  refused(s, 'blocked', 'actMoveBuilding', 'bin', 26, 28); // the pond
+});
+
+test('the pet bed and town sign move, never vanish, and step aside when their usual spot is built on', () => {
+  const s = farm(), a = s.api;
+  for (const [k, c, r] of [['pet', 9, 22], ['town', 5, 22]]) {
+    assert.deepStrictEqual(copy(a.bAt(k, ...a.bCell(k, ...a.BDEF[k]))), copy(a.BDEF[k]), 'the default spot must not shift');
+    const res = s.do('actMoveBuilding', k, c, r);
+    assert.ok(res.ok, `${k} ${res.why}`);
+    assert.deepStrictEqual(copy(a.bCell(k, res.x, res.y)), [c, r]);
+  }
+  refused(s, 'blocked', 'actMoveBuilding', 'town', 10, 22); // the bowl's tile
+  refused(s, 'blocked', 'actPlaceDeco', 'bench', 9, 22);
+  const t = farm({ level: 8 }), b = t.api;
+  t.st.xp = b.xpFor(8);
+  refused(t, 'unbuilt', 'actMoveBuilding', 'pet', 9, 22);
+  refused(t, 'unbuilt', 'actMoveBuilding', 'town', 5, 22);
+  for (const c of [2, 6]) assert.ok(t.do('actPlaceDeco', 'bench', c, 20).ok);
+  t.st.xp = b.xpFor(10); b.levelUps();
+  assert.ok(t.st.bpos.pet && t.st.bpos.town);
+  t.sync();
+  assert.ok(t.do('actClaimLogin').ok); // every invariant on the settled farm
+});
+
+test('land: plots land on their usual tiles, or on the nearest free ones when something was built there', () => {
+  const s = farm({ gold: 1e6 }, 0);
+  s.st.lum.planks = 50;
+  assert.ok(s.do('actPlaceDeco', 'bench', 16, 19).ok);
+  assert.ok(s.do('actMoveBuilding', 'home', 21, 18).ok);
+  while (s.st.exp < 6) assert.ok(s.do('actBuyExpansion', s.st.exp).ok);
+  assert.strictEqual(s.st.plots.length, 52);
+  assert.strictEqual(new Set(s.st.plots.map((p) => `${p.c},${p.r}`)).size, 52);
+});
+
+test('the Blacksmith opens on the nearest free spot when his usual one is built on', () => {
+  const s = farm({ level: 11 }), a = s.api;
+  s.st.xp = a.xpFor(11);
+  assert.ok(s.do('actPlaceDeco', 'bench', 30, 19).ok);
+  s.st.xp = a.xpFor(12); a.levelUps();
+  assert.strictEqual(s.st.level, 12);
+  assert.ok(s.st.bpos.forge);
+  s.sync();
+  assert.ok(s.do('actClaimLogin').ok); // runs every invariant on the settled farm
+});
+
+test('sweep: random Build-mode calls: refusals change nothing, accepted ones keep every invariant', () => {
+  let ok = 0, no = 0;
+  for (let run = 0; run < 40; run++) {
+    const R = createStreams(`place:${run}`).gameplay.random, pick = (l) => l[Math.floor(R() * l.length)], s = farm({}, Math.floor(R() * 7)), a = s.api;
+    s.st.lum.planks = 60; s.st.seeds.wheat = 200; a.planDecor();
+    const xy = () => [Math.floor(R() * 36), Math.floor(R() * 40)], plot = () => pick(s.st.plots);
+    for (let i = 0; i < 120; i++) {
+      const c = pick([
+        () => ['actPlaceDeco', pick(a.DECO.map((d) => d.k)), ...(R() < 0.4 ? [plot().c, plot().r] : xy())],
+        () => ['actMoveDeco', pick(s.st.deco.concat([{ k: 'bench', c: 1, r: 1 }])), ...xy()],
+        () => ['actRemoveDeco', pick(s.st.deco.concat([{ k: 'bench', c: 1, r: 1 }]))],
+        () => ['actMoveBuilding', pick(Object.keys(a.BDEF)), ...xy()], () => ['actPlaceBuilding', 'mill', ...a.bAt('mill', ...xy())],
+        () => ['actMovePlot', plot(), ...xy()], () => ['actStorePlot', plot()], () => ['actPlacePlot', ...xy()],
+        () => ['actPlant', plot(), 'wheat'], () => ['actBuyExpansion', s.st.exp],
+      ])();
+      s.sync();
+      const b = copy(s.st), r = s.do(...c);
+      if (r.ok) ok++; else { no++; assert.deepStrictEqual(leafDiff(b, copy(s.st)), [], `run ${run}: refused ${c[0]} (${r.why}) changed the state`); }
+    }
+  }
+  assert.ok(ok > 500 && no > 500, `${ok} accepted, ${no} refused`);
+});
