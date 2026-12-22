@@ -1,12 +1,12 @@
 {
-  "_about": "PROPOSAL, not in the game yet (Rob provisionally approved the gold and the thank-you, Dec 22; plan: town-mayor-grange-hall.md). Used only by the optional sim system 'hall' to test pacing. When the hall ships, delete this file and read the game's own tables. perk = the old restoration project whose perk the room carries (RESTO in src/js/03_state.js), hazelNail = extra nails on Hazel's daily request, cafe = the daily cafe special (cafeSpec, CAFE_SPEC, CAFE_SPEC_MAX).",
+  "_about": "PROPOSAL, not in the game yet (Rob approved 450,000 gold over the five rooms and 100 bread for Bruno, Dec 22; plan: town-mayor-grange-hall.md). Used only by the optional sim system 'hall' to test pacing. When the hall ships, delete this file and read the game's own tables. perk = the old restoration project whose perk the room carries (RESTO in src/js/03_state.js), hazelNail = extra nails on Hazel's daily request, cafe = the daily cafe special (cafeSpec, CAFE_SPEC, CAFE_SPEC_MAX).",
   "reveal": "jam",
   "thanks": { "planks": 5, "nails": 3 },
   "rooms": [
     { "id": "Rose", "gold": 20000, "goods": { "wheat": 300, "carrot": 200, "egg": 120 }, "buildDays": 1, "perk": "band" },
     { "id": "Pip", "gold": 40000, "goods": { "strawberry": 150, "milk": 60, "jam": 40 }, "buildDays": 2, "perk": "bridge" },
-    { "id": "Walt", "gold": 60000, "goods": { "pumpkin": 300, "corn": 200, "preserve": 60, "cheese": 40 }, "buildDays": 3, "hazelNail": 1 },
-    { "id": "Fern", "gold": 80000, "goods": { "sunflower": 200, "lavender": 100, "jam": 80, "bpie": 50 }, "buildDays": 4, "perk": "garden" },
-    { "id": "Bruno", "gold": 100000, "goods": { "bread": 150, "butter": 80, "cornbread": 60, "muffin": 50 }, "buildDays": 5, "cafe": true }
+    { "id": "Walt", "gold": 80000, "goods": { "pumpkin": 300, "corn": 200, "preserve": 60, "cheese": 40 }, "buildDays": 3, "hazelNail": 1 },
+    { "id": "Fern", "gold": 130000, "goods": { "sunflower": 200, "lavender": 100, "jam": 80, "bpie": 50 }, "buildDays": 4, "perk": "garden" },
+    { "id": "Bruno", "gold": 180000, "goods": { "bread": 100, "butter": 80, "cornbread": 60, "muffin": 50 }, "buildDays": 5, "cafe": true }
   ]
 }
