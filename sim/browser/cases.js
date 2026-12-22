@@ -745,7 +745,7 @@ Object.assign(CASES, {
   },
   'wagon-fill-refused-short': {
     pre: WAGON(CRATES(), { jam: 5 }),
-    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { click: 'Fill', nth: 1 }],
+    run: `actWagFill(2)`, // the menu shows Get instead of Fill while the crop is short
   },
   'wagon-swap': {
     pre: WAGON(CRATES()),
@@ -773,7 +773,7 @@ Object.assign(CASES, {
   },
   'mine-sell-all': {
     pre: MINE({}, {}, { ore_copper: 4, ore_iron: 3, gem_ruby: 1 }), scene: 'mine',
-    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Sell all 900g' }],
+    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Sell all' }],
   },
   'mine-buy-pick': {
     pre: MINE({}, { gold: 700 }, { ore_copper: 13 }), scene: 'mine',
@@ -795,7 +795,7 @@ Object.assign(CASES, {
   },
   'jewel-make-refused-ore': {
     pre: JEWEL({}, 3000, { gem_emerald: 3, ore_gold: 1 }), scene: 'town',
-    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'Make', nth: 0 }],
+    run: `actJewelMake('ring',1)`, // the menu shows Get while ore is short
   },
   'jewel-new': {
     pre: JEWEL({ ring: { g: 0, k: 'grow', t: 1 } }, 600, { gem_emerald: 1, ore_gold: 2 }), scene: 'town',
@@ -807,7 +807,7 @@ Object.assign(CASES, {
   },
   'jewel-reroll-refused-gem': {
     pre: JEWEL({ ring: { g: 1, k: 'grow', t: 1 } }, 0, { gem_ruby: 1 }), scene: 'town',
-    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'Reroll' }],
+    run: `actJewelReroll('ring')`, // the menu shows Get while the gem is short
   },
   'museum-place': {
     pre: (s) => { Object.assign(s, { level: 13, xp: 0, museum: { got: { golden: 1 } } }); s.stats = { golden: 10, harvest: 1500 }; s.achSeen = { golden: 2, harvest: 2 }; s.deco.push({ k: 'museum', c: 3, r: 26 }); },
