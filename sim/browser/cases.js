@@ -133,7 +133,8 @@ const CASES = {
   },
   'seed-buy-one': {
     pre: (s) => { Object.assign(s, { gold: 50, seed: 'wheat' }); s.seeds.wheat = 3; },
-    steps: [{ eval: `__G.ui.seedN=1;__G.ui.openSeeds('wheat')` }, { wait: 700 }, { click: 'Buy' }],
+    // the Seeds panel only picks a crop since Dec 22 (Rob), so the shared rule is called on its own
+    run: `actBuySeeds('wheat',1)`,
   },
   'mill-build': {
     pre: (s) => { Object.assign(s, { level: 7, xp: 0, gold: 400 }); },
