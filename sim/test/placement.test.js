@@ -53,6 +53,36 @@ test('sprinklers: plots only, one each, 5x5, the crop under it is lost and the p
   assert.strictEqual(a.plotMode(p), null);
 });
 
+test('prices: beehives and fruit trees each have their own rising ladder, compost is flat, none takes planks', () => {
+  const s = farm({ level: 20 }); // farm() leaves plenty of gold
+  s.st.lum.planks = 0;
+  const buy = (k) => { const [c, r] = s.api.autoSpot(k, 18, 22), g = s.st.gold; assert.ok(s.do('actPlaceDeco', k, c, r).ok); return g - s.st.gold; };
+  assert.deepStrictEqual([1, 2, 3, 4, 5, 6].map(() => buy('beehive')), [...COSTS, 20000]);
+  assert.deepStrictEqual(['tree_apple', 'tree_peach', 'tree_peach', 'tree_apple', 'tree_peach', 'tree_apple'].map(buy), [...COSTS, 20000]);
+  assert.deepStrictEqual(['compost', 'compost'].map(buy), [1500, 1500]);
+  assert.strictEqual(s.api.decoCost(s.api.decoOf('sprinkler')), 1500);
+  assert.strictEqual(s.do('actRemoveDeco', s.st.deco.find((o) => o.k === 'beehive')).gold, 20000);
+  assert.strictEqual(s.api.decoCost(s.api.decoOf('beehive')), 20000);
+});
+
+test('beehives, fruit trees and compost: buying, removing and undoing in any order never earns gold, old-price ones included', () => {
+  const KS = ['beehive', 'tree_apple', 'tree_peach', 'compost'], WAS = { beehive: 600, tree_apple: 800, tree_peach: 1000, compost: 400 };
+  for (let run = 0; run < 60; run++) {
+    const R = createStreams(`ladders:${run}`).gameplay.random, old = KS.filter((k, i) => (run >> i) & 1);
+    const s = farm({ level: 20, deco: old.map((k, i) => ({ k, c: 14 + i, r: 22 })) });
+    const g0 = s.st.gold, p0 = s.st.lum.planks, undo = [];
+    for (let i = 0; i < 60; i++) {
+      const dc = s.st.deco, x = R();
+      if (x < 0.45) { const k = KS[Math.floor(R() * 4)], at = s.api.autoSpot(k, 18, 22), r = at && s.do('actPlaceDeco', k, ...at); if (r && r.ok) undo.push(['actRemoveDeco', r.o]); }
+      else if (x < 0.75 && dc.length) undo.push(['actRestoreDeco', s.do('actRemoveDeco', dc[Math.floor(R() * dc.length)])]);
+      else if (undo.length) s.do(...undo.pop());
+    }
+    while (s.st.deco.length) s.do('actRemoveDeco', s.st.deco[0]);
+    assert.strictEqual(s.st.gold - g0, old.reduce((n, k) => n + WAS[k], 0), `run ${run}: ${old}`);
+    assert.strictEqual(s.st.lum.planks, p0);
+  }
+});
+
 test('sprinklers: buying, removing, undoing and moving in any order never earns gold or planks', () => {
   for (let run = 0; run < 60; run++) {
     const R = createStreams(`sprk:${run}`).gameplay.random, old = run % 4;
@@ -60,7 +90,7 @@ test('sprinklers: buying, removing, undoing and moving in any order never earns 
     save.deco = [[16, 17], [17, 17], [18, 18]].slice(0, old).map(([c, r]) => ({ k: 'sprinkler', c, r }));
     const s = farm({ deco: save.deco });
     const g0 = s.st.gold, p0 = s.st.lum.planks, undo = [];
-    assert.strictEqual(s.st.sprkLg || 0, old);
+    assert.strictEqual(((s.st.oldPaid || {}).sprk || []).length, old);
     for (let i = 0; i < 60; i++) {
       const sp = s.st.deco, x = R(), pl = s.st.plots[Math.floor(R() * 52)];
       if (x < 0.4) { const r = s.do('actPlaceDeco', 'sprinkler', pl.c, pl.r); if (r.ok) undo.push(['actRemoveDeco', r.o]); }
@@ -131,7 +161,7 @@ test('old saves: sprinklers stay, 2 planks each come back once, removing one giv
   save.lum.planks = 3;
   const s = farm({ deco: save.deco, plots: save.plots, lum: save.lum }, 0);
   assert.strictEqual(s.st.lum.planks, 7);
-  assert.strictEqual(s.st.sprkLg, 2);
+  assert.deepStrictEqual(copy(s.st.oldPaid), { sprk: [500, 500] });
   assert.deepStrictEqual(copy(s.st.deco.map((o) => [o.c, o.r])), [[12, 25], [17, 17]]);
   assert.ok(!s.st.plots.some((p) => 'sk' in p));
   const again = farm(copy(s.st), 0); // loading the migrated save again pays nothing more
@@ -145,6 +175,18 @@ test('old saves: sprinklers stay, 2 planks each come back once, removing one giv
   const p1 = n.st.lum.planks, m = farm(copy(n.st), 0);
   assert.strictEqual(m.st.lum.planks, p1);
   assert.strictEqual(m.do('actRemoveDeco', m.st.deco[0]).gold, 1500);
+});
+
+test('old saves: the count of old sprinklers becomes the list of prices paid, once, and other old pieces join it', () => {
+  const s = farm({ sprkLg: 1, deco: [{ k: 'sprinkler', c: 16, r: 17 }, { k: 'sprinkler', c: 17, r: 17 }, { k: 'tree_peach', c: 14, r: 22 }, { k: 'tree_apple', c: 15, r: 22 }, { k: 'beehive', c: 16, r: 22 }] }, 0);
+  const planks = s.st.lum.planks;
+  assert.deepStrictEqual(copy(s.st.oldPaid), { sprk: [500], tree: [800, 1000], hive: [600] });
+  assert.ok(!('sprkLg' in s.st));
+  const m = farm(copy(s.st), 0);
+  assert.deepStrictEqual(copy(m.st.oldPaid), copy(s.st.oldPaid));
+  assert.strictEqual(m.st.lum.planks, planks);
+  const gold = (k) => m.do('actRemoveDeco', m.st.deco.find((o) => o.k === k)).gold;
+  assert.deepStrictEqual([gold('sprinkler'), gold('sprinkler'), gold('tree_apple'), gold('tree_peach'), gold('beehive')], [3000, 500, 1000, 800, 600]);
 });
 
 test('plots: move with crop, water and timer; a sprinkler rides along; store only when empty; free to set down again', () => {
