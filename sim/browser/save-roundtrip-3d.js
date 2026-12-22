@@ -2,8 +2,8 @@
 /* Save compatibility for Phase 3D progress, both directions, on the current game code (same method as
    save-roundtrip-3c.js). Each save holds a half-packed wagon with a swapped crate, a half-broken rock, ore, gems, a
    better pick, a used mine refill, worn jewelry and a Museum with a trophy. It comes from the Optimizer playing 3 days
-   with the approved systems, then the missing pieces through the shared rules (level, money and goods are topped up: a
-   compatibility test, not balance data).
+   with the Phase 3A-3C systems (3D off, so its steps are still to do), then the missing pieces through the shared
+   rules (level, money and goods are topped up: a compatibility test, not balance data).
 
    Checks, per seed:
    A. headless save -> real game: boots with no page errors and no gameplay or Phase 3D field changes. The same actions
@@ -26,7 +26,7 @@ const AWAY = 91 * MIN; // a little over WAG_AWAY (checked below)
 
 function build(seed) {
   let s = null;
-  runPlayer({ seed, profile: loadProfile('optimizer'), days: 3, systems: systemsFor('optimizer', 'approved'), onAction: (rule, res, m, sim) => { s = sim; } });
+  runPlayer({ seed, profile: loadProfile('optimizer'), days: 3, systems: systemsFor('optimizer', 'boosts,journal,board,shop,well,fest,pet,comm,ped,sprk,comp,hive,fruit,gh,sheep'), onAction: (rule, res, m, sim) => { s = sim; } });
   const st = s.st, a = s.api;
   const must = (r, what) => { if (!r.ok) throw new Error(`seed ${seed}: ${what}: ${r.why}`); return r; };
   if (AWAY < a.WAG_AWAY) throw new Error('the wagon now stays away longer: update AWAY');
