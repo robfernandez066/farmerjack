@@ -10,10 +10,10 @@ class BaseUI extends Phaser.Scene{
     if(on&&s.ok&&s.ok()){gEv(s.ev,this);return}
     if(!on){this.gC.setVisible(false);this.gH.setVisible(false);return}
     const kk=g.id+':'+g.i;if(this.gK!==kk){this.gK=kk;this.gBuild(s.t);this.gCam(s)}
-    this.gC.setVisible(!!s.t&&!(s.deco&&this.modal));const tg=this.gPt(s);if(tg){this.gH.setVisible(true);this.gBob+=.12;this.gH.setPosition(tg.x,tg.y+u(10)+Math.sin(this.gBob)*u(6))}else this.gH.setVisible(false)}
+    this.gC.setVisible(!!s.t&&!(s.deco&&this.modal));const tg=this.gPt(s);if(tg){this.gH.setVisible(true);this.gBob+=.12;this.gH.setPosition(tg.x,tg.y+u(10)+Math.sin(this.gBob)*u(6));/* near the top edge of the farm the camera can't center it: the text drops below the hand instead of covering it */if(s.wp){const c=this.gC;c.y=tg.y-u(34)<c.y0+c.h0/2&&Math.abs(tg.x-c.x)<c.w0/2+u(16)?tg.y+u(76)+c.h0/2:c.y0}}else this.gH.setVisible(false)}
   gBuild(m){const c=this.gC,u=v=>this.u(v),W=this.W;c.removeAll(true);if(!m)return;const w=Math.min(W-u(68),u(340)),t=this.txt(0,0,m,16,'#4a2f22',{wrap:w-u(36)}),h=t.height+u(28);c.add(this.slice(0,0,w,h,'panel'));c.add(t);
     if(this.sys.settings.key==='ui'){const roomy=W/2-w/2>u(190)&&W/2+w/2<W-u(150);c.y=(roomy?u(12):u(134))+h/2;c.x=roomy?W/2:Math.min(W/2,W-u(52)-w/2)}else{c.x=W/2;c.y=u(72)+h/2}
-    c.setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
+    c.y0=c.y;c.w0=w;c.h0=h;c.setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
   gCam(s){if(s.wp&&G.farm&&G.farm.sys.isActive()){const p=s.wp();if(p)G.farm.panTo(p[0],p[1],G.farm.cameras.main.zoom,800)}}
   gPt(s){if(s.at)return s.at(this);if(s.wp){const p=s.wp();return p&&G.farm?G.farm.toScreen(p[0],p[1]):null}return null}
   /* the short cozy note that ends a guide: waits for any open popup to close first */
