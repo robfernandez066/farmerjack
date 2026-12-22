@@ -25,7 +25,7 @@ const J = (x) => JSON.stringify(x);
 
 function build(seed) {
   let s = null;
-  runPlayer({ seed, profile: loadProfile('optimizer'), days: 3, systems: systemsFor('optimizer', 'approved,sprk,comp,hive,fruit,gh,sheep'), onAction: (rule, res, m, sim) => { s = sim; } });
+  runPlayer({ seed, profile: loadProfile('optimizer'), days: 3, systems: systemsFor('optimizer', 'boosts,journal,board,shop,well,fest,pet,comm,ped,sprk,comp,hive,fruit,gh,sheep'), onAction: (rule, res, m, sim) => { s = sim; } });
   const st = s.st, a = s.api, topups = [];
   if (st.level < a.SHEEP_UNLOCK) { topups.push(`level ${st.level} -> ${a.SHEEP_UNLOCK}`); st.level = a.SHEEP_UNLOCK; st.xp = Math.max(st.xp, a.xpFor(a.SHEEP_UNLOCK)); }
   st.gold += 60000; st.lum.planks += 20; st.nails += 10; st.items.wheat = 300;
