@@ -223,7 +223,7 @@ class UI extends BaseUI{
     rows.forEach(([id,bar,fn,bub])=>{let t=L[id];const on=show&&bar&&bar.active&&bar.visible&&!F.millBuilding&&!F.kitchBuilding;
       if(!on){if(t)t.setVisible(false);return}
       if(!t){t=L[id]=this.ntxt(0,0,'',14,'#ffffff',{stroke:'#3d2b2e'}).setDepth(-1)}
-      const s=fn();if(t.cur!==s){t.setText(s);t.cur=s}const sp=F.toScreen(bar.x,bar.y-9);t.setScale(Phaser.Math.Clamp(z/G.z0,1,1.3));/* a ready bubble sits beside the bar: end the label before it */if(bub&&bub.active){const bx=F.toScreen(bub.x-10,bar.y).x;sp.x=Math.min(sp.x,bx-t.getBounds().width/2)}t.setPosition(sp.x,sp.y).setVisible(true)})}
+      const s=fn();if(t.cur!==s){t.setText(s);t.cur=s}const sp=F.toScreen(bar.x,bar.y-(bub&&bub.active?27:9)/* over a ready bubble stacked on the bar */);t.setScale(Phaser.Math.Clamp(z/G.z0,1,1.3));t.setPosition(sp.x,sp.y).setVisible(true)})}
   cropTimers(){const F=G.farm;if(!F||!F.cameras)return;const st=G.st,tn=now(),z=F.cameras.main.zoom,show=z>=G.z0*.6,L=this.cropTL||(this.cropTL=new Map()),seen=new Set();
     if(show)st.plots.forEach(p=>{if(!p.crop||!p.w)return;const tot=(p.f?TUT_GROW:CROPS[p.crop].grow)*1000*growMul(p.f?null:p.crop),rem=p.t+tot-tn;if(rem<=0)return;seen.add(p);
       let t=L.get(p);if(!t){t=this.txt(0,0,'',12,'#ffffff',{stroke:'#3d2b2e',num:true}).setDepth(-1);L.set(p,t)}
