@@ -53,8 +53,8 @@ class Farm extends Phaser.Scene{
     this.input.on('pointerdown',this.pd,this);this.input.on('pointermove',this.pm,this);this.input.on('pointerup',this.pu,this);this.input.on('pointerupoutside',this.pu,this);
     this.input.on('wheel',(p,o,dx,dy)=>{if(!G.st.cam||G.ui.modal)return;this.zoomAt(this.cameras.main.zoom*(dy>0?.9:1.1),p.x,p.y)});
     this.time.addEvent({delay:250,loop:true,callback:this.tick,callbackScope:this});
-    if(st.order&&st.tut>=99)this.spawnVillager(st.order,true);
-    this.buildMill();this.buildLate();this.buildQB();this.buildCoop();this.buildBarn();this.buildPet();this.l2Key=null;this.buildLate2();this.buildTownSign();this.buildStand();this.decoObjs=null;this.decoGrid=null;this.buildDeco();this.buildLate2();/* compost bubbles need the deco sprites */this.buildLife();if(carpDue()&&st.carp.req)this.spawnCarp(true);this.ped=null;if(pedHere())this.spawnPed(true);
+    this.buildStand();if(st.order&&st.tut>=99)this.spawnVillager(st.order,true);
+    this.buildMill();this.buildLate();this.buildQB();this.buildCoop();this.buildBarn();this.buildPet();this.l2Key=null;this.buildLate2();this.buildTownSign();this.decoObjs=null;this.decoGrid=null;this.buildDeco();this.buildLate2();/* compost bubbles need the deco sprites */this.buildLife();if(carpDue()&&st.carp.req)this.spawnCarp(true);this.ped=null;if(pedHere())this.spawnPed(true);
     const onWake=()=>{if(G.farmDirty){G.farmDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height)}this.openView(); /* Rob: coming back to the farm recenters at a farm-wide zoom */this.cameras.main.fadeIn(250,30,20,20);this.ptrs.clear();this.tick()};
     const onSleep=()=>this.layoutSet(false);this.events.on('wake',onWake);this.events.on('sleep',onSleep);this.events.once('shutdown',()=>{this.events.off('wake',onWake);this.events.off('sleep',onSleep);if(this.layHid)this.layHid.clear()});
   }
@@ -190,7 +190,7 @@ class Farm extends Phaser.Scene{
     c.add(this.add.image(0,0,'ttiles',1).setOrigin(.5,1).setScale(.6));if(!townOk)c.add(this.add.image(0,-9.5,'lock').setScale(.6));
     c.setSize(22,24);/* hit areas on a sized container start at its top-left (-11,-12) */c.setInteractive(new Phaser.Geom.Rectangle(0,-12,22,24),Phaser.Geom.Rectangle.Contains);c.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('town',()=>{Snd.tap(.9);G.ui.goTown()})})}
   /* Rob (Dec 22): the order stand. Villagers appear and wait beside it; tapping it opens the waiting villager's order. */
-  buildStand(){const s=this.add.sprite(STAND_X,STAND_Y,'ostand32',0).setScale(.5).setOrigin(.5,STAND.base/STAND.fh).setDepth(STAND_Y);this.standSpr=s;/* a rebuilt farm brings a waiting villager back first */this.standLook();this.add.ellipse(STAND_X,STAND_Y-1,STAND.cols*T+2,5,0x000000,.2).setDepth(-4000);
+  buildStand(){const s=this.add.sprite(STAND_X,STAND_Y,'ostand32',0).setScale(.5).setOrigin(.5,STAND.base/STAND.fh).setDepth(STAND_Y);this.standSpr=s;this.standLook();this.add.ellipse(STAND_X,STAND_Y-1,STAND.cols*T+2,5,0x000000,.2).setDepth(-4000);
     s.setInteractive();s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('stand',()=>{const v=this.vil;if(!v||!v.ready)return;Snd.tap(.9);haptic();G.ev.emit('villagerTap')})})}
   /* the second frame, if the art has one, shows while someone waits */
   standLook(){const s=this.standSpr;if(s&&s.active)s.setFrame(this.vil&&G.st.tut>=99?STAND.frames-1:0)}
@@ -451,7 +451,7 @@ class Farm extends Phaser.Scene{
   /* ---- visitors (Rob, Dec 21): nobody walks in or out any more, so no lane is kept free for them. Everyone has a usual spot; if
      something was built there they use the nearest free one, and they come and go in a soft puff. ---- */
   /* w tiles in a row from c,r are free for visitor `key`. usual = its own usual spot, where a tree canopy above is fine. */
-  spotOk(key,s,usual=s.usual){for(let i=0;i<s.w;i++)if(!tileFree(s.c+i,s.r,{k:'_v',nonat:usual?1:0}))return false;return !Object.entries(this.vSpots).some(([k,o])=>k!==key&&!(k==='fm'&&(key==='carp'||key==='ped')&&G.st.tut>=99)/* the farmer steps aside for Hazel and Pete */&&o.r===s.r&&s.c<o.c+o.w&&o.c<s.c+s.w)}
+  spotOk(key,s,usual=s.usual){if(s.stand){const [c,,,r]=bTiles('stand',STAND_X,STAND_Y);return s.c===c&&s.r===r}/* its own row */for(let i=0;i<s.w;i++)if(!tileFree(s.c+i,s.r,{k:'_v',nonat:usual?1:0}))return false;return !Object.entries(this.vSpots).some(([k,o])=>k!==key&&!(k==='fm'&&(key==='carp'||key==='ped')&&G.st.tut>=99)/* the farmer steps aside for Hazel and Pete */&&o.r===s.r&&s.c<o.c+o.w&&o.c<s.c+s.w)}
   /* where visitor `key` stands: x,y = its usual spot (feet), w = tiles wide, dy = extra pixels down */
   spotFor(key,x,y,w,dy=0){const c0=Math.round(x/T-w/2),r0=Math.floor((y-1)/T),ox=x-c0*T,oy=y-r0*T+dy,mk=(c,r)=>({c,r,w,usual:c===c0&&r===r0,x:c*T+ox,y:r*T+oy});let s=mk(c0,r0);
     if(!this.spotOk(key,s)){const at=nearTile(c0,r0,(c,r)=>this.spotOk(key,mk(c,r),false),14);if(at)s=mk(at[0],at[1])}this.vSpots[key]=s;return s}
@@ -522,7 +522,7 @@ class Farm extends Phaser.Scene{
   // ---------- villagers ----------
   spawnVillager(o,instant){if(this.vil)this.vil.destroy();const tut=G.st.tut<99,at=this.vilSpot(),key=vill(o.who).key;
     const v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;const sh=this.add.ellipse(0,0,10,3,0x000000,.22);const spr=this.add.image(0,1,key,0).setScale(.5).setOrigin(.5,1);v.add([sh,spr]);v.spr=spr;v.key=key;this.vil=v;this.standLook();const fb=this.farmer&&!tut&&this.fmBeside(at);if(this.farmer&&(tut||!instant)){this.fmBusy=0;if(!tut)this.fmGreet(at);else if(instant){this.fmStop();const f=this.fmSpot();this.fmPut(f.x,f.y);this.farmer.setFrame(6)}else this.fmHome()}
-    const arrive=()=>{const right=!!fb&&fb[0]>at.c;/* they look where the farmer will stand */spr.setFrame(right?6:3);this.idle(v,right?6:3);const by=artTop(spr)-BUB_GAP/* spr sits in v, so this is v's own space */,b=this.add.image(0,by,'bubble').setOrigin(.5,1)/* centered above the head, so it stays off the stand and the farmer */;v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:by-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
+    const arrive=()=>{const right=!!fb&&fb[0]>at.c;/* they look where the farmer will stand */spr.setFrame(right?6:3);this.idle(v,right?6:3);const by=(at.stand?artTop(this.standSpr,at.x)-at.y/* above the roof, so the stand stays in view */:artTop(spr)/* spr sits in v, so this is v's own space */)-BUB_GAP,b=this.add.image(0,by,'bubble').setOrigin(.5,1)/* centered above the head */;v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:by-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       if(!instant)Snd.villager();spr.setInteractive(new Phaser.Geom.Rectangle(-12,-8,56,60),Phaser.Geom.Rectangle.Contains);
       const vt=(p)=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tweens.add({targets:spr,scaleY:.45,scaleX:.55,duration:70,yoyo:true});Snd.tap(.9);haptic();G.ev.emit('villagerTap')};spr.on('pointerdown',vt);/* FJ-011: the order bubble's right half sat outside the villager's hit box, so tapping it did nothing */b.setInteractive(new Phaser.Geom.Rectangle(-4,-4,b.width+8,b.height+8),Phaser.Geom.Rectangle.Contains);b.on('pointerdown',vt);v.ready=true;G.ev.emit('villagerArrived')};
     if(instant){arrive();return}
@@ -535,7 +535,7 @@ class Farm extends Phaser.Scene{
   /* his usual spot on the road, where he stays during the tutorial; the nearest free tile if that is built on */
   fmSpot(){return this.spotFor('fm',STOP_X-20,PATH_Y,1)}
   /* the tile to talk to a villager from: beside them, else in front */
-  fmBeside(at){return[[1,0],[-1,0],[0,1],[1,1],[-1,1]].map(([a,b])=>[at.c+a,at.r+b]).find(([a,b])=>this.fmRest(a,b))||nearTile(at.c,at.r,(a,b)=>!(a===at.c&&b===at.r)&&this.fmRest(a,b),6)}
+  fmBeside(at){return[[at.w||1,0],[-1,0],[0,1],[1,1],[-1,1]].map(([a,b])=>[at.c+a,at.r+b]).find(([a,b])=>this.fmRest(a,b))||nearTile(at.c,at.r,(a,b)=>!(a===at.c&&b===at.r)&&this.fmRest(a,b),6)}
   fmPut(x,y){const fm=this.farmer;this.fmY=y;fm.setPosition(x,y).setDepth(y);this.fmSh.setPosition(x,y-1)}
   fmAtHome(){const s=this.fmSpot();return Math.abs(this.farmer.x-s.x)<2&&Math.abs(this.fmY-s.y)<2}
   fmTile(c,r){return tileFree(c,r,{k:'_v'})&&!Object.entries(this.vSpots).some(([k,o])=>k!=='fm'&&o.r===r&&c>=o.c&&c<o.c+o.w)}
@@ -547,10 +547,9 @@ class Farm extends Phaser.Scene{
     return !(G.st.deco||[]).some(o=>{const d=decoOf(o.k)||{};return bigPiece(d)?c>=o.c&&c<o.c+3&&r<o.r&&r>=o.r-3:d.fruit?Math.abs(c-o.c)<=1&&r<o.r&&r>=o.r-3:false})}
   /* he owns the tile he is on or walking to, so no visitor appears there; kept in G for the redraw after a building moves */
   fmTake(c,r){G.fmAt=[c,r];return this.vSpots.fm={c,r,w:1,usual:false,x:c*T+8,y:r*T+11}}
-  /* Rob (Dec 22): villagers wait at the order stand: right of it, left of it, in front, then the nearest free tile, then the road.
+  /* Rob (Dec 22): villagers wait right in front of the order stand, on the row that belongs to it, so nothing can be in their way.
      In the tutorial they come to the road beside the farmer: the camera is fixed there and the stand is at its top edge. */
-  vilSpot(){if(G.st.tut<99)return this.spotFor('vil',STOP_X,PATH_Y,1);const [c0,,c1,r]=bTiles('stand',STAND_X,STAND_Y),fc=this.farmer?this.fmCR():[],ok=(a,b)=>!(a===fc[0]&&b===fc[1])&&this.spotOk('vil',{c:a,r:b,w:1},false)&&this.fmRest(a,b);delete this.vSpots.vil;const at=[[c1+1,r],[c0-1,r],[c1,r+1],[c0,r+1]].find(([a,b])=>ok(a,b))||nearTile(c1+1,r,ok,8);
-    if(!at)return this.spotFor('vil',STOP_X,PATH_Y,1);return this.vSpots.vil={c:at[0],r:at[1],w:1,usual:false,x:at[0]*T+8,y:at[1]*T+11}}
+  vilSpot(){if(G.st.tut<99)return this.spotFor('vil',STOP_X,PATH_Y,1);const [c,,,r]=bTiles('stand',STAND_X,STAND_Y);return this.vSpots.vil={c,r,w:STAND.cols,usual:false,stand:true,x:STAND_X,y:r*T+11}}
   fmFace(x,y){const dx=x-this.farmer.x,dy=y-this.fmY;this.farmer.setFrame(Math.abs(dx)>=Math.abs(dy)?(dx>0?6:3):dy<0?9:0)}
   /* stops where he is, on the middle of his tile */
   fmSettle(done){this.fmStop();const s=this.fmTake(...this.fmCR());this.fmWalk(s.x,s.y,()=>{this.fmPut(s.x,s.y);done()},44)}

@@ -194,9 +194,9 @@ const BARN_UNLOCK=11,BARN_COST={gold:0}/* was 600 */,BARN_UP=[{cows:2,mul:1},{co
 /* Rob (Dec 15): in Build mode, press and hold moves buildings too. st.bpos {key:[x,y]} overrides the default spots */
 /* Dec 21 (Rob: everything movable): the farmhouse, shipping bin, quest board, pet bed (with its bowl), town sign and order stand use the same table. They only move, never get removed. */
 /* The order stand's art and size in one place. To swap the art: replace the file and set its frame size, base (the pixel
-   row where it touches the ground), frames (2 = idle, then someone waiting) and tiles (cols x rows). The right side of its usual
-   spot stays put. */
-const STAND={file:'v32/order_stand.png',fw:96,fh:96,base:90,frames:2,cols:3,rows:2},STAND0=[(19-STAND.cols/2)*T,14.6*T];
+   row where it touches the ground), frames (2 = idle, then someone waiting) and tiles (cols x rows). Its lowest row is kept free in
+   front of it: the villager waits there (Rob, Dec 22). The right side of its usual spot stays put. */
+const STAND={file:'v33/order_stand.png'/* Rob's v32 art at two thirds */,fw:64,fh:64,base:60,frames:2,cols:2,rows:2},STAND0=[(19-STAND.cols/2)*T,14.6*T];
 let HOME_X=12.5*T,HOME_Y=15*T,BIN_X=15.75*T,BIN_Y=15.5*T,QB_X=10.6*T,QB_Y=17.2*T,PET_X=6.375*T,PET_Y=20.625*T,TSIGN_X=2.2*T,TSIGN_Y=20.7*T,STAND_X=STAND0[0],STAND_Y=STAND0[1];
 const BDEF={mill:[25.5*T,19.6*T],forge:[30.5*T,19.8*T],kitch:[8.5*T,18.8*T],coop:[10*T,26.6*T],barn:[4.5*T,26.6*T],home:[12.5*T,15*T],bin:[15.75*T,15.5*T],board:[10.6*T,17.2*T],pet:[6.375*T,20.625*T],town:[2.2*T,20.7*T],stand:STAND0/* the order stand, where villagers wait (Rob, Dec 22) */};
 /* the small ones: they wait for a cleared tile instead of clearing trees and rocks */
@@ -206,7 +206,7 @@ function applyBpos(){const b=(G.st&&G.st.bpos)||{},g=k=>b[k]||BDEF[k];[MILL_X,MI
 function bBox(k,x,y){return k==='coop'?[x-40,y-42,x+40,y+24]:k==='barn'?[x-44,y-42,x+44,y+28]:k==='home'?[x-38,y-62,x+38,y+2]:k==='bin'?[x-12,y-18,x+12,y+2]:k==='board'?[x-18,y-30,x+18,y+4]:k==='pet'?[x-10,y-10,x+22,y+6]:k==='town'?[x-11,y-24,x+11,y+2]:k==='stand'?[x-STAND.fw/4,y-STAND.base/2+1,x+STAND.fw/4,y+2]:[x-26,y-58,x+26,y+10]}
 function bList(){const st=G.st,o=[['bin',BIN_X,BIN_Y],['board',QB_X,QB_Y],['home',HOME_X,HOME_Y],['stand',STAND_X,STAND_Y]];if(st.mill&&st.mill.built)o.push(['mill',MILL_X,MILL_Y]);if(st.level>=SMITH_UNLOCK)o.push(['forge',FORGE_X,FORGE_Y]);if(st.kitch&&st.kitch.built)o.push(['kitch',KITCH_X,KITCH_Y]);if(st.coop&&st.coop.built)o.push(['coop',COOP_X,COOP_Y]);if(st.barn&&st.barn.built)o.push(['barn',BARN_X,BARN_Y]);if(petBedOn())o.push(['pet',PET_X,PET_Y]);if(townSignOn())o.push(['town',TSIGN_X,TSIGN_Y]);return o}
 /* Rob: the footprint box, the grid and the check must agree, so a building owns whole tiles [c0,r0,c1,r1] */
-const BFOOT={coop:[-2,-1,2,1],barn:[-2,-1,2,1],home:[-2,-1,2,0],bin:[0,0,0,0],board:[0,0,1,0],pet:[0,0,1,0],town:[0,0,0,0],stand:[0,1-STAND.rows,STAND.cols-1,0]},BFOOT0=[-1,-1,1,0];
+const BFOOT={coop:[-2,-1,2,1],barn:[-2,-1,2,1],home:[-2,-1,2,0],bin:[0,0,0,0],board:[0,0,1,0],pet:[0,0,1,0],town:[0,0,0,0],stand:[0,2-STAND.rows,STAND.cols-1,1]/* the stand's own tile row is its anchor, the row in front comes after it */},BFOOT0=[-1,-1,1,0];
 /* a building's anchor tile, and the world spot its sprite stands on there (the inverse of each other) */
 function bCell(k,x,y){return[k==='stand'?Math.round(x/T-STAND.cols/2):k==='board'?Math.round(x/T)-1:Math.floor(x/T),k==='home'?Math.round(y/T)-1:Math.floor(y/T)]}
 function bAt(k,c,r){if(k==='pet')return[(c+.375)*T,(r+.625)*T];if(k==='town')return[(c+.2)*T,(r+.7)*T];return[(k==='stand'?c+STAND.cols/2:k==='board'?c+1:c+.5)*T,(k==='home'?r+1:k==='bin'?r+.5:r+.6)*T]}
