@@ -123,12 +123,13 @@ EXO_K.forEach((k,i)=>{ICON['item_'+k]=['exo26',i];ICON['seed_'+k]=['exoseed26',i
 [['grandpa',['coffee','mocha']],['baker',['cocoa','cocoacake']],['kid',['vpud']],['florist',['orchid','bouquet']]].forEach(([id,ks])=>{const v=VILLS.find(x=>x.id===id);if(v)ks.forEach(k=>{if(!v.likes.includes(k))v.likes.push(k)})});
 const hasGH=()=>(G.st.deco||[]).some(o=>o.k==='greenhouse'),exoGoods=()=>{const st=G.st;return st.kitch&&st.kitch.built&&hasGH()?EXO_R.filter(r=>learned(r)):[]};
 const ghMs=(k,m)=>Math.round((CROPS[k]||EXO[k]).grow*1000*GH_SPEED*(m||1)*Math.max(.3,1-jb('walleye')-pb('grow'))),ghIsReady=x=>!!x&&now()>=x.t+ghMs(x.k,x.m),ghReady=o=>(o.s||[]).filter(ghIsReady).length;
+const ghGrowing=o=>((o&&o.s)||[]).filter(x=>x&&!ghIsReady(x));
 function ghCollect(o){const st=G.st,got=[];(o.s||[]).forEach((x,i)=>{if(!ghIsReady(x))return;const n=ghUp(o).y+(grand()<jb('muskie')?1:0);st.items[x.k]=(st.items[x.k]||0)+n;noteMade(x.k,n);st.xp+=ITEM(x.k).xp*n;if(CROPS[x.k])qProg('harvest',{crop:x.k,n});got.push([x.k,n]);o.s[i]=null});if(got.length)save();return got}
 function ghPlant(o,k,one){/* exotic seeds are bought per bed, no seed stock */const st=G.st;o.s=o.s||Array(GH_SLOTS).fill(null);let n=0,spent=0;for(let i=0;i<GH_SLOTS;i++){if(o.s[i])continue;const c=EXO[k].seed;if(st.gold<c)break;st.gold-=c;spent+=c;o.s[i]={k,t:now(),m:ghUp(o).mul};n++;if(one)break}if(n)save();return{n,spent}}
-const HIVE_LV=9,HIVE_MS=900000,HIVE_CAP=3,HIVE_FLOWER=.5; // honey every 15 min, 50% faster near flowerbeds (3 tiles) [guesses]
+const HIVE_LV=9,HIVE_MS=900000,HIVE_CAP=3,HIVE_FLOWER=.5; // honey every 15 min from the moment it is placed (Rob, Dec 21: no quick first one), 50% faster near flowerbeds (3 tiles) [guesses]
 function hiveFast(o){return (G.st.deco||[]).some(d=>d.k.startsWith('flowerbed')&&Math.abs(d.c-o.c)<=3&&Math.abs(d.r-o.r)<=3)}
 function hiveMs(o){return Math.round(HIVE_MS/(1+(hiveFast(o)?HIVE_FLOWER:0))*(1-pb('prod')-jb('whitefish')))}
-function hiveSync(){const tn=now();let ch=false;(G.st.deco||[]).forEach(o=>{if(o.k!=='beehive')return;if(o.h==null){o.h=0;o.t=tn-hiveMs(o)+60000;ch=true}const ms=hiveMs(o);if(o.h>=HIVE_CAP){o.t=tn;return}const n=Math.floor((tn-o.t)/ms);if(n>0){o.h=Math.min(HIVE_CAP,o.h+n);o.t+=n*ms;if(o.h>=HIVE_CAP)o.t=tn;ch=true}});if(ch)save();return ch}
+function hiveSync(){const tn=now();let ch=false;(G.st.deco||[]).forEach(o=>{if(o.k!=='beehive')return;if(o.h==null){o.h=0;o.t=tn;ch=true}const ms=hiveMs(o);if(o.h>=HIVE_CAP){o.t=tn;return}const n=Math.floor((tn-o.t)/ms);if(n>0){o.h=Math.min(HIVE_CAP,o.h+n);o.t+=n*ms;if(o.h>=HIVE_CAP)o.t=tn;ch=true}});if(ch)save();return ch}
 const FT_YOUNG=600000,FT_FULL=1800000,FT_MS=1200000,FT_N=3; // fruit trees: young at 10 min, grown at 30, 3 fruit every 20 min [guesses]
 function ftStage(o){const tn=now();if(o.p==null){o.p=tn;o.f=tn}const age=tn-o.p;return age<FT_YOUNG?0:age<FT_FULL?1:(tn-Math.max(o.f,o.p+FT_FULL)>=FT_MS?3:2)}
 const GOLDEN_P=.03,CHEST_P=[.03,.05,.09,.15]; // treasure chest chance per catch by rarity [guess] // chance a planted crop ripens golden [guess]
