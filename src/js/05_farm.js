@@ -304,7 +304,7 @@ class Farm extends Phaser.Scene{
     else if(!r&&this.qbBub){this.qbBub.destroy();this.qbBub=null}}
   // gentle nudge (no popup): broke, nothing growing, no seeds, but crops to sell -> coin bubble bobs over the shipping bin
   binHint(any){const st=G.st,sd=G.seed,need=st.tut>=99&&!any&&(st.seeds[sd]||0)<=0&&st.gold<CROPS[sd].seedCost&&Object.keys(CROPS).some(k=>(st.items[k]||0)>0);
-    if(need&&!this.binBub){const b=this.add.container(artMid(this.bin,undefined,1),artTop(this.bin,null,0,undefined,1)-BUB_GAP).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));b.add(this.add.image(0,-10,'coin').setScale(.6));b.setScale(0);
+    if(need&&!this.binBub){/* 2 px left of centre: clear of the order stand beside it */const b=this.add.container(artMid(this.bin,undefined,1)-2,artTop(this.bin,null,0,undefined,1)-BUB_GAP).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));b.add(this.add.image(0,-10,'coin').setScale(.6));b.setScale(0);
       this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:b.y-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});this.binBub=b}
     else if(!need&&this.binBub){this.binBub.destroy();this.binBub=null}}
   tick(){if(!this.sys.isActive())return;const tn=now();let ripe=0,any=false;this.refreshLate2();if(G.ui&&G.ui.starTick)G.ui.starTick();
