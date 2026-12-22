@@ -27,6 +27,9 @@ const METRICS = [
   ['wishes', 'Wishes', 'info'], ['townShopBuys', 'Shop offers bought', 'info'], ['townShopSales', 'Wanted-item sales', 'info'],
   ['festPrizes', 'Festival prizes won', 'info'], ['petAdoptDay', 'Pet adopted (day)', 'info'], ['petLevelAtEnd', 'Pet level at the end', 'info'],
   ['petRerolls', 'Pet rerolls', 'info'], ['petBestTier', 'Best pet passive tier (0 = F, 9 = SSS+)', 'info'], ['petDigs', 'Pet digs', 'info'], ['commissions', 'Commissions delivered', 'info'], ['pedVisits', 'Peddler visits opened', 'info'], ['pedBuys', 'Peddler bundles bought', 'info'], ['pedUnits', 'Crops bought from the Peddler', 'info'],
+  ['sprinklers', 'Sprinklers bought', 'info'], ['sprinkledPlots', 'Plots watered by sprinklers', 'info'], ['compostSpreads', 'Compost spreads', 'info'],
+  ['beehives', 'Beehives bought', 'info'], ['honeyCollected', 'Honey collected', 'info'], ['fruitTrees', 'Fruit trees bought', 'info'], ['fruitPicked', 'Fruit picked', 'info'],
+  ['greenhouseDay', 'Greenhouse placed (day)', 'info'], ['exoticsHarvested', 'Exotics harvested', 'info'], ['sheepDay', 'Sheep bought (day)', 'info'], ['loomGoods', 'Loom goods made', 'info'],
   ['deadlocks', 'Runs with a deadlock', 'sum'], ['invalidStates', 'Invalid states', 'sum'],
 ];
 const { APPROVED } = require('../lib/systems');

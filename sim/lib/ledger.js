@@ -15,6 +15,9 @@ const sprk = (s) => (s.deco || []).filter((o) => o.k === 'sprinkler');
 const STILL = [['gold', 0], ['xp', 0], ['lum.planks', 0], ['nails', 0]];
 const growing = (s) => JSON.stringify(s.plots.filter((p) => p.crop).map((p) => [p.crop, p.w, p.t, p.g || 0]).sort());
 
+/* index of placed piece o (args are JSON copies, so by kind and tile) */
+const at = (s, o) => s.deco.findIndex((x) => x.k === o.k && x.c === o.c && x.r === o.r);
+
 /* Each entry: (ctx) => list of expected [path, delta] pairs and extra problem strings.
    ctx = {a: game api, prev: state before, st: state after, args, res} */
 const LEDGER = {
@@ -145,7 +148,7 @@ const LEDGER = {
     let path, T, x0;
     if (k === 'deco') {
       const i = st.deco.findIndex((x) => x.k === o.k && x.c === o.c && x.r === o.r);
-      path = `deco.${i}.lv`; x0 = prev.deco[i]; T = o.k === 'greenhouse' || o.k === 'gh' ? a.GH_UP : a.WS_UP;
+      path = `deco.${i}.lv`; x0 = prev.deco[i]; T = o.k === 'greenhouse' ? a.GH_UP : a.WS_UP;
     } else { path = `${k}.lv`; x0 = prev[k]; T = { mill: a.MILL_UP, coop: a.COOP_UP, barn: a.BARN_UP, kitch: a.KITCH_UP }[k]; }
     const nx = T[(x0.lv || 0) + 1];
     const out = [];
@@ -273,6 +276,59 @@ const LEDGER = {
     if (res.left && !(st.ped.t1 <= prev.ped.t1)) out.push('Peddler sold out but did not leave');
     return { delta: [['gold', -c], [`items.${k}`, n]], out };
   },
+  /* Phase 3C: honey, fruit, compost, greenhouse, sheep */
+  actCollectHoney: ({ a, prev, st, args: [o], res }) => {
+    const i = at(st, o), n = prev.deco[i].h;
+    return { delta: [['items.honey', n], ['xp', a.GOODS.honey.xp * n], ['gold', 0]], out: (res.n === n ? [] : [`hive held ${n}, paid ${res.n}`]).concat(st.deco[i].h === 0 && st.deco[i].t === a.now() ? [] : ['hive not emptied (honey could be collected twice)']) };
+  },
+  actPickFruit: ({ a, prev, st, args: [o], res }) => {
+    const i = at(st, o), k = a.decoOf(o.k).fruit, p = prev.deco[i], out = [];
+    if (a.now() - Math.max(p.f, p.p + a.FT_FULL) < a.FT_MS) out.push('fruit picked before it was ready');
+    if (st.deco[i].f !== a.now()) out.push('tree did not start its next fruit (could be picked twice)');
+    if (res.k !== k || res.n !== a.FT_N) out.push(`tree gave ${res.n} ${res.k}`);
+    return { delta: [[`items.${k}`, a.FT_N], ['xp', a.GOODS[k].xp * a.FT_N], ['gold', 0]], out };
+  },
+  actCompostAdd: ({ a, prev, st, args: [o, k], res }) => {
+    const i = at(st, o), had = prev.deco[i].cm || 0, n = Math.min(a.COMP_TAP, a.COMP_NEED - had, prev.items[k] || 0);
+    const out = st.deco[i].cm === had + n && res.n === n ? [] : [`compost bin ${had} -> ${st.deco[i].cm}, expected +${n}`];
+    if (st.deco[i].cm >= a.COMP_NEED && !(st.deco[i].ct > 0)) out.push('full compost bin has no ready time');
+    return { delta: [[`items.${k}`, -n], ['gold', 0], ['xp', 0]], out };
+  },
+  // pays nothing: only plot timers move, each growing crop to COMP_CUT of the time it had left
+  actCompostSpread: ({ a, prev, st, args: [o], res }) => {
+    const i = at(st, o), out = [], left = (p, w) => (w ? p.t : a.now()) + a.CROPS[p.crop].grow * 1000 * a.growMul(p.crop) - a.now();
+    if (st.deco[i].cm !== 0 || st.deco[i].ct !== 0) out.push('compost bin not emptied (could be spread twice)');
+    let n = 0;
+    prev.plots.forEach((p, j) => {
+      if (!p.crop || p.f) return;
+      const q = st.plots[j], l0 = left(p, p.w), l1 = left(q, q.w);
+      if (l0 > 0) n++;
+      if (q.crop !== p.crop || !q.w || Math.abs(l1 - (l0 > 0 ? l0 * (1 - a.COMP_CUT) : l0)) > 1) out.push(`plot ${j}: ${Math.round(l0)} ms left became ${Math.round(l1)}`);
+    });
+    if (n !== res.n) out.push(`compost helped ${n} plots, the action says ${res.n}`);
+    return { delta: [['gold', 0], ['xp', 0], ['stats.compost', 1]], out };
+  },
+  actGhPlant: ({ a, prev, st, args: [o, k], res }) => {
+    const i = at(st, o), beds = (s) => (s.deco[i].s || []).filter(Boolean).length;
+    return { delta: [['gold', -a.EXO[k].seed], ['xp', 0]], out: beds(st) === beds(prev) + 1 && res.spent === a.EXO[k].seed ? [] : [`greenhouse beds ${beds(prev)} -> ${beds(st)}, paid ${res.spent}`] };
+  },
+  actGhCollect: ({ a, prev, st, args: [o], res }) => {
+    const i = at(st, o), P = prev.deco[i], y = a.GH_UP[P.lv || 0].y, out = [], per = {};
+    let xp = 0, j = 0;
+    (P.s || []).forEach((x, b) => {
+      if (!a.ghIsReady(x)) { if (JSON.stringify(x) !== JSON.stringify(st.deco[i].s[b])) out.push(`growing bed ${b} changed`); return; }
+      const [k, n] = res.got[j++] || [];
+      if (k !== x.k || !(n === y || n === y + 1)) out.push(`bed ${b} of ${x.k} gave ${n} ${k}, table says ${y}`);
+      if (st.deco[i].s[b]) out.push(`bed ${b} not emptied (could be collected twice)`);
+      per[k] = (per[k] || 0) + n; xp += a.EXO[x.k].xp * n;
+    });
+    if (j !== res.got.length) out.push(`${res.got.length} beds paid, ${j} were ripe`);
+    return { delta: [...Object.entries(per).map(([k, n]) => [`items.${k}`, n]), ['xp', xp], ['gold', 0]], out };
+  },
+  actBuySheep: ({ a, prev, st }) => ({
+    delta: [['gold', -a.SHEEP_COST.gold], ['lum.planks', -a.SHEEP_COST.planks], ['nails', -a.SHEEP_COST.nails]],
+    out: !prev.barn.sheep && st.barn.sheep.length === a.SHEEP_N ? [] : ['sheep bought twice, or the wrong number moved in'],
+  }),
   actClaimLogin: ({ a, prev, res }) => {
     const n0 = (prev.login && prev.login.n) || 0, gift = a.loginGift(n0 % 7), r = res.gift || {};
     const out = JSON.stringify(gift) === JSON.stringify(r) ? [] : [`daily gift ${JSON.stringify(r)}, table says ${JSON.stringify(gift)}`];

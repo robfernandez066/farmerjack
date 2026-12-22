@@ -1,0 +1,35 @@
+{
+ "case": "greenhouse-plant-refused-gold",
+ "src": "56512549ffd6",
+ "pre": "(s) => { Object.assign(s, { level: 18, xp: 0, gold: 119 }); s.deco.push({ k: 'greenhouse', c: 3, r: 26, s: [null, null, null, null] }); }",
+ "steps": [
+  {
+   "eval": "__G.ui.openGreenhouse(st.deco.find(o=>o.k==='greenhouse'))"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "clickChild": "120"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [],
+   "errors": []
+  }
+ ]
+}

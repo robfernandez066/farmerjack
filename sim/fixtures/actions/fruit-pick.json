@@ -1,0 +1,121 @@
+{
+ "case": "fruit-pick",
+ "src": "56512549ffd6",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'tree_apple', c: 3, r: 26, p: START - 864e5, f: START - 864e5 }); }",
+ "run": "const im=__G.farm.decoObjs.find(x=>x.ft);__G.farm.tapFruit(im.ft,im,{name:'Apple Tree',f:0,fruit:'apple'})",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 5600,
+     "after": 5615
+    },
+    {
+     "path": "items.apple",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "deco.0.f",
+     "before": 1803823200000,
+     "after": 1803909600000
+    },
+    {
+     "path": "made.apple",
+     "after": 3
+    },
+    {
+     "path": "stats",
+     "after": {
+      "fruit": 3
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 5600,
+     "after": 5615
+    },
+    {
+     "path": "items.apple",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "deco.0.f",
+     "before": 1803823200000,
+     "after": 1803909600000
+    },
+    {
+     "path": "made.apple",
+     "after": 3
+    },
+    {
+     "path": "stats",
+     "after": {
+      "fruit": 3
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 5600,
+     "after": 5615
+    },
+    {
+     "path": "items.apple",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "deco.0.f",
+     "before": 1803823200000,
+     "after": 1803909600000
+    },
+    {
+     "path": "made.apple",
+     "after": 3
+    },
+    {
+     "path": "stats",
+     "after": {
+      "fruit": 3
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

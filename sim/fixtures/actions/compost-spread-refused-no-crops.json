@@ -1,0 +1,25 @@
+{
+ "case": "compost-spread-refused-no-crops",
+ "src": "56512549ffd6",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'compost', c: 3, r: 26, cm: 10, ct: 1 }); s.plots.forEach((p) => Object.assign(p, { crop: null, w: false, t: 0, f: false, g: 0 })); }",
+ "run": "const im=__G.farm.decoObjs.find(x=>x.comp);__G.farm.tapComp(im.comp,im)",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [],
+   "errors": []
+  }
+ ]
+}

@@ -30,6 +30,7 @@ npm run browser:capture              # re-capture fixtures/actions/*.json (only 
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
 npm run browser:saves-roundtrip      # headless saves after 3 days of play load in the real game unchanged, and back
 npm run browser:saves-roundtrip-3a   # saves with Phase 3A progress (boosts, journal claims, half-done board, shop buys/sales, today's wish) load both ways, repeats stay refused, next day rolls over the same
+npm run browser:saves-roundtrip-3c   # saves with Phase 3C progress (hive, fruit tree, compost, greenhouse beds, sheep, Loom) load both ways and pay the same, once
 npm run browser:play-existing        # plays an existing save through the real scenes (farm, order, Mill, real fishing, woods)
 npm run browser:playlog              # the opt-in playtest log: off by default, records, exports (uses the disk index.html: run build.py)
 ```
@@ -244,6 +245,27 @@ The commission does not know where Mabel's stall stands. Browser cases `fest-*`,
 
 Profiles are unchanged; every value is an uncalibrated guess. Phase 3B metrics (`festPrizes`, `petAdoptDay`, `petLevelAtEnd`, `petRerolls`, `petBestTier`, `petDigs`, `commissions`, `pedVisits`, `pedBuys`, `pedUnits`) and the `festival` / `pet` / `peddler` time areas only appear when a 3B system is on, so `--systems approved` reproduces Phase 3A exactly.
 
+## Phase 3C: sprinklers, compost, beehives, fruit trees, the greenhouse, sheep and the Loom
+
+Third step of the coverage plan: everything the player buys in Build mode that makes or speeds up goods, plus the sheep.
+
+**Shared rules** (`src/js/04b_rules.js`, moved from `Farm.tapHive` / `tapFruit` / `tapComp` / `tapGH`, `UI.openComp`, `UI.openGreenhouse` and `UI.openSheepBuy`, behaviour unchanged):
+`actCollectHoney(o)`, `actPickFruit(o)`, `actCompostAdd(o, k)` (up to 5 a tap), `actCompostSpread(o)`, `actGhPlant(o, k)` (one bed), `actGhCollect(o)`, `actBuySheep()`.
+`actPlaceDeco`, `actSprinkle`, `actFeedBarn`, `actCollectMilk`, `actWsMake` / `actWsCollect` (Loom) and `actUpgrade` were already shared.
+Browser cases `hive-*`, `fruit-*`, `compost-*`, `greenhouse-*`, `sheep-*`, `barn-feed-sheep`, `loom-make-cloth` and `upgrade-greenhouse` were captured on the game before the move.
+The Greenhouse grows exotics only (Rob, Dec 22): the rules, ledger and `phase3c-limits` no longer know ordinary crops in its beds, and `loadState` hands one left in an old save back to the inventory.
+`Simulation#sync` now also runs the farm tick's `hiveSync` and `ftStage` (it does nothing without a hive or a fruit tree).
+
+**Per-profile settings** (`config/systems/<profile>.json`; every value is an uncalibrated guess, profiles are unchanged):
+- `sprk`: sprinklers by the Dec 21 rules (on plots, 5x5, 1,500 / 3,000 / 6,000 / 12,000, then 20,000 gold), at the spot Build mode suggests, on an empty plot right after a harvest. Bought only if one would reach at least `minPlots` plots nothing waters yet. Plots in reach cost no watering time; each sprinkler takes one plot out of use.
+- `comp`: fills the bins with crops nothing needs (cheapest first) and spreads a ready one when at least `minPlots` crops have `minMinutesLeft` to go.
+- `hive`, `fruit`: how many of each. Honey and fruit are collected when ready, go to orders and recipes, and the rest is sold.
+- `gh`: replants empty beds (what an order or commission lacks first, then the best gold per hour). Orders for exotics the beds cannot cover within `orderWaitHours` are declined.
+- `sheep`: buys the sheep; `usesLoom` places the free Loom and makes cloth, sweaters and rugs (else the wool is sold).
+
+Purchases come after the main spending list, never while gold is short for something on it, keep `goldReserve` gold (and `planksReserve` planks), and are tried once a session at most (`visitChance`). Greenhouse and Loom upgrades also wait until nothing on the main list lacks planks or nails.
+Phase 3C metrics (`sprinklers`, `compostSpreads`, `honeyCollected`, `fruitPicked`, `exoticsHarvested`, `loomGoods`, ...) and the split bin lines (`bin: honey and fruit`, `bin: exotics`, `bin: wool goods`) only appear when a 3C system is on, so `--systems approved` reproduces Phase 3B exactly.
+
 ## Calibration: recording a playtest
 
 The game has an opt-in action log (`src/js/11b_playlog.js`) for calibrating profiles. It is off unless turned on, keeps everything in this browser's localStorage under its own keys (`farmerjack.playlog.*`, never inside the save), sends nothing anywhere, and is separate from any production telemetry. When on it records rule calls with their results, level-ups, new orders and Hazel requests, taps (screen position, scene, whether a popup was open), scene changes, tutorial steps and app hide/show. It never changes gameplay (wrappers pass arguments and results straight through and draw no random numbers); `npm run browser:playlog` checks that.
@@ -294,11 +316,11 @@ runs only as-is vs calibrated on 6 seeds.
 - `.github/workflows/sim-batch.yml` (started by hand: Actions > "sim batch" > Run workflow, choose `smoke` or `standard`, optional seeds/days): runs the batch, puts the Markdown report in the run summary and uploads `sim/out/` as the `sim-batch-report` artifact. Fails only on invalid states, deadlocks or save reload failures.
 - The browser checks (`browser:*`) need a server and Chromium; they stay a manual gate before refactors.
 
-## Limitations (after Phase 3B)
+## Limitations (after Phase 3C)
 
-- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), wagon, greenhouse planting, town restoration, the wishing fountain's build, jeweler, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
-- **Callable, but not used by the simulated players:** buying sprinklers, moving or removing decor, moving buildings (the farmhouse, pet bed and town sign included), and moving or putting away plots (`actPlaceDeco`, `actMoveDeco`, `actRemoveDeco`, `actRestoreDeco`, `actMoveBuilding`, `actMovePlot`, `actStorePlot`, `actPlacePlot`, `actSprinkle`). Covered by `test/placement.test.js`; when a player should buy sprinklers is Phase 3C.
-- **Not modelled by the player yet** (rules exist or are scene-only): sprinklers, compost, beehives, fruit trees, greenhouse, sheep and Loom (Phase 3C); Market Wagon, mine, Jeweler, Museum (3D); shooting stars; decor.
+- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), wagon, town restoration, the wishing fountain's build, jeweler, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
+- **Callable, but not used by the simulated players:** moving or removing decor, moving buildings (the farmhouse, pet bed and town sign included), and moving or putting away plots (`actMoveDeco`, `actRemoveDeco`, `actRestoreDeco`, `actMoveBuilding`, `actMovePlot`, `actStorePlot`, `actPlacePlot`). Covered by `test/placement.test.js`.
+- **Not modelled by the player yet** (rules exist or are scene-only): Market Wagon, mine, Jeweler, Museum (3D); shooting stars; decor.
 - **Gameplay rolls still on `Math.random` in scenes:** fishing bite delay and reel fish movement (`10_fishing.js`; they shape the minigame, which profiles model as a success chance), shooting-star timing (`08_ui.js` `starTick`). Everything else left on `Math.random` in scenes is visual.
 - **Guides and tutorials** (Mill guide steps, woods/fishing intro flags, hint queue) are scene state; headless runs set the end-of-guide flags directly.
 - `questDaily` still shuffles with `sort(() => grand() - .5)`; the number of rolls depends on the JS engine's sort (V8 vs Safari). Tracked as a separate gameplay fix, unchanged on purpose.
@@ -318,3 +340,5 @@ runs only as-is vs calibrated on 6 seeds.
 - Excess gold and plank/nail shortages (Phase 2B findings) remain documented.
 
 - **Phase 3A (Dec 20):** with all five systems on, the extra plank supply moves the bottleneck from planks to nails. The Town Board pays about 24 planks over 14 days for Engaged Casual, and plank-short active time drops from 534 to 345 minutes. Nail-short time rises from 360 to 420 minutes, because the Blacksmith's daily nail cap and Hazel are unchanged. Unspent gold also grows: Engaged Casual ends with about 185,000 gold and the Optimizer with about 492,000, from more boost-driven harvests and order gold. Not acted on.
+
+- **Phase 3C (Dec 22, 20 seeds, uncalibrated, on the game with gold nails):** with all six systems on, gold earned over 14 days rises about 20% for Engaged Casual, 30% for the Optimizer and 14% for the Idle Checker (mean of the paired seeds). Spending rises less, so unspent gold grows for the two active profiles (medians: 150,000 to 196,000 and 522,000 to 689,000). The median farmhouse tier 2 day slips from 5 to 7 for Engaged Casual and from 4 to 5 for the Optimizer. Single systems that show day 6 for Engaged Casual are within noise: reshuffling only the player's own dice on the approved systems moves that median between day 5 and 6, and Town Board requests done between 5.1 and 6.2 a run. Alone, the greenhouse adds about 8 to 9% gold for the two active profiles, fruit trees 4 to 7% and beehives 4 to 11%. Not acted on.
