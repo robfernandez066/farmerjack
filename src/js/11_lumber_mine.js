@@ -118,6 +118,7 @@ class MineWorld extends Phaser.Scene{
     this.emSpark=this.add.particles(0,0,'pSpark',{speed:{min:10,max:45},lifespan:700,scale:{start:1,end:0},emitting:false}).setDepth(953);
     this.cameras.main.setBounds(-400,0,MW+800,MH).setBackgroundColor(0x2a1d1b);this.fit();this.setRock();
     this.input.on('pointerdown',(p,over)=>{if(p.__ui===p.downTime)return;if(over&&over.includes(this.shopZone))return;const mu=G.mui;if(mu&&mu.input.hitTestPointer(p).length)return;const w=this.cameras.main.getWorldPoint(p.x,p.y);if(Math.abs(w.x-MRX)>28||w.y<MRY-44||w.y>MRY+14)return;this.hit()});
+    /* leaving fades this camera to dark and it stays that way while asleep */const wake=()=>this.cameras.main.fadeIn(320,30,20,20);this.events.on('wake',wake);this.events.once('shutdown',()=>this.events.off('wake',wake));
     this.scale.on('resize',()=>this.fit());}
   fit(){const S=G.S,W=this.scale.width,H=this.scale.height,top=110*S,bot=112*S,ah=Math.max(120,H-top-bot);const z=Math.max(1.2,Math.min(W/122,ah/118));const c=this.cameras.main;c.setZoom(z);c.centerOn(80,MRY-30-(top-bot)/2/z)} /* Rob: tighter, zoomed in mine */
   toScreen(x,y){const c=this.cameras.main;return{x:(x-c.worldView.x)*c.zoom,y:(y-c.worldView.y)*c.zoom}}
