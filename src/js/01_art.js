@@ -293,6 +293,20 @@ function makeArt(sc){
   const sl=(k,fill,hi,lo,bd='k')=>{const s=new PG(12,12);s.rect(1,0,10,12,bd);s.rect(0,1,12,10,bd);s.rect(1,1,10,9,fill);s.rect(1,1,10,1,hi);s.rect(1,9,10,2,lo);s.tex(sc,k)};
   {const u=new PG(36,36);u.rect(0,0,36,36,'s4');u.tex(sc,'under')}
   sl('panel','cr','cr3','cr2');sl('btn','w1','w3','w4');sl('btnSel','go','go3','go2');sl('btnG','#7ac25a','#b5ec8f','#4a8a3a');sl('btnR','#e07a6a','#f6b0a2','#a84a3a');sl('bar','#5b3f33','#4a3229','#4a3229');sl('chip','#4a3229','#5b3f33','#3a2620');
+  /* ---- Menu redesign (Rob, Dec 21): parchment panel, wood header, cards, tabs, buttons. 16x16 with 5px insets, drawn at half the size of the older frames (BaseUI.slice, UI2) ---- */
+  {const fr=(k,bd,fill,hi,lo,cut=1)=>{const s=new PG(16,16);s.rect(0,0,16,16,bd);s.rect(1,1,14,14,fill);if(hi)s.rect(1,1,14,1,hi);if(lo)s.rect(1,14,14,1,lo);if(cut)[[0,0],[15,0],[0,15],[15,15]].forEach(([x,y])=>s.set(x,y,null));s.tex(sc,k)};
+    /* panel: square-notched corners, dark outline, thin light inner line */
+    {const s=new PG(16,16),out='#4e3025',ln='#d1b181';s.rect(0,0,16,16,out);s.rect(2,2,12,12,ln);s.rect(3,3,10,10,'#f5e8cb');[[0,0],[13,0],[0,13],[13,13]].forEach(([x,y])=>s.rect(x,y,3,3,null));[[3,3],[12,3],[3,12],[12,12]].forEach(([x,y])=>s.set(x,y,ln));
+      [[2,2],[13,2],[2,13],[13,13]].forEach(([x,y])=>s.set(x,y,out));s.tex(sc,'pnl2')}
+    {const s=new PG(16,16);s.rect(0,0,16,16,'#704b35');s.rect(0,0,16,2,'#9b7049');s.rect(0,12,16,1,'#b78d51');s.rect(0,13,16,1,'#704b35');s.rect(0,14,16,2,'#4e3025');s.set(0,0,null).set(15,0,null);s.tex(sc,'hdr2')}
+    {const s=new PG(16,16);s.rect(0,0,16,16,'#eedcba');s.rect(0,0,16,1,'#b79d72');s.set(0,15,null).set(15,15,null);s.tex(sc,'ftr2')}
+    fr('card2','#bda075','#eddbb7','#fff0d2','#dcc498');fr('card2Sel','#758b48','#dee5ba','#f1f1d4','#c3d096');fr('strip2','#bea27a','#e3d0a9',null,null,0);
+    fr('tag2','#b69b70','#e3d0aa',null,null);fr('tag2G','#9db877','#d5e6b5',null,null);fr('tag2R','#c89b80','#ecd0bc',null,null);
+    const tab=(k,bd,fill,hi,base)=>{const s=new PG(16,16);s.rect(0,0,16,16,bd);s.rect(1,1,14,13,fill);s.rect(1,1,14,1,hi);s.rect(0,14,16,2,base);s.set(0,0,null).set(15,0,null);s.tex(sc,k)};
+    tab('tab2','#b79b75','#e3cba1','#f1dfbc','#906a48');tab('tab2On','#6a854d','#dbe5b8','#eef2d2','#6a854d');
+    fr('btnP','#365c32','#74a958','#b9d38b','#5a8a44');fr('btnA','#5c3b2b','#d7a953','#f0cf8a','#b98a3a');fr('btnAd','#537e75','#a7c8bf','#d3e1ce','#86aca2');fr('btnN','#5c3b2b','#ecd5ac','#fff1ce','#d0b283');fr('btnD','#ab9c82','#d8cfb8','#efe5cf','#c4b99e');fr('btnX2','#3e281f','#be8f5e','#e7bf82','#93683f');
+    new PG(16,16).tex(sc,'btnQ'); /* text-only button: nothing behind it */
+    {const box=(k,on)=>{const s=new PG(11,11);s.rect(0,0,11,11,'#5c3b2b');s.rect(1,1,9,9,on?'#74a958':'#fff2d7');if(on)[[2,5],[3,6],[4,7],[5,6],[6,5],[7,4],[8,3],[2,4],[3,5],[4,6],[5,5],[6,4],[7,3],[8,2]].forEach(([x,y])=>s.set(x,y,'#fff2d7'));s.tex(sc,k)};box('chk2',0);box('chk2On',1)}}
   // particles
   const p=(k,w,h,fn)=>{const s=new PG(w,h);fn(s);s.tex(sc,k)};
   p('pDirt',2,2,s=>s.rect(0,0,2,2,'s2'));p('pDrop',2,3,s=>{s.rect(0,0,2,3,'wa1');s.set(0,0,'wa3')});p('pLeaf',2,2,s=>{s.rect(0,0,2,2,'wh1');s.set(1,1,'wh2')});p('pGreen',2,2,s=>s.rect(0,0,2,2,'lf'));

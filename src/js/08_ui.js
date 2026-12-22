@@ -81,11 +81,19 @@ class UI extends BaseUI{
       ['Go chopping',()=>{this.closeModal(true);if(st.tut<99)this.skipTutorial();if(st.level<LUM_UNLOCK){st.level=LUM_UNLOCK;st.xp=Math.max(st.xp,xpFor(LUM_UNLOCK));fx()}this.time.delayedCall(200,()=>this.goLumber())}],
       [()=>'Ad-skip: '+(st.dev.adSkip?'ON':'OFF'),b=>{st.dev.adSkip=!st.dev.adSkip;save();b.label.setText('Ad-skip: '+(st.dev.adSkip?'ON':'OFF'))}],
       [()=>'Free packs: '+(st.dev.packs?'ON':'OFF'),b=>{st.dev.packs=!st.dev.packs;save();b.label.setText('Free packs: '+(st.dev.packs?'ON':'OFF'))}],
-      ['Mill + nails...',()=>{this.closeModal(true);this.devMill()}],['Shop + late game...',()=>{this.closeModal(true);this.devShop()}]];
+      ['Mill + nails...',()=>{this.closeModal(true);this.devMill()}],['Shop + late game...',()=>{this.closeModal(true);this.devShop()}],['Menu parts...',()=>{this.closeModal(true);this.devParts()}]];
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(24),'Dev mode',20,'#4a2f22',{bold:true}));
       const bw=(w-u(36))/2,L=this.scrollList(c,w-u(8),-h/2+u(42),h/2-u(62),Math.ceil(items.length/2)*u(42)+u(4));items.forEach(([lab,fn],i)=>{const x=(i%2?1:-1)*(bw/2+u(4)),y=u(22)+Math.floor(i/2)*u(42);const b=this.button(x,y,bw,u(36),{label:typeof lab==='function'?lab():lab,size:13,style:i>=16?'btnSel':i>=14?'btnO':i>=12?'btnT':'btn',onTap:()=>fn(b)});b.tutKey='any';L.add(b)});L.refresh();
       c.add(this.txt(0,h/2-u(32),'Ad-skip makes ad buttons claim instantly. Free packs unlocks the auto-fishing pack. No real ads or store yet.',10,'#6a4a3a',{wrap:w-u(30)}));
     })}
+  /* DEV: every part of the redesigned menus on one panel */
+  devParts(tab='a',chk=false){const u=v=>this.u(v),re=(t,k)=>{this.closeModal(true);this.still(()=>this.devParts(t,k))};this.openPanel({title:'Menu parts',icon:'icBuild',bodyH:u(560),footH:u(116),
+    body:(c,b)=>{const y1=b.y0+u(100),L=this.panelList(c,b,y1,b.y1,u(420)),st=[['btnP','Primary','#193d21'],['btnA','Collect','#4a3324'],['btnAd','Watch ad','#214b48'],['btnN','Neutral','#493126'],['btnD','Disabled','#807765'],['btnQ','Text only','#765338']];
+      st.forEach(([s,l,col],i)=>L.add(this.button((i%2?1:-1)*(b.w/4-u(4)),u(30)+Math.floor(i/2)*u(52),b.w/2-u(20),u(44),{label:l,style:s,color:col})));
+      ['card2','card2Sel','strip2'].forEach((s,i)=>{L.add(this.slice((i-1)*u(110),u(225),u(100),u(90),s));L.add(this.txt((i-1)*u(110),u(225),['Card','Selected','Strip'][i],14))});
+      L.add(this.tag(-u(110),u(300),'Level 3'));L.add(this.tag(0,u(300),'Have 15','G'));L.add(this.tag(u(110),u(300),'Need 4','R'));
+      this.tabRow(c,b,b.y0+u(32),[['a','One'],['b','Two'],['c','Three']],tab,k=>re(k,chk));this.checkRow(c,b.w/2-u(12),b.y0+u(78),'Check box',chk,()=>re(tab,!chk))},
+    foot:(c,b)=>{c.add(this.button(0,b.y0+u(32),b.w-u(24),u(44),{label:'Footer action',style:'btnP',color:'#193d21'}));c.add(this.button(0,b.y0+u(84),b.w-u(24),u(44),{label:'Second action',style:'btnN'}))}})}
   skipTutorial(){const st=G.st;st.tut=99;st.cam=true;if(st.level<2){st.level=2;st.xp=Math.max(st.xp,xpFor(2))}st.seeds.carrot+=5;st.plots.forEach(p=>p.f=false);st.nextOrder=now()+3000;if(st.order&&!G.farm.vil)G.farm.spawnVillager(st.order,true);
     G.tool=null;this.hideTut();save();this.goldShown=st.gold;this.refreshHud();this.refreshTools();G.farm.buildExpansionArea();G.farm.panTo(CAM0.x,CAM0.y,G.z0*.75,800);this.toast('Tutorial skipped.')}
   refreshHud(instant){const st=G.st,a=xpFor(st.level),b=xpFor(st.level+1),pr=Phaser.Math.Clamp((st.xp-a)/(b-a),0,1);
