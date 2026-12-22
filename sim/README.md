@@ -30,6 +30,7 @@ npm run browser:capture              # re-capture fixtures/actions/*.json (only 
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
 npm run browser:saves-roundtrip      # headless saves after 3 days of play load in the real game unchanged, and back
 npm run browser:saves-roundtrip-3a   # saves with Phase 3A progress (boosts, journal claims, half-done board, shop buys/sales, today's wish) load both ways, repeats stay refused, next day rolls over the same
+npm run browser:saves-roundtrip-3c   # saves with Phase 3C progress (hive, fruit tree, compost, greenhouse beds, sheep, Loom) load both ways and pay the same, once
 npm run browser:play-existing        # plays an existing save through the real scenes (farm, order, Mill, real fishing, woods)
 npm run browser:playlog              # the opt-in playtest log: off by default, records, exports (uses the disk index.html: run build.py)
 ```
