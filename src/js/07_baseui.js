@@ -93,7 +93,7 @@ class BaseUI extends Phaser.Scene{
     this.tweens.add({targets:t,alpha:1,y:y+u(5),duration:220,ease:'Quad.Out',onComplete:rec.fade})} /* Rob: small +n under a counter after a gain */
   /* Rob: Stardew-style headshots in dialogs and shops (v16 portraits, 96px cells, col 0 neutral / 1 happy) */
   portrait(x,y,who,happy,sz){const u=v=>this.u(v);sz=sz||u(76);const R={granny:0,kid:1,grandpa:2,florist:3,baker:4,hazel:5,gus:6,oakley:7,greta:8,mabel:9}[who];const c=this.add.container(x,y);
-    c.add(this.slice(0,0,sz,sz,'btn'));/* the newer portraits sit in their own sheet */const R2={bea:3,pete:4,gemma:6}[who];if(R2!=null&&this.textures.exists('portr27')){const im=this.add.image(0,u(1),'portr27',R2),sc=Math.max(1,Math.round((sz-u(10))/im.width*2)/2);im.setScale(im.width*sc>sz-u(8)?(sz-u(8))/im.width:sc);c.add(im);c.setSize(sz,sz);return c}
+    c.add(this.slice(0,0,sz,sz,'btn'));/* the newer portraits sit in their own sheet */const R2={opal:1,bea:3,pete:4,gemma:6}[who];if(R2!=null&&this.textures.exists('portr27')){const im=this.add.image(0,u(1),'portr27',R2),sc=Math.max(1,Math.round((sz-u(10))/im.width*2)/2);im.setScale(im.width*sc>sz-u(8)?(sz-u(8))/im.width:sc);c.add(im);c.setSize(sz,sz);return c}
 if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr',R*2+(happy?1:0));const sc=Math.max(1,Math.round((sz-u(10))/96*2)/2);im.setScale(sc);if(96*sc>sz-u(8))im.setScale((sz-u(8))/96);c.add(im)}c.setSize(sz,sz);return c}
   /* Rob: nothing may be cut off. Every open panel is checked a few times a second: a line that would run past its box, or into a button beside it, is scaled down to fit */
   autoFit(m){if(!m||!m.visible||m.dock)return;const T=[],S=[];const walk=(o,inNt)=>{if(!o.visible)return;if(o.mask)return;if(o.__nt){T.push(o);return}if(o.type==='Text'){if(o.text)T.push(o)}else if(o.type==='NineSlice')S.push(o);if(o.list)o.list.forEach(c=>walk(c))};walk(m);
@@ -167,6 +167,8 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     const mb=(x,l,v)=>{const q=this.button(x,y1,bw,u(44),{label:l,size:14,style:'btnN',onTap:()=>set(v)});q.tutKey='any';return q};c.add([tr,fl,kn,hit,mb(x0+bw/2,'Min',1),mb(x1-bw/2,'Max',have),btn]);show();return btn}
   /* price of one item, with the bonus part in green */
   eachTxt(x,y,k,ox=1){const u=v=>this.u(v),c=this.add.container(x,y),ic=this.img(0,0,'coin',.3),t=this.bonusTxt(0,0,ITEM(k).sell,binPrice(k),14,'#493126',{},'#3d6b32','each'),w=ic.displayWidth+u(5)+t.width;ic.x=-w*ox+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(5);c.add([ic,t]);c.width=w;return c}
+  tierChip(x,y,t,s=1){const u=v=>this.u(v),c=this.add.container(x,y),w=u(t>=8?40:34)*s,h=u(22)*s,r=this.add.rectangle(0,0,w,h,PTIER_COL[t]).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e);c.add(r);c.add(this.txt(0,-u(1),PTIERS[t],13*s,'#ffffff',{bold:true,stroke:'#3d2b2e'}));
+    if(t>=6){const g=this.add.rectangle(0,0,w,h,0xffffff,.0);c.add(g);this.tweens.add({targets:r,alpha:.75,duration:500+200*(9-t),yoyo:true,repeat:-1})}return c}
   /* top of a trader's panel: a portrait and what matters today. y = top; takes WHO_H. Returns the x where the text starts */
   whoStrip(c,x0,x1,y,who,happy){const u=v=>this.u(v),h=u(WHO_H),pw=u(WHO_H-12);c.add([this.slice((x0+x1)/2,y+h/2,x1-x0,h,'strip2'),this.portrait(x0+u(6)+pw/2,y+h/2,who,happy,pw)]);return x0+pw+u(18)}
   /* small status label: '' neutral, 'G' good, 'R' short */
