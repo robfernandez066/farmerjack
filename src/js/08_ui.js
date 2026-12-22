@@ -386,8 +386,10 @@ class UI extends BaseUI{
      (buildBar) that stays while things are placed, moved or removed. G.deco = the mode: {k: picked item, erase, tab, pv: previewed spot} */
   enterDeco(again){const st=G.st;if(this.modal&&!again)return;const fresh=!G.deco;
     if(!st.seenB){st.seenB={};BLDS.concat(DECO).forEach(d=>{if(d.lv<st.level||bOwned(bItem(d.k)))st.seenB[d.k]=1});save()}
-    if(fresh){G.deco={k:null,erase:false,b:1,tab:this.decoTab||'bld',pv:null};/* FJ-005: remember the view so closing puts the farm back where it was */const fc=G.farm&&G.farm.cameras.main;this.camSave=fc?{x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom}:null}
+    if(fresh){G.deco={k:null,erase:false,b:1,tab:this.decoTab||'bld',pv:null};this.camKeep()}
     const D=G.deco;D.tab=D.tab||'bld';this.decoTab=D.tab;if(D.k&&!D.pv&&bOwned(bItem(D.k)))D.k=null;this.barKey=null;this.buildBar();this.refreshHud();G.farm.drawDecoGrid();if(fresh)this.openCat()}
+  /* FJ-005: remember the view so leaving Build mode puts the farm back where it was */
+  camKeep(){const fc=G.farm&&G.farm.cameras.main;this.camSave=fc?{x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom}:null}
   /* everything the Build list can show, by tab. Built buildings are left out (Rob); chain buildings stay hidden until their item is made */
   catKeys(){const st=G.st,own=st.festOwn||{};return BLDS.map(x=>x.k).concat(DECO.filter(d=>!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k)).map(d=>d.k),st.plotStock>0?['plot']:[]).filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))})}
   bNew(k){const it=bItem(k);return it.lv<=G.st.level&&!G.st.seenB[k]&&!bOwned(it)}
@@ -395,19 +397,20 @@ class UI extends BaseUI{
   bPrice(it,x,y,col,bad){const st=G.st,u=v=>this.u(v),d=it.d,c=this.add.container(x,y),n=d&&d.fest?(st.festOwn||{})[it.k]||0:d&&d.plot?st.plotStock:null;let w=0;const add=(o,g)=>{const q=o.__nt?o.width:o.displayWidth;o.x=w+(o.__nt?0:q/2);w+=q+g;c.add(o)};
     if(n!=null)add(this.ntxt(0,0,'x'+n,14,n?col:bad,{ox:0}),0);else if(!it.cost&&!it.pl)add(this.add.image(0,0,'freeTag').setScale(u(1)),0);
     else{add(this.img(0,0,'coin',.3),u(4));add(this.ntxt(0,0,String(it.cost),14,st.gold>=it.cost?col:bad,{ox:0}),0);if(it.pl){w+=u(10);add(this.img(0,0,'iplank',.3),u(4));add(this.ntxt(0,0,String(it.pl),14,st.lum.planks>=it.pl?col:bad,{ox:0}),0)}}c.width=w;return c}
-  /* the item's picture, the same size for every item */
-  bIcon(k,x,y,box){const big=ICON['bld_'+k]?'bld_'+k:null,ic=this.img(x,y,big||bItem(k).ic,1);if(!big&&!ICON['b_'+k]){const d=bItem(k).d;if(d.fruit)ic.setFrame(d.f+3);/* the grown tree with fruit */const F=ic.frame;ic.setScale(Math.max(.5,Math.floor(box/Math.max(F.realWidth,F.realHeight)*2)/2))}return ic}
+  /* the item's picture. Building icons draw at the standard icon size; world art (fences, trees, paths) is measured without its empty border and fitted to that size */
+  bIcon(k,x,y){const big=ICON['bld_'+k]?'bld_'+k:ICON['b_'+k]?'b_'+k:null;if(big)return this.img(x,y,big,1);const d=bItem(k).d,ic=this.img(x,y,bItem(k).ic,1);if(d.fruit)ic.setFrame(d.f+3);/* the grown tree with fruit */
+    const F=ic.frame,id=F.texture.key+':'+F.name,C=this.icBox||(this.icBox={});if(!C[id]){const w=F.cutWidth,h=F.cutHeight,cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.drawImage(F.source.image,F.cutX,F.cutY,w,h,0,0,w,h);const a=g.getImageData(0,0,w,h).data;let l=w,r=0,t=h,b=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(a[(j*w+i)*4+3]>20){l=Math.min(l,i);r=Math.max(r,i+1);t=Math.min(t,j);b=Math.max(b,j+1)}C[id]=r>l?[l,t,r-l,b-t,w,h]:[0,0,w,h,w,h]}
+    const [l,t,w,h,fw,fh]=C[id],sd=this.img(0,0,'b_mill',1),std=sd.displayWidth*.9,cap=sd.scaleX*1.5;sd.destroy();const z=Math.min(cap,std/Math.max(w,h));return ic.setOrigin((l+w/2)/fw,(t+h/2)/fh).setScale(z>1?Math.floor(z*2)/2:z)}
   openCat(sw){const st=G.st,D=G.deco,u=v=>this.u(v);if(!D)return;G.farm.pvClear();D.k=null;D.erase=false;D.pv=null;this.buildBar();G.farm.drawDecoGrid();
-    const keys=this.catKeys(),list=keys.filter(k=>bTab(k)===D.tab).sort((x,y)=>{const A=bItem(x),B=bItem(y);return((A.lv>st.level)-(B.lv>st.level))||((A.d&&A.d.fest?1:0)-(B.d&&B.d.fest?1:0))||(A.lv-B.lv)}),RG=u(6),say=k=>{const it=bItem(k);return it.bld?it.t:BTXT[k]||''},RH=list.some(say)?u(82):u(66),at=this.catAt||(this.catAt={});let L=null;this.decoCells={};
+    const keys=this.catKeys(),list=keys.filter(k=>bTab(k)===D.tab).sort((x,y)=>{const A=bItem(x),B=bItem(y);return((A.lv>st.level)-(B.lv>st.level))||((A.d&&A.d.fest?1:0)-(B.d&&B.d.fest?1:0))||(bOwned(A)-bOwned(B))||(A.lv-B.lv)}),RG=u(6),RH=u(66),at=this.catAt||(this.catAt={});let L=null;this.decoCells={};
     const c=this.openPanel({title:'Build',icon:'icBuild',bodyH:u(520),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(66),sx=u(84);
       L=this.panelList(c,b,y0,b.y1-u(8),list.length*(RH+RG)-RG);if(!list.length)c.add(this.txt(0,(y0+b.y1)/2,'Nothing to build right now',14,'#77634e'));
       const tabs=this.tabRow(c,b,b.y0+u(34),[['bld','Buildings'],['farm','Farm'],['deco','Decor']],D.tab,t=>{at[D.tab]=L.pos();D.tab=this.decoTab=t;this.closeModal(true);this.still(()=>this.openCat(true))});this.decoTabB={};tabs.forEach(t=>{this.decoTabB[t.tabKey]=t;if(t.tabKey!==D.tab&&keys.some(k=>bTab(k)===t.tabKey&&this.bNew(k)))t.add(this.add.circle(t.width/2-u(9),-t.height/2+u(9),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff))});
-      list.forEach((k,i)=>{const it=bItem(k),lk=it.lv>st.level,cy=i*(RH+RG)+RH/2,row=this.add.container(0,cy),sub=say(k),tx=x0+u(66),ic=this.bIcon(k,x0+u(33),0,u(44));L.add(row);row.add([this.slice(0,0,x1-x0,RH,'card2'),ic]);if(lk)ic.setAlpha(.45);
-        const nm=this.txt(tx,0,it.name,16,lk?'#77634e':'#493126',{ox:0}),ds=sub?this.txt(tx,0,sub,14,'#77634e',{ox:0}):null,mw=x1-u(8)-sx-u(6)-tx;[nm,ds].forEach(t=>t&&row.add(this.fitW(t,mw)));
-        const ys=lk?(ds?[-11,12]:[0]):ds?[-24,-1,22]:[-13,13];nm.y=u(ys[0]);if(ds)ds.y=u(ys[1]);
+      list.forEach((k,i)=>{const it=bItem(k),lk=it.lv>st.level,cy=i*(RH+RG)+RH/2,row=this.add.container(0,cy),tx=x0+u(66),ic=this.bIcon(k,x0+u(33),0);L.add(row);row.add([this.slice(0,0,x1-x0,RH,'card2'),ic]);if(lk)ic.setAlpha(.45);
+        row.add(this.fitW(this.txt(tx,lk?0:-u(13),it.name,16,lk?'#77634e':'#493126',{ox:0}),x1-u(8)-sx-u(6)-tx));
         if(this.bNew(k))row.add(this.add.circle(x0+u(10),-RH/2+u(10),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));
         if(lk){const t=this.ntxt(0,0,'Lv '+it.lv,14,'#644b32',{ox:0}),li=this.img(0,0,'lock',.3),w=li.displayWidth+u(5)+t.width,cx=x1-u(8)-sx/2;li.x=cx-w/2+li.displayWidth/2;t.x=cx-w/2+li.displayWidth+u(5);row.add([li,t]);return}
-        row.add(this.bPrice(it,tx,u(ys[ys.length-1]),'#4a3725','#9b432f'));
+        row.add(this.bPrice(it,tx,u(13),'#4a3725','#9b432f'));
         /* Rob: short on planks = a button that goes to where they come from; short on gold = nothing to press */const none=it.d&&it.d.fest&&!((st.festOwn||{})[k]>0),go=it.pl&&st.lum.planks<it.pl?this.srcGo('plank'):null,on=!!go||(!none&&st.gold>=it.cost&&!(it.pl>st.lum.planks));
         const q=this.button(x1-u(8)-sx/2,cy,sx,u(44),{label:go?'Get':'Select',size:16,style:!on?'btnD':go?'btnN':'btnP',color:!on?'#807765':go?'#493126':'#193d21',pitch:1.15,onTap:()=>{if(this.modal!==c||!this.sameSpot('pick'))return;at[D.tab]=L.pos();if(go)this.goSrc(go);else{this.closeModal();this.decoPick(k)}}});q.enabled=on;q.tutKey='any';q.span=[i*(RH+RG),i*(RH+RG)+RH];L.add(q);this.decoCells[k]=q});
       L.to(at[D.tab]||0);const g=st.gd&&st.gd.id.slice(0,2)==='b_'?this.decoCells[st.gd.id.slice(2)]:null;if(g)L.show(...g.span)},onClose:()=>{at[D.tab]=L.pos();this.closeModal()}});
@@ -420,7 +423,7 @@ class UI extends BaseUI{
     const key=JSON.stringify([D.k,D.erase,!!pv,pv&&pv.ok,pv&&pv.crop,nU>0,gold,wood,it&&it.cost,st.plotStock,it&&(st.festOwn||{})[D.k]]);if(key===this.barKey&&this.decoPanel&&this.decoPanel.active)return;this.barKey=key;if(this.decoPanel)this.decoPanel.destroy();
     const w=Math.min(this.W-u(16),u(380)),h=u(HDR_H)+u(64)+u(5),pc=this.decoPanel=this.add.container(this.W/2,this.H-u(8)-h/2).setDepth(6),Q=this.q2();this.decoPH=h+u(8);const bg=this.slice(0,0,w,h,'pnl2');bg.setInteractive();bg.on('pointerdown',p=>p.__ui=p.downTime);pc.add([bg,this.slice(0,h/2-Q*2-u(32),w-Q*4,u(64),'ftr2')]);
     const bad=pv&&(!pv.ok?"Can't go here":pv.crop?'Crop will be lost':''),pr=it?this.bPrice(it,0,-h/2+u(HDR_H/2),'#ffecc4','#ff9a8a'):null,pw=pr?pr.width+u(10):0;
-    this.panelHead(pc,w,h,{title:bad||(D.erase?'Remove':it?it.name:'Build'),icon:it?null:'icBuild',pic:it?this.bIcon(D.k,0,0,u(40)):null,rw:pw,col:bad?'#ffb3a3':null});if(pr){pr.x=w/2-u(58)-pr.width;pc.add(pr)}
+    this.panelHead(pc,w,h,{title:bad||(D.erase?'Remove':it?it.name:'Build'),icon:it?null:'icBuild',pic:it?this.bIcon(D.k,0,0):null,rw:pw,col:bad?'#ffb3a3':null});if(pr){pr.x=w/2-u(58)-pr.width;pc.add(pr)}
     pc.add(this.button(w/2-u(31),-h/2+u(HDR_H/2),u(44),u(44),{icon:'icX',style:'btnX2',pitch:.9,onTap:()=>{Snd.whoosh(false);this.exitDeco()}}));
     const x0=-w/2+u(12),W=w-u(24),g=u(6),y=h/2-Q*2-u(32),row=(bs,ws)=>{let x=x0;const sum=ws.reduce((a,b)=>a+b,0);return bs.map(([act,label,style,col,on,fn],i)=>{const bw=(W-g*(bs.length-1))*ws[i]/sum,q=this.button(x+bw/2,y,bw,u(44),{label,size:16,style:on?style:'btnD',color:on?col:'#807765',onTap:()=>{if(!this.modal&&this.sameSpot(act))fn()}});q.enabled=on;q.tutKey='any';x+=bw+g;pc.add(q);return q})},N='#493126',G2='#193d21';this.pvBB=null;this.addBtn=null;
     if(pv){const get=!wood?this.srcGo('plank'):null,q=row([['cancel','Cancel','btnN',N,true,()=>{Snd.tap(.9);this.openCat()}],get?['get','Get planks','btnP',G2,true,()=>this.goSrc(get)]:['put',it.bld||bigPiece(it.d)?'Build':'Place','btnP',G2,pv.ok&&gold&&wood,()=>this.decoConfirm()]],[2,3]);if(!get)this.pvBB=q[1];return}
@@ -445,11 +448,11 @@ class UI extends BaseUI{
   /* every building unlocked at this level gets its walkthrough, one at a time (the rest wait in the guide queue); chain buildings wait for their item */
   bldIntroFor(lv){const st=G.st;if(st.tut<99)return;const its=BLDS.concat(DECO.filter(bigPiece)).filter(d=>d.lv===lv&&d.k!=='mill'&&!CHAIN[d.k]&&!bOwned(bItem(d.k)));its.forEach((it,i)=>{if(i===0){this.introPend=1;this.bldIntro(it.k)}else gStart('b_'+it.k)})}
   bldIntro(k){const st=G.st,it=bItem(k),id='b_'+k;this.introPend=0;if(!it||bOwned(it)||it.lv>st.level)return;if(gIs(id)||gStart(id))return;
-    /* another guide is running: just open Build mode on it */if(!this.modal&&!G.deco&&!st.gd){G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}}
+    /* another guide is running: just open Build mode on it */if(!this.modal&&!G.deco&&!st.gd){this.camKeep();G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}}
   /* building guide hand: Build button, then its tab, its Select button, then the preview's Build button (or Add, to get back to the list) */
   gBtn(b){if(!b)return null;if(G.st.railMin&&this.railBtn&&this.railBtn.visible&&([this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn,this.invBtn,this.moreBtn].includes(b)||(this.moreKids||[]).includes(b)))return this.ptOf(this.railBtn);if((this.moreKids||[]).includes(b)&&!G.st.moreOpen)return this.moreBtn.visible?this.ptOf(this.moreBtn):null;return b.visible?this.ptOf(b):null}
-  bldPt(k){const D=G.deco;if(this.modal){if(!D||this.modal!==this.cat)return null;const b=this.decoCells[k],tb=this.decoTabB[bTab(k)];return b&&b.active?(b.input.enabled?this.ptOf(b):null):tb&&tb.active&&D.tab!==bTab(k)?this.ptOf(tb):null}
-    if(!D)return this.gBtn(this.buildBtn);const b=D.k===k&&D.pv?this.pvBB:this.addBtn;return b&&b.active?this.ptOf(b):null}
+  bldPt(k){const D=G.deco;if(this.modal){if(!D||this.modal!==this.cat)return null;const b=this.decoCells[k],tb=this.decoTabB[bTab(k)];return b&&b.active?(b.enabled&&b.input.enabled?this.ptOf(b):null):tb&&tb.active&&D.tab!==bTab(k)?this.ptOf(tb):null}
+    if(!D)return this.gBtn(this.buildBtn);const b=D.k===k&&D.pv?this.pvBB:this.addBtn;return b&&b.active&&b.enabled?this.ptOf(b):null}
   /* Rob (Dec 21): taking away a greenhouse with crops still growing asks first; go() runs on Accept */
   ghAsk(o,go){const ks=ghGrowing(o).map(x=>x.k);if(!ks.length)return go();const u=v=>this.u(v),w=Math.min(this.W-u(24),u(290)),h=u(200);
     this.openModal(w,h,c=>{c.add(this.fitW(this.txt(0,-h/2+u(30),'Remove Greenhouse?',20,'#4a2f22',{bold:true}),w-u(30)));ks.forEach((k,i)=>c.add(this.img((i-(ks.length-1)/2)*u(44),-h/2+u(72),'item_'+k,.6)));
@@ -543,7 +546,7 @@ class UI extends BaseUI{
     F.emDirt&&F.emDirt.explode(8,d.x,d.y-4);Snd.decoRemove();haptic(10);F.drawDecoGrid();save();this.refreshHud();if(cost){const s=F.toScreen(d.x,d.y-10);this.spendPop(s.x,s.y,cost)}}
   /* Go button target for a missing building (house goals): unbuilt = Build mode on it, built = its upgrade panel */
   goBuild(k){const st=G.st,it=bItem(k);if(!it)return;if(bOwned(it)){const up={mill:'openMillUp',coop:'openCoopUp',barn:'openBarnUp',kitch:'openKitchUp'}[k];if(up&&this[up])this[up]();return}if(it.lv>st.level){Snd.nope();this.toast(`${it.name} unlocks at level ${it.lv}.`);return}
-    G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};const fc=G.farm.cameras.main;this.camSave={x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom};this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}
+    G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};this.camKeep();this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}
   exitDeco(){if(G.farm&&G.farm.pvClear)G.farm.pvClear();{const cs=this.camSave,F=G.farm;this.camSave=null;if(cs&&F&&F.sys.isActive()&&G.st.cam){const c=F.cameras.main;c.zoomTo(F.zlim(cs.z),300,'Sine.easeInOut');c.pan(cs.x,cs.y,300,'Sine.easeInOut',false,(cm,p)=>{if(p>=1&&F.camMoved)F.camMoved()})}}this.undo=[];if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}G.deco=null;if(this.decoPanel)this.decoPanel.destroy();this.decoPanel=null;this.decoCells=null;this.cat=null;G.farm.drawDecoGrid();save();this.refreshHud();this.refreshQuick()}
   decoTap(c,r){const st=G.st,D=G.deco;if(!D)return;const F=G.farm;
     if(D.erase){const o=st.deco.find(o=>decoOn(o,c,r)&&!decoOf(o.k).g)||st.deco.find(o=>decoOn(o,c,r));
