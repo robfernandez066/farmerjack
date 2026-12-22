@@ -1,3 +1,4 @@
+const SEED_ASK=100;
 const itemName=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k;
 class UI extends BaseUI{
   constructor(){super('ui')}
@@ -181,7 +182,7 @@ class UI extends BaseUI{
   /* Seeds panel (menu redesign, Rob, Dec 21): pick a crop, buy x1 / x5 / Max, Plant closes the panel, Replant puts back what each plot last grew.
      at = scroll position to keep on a redraw. The chosen amount lasts until the game is closed */
   openSeeds(k,at){const st=G.st,u=v=>this.u(v),tut=st.tut<99;this.seedPlant=null;this.bagOpen=false;this.bagHide=false;if(k&&k!==G.seed&&!this.pickSeed(k))return;k=G.seed;this.refreshTools();
-    const ks=Object.keys(CROPS),nx=ks.find(q=>CROPS[q].unlock>st.level),vis=ks.filter(q=>CROPS[q].unlock<=st.level||q===nx),cost=CROPS[k].seedCost,own=st.seeds[k]||0,max=Math.floor(st.gold/cost),mode=this.seedN||1,n=Math.max(1,mode==='max'?max:Math.min(mode,max)),can=max>0&&!tut;
+    const ks=Object.keys(CROPS),nx=ks.find(q=>CROPS[q].unlock>st.level),vis=ks.filter(q=>CROPS[q].unlock<=st.level||q===nx),cost=CROPS[k].seedCost,own=st.seeds[k]||0,max=Math.floor(st.gold/cost),mode=this.seedN===5&&max<5?1:this.seedN||1,n=Math.max(1,mode==='max'?max:mode),can=max>0&&!tut;
     const last=st.plots.some(p=>!p.crop&&!plotBlocked(p)&&p.last&&CROPS[p.last]),pl=this.replantPlan(),rows=1+(own>0||tut)+(last&&!tut),RH=u(44),RG=u(7);let L=null;
     const re=q=>{this.closeModal(true);this.still(()=>this.openSeeds(q,L.pos()))};
     this.openPanel({title:'Seeds',icon:'icSeedBag',bodyH:u(158),footH:u(20)+rows*RH+(rows-1)*RG,body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),gap=u(6),fit=vis.length<=4,nw=Math.max(...vis.map(q=>{const t=this.txt(0,0,CROPS[q].name,14,'#493126'),w=t.width;t.destroy();return w})),cw=fit?(x1-x0-gap*3)/4:Math.max(nw+u(10),(x1-x0-gap*4)/4.35),ch=u(86),y=b.y0+u(12);
@@ -193,12 +194,12 @@ class UI extends BaseUI{
         c.add([this.txt(x0,y1+u(22),`${own} seed${own===1?'':'s'}`,14,'#493126',{ox:0}),this.txt(x1,y1+u(22),`${st.items[k]||0} harvested`,14,'#77634e',{ox:1})])},
       foot:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),w=x1-x0,G2='#193d21',N='#493126',D='#807765';let y=b.y0+u(10)+RH/2;const row=()=>{const v=y;y+=RH+RG;return v},once=fn=>()=>{/* a second tap while the panel fades out does nothing */if(this.modal===c)fn()};
         if(own>0||tut){const p=this.button(0,row(),w,RH,{label:'Plant '+CROPS[k].name,style:'btnP',size:16,color:G2,pitch:1.2,onTap:once(()=>{this.closeModal();this.selectSeed(k);if(!tut)this.seedMode()})});p.tutKey='seed:'+k;this.seedPlant=p;c.add(p)}
-        const yb=row(),qw=u(46),g=u(5);[[1,'x1'],[5,'x5'],['max','Max']].forEach(([m,l],i)=>c.add(this.button(x0+qw/2+i*(qw+g),yb,qw,RH,{label:l,size:14,style:m===mode?'tab2On':'tab2',color:m===mode?'#36552e':'#755635',onTap:()=>{if(m!==mode){this.seedN=m;re(k)}}})));
+        const yb=row(),qw=u(46),g=u(5);[[1,'x1'],[5,'x5'],['max','Max']].forEach(([m,l],i)=>{const on=m===1||max>=(m===5?5:1),q=this.button(x0+qw/2+i*(qw+g),yb,qw,RH,{label:l,size:14,style:!on?'btnD':m===mode?'tab2On':'tab2',color:!on?D:m===mode?'#36552e':'#755635',onTap:()=>{if(m!==mode||m!==this.seedN){this.seedN=m;re(k)}}});q.enabled=on;c.add(q)});
         const bx=x0+3*(qw+g)+u(2),bw=x1-bx,buy=this.button(bx+bw/2,yb,bw,RH,{style:!can?'btnD':own>0?'btnN':'btnP',pitch:1.2,onTap:once(()=>this.buySeeds(k,n,()=>re(k),L.pos()))});buy.enabled=can;buy.tutKey='buy';this.payLab(buy,'Buy',n,n*cost,bw,!can?D:own>0?N:G2);c.add(buy);
         if(last&&!tut){const q=this.button(0,row(),w,RH,{style:pl.n?'btnN':'btnD',pitch:1.2,onTap:once(()=>{this.closeModal();G.farm.replantAll();this.time.delayedCall(300,()=>this.refreshQuick())})});q.enabled=pl.n>0;this.payLab(q,'Replant',pl.n||null,pl.cost||null,w,pl.n?N:D);c.add(q)}}})}
-  /* Rob (Dec 21): ask first only when one purchase takes more than half the gold */
+  /* Rob (Dec 21): ask first only when one purchase takes more than half the gold, and never for small change (under SEED_ASK gold) */
   buySeeds(k,n,done,at){const st=G.st,cost=n*CROPS[k].seedCost,go=()=>{const res=actBuySeeds(k,n);if(!res.ok){Snd.nope();this.toast('Not enough gold.');return}this.goldShown=st.gold;Snd.coin();save();this.refreshHud()};
-    if(cost*2<=st.gold){go();done();return}
+    if(cost<SEED_ASK||cost*2<=st.gold){go();done();return}
     const u=v=>this.u(v),end=()=>{this.closeModal(true,true);this.still(()=>this.openSeeds(k,at))};this.closeModal(true);
     this.still(()=>this.openPanel({title:'Buy seeds?',icon:'icSeedBag',bodyH:u(108),lock:true,keep:true,body:(c,b)=>{const w=(b.w-u(31))/2,y=b.y1-u(32),ln=this.add.container(0,b.y0+u(24));this.payLab(ln,`${CROPS[k].name} seeds`,n,cost,b.w-u(10),'#493126');c.add(ln);
       const no=this.button(-w/2-u(3.5),y,w,u(44),{label:'Cancel',style:'btnN',size:16,color:'#493126',onTap:()=>{if(this.modal===c)end()}}),ok=this.button(w/2+u(3.5),y,w,u(44),{label:'Buy',style:'btnP',size:16,color:'#193d21',pitch:1.2,onTap:()=>{if(this.modal===c){go();end()}}});c.add([no,ok])}}))}
