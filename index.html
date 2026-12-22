@@ -774,7 +774,7 @@ const Snd={ctx:null,
     this.smpLast={};this.smpEnd=[];this.lastA=-9;this.bigT=-9;
     this.init();if(!this.ctx)return;this.ctx.resume().catch(()=>{});if(mus&&G.st&&G.st.music!==false)this.startMusic();if(ak)this.startAmb(ak);if(wk&&wk!=='clear')this.weatherAmb(wk)},
   /* Rob (Dec 17): volume sliders. st.vol {m,mu,sf,am} 0..1; ambience was too loud -> its bus tops out at .55 and defaults to half */
-  vol(){const st=G.st;if(!st)return{m:1,mu:1,sf:1,am:.5};if(!st.vol)st.vol={m:1,mu:st.music===false?0:1,sf:st.sfx===false?0:1,am:.5};return st.vol},
+  vol(){const st=G.st;if(!st)return{m:1,mu:1,sf:1,am:.5};if(!st.vol)st.vol={m:1,mu:st.music===false?0:1,sf:st.sfx===false?0:1,am:st.sfx===false?0:.5/* an old save with sounds off stays quiet: that switch muted the rain too */};return st.vol},
   applyVol(){const v=this.vol(),c=this.ctx;if(!c)return;const set=(n,x)=>{if(!n)return;n.gain.cancelScheduledValues(c.currentTime);n.gain.setTargetAtTime(x,c.currentTime,.03)};set(this.master,.9*v.m);set(this.musV,v.mu);set(this.sfx,.6*v.sf);set(this.ambB,.55*v.am)},
   applySfx(){this.applyVol()},
   /* Rob's UI pack (Dec 18): recorded tap/open/close/select/nope. A dedicated UI sound replaces a button click from the same press (no stacked clicks). */
@@ -821,14 +821,15 @@ const Snd={ctx:null,
   anvil(){if(!this.smp('farm_nail_buy',1,0,.1))this.tone({f:1900,d:.06,v:.05})},
   decoRemove(){this.uiDed();if(this.smp('build_remove_item',1,0,.06))return;this.tone({f:900,f2:420,d:.1,v:.1});this.noise({f:1600,f2:500,q:.9,d:.14,v:.07,t:.02})},
   // rain = soft filtered noise + the odd drip; snow = a hush of wind. Separate from the fishing/woods ambience slot
-  weatherAmb(kind){if(G.st&&(G.st.sfx===false||this.vol().am<=0))kind='clear';if(!this.ctx||kind===this.wxKind)return;this.wxKind=kind;const c=this.ctx;
+  // Loops never stop for a volume slider: at 0 their bus is silent and they carry on, so raising it brings them back (Rob, Dec 22)
+  weatherAmb(kind){if(!this.ctx||kind===this.wxKind)return;this.wxKind=kind;const c=this.ctx;
     if(this.wx&&this.wx.n){this.bedStop(this.wx);this.wx=null}
     if((kind==='rain'||kind==='snow')&&!this.wxSynth){const a=this.bed(kind==='rain'?'amb_rain_loop':'amb_snow_hush_loop',1,()=>{if(this.wx===a){this.wx=null;this.wxSynth=1;const k=this.wxKind;this.wxKind=null;this.weatherAmb(k)}});this.wx=a;return}
     if(this.wx){const a=this.wx;this.wx=null;a.g.gain.cancelScheduledValues(c.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,c.currentTime);a.g.gain.linearRampToValueAtTime(0,c.currentTime+1.2);clearInterval(a.drip);setTimeout(()=>{try{a.s.stop()}catch(e){}},1400)}
     if(kind!=='rain'&&kind!=='snow')return;const s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const f=c.createBiquadFilter(),f2=c.createBiquadFilter(),g=c.createGain();
     if(kind==='rain'){f.type='bandpass';f.frequency.value=1100;f.Q.value=.5;f2.type='lowpass';f2.frequency.value=2200} /* Rob: rain was too loud/hissy */else{f.type='lowpass';f.frequency.value=480;f2.type='highpass';f2.frequency.value=90}
     s.connect(f);f.connect(f2);f2.connect(g);g.connect(this.ambB);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(kind==='rain'?.016:.03,c.currentTime+3);s.start();
-    const drip=kind==='rain'?setInterval(()=>{if(c.state!=='running'||G.st.sfx===false)return;if(Math.random()<.3){const b=1500+Math.random()*900;this.tone({f:b,f2:b*.7,d:.04,v:.006})}},500):0;this.wx={s,g,drip}},
+    const drip=kind==='rain'?setInterval(()=>{if(c.state!=='running')return;if(Math.random()<.3){const b=1500+Math.random()*900;this.tone({f:b,f2:b*.7,d:.04,v:.012,dest:this.ambB})}},500):0;this.wx={s,g,drip}},
   // ---- fishing sfx ----
   cast(){if(this.smp('fish_cast'))return;this.noise({f:450,f2:2400,q:.8,d:.28,v:.1});this.tone({f:1800,f2:2600,d:.05,v:.02,t:.02})},
   reelOut(){if(this.bufs&&this.bufs.fish_cast&&this.ctx&&this.ctx.currentTime-(this.smpLast.fish_cast??-9)<.8)return;/* cast clip already has the line whizz */if(this.smp('fish_line_reel',1,0,.3))return;for(let i=0;i<7;i++)this.tone({f:2100-i*90,type:'triangle',d:.02,v:.03,t:i*.055})},
@@ -859,7 +860,7 @@ const Snd={ctx:null,
   SMP:['building_mill_open','building_creamery_open','building_loom_open','building_coop_open','building_dairy_barn_open','farm_hammer','farm_nail_buy','build_place_item','build_place_flowerbed','build_place_path','build_place_fence','build_remove_item','ui_button_tap','ui_menu_open','ui_menu_close','ui_select_tool','ui_nope','lumber_axe_swing','lumber_chop_1','lumber_chop_2','lumber_chop_3','lumber_tree_creak','lumber_timber_fall','lumber_log_pop','lumber_log_bounce','lumber_log_collect','lumber_sapling_sprout','lumber_plank_found','mine_pickaxe_hit_1','mine_pickaxe_hit_2','mine_pickaxe_hit_3','mine_rock_break','farm_plant_seed','farm_water','farm_harvest','farm_pop','farm_collect_goods','ui_coin','ui_coin_count_up','ui_item_fly_tick','fish_cast','fish_bobber_plop','fish_line_reel','fish_nibble','fish_bite','fish_reel_click','fish_splash_small','fish_splash_big','mine_pickaxe_hit_1_cave','mine_pickaxe_hit_2_cave','mine_pickaxe_hit_3_cave','mine_rock_break_cave','pet_cat','pet_dog','achievement_unlocked','achievement_claimed','treasure_discovered','treasure_chest_open'],
   loadSmp(){const c=this.ctx;if(!c||this.bufs)return;this.bufs={};this.smpLast={};this.smpEnd=[];this.SMP.forEach(n=>{fetch('sprites/sfx/'+(n.startsWith('building_')?'buildings':n.startsWith('farm_')||n.startsWith('build_')?'farm':n.startsWith('ui_')?'ui':n.startsWith('fish_')?'fishing':n.startsWith('pet_')?'characters':n.startsWith('achievement_')||n.startsWith('treasure_')?'rewards':'lumber_mine')+'/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(b=>{this.bufs[n]=b}).catch(()=>{})})},
   smp(n,v=1,off=0,cd=.045){const c=this.ctx,b=this.bufs&&this.bufs[n];if(!c||!b)return false;const t=c.currentTime;this.smpEnd=(this.smpEnd||[]).filter(e=>e>t);if(t-(this.smpLast[n]??-9)<cd||this.smpEnd.length>=4)return true;this.smpLast[n]=t;
-    const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;g.gain.value=v*(.93+Math.random()*.07);s.connect(g);g.connect(this.sfx);this.smpEnd.push(t+Math.max(.05,b.duration-off)/s.playbackRate.value);s.start(t,off);this.lastSrc=s;this.lastG=g;return true},
+    const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;g.gain.value=v*(.93+Math.random()*.07);s.connect(g);g.connect(this.sfx);this.smpEnd.push(t+Math.max(.05,Math.min(b.duration-off,n.endsWith('_cave')?.25:99))/s.playbackRate.value); /* a cave clip's quiet echo doesn't hold a voice: fast pickaxe hits were being dropped */s.start(t,off);this.lastSrc=s;this.lastG=g;return true},
   /* Dec 18 rewards pack: achievements + treasure (synth fallback = old cue) */
   achUnlock(){if(!this.smp('achievement_unlocked',1,0,.5))this.chime()},
   achClaim(){if(!this.smp('achievement_claimed',1,0,.3))this.level()},
@@ -869,7 +870,9 @@ const Snd={ctx:null,
      Drags: 100ms cooldown per clip; a watering pour keeps playing for .45s instead of restarting on every plot. */
   farmAct(fn,i){const n={plant:'farm_plant_seed',water:'farm_water',harvest:'farm_harvest'}[fn];if(!n||!this.smp(n,1,0,fn==='water'?.45:.1))this[fn](i)},
   pickHit(){const o=this.pkOrd&&this.pkOrd.length?this.pkOrd:(this.pkOrd=[1,2,3].sort(()=>Math.random()-.5)),k=o.pop();if(!this.smp('mine_pickaxe_hit_'+k+'_cave')&&!this.smp('mine_pickaxe_hit_'+k))this.thock(1)},
-  rockBreak(){if(!this.smp('mine_rock_break_cave')&&!this.smp('mine_rock_break')){this.thock(2);this.noise({type:'lowpass',f:700,d:.18,v:.25})}},
+  /* Rob (Dec 22): the breaking hit is a normal pickaxe strike, with the rock crumbling quietly under it (the break clip past its own strike):
+     at full level the crumble's hiss covered the pickaxe */
+  rockBreak(){this.pickHit();if(!this.smp('mine_rock_break_cave',.4,.05)&&!this.smp('mine_rock_break',.4,.05))this.noise({type:'lowpass',f:700,d:.18,v:.25})},
   swing(){if(this.smp('lumber_axe_swing'))return;this.noise({f:500,f2:1700,q:.8,d:.08,v:.05})},
   thock(i=0){if(this.smp('lumber_chop_'+(i%3+1)))return;const p=1+i*.08;this.noise({type:'lowpass',f:1100,d:.05,v:.3});this.tone({f:170,f2:85,d:.12,v:.28});this.tone({f:540*p,f2:430*p,type:'triangle',d:.11,v:.12});this.tone({f:1080*p,d:.03,v:.03});this.noise({f:3200,q:2,d:.015,v:.07})},
   creak(){if(this.smp('lumber_tree_creak'))return;this.tone({f:120,f2:72,type:'sawtooth',d:.7,v:.03,a:.08});this.tone({f:176,f2:96,type:'sawtooth',d:.55,v:.018,a:.1,t:.14,detune:15});this.noise({f:900,f2:320,q:3,d:.55,v:.05,a:.1})},
@@ -980,7 +983,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261222024141';
+const FJ_BUILD='20261222031158';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2453,7 +2456,7 @@ class BaseUI extends Phaser.Scene{
         const hit=this.add.rectangle(0,ty,tw+u(24),u(36),0xffffff,0.001).setInteractive();c.add([tr,fl,kn,hit]);
         const show=()=>{const x=v[k];fl.width=Math.max(1,tw*x);kn.x=tx+tw*x;pc.setText(Math.round(x*100)+'%')};
         const setX=p=>{const m=hit.getWorldTransformMatrix(),sc=c.scaleX||1,lx=(p.x-m.tx)/sc;v[k]=Phaser.Math.Clamp(Math.round(((lx+tw/2)/tw)*20)/20,0,1);show();
-          if(k==='mu'){const on=v.mu>0;if(on!==!!st.music){st.music=on;on?Snd.startMusic():Snd.stopMusic()}}if(k==='sf')st.sfx=v.sf>0;Snd.applyVol();if(k==='am'&&Snd.wxKind){const wk=Snd.wxKind;Snd.wxKind=null;Snd.weatherAmb(v.am>0?wk:'clear');if(v.am>0)Snd.wxKind=wk}};
+          if(k==='mu'){const on=v.mu>0;if(on!==!!st.music){st.music=on;on?Snd.startMusic():Snd.stopMusic()}}if(k==='sf')st.sfx=v.sf>0;Snd.applyVol()};
         let drag=false;const mv=p=>{if(drag&&p.isDown)setX(p)},up=()=>{if(drag){drag=false;save();if(k!=='mu')Snd.tap&&Snd.tap(1.1)}};hit.on('pointerdown',p=>{drag=true;setX(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);c.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});hit.tutKey='any';show()});
       if(farm){const lb=this.button(0,-h/2+u(262),w-u(48),u(40),{label:'My farmer',size:15,onTap:()=>{this.closeModal(true);this.openLook(false)}});lb.tutKey='any';c.add(lb);const tb=this.button(0,-h/2+u(310),w-u(48),u(40),{label:'Move my farm',size:15,onTap:()=>this.openTransfer()});tb.tutKey='any';c.add(tb);const rb=this.button(0,-h/2+u(370),w-u(48),u(40),{label:'Start over...',size:15,style:'btnR',onTap:()=>{this.closeModal(true);this.confirmReset()}});rb.tutKey='any';c.add(rb)}
       /* Rob (Dec 18): small Credits button at the very bottom, out of the way */const cb=this.button(0,h/2-u(26),u(96),u(28),{label:'Credits',size:12,onTap:()=>this.openCredits()});cb.tutKey='any';c.add(cb)})}
@@ -2733,20 +2736,23 @@ class UI extends BaseUI{
       if(q.chest)c.add(this.txt(w/2-u(50),y+u(4),'Done!',13,'#b5ec8f',{stroke:'#3d2b2e',bold:true}));
       else{const cb=this.button(w/2-u(50),y+u(4),u(70),u(32),{label:'Claim',style:'btnSel',size:13,pitch:1.3,onTap:()=>{if(!actClaimQuestChest().ok)return;save();Snd.chestOpen();haptic(20);const m=cb.getWorldTransformMatrix();this.flyCoins(C.gold,m.tx,m.ty);this.flyStars(m.tx,m.ty);cb.setVisible(false);c.add(this.txt(cb.x,cb.y,'Done!',13,'#b5ec8f',{stroke:'#3d2b2e',bold:true}));this.refreshHud();G.farm.qbFx()}});this.setEnabled(cb,all);c.add(cb);c.chestBtn=cb}
       const upd=()=>{if(this.modal!==c){ev.remove();return}const s=Math.ceil(ms()/60000);sub.setText(`New quests in ${Math.floor(s/60)}h ${String(s%60).padStart(2,'0')}m (midnight ET)`)};const ev=this.time.addEvent({delay:1000,loop:true,callback:upd});upd()},{onClose:()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})}})}
-  onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),adN=st.tut>=99?adsLeft():0,OL=orderLines(o),xr=(OL.length-1)*u(48),w=Math.min(this.W-u(24),u(320)),h=(adN?u(356):u(290))+xr;
-    this.openModal(w,h,(c)=>{const V=vill(o.who),showH=st.tut>=99&&st.level>=FR_UNLOCK;c.add(this.txt(0,-h/2+u(showH?22:26),V.name,20,'#4a2f22',{bold:true}));if(showH)c.add(this.heartRow(0,-h/2+u(44),hearts(o.who),.8));
-      const port=this.portrait(-w/2+u(48),-u(52),V.id,0,u(76));c.add(port);/* Rob (Dec 18): villager order lines stay */
-      {const pls=OL.map(l=>ITEM(l.crop).pl),q=pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0];c.add(this.txt(-w/2+u(96),-u(58)-xr/2,V.q.replace('{pl}',q),14,'#6a4a3a',{ox:0,align:'left',wrap:w-u(116)}))}
-      /* Rob (Dec 20): multi-item orders show one row per item; Give needs every row covered */let ok=true;OL.forEach((l,i)=>{const ry=u(18)+i*u(48)-xr/2,have=st.items[l.crop]||0,lok=have>=l.qty;if(!lok)ok=false;
+  onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),adN=st.tut>=99?adsLeft():0,OL=orderLines(o),V=vill(o.who),showH=st.tut>=99&&st.level>=FR_UNLOCK,w=Math.min(this.W-u(24),u(320)),h0=adN?u(356):u(290);
+    /* the card grows by a row per extra item (and by ex when the request text is long); D = what the parts above and below the rows shift by */
+    const pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]),sayT=()=>this.txt(-w/2+u(96),0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:w-u(116)});
+    const t0=sayT(),qh=t0.height;t0.destroy();const qTop=-h0/2+u(showH?56:42),qBot=-u(8),xi=(OL.length-1)*u(48),ex=Phaser.Math.Clamp(qh-(qBot-qTop),0,Math.max(0,this.H-u(24)-h0-xi))/* never taller than the screen */,xr=xi+ex,D=xr/2,h=h0+xr;
+    this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(showH?22:26),V.name,20,'#4a2f22',{bold:true}));if(showH)c.add(this.heartRow(0,-h/2+u(44),hearts(o.who),.8));
+      const port=this.portrait(-w/2+u(48),-u(52)+ex/2-D,V.id,0,u(76));c.add(port);/* Rob (Dec 18): villager order lines stay */
+      {const q=sayT();q.y=Phaser.Math.Clamp(-u(58),qTop+qh/2,qBot+ex-qh/2)-D;c.add(q)}
+      /* Rob (Dec 20): multi-item orders show one row per item; Give needs every row covered */let ok=true;OL.forEach((l,i)=>{const ry=u(18)+ex+i*u(48)-D,have=st.items[l.crop]||0,lok=have>=l.qty;if(!lok)ok=false;
         c.add(this.slice(0,ry,w-u(32),u(44),'chip'));c.add(this.img(-w/2+u(44),ry,'item_'+l.crop,.75));c.add(this.txt(-w/2+u(66),ry-u(1),`x${l.qty}`,18,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
         c.add(this.txt(w/2-u(26),ry-u(1),`have ${have}`,14,lok?'#b5ec8f':'#f6b0a2',{ox:1,stroke:'#3d2b2e'}))});
-      {const gy=u(65)+xr/2,gt=this.bonusTxt(0,gy,o.g0!=null?o.g0:o.gold,o.gold,17,'#4a2f22',{bold:true}),xt=this.bonusTxt(0,gy,o.x0!=null?o.x0:o.xp,o.xp,17,'#4a2f22',{bold:true},null,'XP'),gw=u(20)+gt.width,xw=u(20)+xt.width,tw=gw+u(22)+xw,x0=-tw/2;c.add(this.img(x0+u(7),gy+u(1),'coin',.6));gt.x=x0+u(20);c.add(gt);c.add(this.img(x0+gw+u(22)+u(7),gy+u(1),'star',.6));xt.x=x0+gw+u(22)+u(20);c.add(xt)}
+      {const gy=u(65)+D,gt=this.bonusTxt(0,gy,o.g0!=null?o.g0:o.gold,o.gold,17,'#4a2f22',{bold:true}),xt=this.bonusTxt(0,gy,o.x0!=null?o.x0:o.xp,o.xp,17,'#4a2f22',{bold:true},null,'XP'),ig=u(24)/* icon + gap */,gw=ig+gt.width,xw=ig+xt.width,tw=gw+u(16)+xw,x0=-tw/2;c.add(this.img(x0+u(7),gy+u(1),'coin',.6));gt.x=x0+ig;c.add(gt);c.add(this.img(x0+gw+u(16)+u(7),gy+u(1),'star',.6));xt.x=x0+gw+u(16)+ig;c.add(xt)}
       const give=this.button(u(56),h/2-u(36),u(110),u(44),{label:'Give',style:'btnG',size:18,pitch:1.2,onTap:()=>this.fulfil()});give.tutKey='give';this.setEnabled(give,ok);this.giveBtn=give;
       // not enough of a farm crop: offer to switch seeds instead of a dead Give button (polish pass)
       if(!ok&&OL.length===1&&st.tut>=99&&CROPS[o.crop]&&CROPS[o.crop].unlock<=st.level){/* Rob (Dec 18): short on the crop = Plant, even if its seeds are already picked */give.setVisible(false);const pb=this.button(u(56),h/2-u(36),u(124),u(44),{label:'Plant '+ITEM(o.crop).pl,style:'btnG',size:14,pitch:1.2,onTap:()=>{this.closeModal();this.selectSeed(o.crop);/* FJ-003: open the seed tray too, so the next drag over empty plots plants */this.bagOpen=true;this.bagHide=false;if(G.st.moreOpen){G.st.moreOpen=false;this.refreshHud()}this.refreshTools();this.toast(`${CROPS[o.crop].name} seeds selected.`)}});this.giveBtn=pb;c.add(pb)}
       const later=this.button(-u(62),h/2-u(36),u(96),u(44),{label:'Decline',style:'btn',size:16,onTap:()=>this.declineOrder()});later.tutKey='decline';c.add([give,later]);
       // opt-in rewarded ad: double the gold, capped per day (same cap with Ad-skip)
-      if(adN){const ab=this.button(0,u(100)+xr/2,u(232),u(34),{label:(ownSkip()?'Give for 2x gold':'Watch ad: 2x gold')+` (${adN} left)`,icon:ownSkip()?'coin':'icPlay',iconScale:.5,style:'btnT',size:13,pitch:1.1,onTap:()=>this.watchAd(()=>this.fulfil(AD_ORDER_MUL))});this.setEnabled(ab,ok);c.add(ab)}
+      if(adN){const ab=this.button(0,u(100)+D,u(232),u(34),{label:(ownSkip()?'Give for 2x gold':'Watch ad: 2x gold')+` (${adN} left)`,icon:ownSkip()?'coin':'icPlay',iconScale:.5,style:'btnT',size:13,pitch:1.1,onTap:()=>this.watchAd(()=>this.fulfil(AD_ORDER_MUL))});this.setEnabled(ab,ok);c.add(ab)}
     },{lock:st.tut<99});
     this.tutEvent('villagerTap')}
   openBin(pg=0){const st=G.st,u=v=>this.u(v);this.binTut=null;if(st.tut<99&&st.tut!==16){this.toast('The shipping bin opens after the tutorial.');return}
