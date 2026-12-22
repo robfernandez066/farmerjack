@@ -110,9 +110,9 @@ function actPlaceBuilding(k,x,y){const st=G.st,it=bItem(k);if(!it||!it.bld||!st[
 function actCollectFlour(){const st=G.st,m=st.mill,n=m.out;if(n<=0)return{ok:false,why:'none'};m.out=0;st.items.flour=(st.items.flour||0)+n;noteMade('flour',n);st.xp+=GOODS.flour.xp*n;return{ok:true,n,xp:GOODS.flour.xp*n}}
 
 /* ---- Hazel the carpenter (were Farm.tick, UI.fulfilCarp) ---- */
-function carpTick(){const st=G.st;if(carpDue()&&!st.carp.req){st.carp.req=makeCarpReq();return st.carp.req}return null}
+function carpTick(){const st=G.st;if(carpDue()&&!st.carp.req){st.carp.req=makeCarpReq();st.carp.req.day=dayKey();return st.carp.req}return null}
 function actHazel(){const st=G.st,rq=st.carp.req;if(!rq||!rq.lines.every(l=>lineHave(l)>=l.n))return{ok:false,why:'short'};rq.lines.forEach(lineTake);st.nails+=rq.nails;st.gold+=rq.gold;st.xp+=rq.xp;
-  const wasFirst=st.carp.first;st.carp.first=false;st.carp.req=null;st.carp.doneDay=dayKey();return{ok:true,req:rq,wasFirst}}
+  const wasFirst=st.carp.first;st.carp.first=false;st.carp.req=null;/* Rob (Dec 22): a request kept overnight counts for the day it was made, so today's comes right after it. One at most: today's is made today */st.carp.doneDay=rq.day||dayKey();return{ok:true,req:rq,wasFirst}}
 
 /* ---- fishing (were FishWorld.tryCast, FishUI.reelEnd / showChest / sellFish / buyRod) ---- */
 /* Spend stamina and pick what bites: the fish that got away last time, else a fresh roll. */
@@ -328,6 +328,48 @@ function actPetDig(){const d=digSt();if(!d)return{ok:false,why:'locked'};if(d.do
 function actCommission(){const st=G.st;if(!townOpen()||st.level<COMM_UNLOCK)return{ok:false,why:'locked'};const t=townSt();if(t.comm===dayKey())return{ok:false,why:'done'};const l=commList();if(!l.length)return{ok:false,why:'none'};
   if(!l.every(({k,n})=>(st.items[k]||0)>=n))return{ok:false,why:'short'};const rw=commReward(l);l.forEach(({k,n})=>st.items[k]-=n);t.comm=dayKey();st.gold+=rw.gold;st.xp+=rw.xp;let scale=0;if(st.pet&&st.pet.has){st.pet.mats.scale=(st.pet.mats.scale||0)+1;scale=1}
   return{ok:true,list:l,gold:rw.gold,xp:rw.xp,scale}}
+
+/* ---- Phase 3D (simulator, Dec 22): the Market Wagon, the mine and its picks, the Jeweler and the Museum ----
+   Moved from wagFill / wagSwap / wagSend and UI.openWagon, MineWorld.hit / breakRock, MineUI.openGemma / openPick / adRefill,
+   TownUI.openJeweler and UI.openMuseum with behaviour unchanged. Nothing here knows where the wagon, the mine, the Jeweler's
+   stall or the Museum stand. The wagon arrives through wagHere(), the next rock through mineNextRock(). */
+/* Load crate i of the parked wagon: its goods for wagPay gold and a little XP. Each crate pays once. */
+function actWagFill(i){const st=G.st,c=st.wagon&&st.wagon.cr&&st.wagon.cr[i];if(!c)return{ok:false,why:'away'};if(c.done)return{ok:false,why:'done'};if((st.items[c.k]||0)<c.n)return{ok:false,why:'short'};
+  const gold=wagPay(c),xp=Math.round(wagFull(c)/20);st.items[c.k]-=c.n;c.done=1;st.gold+=gold;st.xp+=xp;qProg('wagon');return{ok:true,k:c.k,n:c.n,gold,xp}}
+/* Swap crate i for another request, once per crate. */
+function actWagSwap(i){const st=G.st,cr=st.wagon&&st.wagon.cr,c=cr&&cr[i];if(!c)return{ok:false,why:'away'};if(c.done)return{ok:false,why:'done'};if(c.sw)return{ok:false,why:'swapped'};
+  const nc=wagCrate(cr.map(x=>x.k));nc.sw=1;cr[i]=nc;return{ok:true,k:nc.k,n:nc.n}}
+/* Send the fully packed wagon to market: the bonus, XP, the first wagon's planks each day and WAG_SEEDS seeds of one of the three newest crops. It is back after WAG_AWAY. */
+const WAG_SEEDS=4;
+function actWagSend(){const st=G.st,w=st.wagon;if(!w||!w.cr)return{ok:false,why:'away'};if(!w.cr.every(c=>c.done))return{ok:false,why:'unpacked'};
+  const gold=wagBonus(),planks=wagPlanks(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),seed=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
+  st.gold+=gold;st.lum.planks+=planks;w.pd=dayKey();st.xp+=xp;st.seeds[seed]=(st.seeds[seed]||0)+WAG_SEEDS;w.cr=null;w.t=now()+WAG_AWAY;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;return{ok:true,gold,planks,xp,seed}}
+
+/* The rock to break: rolls the next one when the last is gone. */
+function mineNextRock(){const m=mineSt();if(!m.rock)m.rock=mineRoll();return m.rock}
+/* One pick swing. The first swing on a rock costs energy; broke = that was the last one it takes (then call actMineBreak). */
+function actMineHit(){const m=G.st.mine;if(!mineOpen())return{ok:false,why:'locked'};if(!m||!m.rock)return{ok:false,why:'norock'};if(m.hits===0){if(mineEn()<MEN_COST)return{ok:false,why:'energy'};mineDaily();m.en-=MEN_COST}
+  const n=++m.hits;return{ok:true,n,broke:n>=PICKS[m.pick].hits}}
+/* Break the rock once the swings are in: ore, a gem, or gold from plain stone, plus XP. */
+function actMineBreak(){const st=G.st,m=st.mine;if(!m||!m.rock)return{ok:false,why:'norock'};if(m.hits<PICKS[m.pick].hits)return{ok:false,why:'hits'};
+  const rock=m.rock,d=mineDrop(rock);m.hits=0;m.rock=null;m.tot++;st.xp+=d.xp;if(d.gold)st.gold+=d.gold;if(d.item)st.items[d.item]=(st.items[d.item]||0)+d.n;return{ok:true,rock,...d}}
+/* Sell everything held of the listed ores and gems to Gemma. */
+function actSellOre(ks){const st=G.st;if(!ks.every(k=>ORES.includes(k)))return{ok:false,why:'unknown'};const n=ks.reduce((a,k)=>a+(st.items[k]||0),0);if(!n)return{ok:false,why:'none'};
+  let gold=0;ks.forEach(k=>{gold+=(st.items[k]||0)*GOODS[k].sell;st.items[k]=0});st.gold+=gold;return{ok:true,n,gold}}
+function actBuyPick(){const st=G.st;if(!mineOpen())return{ok:false,why:'locked'};const nx=PICKS[((st.mine&&st.mine.pick)||0)+1];if(!nx)return{ok:false,why:'max'};
+  const ks=Object.entries(nx.cost);if(!ks.every(([k,q])=>(k==='gold'?st.gold:(st.items[k]||0))>=q))return{ok:false,why:'cost'};ks.forEach(([k,q])=>{if(k==='gold')st.gold-=q;else st.items[k]-=q});mineSt().pick++;return{ok:true,pick:nx}}
+/* The mine's rewarded energy refill, once a day. */
+function actMineRefill(){const s=G.st.mine;if(!mineOpen())return{ok:false,why:'locked'};if(s&&s.day===dayKey()&&s.adUsed)return{ok:false,why:'today'};const m=mineSt();mineDaily();mineEn();m.en=Math.min(MEN_MAX,m.en+MAD_EN);m.adUsed=true;return{ok:true}}
+
+/* Craft piece t (ring | neck | brooch) from gem g (an index of JW_G), gold ore and gold. Replaces the one worn. */
+function actJewelMake(t,g){const st=G.st,T=JW_T[t],gem=JW_G[g];if(st.tut<99||st.level<JEWEL_UNLOCK)return{ok:false,why:'locked'};if(!T||!gem)return{ok:false,why:'unknown'};
+  if((st.items[gem]||0)<T.gems||(st.items.ore_gold||0)<T.ore||st.gold<T.gold)return{ok:false,why:'cost'};st.items[gem]-=T.gems;st.items.ore_gold-=T.ore;st.gold-=T.gold;return{ok:true,t,piece:jwSt().eq[t]=jwRoll(g)}}
+/* Reroll a worn piece for one more of its own gem: always a different bonus. */
+function actJewelReroll(t){const st=G.st,p=st.jewel&&st.jewel.eq[t];if(!p)return{ok:false,why:'none'};const gem=JW_G[p.g];if((st.items[gem]||0)<1)return{ok:false,why:'gem'};st.items[gem]--;return{ok:true,t,piece:st.jewel.eq[t]=jwRoll(p.g,p.k)}}
+
+/* Put an earned trophy on show in the Museum: more order gold for each (MUS_GOLD). */
+function actPlaceTrophy(id){const st=G.st,t=TROPHIES.find(x=>x.id===id);if(!hasMuseum())return{ok:false,why:'unbuilt'};if(!t)return{ok:false,why:'unknown'};if(st.museum&&st.museum.got[id])return{ok:false,why:'placed'};if(trophyVal(t)<t.n)return{ok:false,why:'unearned'};
+  musSt().got[id]=1;return{ok:true,id}}
 
 /* Nearest tile to (c0,r0) that passes test, searched in growing rings. */
 function nearTile(c0,r0,test,max=40){for(let rad=0;rad<max;rad++)for(let dr=-rad;dr<=rad;dr++)for(let dc=-rad;dc<=rad;dc++){if(Math.max(Math.abs(dr),Math.abs(dc))!==rad)continue;if(test(c0+dc,r0+dr))return[c0+dc,r0+dr]}return null}

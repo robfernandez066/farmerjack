@@ -130,3 +130,17 @@ test('the ledger catches a rule that pays the wrong amount or leaves a reward cl
   const dup = { items: { wheat: 0 }, gold: 50, xp: 10, order };
   assert.match(checkLedger({ api: a, prev: p2, st: dup, step: { rule: 'actFulfilOrder', label: 'o', args: [], res: { ok: true }, result: true } })[0], /paid twice/);
 });
+
+test("Hazel: a request kept overnight counts for the day it was made, so today's follows; one catch-up at most", () => {
+  const s = postTut({ strict: true }), a = s.api, DAY = 86400000;
+  Object.assign(s.st, { level: 8, xp: a.xpFor(8) });
+  const pay = () => { for (const l of s.st.carp.req.lines) s.st.items[l.id] = 99; const n = s.st.nails, r = s.do('actHazel'); assert.ok(r.ok); assert.strictEqual(s.st.nails, n + r.req.nails); };
+  assert.ok(s.do('carpTick')); pay();
+  assert.strictEqual(s.do('carpTick'), null); // made and done today: back tomorrow
+  s.advance(DAY); assert.ok(s.do('carpTick'));
+  s.advance(3 * DAY); pay(); // three days late
+  assert.ok(s.do('carpTick'), "today's request follows"); pay();
+  assert.strictEqual(s.do('carpTick'), null, 'no second catch-up');
+  // a save from before the change has no day on its request: it counts for today, as it did
+  s.advance(DAY); s.do('carpTick'); delete s.st.carp.req.day; pay(); assert.strictEqual(s.do('carpTick'), null);
+});

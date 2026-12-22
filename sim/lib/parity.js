@@ -48,6 +48,7 @@ function replay(c, r) {
   if (c.scene === 'fish') sim.api.fishDaily();
   if (c.scene === 'woods') sim.api.lumDaily();
   if (c.scene === 'town') sim.api.townSt(); // TownWorld.create opens today's town state (03_state.js townSt)
+  if (c.scene === 'mine') { sim.api.mineSt(); sim.api.mineDaily(); sim.api.mineNextRock(); } // MineUI.enter, MineWorld.setRock
   if (c.sceneSetup) require('vm').runInContext(`(()=>{const st=__G.st;${c.sceneSetup};})()`, ctx); // after travel, as in the browser
   sim.sync();
   const before = sim.snapshot();

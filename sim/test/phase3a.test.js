@@ -126,7 +126,7 @@ test('systems config: one file per profile, every system, no game rules; switche
   assert.deepStrictEqual(parseSystems('approved'), APPROVED.slice().sort()); // the baseline for later phases
   assert.deepStrictEqual(parseSystems('approved,boosts'), APPROVED.slice().sort());
   assert.deepStrictEqual(parseSystems('well,board'), ['board', 'well']);
-  assert.throws(() => parseSystems('mine'), /unknown system/);
+  assert.throws(() => parseSystems('nope'), /unknown system/);
   assert.deepStrictEqual(Object.keys(systemsFor('optimizer', 'board')), ['board']);
   const bad = JSON.parse(JSON.stringify(loadSystems('optimizer')));
   bad.systems.board.reward = 5;
