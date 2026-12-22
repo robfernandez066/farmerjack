@@ -1,0 +1,92 @@
+{
+ "case": "mayor-greet",
+ "src": "98db1f57f420",
+ "pre": "(s) => { Object.assign(s, { level: 10, xp: 0, gold: 1000 }); }",
+ "steps": [
+  {
+   "eval": "__G.ui.openMayor()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "click": "Welcome!"
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mayor",
+     "after": {
+      "met": 1
+     }
+    },
+    {
+     "path": "gdone",
+     "after": {
+      "mayor": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mayor",
+     "after": {
+      "met": 1
+     }
+    },
+    {
+     "path": "gdone",
+     "after": {
+      "mayor": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mayor",
+     "after": {
+      "met": 1
+     }
+    },
+    {
+     "path": "gdone",
+     "after": {
+      "mayor": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

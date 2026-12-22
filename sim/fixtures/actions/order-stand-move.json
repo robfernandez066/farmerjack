@@ -1,8 +1,8 @@
 {
  "case": "order-stand-move",
- "src": "ce53bf4d9d2a",
+ "src": "50d082bc2102",
  "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};__G.farm.buildDeco()",
- "run": "__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['stand',288,233.6],at(17,14));F.moveTo(at(9,22));F.moveEnd()",
+ "run": "__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['stand',288,233.6],at(17,14));F.moveTo(at(15,22));F.moveEnd()",
  "start": "2027-03-01T14:00:00.000Z",
  "save": "fixtures/saves/post-tutorial.json",
  "runs": [
@@ -18,14 +18,18 @@
      "path": "bpos",
      "after": {
       "stand": [
-       160,
+       256,
        361.6
       ]
      }
     },
     {
      "path": "cleared",
-     "after": []
+     "after": [
+      "tree0@296,158",
+      "tree1@282,174",
+      "bush@311,142"
+     ]
     }
    ],
    "errors": []
@@ -42,14 +46,18 @@
      "path": "bpos",
      "after": {
       "stand": [
-       160,
+       256,
        361.6
       ]
      }
     },
     {
      "path": "cleared",
-     "after": []
+     "after": [
+      "tree0@296,158",
+      "tree1@282,174",
+      "bush@311,142"
+     ]
     }
    ],
    "errors": []
@@ -66,14 +74,18 @@
      "path": "bpos",
      "after": {
       "stand": [
-       160,
+       256,
        361.6
       ]
      }
     },
     {
      "path": "cleared",
-     "after": []
+     "after": [
+      "tree0@296,158",
+      "tree1@282,174",
+      "bush@311,142"
+     ]
     }
    ],
    "errors": []

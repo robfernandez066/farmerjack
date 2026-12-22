@@ -199,7 +199,7 @@ Workflow per system: (a) add cases to `browser/cases.js` and capture **before** 
 
 **Comparing reports.** `node tools/compare.js <baseline.json> <new.json> --out DIR --name NAME` refuses reports with different seeds, horizon or profiles, lists every profile parameter that was added/changed/removed, and puts each shared milestone and target side by side with its change.
 
-**Still not modelled** (after 2B; Phase 3A adds the Fish Monger boosts, journal claims, Town Board, town shop and wishing well): mine, town restoration, festivals, pet, greenhouse, Loom/sheep, beehives, fruit trees, friendship gifts and recipes learned from them, the Produce Peddler and wagon. Orders for goods the player cannot make are declined.
+**Still not modelled** (after 2B; Phase 3A adds the Fish Monger boosts, journal claims, Town Board, town shop and wishing well): mine, festivals, pet, greenhouse, Loom/sheep, beehives, fruit trees, friendship gifts and recipes learned from them, the Produce Peddler and wagon. Orders for goods the player cannot make are declined.
 
 **Do not change the economy from these numbers** until the profiles are calibrated (Rob, Dec 19).
 
@@ -209,8 +209,8 @@ Approved by Rob on Dec 20 as the first step of the coverage plan (plan doc: http
 
 **Shared rules** (`src/js/04b_rules.js`, moved from `FishUI.buyBoost`, the journal's Claim button and `TownUI.openBoard` / `openMarket` / `wish`, behaviour unchanged):
 `actBuyBoost(k)`, `actClaimJournal(k)`, `actBoardGive()`, `actTownBuy(id)`, `actTownSell()`, `actWish()`, plus `townOpen()`.
-They don't know where the board, shop or well stand, so they keep working when the town redesign moves them onto the farm.
-Town restoration and the wishing fountain stay in the town scene until the Grange Hall design is final.
+They don't know where the board, shop or well stand; since Dec 22 those stand on the farm and the Town scene, its restoration projects, cafe and daily hello are gone.
+The wishing fountain's build is still in its panel (`09_town.js`).
 The well now rolls on `grand()` instead of `Math.random()`. The chances are the same (tested over 4,000 seeded wishes).
 Browser cases `monger-*`, `journal-claim` and `town-*` were captured on the game before the move. `browser:check` and the parity test compare them.
 
@@ -349,8 +349,8 @@ runs only as-is vs calibrated on 6 seeds.
 
 ## Limitations (after Phase 3D)
 
-- **Still scene-only (not callable headless):** town restoration, the wishing fountain's build, the cafe, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; Phase 3C and 3D the Build-mode producers, the Market Wagon, the mine, the Jeweler and the Museum; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
-- **Callable, but not used by the simulated players:** moving or removing decor, moving buildings (the farmhouse, pet bed, town sign and order stand included), and moving or putting away plots (`actMoveDeco`, `actRemoveDeco`, `actRestoreDeco`, `actMoveBuilding`, `actMovePlot`, `actStorePlot`, `actPlacePlot`). Covered by `test/placement.test.js`.
+- **Still scene-only (not callable headless):** the wishing fountain's build, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; Phase 3C and 3D the Build-mode producers, the Market Wagon, the mine, the Jeweler and the Museum; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
+- **Callable, but not used by the simulated players:** moving or removing decor, moving buildings (the farmhouse, pet bed, order stand and town pieces included), greeting the Mayor (`actMeetMayor`), and moving or putting away plots (`actMoveDeco`, `actRemoveDeco`, `actRestoreDeco`, `actMoveBuilding`, `actMovePlot`, `actStorePlot`, `actPlacePlot`). Covered by `test/placement.test.js`.
 - **Not modelled by the player:** shooting stars, decor, the mine's ad refill, replacing a worn piece of jewelry.
 - **Hazel catch-up (Rob, Dec 22):** a request that waited overnight counts for the day it was made, so finishing it brings today's straight away (one at most). Before this, Engaged Casual and the Optimizer finished all 14 daily requests and the Idle Checker about 9. Its player also still grinds wheat into flour before keeping Hazel's share, a player habit that costs about 0.7 requests.
 - **Gameplay rolls still on `Math.random` in scenes:** fishing bite delay and reel fish movement (`10_fishing.js`; they shape the minigame, which profiles model as a success chance), shooting-star timing (`08_ui.js` `starTick`). Everything else left on `Math.random` in scenes is visual.

@@ -31,8 +31,8 @@ async function clickLabel(page, label, nth = 0) {
   const ok = await page.evaluate(([label, nth]) => {
     const hits = [];
     const walk = (o) => { if (!o || !o.list) return; o.list.forEach((ch) => { if (ch.label && ch.label.text.replace(/\u200c/g, '') === label && ch.visible !== false) hits.push(ch); walk(ch); }); };
-    // the popup of whichever scene is in front (farm HUD, pond, woods, mine or town)
-    walk(__G.ui.modal || (__G.fui && __G.fui.modal) || (__G.lui && __G.lui.modal) || (__G.mui && __G.mui.modal) || (__G.tu && __G.tu.modal));
+    // the popup of whichever scene is in front (farm HUD, pond, woods or mine)
+    walk(__G.ui.modal || (__G.fui && __G.fui.modal) || (__G.lui && __G.lui.modal) || (__G.mui && __G.mui.modal));
     const b = hits[nth]; if (!b || typeof b.onTap !== 'function') return false;
     b.onTap(); return true;
   }, [label, nth]);
@@ -69,12 +69,12 @@ async function clickChild(page, text) {
 }
 
 async function travel(page, scene) {
-  const go = scene === 'fish' ? '__G.ui.goFishing()' : scene === 'town' ? '__G.ui.goTown()' : scene === 'mine' ? '__G.ui.goMine()' : '__G.ui.goLumber()';
-  const ready = scene === 'fish' ? `__G.game.scene.isActive('fish')&&__G.fw&&__G.fui` : scene === 'town' ? `__G.game.scene.isActive('townui')&&__G.tw&&__G.tu` : scene === 'mine' ? `__G.game.scene.isActive('mineui')&&__G.mw&&__G.mui` : `__G.game.scene.isActive('lum')&&__G.lw&&__G.lui`;
+  const go = scene === 'fish' ? '__G.ui.goFishing()' : scene === 'mine' ? '__G.ui.goMine()' : '__G.ui.goLumber()';
+  const ready = scene === 'fish' ? `__G.game.scene.isActive('fish')&&__G.fw&&__G.fui` : scene === 'mine' ? `__G.game.scene.isActive('mineui')&&__G.mw&&__G.mui` : `__G.game.scene.isActive('lum')&&__G.lw&&__G.lui`;
   await page.evaluate(`(()=>{if(__G.ui.modal)__G.ui.closeModal(true,true);${go}})()`);
   await page.waitForFunction(ready, null, { timeout: 15000 });
   await page.waitForTimeout(1500);
-  await page.evaluate(`(()=>{for(const u of [__G.fui,__G.lui,__G.mui,__G.tu])if(u&&u.modal)u.closeModal(true,true)})()`);
+  await page.evaluate(`(()=>{for(const u of [__G.fui,__G.lui,__G.mui])if(u&&u.modal)u.closeModal(true,true)})()`);
 }
 
 async function capture(name, c, r) {
