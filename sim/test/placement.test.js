@@ -75,6 +75,28 @@ test('sprinklers: buying, removing, undoing and moving in any order never earns 
   }
 });
 
+test('beehives: removing and undoing gives back the hive as it was, never refilled, and it makes nothing while put away', () => {
+  const s = farm(), a = s.api, MIN = 60000, KEYS = [[0, 5], [1, 7], [a.HIVE_CAP, 0]];
+  s.st.lum.planks = 50;
+  assert.ok(s.do('actPlaceDeco', 'beehive', 18, 22).ok);
+  const o = s.st.deco[0];
+  for (const [h, min] of KEYS) { // honey waiting, minutes into the next one
+    for (const away of [0, 120]) {
+      o.h = h; o.t = a.now() - min * MIN;
+      const left = a.hiveMs(o) - (a.now() - o.t);
+      for (let i = 0; i < 3; i++) {
+        const rc = s.do('actRemoveDeco', o);
+        assert.ok(rc.ok);
+        s.advance(away * MIN);
+        assert.ok(s.do('actRestoreDeco', rc).ok);
+        a.hiveSync();
+        assert.strictEqual(o.h, h, `${h} honey, ${away} min away, undo ${i + 1}`);
+        if (h < a.HIVE_CAP) assert.strictEqual(a.hiveMs(o) - (a.now() - o.t), left);
+      }
+    }
+  }
+});
+
 test('old saves: sprinklers stay, 2 planks each come back once, removing one gives back the 500 gold paid', () => {
   const save = copy(SAVE.save);
   save.deco = [{ k: 'sprinkler', c: 12, r: 25 }, { k: 'sprinkler', c: 17, r: 17 }];
