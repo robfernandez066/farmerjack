@@ -1,5 +1,5 @@
 /* frames of the redesigned menus (01_art.js) */
-const UI2=new Set(['pnl2','hdr2','ftr2','card2','card2Sel','strip2','tag2','tag2G','tag2R','tab2','tab2On','btnP','btnA','btnAd','btnN','btnD','btnX2','btnQ']),HDR_H=56; /* panel header height, in u() */
+const UI2=new Set(['pnl2','hdr2','ftr2','card2','card2Sel','strip2','tag2','tag2G','tag2R','tab2','tab2On','btnP','btnA','btnAd','btnN','btnD','btnX2','btnQ']),HDR_H=56,SELL_H=98; /* panel header and sell controls height, in u() */
 class BaseUI extends Phaser.Scene{
   init(){this.events.off('update',this.gTick,this);this.events.on('update',this.gTick,this);this.gC=null;this.gH=null;this.gK=null}
   /* guide box + hand for the current step, in whichever scene the step belongs to */
@@ -88,7 +88,7 @@ class BaseUI extends Phaser.Scene{
     {/* FJ-004: keep toasts off buttons: above or below an open popup, above the seed tray */const H=this.H,th=t.height+u(20),m=this.modal&&this.modal.active&&this.modal.mh?this.modal:null;/* Rob (Dec 19): toasts sit at the top, just under the HUD bar (season), clear of the seed tray and buttons */c.y=u(64)+th/2;if(m){const my=m.y0??m.y,top=my-m.mh/2,bot=my+m.mh/2;/* full size: the popup may still be mid pop-in */if(m.dock){/* a tall docked panel leaves no room under the HUD bar: the toast goes over the bar, never over the panel's title */if(top<c.y+th/2+u(4))c.y=Math.max(th/2+u(2),top-u(4)-th/2)}else if(top<c.y+th/2+u(4)&&H-bot-th-u(6)>=u(4))c.y=bot+th/2+u(4)}}
     c.setScale(.7).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:180,ease:'Back.Out'});this.tweens.add({targets:c,alpha:0,y:c.y-u(10),delay:c.sticky?3000:2200,duration:400,onComplete:()=>{c.destroy();if(c.sticky&&this.toastQ&&this.toastQ.length){const q=this.toastQ;this.toastQ=[];q.forEach((m,i)=>this.time.delayedCall(i*1300,()=>this.toast(m)))}}})}
   /* Rob: long panels (DEV) scroll by drag or mouse wheel; rows outside the window can't be tapped */
-  scrollList(c,w,y0,y1,contentH){const W=this.W,H=(c.y0??this.H/2)*2,u=v=>this.u(v),list=this.add.container(0,y0);list.isScroll=true;c.add(list);const vh=y1-y0,max=Math.max(0,contentH-vh);
+  scrollList(c,w,y0,y1,contentH){const W=this.W,H=(c.y0??this.H/2)*2,u=v=>this.u(v),list=this.add.container(0,y0);list.isScroll=true;c.add(list);const vh=y1-y0,max=contentH-vh<2?0:contentH-vh;
     const g=this.make.graphics({add:false});g.fillStyle(0xffffff);g.fillRect(W/2-w/2,H/2+y0,w,vh);list.setMask(g.createGeometryMask());
     const bar=max>0?this.add.rectangle(w/2-u(6),y0,u(4),Math.max(u(24),vh*vh/contentH),0x6a4a3a,.55).setOrigin(.5,0):null;if(bar)c.add(bar);
     let drag=null,sc=0;const vis=()=>list.list.forEach(b=>{if(!b.input)return;const yy=b.y-sc;b.input.enabled=yy>=-u(4)&&yy<=vh+u(4)});
@@ -98,7 +98,7 @@ class BaseUI extends Phaser.Scene{
     const dn=p=>{if(this.modal!==c){off();return}drag=inV(p)?{y:p.y,s:sc,moved:false}:null};
     const mv=p=>{if(this.modal!==c){off();return}if(!drag||!p.isDown)return;if(!drag.moved&&Math.abs(p.y-drag.y)>u(8)){drag.moved=true;if(this.pressed)this.release(this.pressed,false)}if(drag.moved)set(drag.s-(p.y-drag.y))};
     const up=()=>{drag=null};const wh=(p,o,dx,dy)=>{if(this.modal!==c){off();return}set(sc+dy*.5)};
-    this.input.on('pointerdown',dn);this.input.on('pointermove',mv);this.input.on('pointerup',up);this.input.on('wheel',wh);list.refresh=()=>set(sc);list.show=(a,b)=>set(a<sc?a:b>sc+vh?b-vh:sc);/* scroll just enough to show a..b */this.time.delayedCall(0,vis);return list}
+    this.input.on('pointerdown',dn);this.input.on('pointermove',mv);this.input.on('pointerup',up);this.input.on('wheel',wh);list.refresh=()=>set(sc);list.pos=()=>sc;list.to=set;/* read and restore the scroll position when a panel redraws itself */list.show=(a,b)=>set(a<sc?a:b>sc+vh?b-vh:sc);/* scroll just enough to show a..b */this.time.delayedCall(0,vis);return list}
   /* Rob (Dec 22): a panel that redraws itself after a tap (bake, sell, next page) swaps in place, with no close/open animation. Call right after closeModal(true) */
   still(fn){(this.lastM||[]).forEach(x=>{if(x&&x.scene){this.tweens.killTweensOf(x);x.destroy()}});this.lastM=null;this.swap=true;try{return fn()}finally{this.swap=false}}
   openModal(w,h,build,o={}){/* Rob (Dec 18): a keep popup (level up) stays until its own button is tapped; popups that arrive meanwhile wait their turn */if(this.modal&&this.modal.keep){(this.modalQ=this.modalQ||[]).push([w,h,build,o]);return null}this.closeModal(true);const W=this.W,H=this.H,u=v=>this.u(v);const dim=this.add.rectangle(0,0,W,H,0x1e1414,.45).setOrigin(0).setDepth(80).setInteractive();dim.on('pointerdown',p=>p.__ui=p.downTime);
@@ -119,6 +119,18 @@ class BaseUI extends Phaser.Scene{
   panelList(c,b,y0,y1,contentH){const L=this.scrollList(c,b.w-this.u(10),y0,y1,contentH),H=c.mh,cover=(t,bt)=>{const z=this.add.zone(0,(t+bt)/2,b.w,bt-t).setInteractive();z.on('pointerdown',p=>p.__ui=p.downTime);c.add(z)};cover(-H/2,y0);cover(y1,H/2+this.u(8));return L}
   /* row of tabs; tabs=[[key,label]], cur = the open one */
   tabRow(c,b,y,tabs,cur,go){const u=v=>this.u(v),g=u(3),tw=(b.w-u(24)-g*(tabs.length-1))/tabs.length;return tabs.map(([k,l],i)=>{const on=k===cur,t=this.button(-b.w/2+u(12)+tw/2+i*(tw+g),y,tw,u(44),{label:l,style:on?'tab2On':'tab2',size:14,color:on?'#36552e':'#755635',onTap:()=>{if(k!==cur)go(k)}});this.fitW(t.label,tw-u(6));t.tabKey=k;t.tutKey='any';c.add(t);return t})}
+  /* Sell controls (Rob, Dec 21), shared by the Inventory's Sell popup and the shipping bin: Min, slider, Max, then one Sell button. Starts at max.
+     y = top; takes SELL_H. sell(n, button) does the sale. Returns the Sell button */
+  sellBox(c,b,y,k,have,sell){const u=v=>this.u(v),Q=this.q2(),price=binPrice(k),x0=-b.w/2+u(12),x1=b.w/2-u(12),bw=u(50),y1=y+u(22),y2=y+u(74);let n=have;
+    const sx=x0+bw+u(20),sw=x1-x0-bw*2-u(40),kn=this.add.image(0,y1,'knob2').setScale(Q*1),tr=this.slice(sx+sw/2,y1,sw+u(12),u(14),'strip2'),fl=this.add.rectangle(sx-u(4),y1,1,u(6),0x74a958).setOrigin(0,.5);
+    const hit=this.add.rectangle(sx+sw/2,y1,sw+u(36),u(44),0xffffff,.001).setInteractive();
+    const btn=this.button(0,y2,x1-x0,u(44),{style:'btnP',pitch:1.2,onTap:()=>{/* one sale per popup: no second one while it fades out */if(this.modal===c)sell(n,btn)}}),lab=this.add.container(0,-u(1));btn.add(lab);
+    const show=()=>{const f=have>1?(n-1)/(have-1):1;kn.x=sx+sw*f;fl.width=Math.max(1,sw*f+u(4));lab.removeAll(true);const a=this.txt(0,0,'Sell',16,'#193d21',{ox:0,bold:true}),q=this.txt(0,0,String(n),16,'#193d21',{ox:0}),ic=this.img(0,0,'coin',.3),g=this.txt(0,0,String(n*price),16,'#193d21',{ox:0}),t=a.width+u(5)+q.width+u(12)+ic.displayWidth+u(4)+g.width;btn.label=a;q.y=g.y=this.baseY(a,q);a.x=-t/2;q.x=a.x+a.width+u(5);ic.x=q.x+q.width+u(12)+ic.displayWidth/2;g.x=ic.x+ic.displayWidth/2+u(4);lab.add([a,q,ic,g]);lab.setScale(Math.min(1,(x1-x0-u(20))/t))};
+    const set=v=>{v=Phaser.Math.Clamp(Math.round(v),1,have);if(v!==n){n=v;show()}},at=p=>{const m=c.getWorldTransformMatrix();set(1+(p.x-m.tx-sx)/sw*(have-1))};let drag=false;const mv=p=>{if(drag&&p.isDown)at(p)},up=()=>{drag=false};
+    hit.on('pointerdown',p=>{p.__ui=p.downTime;drag=true;at(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);hit.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});
+    const mb=(x,l,v)=>{const q=this.button(x,y1,bw,u(44),{label:l,size:14,style:'btnN',onTap:()=>set(v)});q.tutKey='any';return q};c.add([tr,fl,kn,hit,mb(x0+bw/2,'Min',1),mb(x1-bw/2,'Max',have),btn]);show();return btn}
+  /* price of one item, with the bonus part in green */
+  eachTxt(x,y,k,ox=1){const u=v=>this.u(v),c=this.add.container(x,y),ic=this.img(0,0,'coin',.3),t=this.bonusTxt(0,0,ITEM(k).sell,binPrice(k),14,'#493126',{},'#3d6b32','each'),w=ic.displayWidth+u(5)+t.width;ic.x=-w*ox+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(5);c.add([ic,t]);c.width=w;return c}
   /* small status label: '' neutral, 'G' good, 'R' short */
   tag(x,y,s,kind='',ox=.5){const u=v=>this.u(v),c=this.add.container(x,y),t=this.ntxt(0,0,s,12,kind==='G'?'#365b30':kind==='R'?'#9b432f':'#644b32'),w=t.width+u(14),h=u(24);c.add([this.slice(0,0,w,h,'tag2'+kind),t]);c.x=x+(.5-ox)*w;c.width=w;return c}
   /* Dec 21 (design review): reusable speech bubble over a farm character. pos() returns a world point (or null once its owner is gone); one bubble per key */
