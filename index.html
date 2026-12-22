@@ -101,9 +101,9 @@ const FLOUR_WHEAT=6,FLOUR_N=6,FLOUR_MS=300000,FLOUR_FIRST_MS=15000,BAKE_FIRST_MS
 const CARP_UNLOCK=6,MILL_UNLOCK=7,MILL_COST={gold:0}/* Rob (Dec 20): every building is free (was 150) */,BREAD_ORDER_CHANCE=1/3,BREAD_ORDER_MUL=1.5;
 // villagers: who visits, from what level, what they like (3x weight), and their quirks [guess]
 const VILLS=[
-  {id:'granny',key:'vill',name:'Granny Rose',lv:1,likes:['wheat','carrot','egg','custard','stew','soap','sweater'],bye:['No trouble at all, dear!','Another day, sweetie!'],thx:'Bless you, dear!',q:'"Could I get some {pl}? They look wonderful!"'},
+  {id:'granny',key:'vill',name:'Granny Rose',lv:1,likes:['wheat','carrot','egg','custard','stew','soap','sweater'],bye:['No trouble at all, dear!','Another day, sweetie!'],thx:'Bless you, dear!',q:'"Could I get some {pl}? Your farm looks wonderful!"'},
   {id:'kid',key:'v_kid',file:'villager_kid.png',name:'Pip',lv:2,likes:['carrot','strawberry','jam','milk','honey','blueberry','wool'],bye:["Okay! I'll ask Mom!","That's okay! See ya!"],thx:'Yay, thanks!',qty:.6,xp:1.3,q:'"Mom sent me for {pl}! Can I have some, please?"'},
-  {id:'grandpa',key:'v_grandpa',file:'villager_grandpa.png',name:'Old Walt',lv:3,likes:['turnip','wheat','pumpkin','preserve','stew','cheese','corn','rug'],bye:['Fair enough. No rush.','Crops take time. I know.'],thx:'Much obliged.',qty:1.3,gold:1.15,q:'"Back in my day we grew {pl} by the cartload. Spare a few?"'},
+  {id:'grandpa',key:'v_grandpa',file:'villager_grandpa.png',name:'Old Walt',lv:3,likes:['turnip','wheat','pumpkin','preserve','stew','cheese','corn','rug'],bye:['Fair enough. No rush.','Crops take time. I know.'],thx:'Much obliged.',qty:1.3,gold:1.15,q:'"Back in my day we had {pl} by the cartload. Spare some?"'},
   {id:'florist',key:'v_florist',file:'villager_florist.png',name:'Fern the Florist',lv:4,likes:['carrot','strawberry','jam','peach','bpie','sunflower','lavender'],bye:['No worries! Next bloom!',"That's fine, petal!"],thx:'Lovely, thank you!',gold:1.1,q:'"I\'m making a harvest bouquet! I need {pl}."'},
   {id:'baker',key:'v_baker',file:'villager_baker.png',name:'Bruno the Baker',lv:5,likes:['wheat','bread','pumpkin','egg','pie','butter','cornbread','muffin','truffle'],bye:['Pas de problème, mon ami!','Next time, mon ami!'],thx:'Merci, mon ami!',qty:1.2,q:'"Bonjour! The ovens are hungry for {pl}!"'}];
 const vill=id=>VILLS.find(v=>v.id===id)||VILLS[0];
@@ -192,7 +192,7 @@ let MILL_X=25.5*T,MILL_Y=19.6*T;const CARP_X=16*T;
 const AD_ORDER_MAX=10,AD_ORDER_MUL=2;
 const PRODUCTS={
   adSkip:{name:'Ad-skip',price:'$5',ico:'icAdSkip',desc:'Skip every ad for good: rewards are claimed instantly. Daily limits stay the same.'},
-  offline2x:{name:'2x Offline',price:'$5',ico:'icAdSkip',desc:'Goods that finish while you are away (bread, jars, eggs, milk, wool) come out doubled. Forever.'},
+  offline2x:{name:'2x Offline',price:'$5',ico:'ui_bonus_gold',desc:'Goods that finish while you are away (bread, jars, eggs, milk, wool) come out doubled. Forever.'},
   bundle:{name:'Ad-skip + 2x Offline',price:'$7',ico:'icAdSkip',desc:'Both upgrades, for good: no ads, and double goods made while you are away.'},
   autoFish:{name:'Auto-fishing pack',price:'$2.99',ico:'icAuto',desc:'Your farmer casts and reels on their own, landing commons and rares. Epic and legendary bites still need you.'},
   nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5}};
@@ -986,7 +986,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261222090544';
+const FJ_BUILD='20261222093516';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2465,7 +2465,7 @@ class BaseUI extends Phaser.Scene{
     // every closable panel works the same way: X in the top-right corner, or tap outside
     const lock=!!o.lock;const close=()=>{this.tapGuard();if(o.onClose)o.onClose();else this.closeModal()};
     build(c,w,h);this.autoFit(c);if(D)this.panelHead(c,w,h,D);
-    if(!lock){const x=D?this.button(w/2-u(31),-h/2+u(HDR_H/2),u(44),u(44),{icon:'icX',style:'btnX2',pitch:.9,onTap:close}):this.button(w/2-u(8),-h/2+u(8),u(34),u(34),{icon:'icX',style:'btnR',iconScale:.7,pitch:.9,onTap:close});x.tutKey='any';c.add(x);c.xBtn=x;dim.on('pointerdown',p=>{if(this.modal!==c)return;if(Math.abs(p.x-W/2)<=w/2&&Math.abs(p.y-cy)<=h/2)return;/* double tap on a building: the second tap must not close what the first one opened */if(this.reTap(p))return;close()})}if(this.swap)return c;if(D){{const p=this.input.activePointer,f=c.fresh={x:p.x,y:p.y,t:Infinity};this.onceShown(()=>{f.t=Date.now()+500})}/* only the spot that was tapped, counted from when the panel is on screen */c.y=cy+u(36);c.setAlpha(0);dim.setAlpha(0);this.tweens.add({targets:c,y:cy,alpha:1,duration:200,ease:'Quad.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}c.setScale(.6).setAlpha(0);dim.setAlpha(0);
+    if(!lock){const x=D?this.button(w/2-u(31),-h/2+u(HDR_H/2),u(44),u(44),{icon:'icX',style:'btnX2',pitch:.9,onTap:close}):this.button(w/2-u(8),-h/2+u(8),u(34),u(34),{icon:'icX',style:'btnR',iconScale:.7,pitch:.9,onTap:close});x.tutKey='any';c.add(x);c.xBtn=x;dim.on('pointerdown',p=>{if(this.modal!==c)return;if(Math.abs(p.x-W/2)<=w/2&&Math.abs(p.y-cy)<=h/2)return;/* double tap on a building: the second tap must not close what the first one opened */if(this.reTap(p))return;close()})}if(this.swap)return c;if(D||o.guard){const p=this.input.activePointer,f=c.fresh={x:p.x,y:p.y,t:Infinity};this.onceShown(()=>{f.t=Date.now()+500})}/* only the spot that was tapped, counted from when the panel is on screen */if(D){c.y=cy+u(36);c.setAlpha(0);dim.setAlpha(0);this.tweens.add({targets:c,y:cy,alpha:1,duration:200,ease:'Quad.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}c.setScale(.6).setAlpha(0);dim.setAlpha(0);
     this.tweens.add({targets:c,scale:1,alpha:1,duration:260,ease:'Back.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}
   /* ---- Menu redesign shell (Rob, Dec 21). A panel docked to the bottom: wood header (icon, title, X), scrolling body, fixed footer. It goes through openModal,
      so lock/keep popups, the popup queue, tap-outside and still() work the same. Text is never shrunk by autoFit: long lists scroll instead.
@@ -2524,13 +2524,13 @@ class BaseUI extends Phaser.Scene{
     const t=this.txt(W/2,H/2-u(24),'A short rewarded ad would play here.\n(Stub: no real ads in this prototype)',15,'#ffffff',{wrap:W-u(60)}).setDepth(201);const cd=this.txt(W/2,H/2+u(36),'3',26,'#f5c542',{num:true}).setDepth(201);
     let n=3;this.time.addEvent({delay:700,repeat:2,callback:()=>{n--;cd.setText(String(n));if(n===0){[dim,t,cd].forEach(o=>o.destroy());this.blocking=false;give()}}})}
   // stands in for the App Store / Google Play sheet. Test purchases only: nothing is charged
-  buyStub(id,done){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),h=u(310);
+  /* back: where closing it without buying goes (the Shop) */
+  buyStub(id,done,back){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc,12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),h=u(142)+ds.height+u(84);/* as tall as its text needs */
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Test store',13,'#8a6a5a',{bold:true}));
       c.add(this.slice(0,-h/2+u(74),u(64),u(58),'chip'));c.add(this.img(0,-h/2+u(74),P.ico,.9));
       c.add(this.txt(0,-h/2+u(124),P.name,19,'#4a2f22',{bold:true}));
-      c.add(this.txt(0,-h/2+u(166),P.desc,12,'#6a4a3a',{wrap:w-u(40)}));
-      c.add(this.txt(0,h/2-u(76),'',10,'#8a6a5a',{wrap:w-u(40)}));
-      c.add(this.button(0,h/2-u(36),u(150),u(44),{label:'Buy '+P.price,style:'btnG',size:17,color:'#24401a',pitch:1.2,onTap:()=>{this.closeModal(true);grantProduct(id);Snd.buy();Snd.chime();haptic(15);done&&done()}}))})}
+      ds.y=-h/2+u(142);c.add(ds);
+      const bb=this.button(0,h/2-u(36),u(150),u(44),{style:'btnG',pitch:1.2,onTap:()=>{this.closeModal(true);grantProduct(id);Snd.buy();Snd.chime();haptic(15);done&&done()}});this.payLab(bb,'Buy',P.price,null,u(150),'#24401a');c.add(bb)},{onClose:back,guard:true})}
   openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',w=Math.min(this.W-u(24),u(300)),h=(farm?u(428):u(282))+u(40);
     this.openModal(w,h,c=>{{const tt=this.txt(0,-h/2+u(28),'Settings',20,'#4a2f22',{bold:true});c.add(tt);tt.setInteractive();tt.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}
       /* Rob (Dec 17): Master / Music / Sound effects / Ambience sliders (replace the on/off toggles) */
@@ -3476,22 +3476,22 @@ class UI extends BaseUI{
         const t=this.ntxt(x,y+u(17),String(row.n),String(row.n)==='!'?15:13,String(row.n)==='!'?'#ffe27a':'#ffffff',{stroke:'#3d2b2e'});c.add(this.fitW?this.fitW(t,cw-u(8)):t)});
       c.add(this.button(0,h/2-u(36),u(140),u(44),{label:'Let\'s go!',style:'btnG',size:17,color:'#24401a',onTap:()=>this.closeModal()}))},{lock:true,keep:true})}
   // ---------- shop: every ad and purchase lives here or on a small opt-in button ----------
-  openShop(){const st=G.st,u=v=>this.u(v);if(st.tut<99){this.toast('The shop opens after the tutorial.');return}shopDaily();fishDaily();lumDaily();
-    const adL=ownSkip()?'Claim':'Watch ad',rows=[],re=()=>{this.refreshHud();this.openShop()};
-    rows.push({ico:'ui_bonus_gold',t:'Double order gold',s:`Tap 2x on an order: ${adsLeft()}/${AD_ORDER_MAX} left today`});
-    if(st.level>=FISH_UNLOCK){const f=st.fish,full=fishSta()>=fishMax();rows.push({ico:'ui_refill_fish',t:`Fishing stamina +${AD_STA}`,s:f.adUsed?'Used today. Back at midnight ET':full?'Stamina is full right now':'Free once a day',b:f.adUsed?'Used':adL,on:!f.adUsed&&!full,fn:()=>this.watchAd(()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true;save();Snd.chime();Snd.coin();this.toast(`+${AD_STA} fishing stamina!`);re()})})}
-    if(st.level>=LUM_UNLOCK){const l=st.lum,full=lumEn()>=EN_MAX;rows.push({ico:'ui_refill_lumber',t:`Chopping energy +${AD_EN}`,s:l.adUsed?'Used today. Back at midnight ET':full?'Energy is full right now':'Free once a day',b:l.adUsed?'Used':adL,on:!l.adUsed&&!full,fn:()=>this.watchAd(()=>{lumEn();l.en=Math.min(EN_MAX,l.en+AD_EN);l.adUsed=true;save();Snd.chime();Snd.coin();this.toast(`+${AD_EN} chopping energy!`);re()})})}
-    const oS=!!st.shop.own.adSkip,oA=!!st.shop.own.autoFish;
-    rows.push({ico:'icAdSkip',t:'Ad-skip',s:oS?'Owned. Thank you!':'No more ads. Same daily limits',b:oS?'Owned':PRODUCTS.adSkip.price,on:!oS,buy:true,fn:()=>this.buyStub('adSkip',()=>{this.toast('Ad-skip is yours! No more ads.');re()})});
-    {const oO=ownOff();if(!oS||!oO){if(!oS&&!oO)rows.push({ico:'icAdSkip',t:'Ad-skip + 2x Offline',s:'Both, for good. Best deal',b:PRODUCTS.bundle.price,on:true,buy:true,fn:()=>this.buyStub('bundle',()=>{this.toast('Both upgrades are yours!');re()})})}rows.push({ico:'icAdSkip',t:'2x Offline',s:oO?'Owned. Thank you!':'Goods made while away x2',b:oO?'Owned':PRODUCTS.offline2x.price,on:!oO,buy:true,fn:()=>this.buyStub('offline2x',()=>{this.toast('2x Offline is yours!');re()})})}
-    if(st.level>=FISH_UNLOCK)rows.push({ico:'icAuto',t:'Auto-fishing pack',s:oA?'Owned. Turn it on at the pond':'Lands commons and rares for you',b:oA?'Owned':PRODUCTS.autoFish.price,on:!oA,buy:true,fn:()=>this.buyStub('autoFish',()=>{this.toast('Auto-fishing unlocked!');re()})});
-    if(typeof SMITH_UNLOCK!=='undefined'&&st.level>=SMITH_UNLOCK)rows.push({ico:'nails_bundle',t:'Pouch of 5 nails',s:'For buildings and tool upgrades',b:PRODUCTS.nails.price,on:true,buy:true,fn:()=>this.buyStub('nails',()=>{this.toast(`+${PRODUCTS.nails.n} nails!`);re()})});
-    const rh=u(58),w=Math.min(this.W-u(16),u(344)),h=Math.min(this.H-u(24),u(84)+rows.length*rh);
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Shop',22,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(50),'',11,'#6a4a3a',{wrap:w-u(60)}));
-      const step=Math.min(rh,(h-u(76))/rows.length);
-      rows.forEach((r,i)=>{const y=-h/2+u(66)+step/2+i*step;c.add(this.slice(0,y,w-u(24),step-u(6),'chip'));c.add(this.img(-w/2+u(34),y,r.ico,.6));
-        c.add(this.txt(-w/2+u(56),y-u(9),r.t,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));c.add(this.ntxt(-w/2+u(56),y+u(10),r.s,10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-        if(r.b){const b=this.button(w/2-u(52),y,u(80),u(34),{label:r.b,size:13,style:r.buy?'btnO':'btnG',color:r.buy?'#4a2f22':'#24401a',pitch:1.15,onTap:()=>{if(r.on)r.fn()}});this.setEnabled(b,!!r.on);c.add(b)}})})}
+  /* Shop (menu redesign): Daily boosts (opt-in ads) and Upgrades (test store). sw: redrawn in place. The tab lasts until the game is closed */
+  openShop(sw){const st=G.st,u=v=>this.u(v);if(st.tut<99){this.toast('The shop opens after the tutorial.');return}shopDaily();fishDaily();lumDaily();const tab=this.shopTab||'day',own=st.shop.own,N='#493126';let c0=null;
+    const re=()=>{this.refreshHud();this.closeModal(true);this.still(()=>this.openShop(true))},back=()=>{this.closeModal(true);this.openShop()},adS=ownSkip()?'Claim':'Watch ad',day=[],up=[];
+    {const v=G.farm&&G.farm.vil,go=adsLeft()>0&&st.order&&v&&v.ready;day.push({ico:'ui_bonus_gold',t:'Double order gold',s:`${adsLeft()} of ${AD_ORDER_MAX} left today`,b:go?'Order':null,sty:'btnN',on:true,fn:()=>{this.closeModal(true);this.onVillagerTap()}})}
+    const boost=(ico,t,cur,max,used,give,msg)=>day.push({ico,t,s:`${Math.floor(cur)}/${max} now`,b:used?'Used':cur>=max?'Full':adS,sty:'btnAd',on:!used&&cur<max,fn:()=>this.watchAd(()=>{give();save();Snd.chime();Snd.coin();this.toast(msg);if(this.modal===c0)re();else this.refreshHud()})});
+    if(st.level>=FISH_UNLOCK){const f=st.fish;boost('ui_refill_fish',`Fishing stamina +${AD_STA}`,fishSta(),fishMax(),f.adUsed,()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true},`+${AD_STA} fishing stamina!`)}
+    if(st.level>=LUM_UNLOCK){const l=st.lum;boost('ui_refill_lumber',`Chopping energy +${AD_EN}`,lumEn(),EN_MAX,l.adUsed,()=>{lumEn();l.en=Math.min(EN_MAX,l.en+AD_EN);l.adUsed=true},`+${AD_EN} chopping energy!`)}
+    const sell=(id,s,own,msg)=>up.push({ico:PRODUCTS[id].ico,t:id==='nails'?`Pouch of ${PRODUCTS.nails.n} nails`:PRODUCTS[id].name,s,own,b:PRODUCTS[id].price,num:true,sty:'btnA',on:true,fn:()=>this.buyStub(id,()=>{this.refreshHud();this.openShop();this.toast(msg)},back)});
+    if(!own.adSkip&&!ownOff())sell('bundle','Both, for good',false,'Both upgrades are yours!');sell('adSkip','No more ads',!!own.adSkip,'Ad-skip is yours! No more ads.');sell('offline2x','Double goods while away',ownOff(),'2x Offline is yours!');
+    if(st.level>=FISH_UNLOCK)sell('autoFish','Commons and rares',!!own.autoFish,'Auto-fishing unlocked!');if(st.level>=SMITH_UNLOCK)sell('nails','',false,`+${PRODUCTS.nails.n} nails!`);
+    const rows=tab==='day'?day:up,RH=u(66),RG=u(6),listH=n=>n*(RH+RG)-RG;
+    c0=this.openPanel({title:'Shop',icon:'icShop',bodyH:u(66)+listH(Math.max(day.length,up.length))+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(66),bw=u(92),L=this.panelList(c,b,y0,b.y1-u(8),listH(rows.length));
+      this.tabRow(c,b,b.y0+u(34),[['day','Daily boosts'],['up','Upgrades']],tab,k=>{this.shopTab=k;this.closeModal(true);this.still(()=>this.openShop(true))});
+      rows.forEach((r,i)=>{const cy=i*(RH+RG)+RH/2,tx=x0+u(56),row=this.add.container(0,cy),mw=x1-u(8)-bw-u(6)-tx;row.add([this.slice(0,0,x1-x0,RH,'card2'),this.img(x0+u(30),0,r.ico,1),this.fitW(this.ntxt(tx,r.s?-u(12):0,r.t,16,N,{ox:0}),mw)]);if(r.s)row.add(this.fitW(this.ntxt(tx,u(12),r.s,14,'#77634e',{ox:0}),mw));L.add(row);const bx=x1-u(8)-bw/2;
+        if(r.own){row.add([this.img(bx,-u(8),'recOk',.4),this.txt(bx,u(15),'Owned',14,'#3d6b32')]);return}if(!r.b)return;
+        const q=this.button(bx,cy,bw,u(44),{label:r.num?null:r.b,size:14,style:r.on?r.sty:'btnD',color:!r.on?'#807765':r.sty==='btnAd'?'#214b48':N,pitch:1.15,onTap:()=>{if(r.on&&this.modal===c&&this.sameSpot('shop:'+r.t))r.fn()}});if(r.num)q.add(this.txt(0,-u(1),r.b,16,'#4a3324',{num:true}));q.enabled=r.on;L.add(q)});L.refresh()}})}
   devShop(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(n,v)=>`${n}: ${v?'ON':'OFF'}`;
     const items=[[()=>lab('Own Ad-skip',st.shop.own.adSkip),b=>{st.shop.own.adSkip=!st.shop.own.adSkip;save();b.label.setText(lab('Own Ad-skip',st.shop.own.adSkip))}],
       [()=>lab('Own 2x Offline',st.shop.own.offline2x),b=>{st.shop.own.offline2x=!st.shop.own.offline2x;save();b.label.setText(lab('Own 2x Offline',st.shop.own.offline2x))}],
