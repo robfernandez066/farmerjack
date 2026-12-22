@@ -121,15 +121,15 @@ class MineWorld extends Phaser.Scene{
     this.scale.on('resize',()=>this.fit());}
   fit(){const S=G.S,W=this.scale.width,H=this.scale.height,top=110*S,bot=112*S,ah=Math.max(120,H-top-bot);const z=Math.max(1.2,Math.min(W/122,ah/118));const c=this.cameras.main;c.setZoom(z);c.centerOn(80,MRY-30-(top-bot)/2/z)} /* Rob: tighter, zoomed in mine */
   toScreen(x,y){const c=this.cameras.main;return{x:(x-c.worldView.x)*c.zoom,y:(y-c.worldView.y)*c.zoom}}
-  setRock(){const m=mineSt();if(!m.rock)m.rock=mineRoll();const R=MROCKS.find(r=>r.k===m.rock)||MROCKS[0];this.rock.setFrame(R.f*4+Math.min(2,m.hits)).setAlpha(1).setScale(.5);this.setPips()}
+  setRock(){const m=mineSt();mineNextRock();const R=MROCKS.find(r=>r.k===m.rock)||MROCKS[0];this.rock.setFrame(R.f*4+Math.min(2,m.hits)).setAlpha(1).setScale(.5);this.setPips()}
   setPips(){const m=mineSt(),n=PICKS[m.pick].hits;this.pips.forEach((p,i)=>p.setVisible(m.hits>0&&i<n).setX(MRX+(i-(n-1)/2)*8).setTexture(i<m.hits?'pip1':'pip0'))}
   hit(){const m=mineSt(),mu=G.mui;if(!mu||mu.modal||mu.leaving||this.busy||this.time.now<this.nextSwing)return;
-    if(m.hits===0){if(mineEn()<MEN_COST){Snd.nope();mu.noEnergy();return}mineDaily();m.en-=MEN_COST}
-    this.nextSwing=this.time.now+260;m.hits++;Snd.swing();this.pl.setFrame(this.textures.exists('fmine22')?2:1);this.time.delayedCall(90,()=>{this.pl.setFrame(this.textures.exists('fmine22')?3:2);if(m.hits>=PICKS[m.pick].hits)Snd.rockBreak();else Snd.pickHit();haptic(10);this.emChip.explode(8,MRX,MRY-14);this.tweens.add({targets:this.rock,x:{from:MRX-2,to:MRX},duration:80})});
+    const r=actMineHit();if(!r.ok){if(r.why==='energy'){Snd.nope();mu.noEnergy()}return}
+    this.nextSwing=this.time.now+260;Snd.swing();this.pl.setFrame(this.textures.exists('fmine22')?2:1);this.time.delayedCall(90,()=>{this.pl.setFrame(this.textures.exists('fmine22')?3:2);if(m.hits>=PICKS[m.pick].hits)Snd.rockBreak();else Snd.pickHit();haptic(10);this.emChip.explode(8,MRX,MRY-14);this.tweens.add({targets:this.rock,x:{from:MRX-2,to:MRX},duration:80})});
     this.time.delayedCall(220,()=>this.pl.setFrame(0));
-    if(m.hits>=PICKS[m.pick].hits){this.busy=true;this.setPips(); /* Rob: the last pip fills on the breaking hit */this.time.delayedCall(160,()=>this.breakRock())}else{this.setRock();save()}mu.refresh()}
-  breakRock(){const st=G.st,m=mineSt(),k=m.rock,d=mineDrop(k);const R=MROCKS.find(r=>r.k===k)||MROCKS[0];this.rock.setFrame(R.f*4+3);haptic(18);this.emChip.explode(18,MRX,MRY-10);if(k==='gem'||k==='gold')this.emSpark.explode(16,MRX,MRY-16);
-    m.hits=0;m.rock=null;m.tot++;st.xp+=d.xp;if(d.gold){st.gold+=d.gold}if(d.item){st.items[d.item]=(st.items[d.item]||0)+d.n}save();
+    if(r.broke){this.busy=true;this.setPips(); /* Rob: the last pip fills on the breaking hit */this.time.delayedCall(160,()=>this.breakRock())}else{this.setRock();save()}mu.refresh()}
+  breakRock(){const d=actMineBreak(),k=d.rock;const R=MROCKS.find(r=>r.k===k)||MROCKS[0];this.rock.setFrame(R.f*4+3);haptic(18);this.emChip.explode(18,MRX,MRY-10);if(k==='gem'||k==='gold')this.emSpark.explode(16,MRX,MRY-16);
+    save();
     const s=this.toScreen(MRX,MRY-20);G.mui.afterBreak(d,s);this.time.delayedCall(650,()=>{this.tweens.add({targets:this.rock,alpha:0,duration:150,onComplete:()=>{this.setRock();this.rock.setAlpha(0).setScale(.4);this.tweens.add({targets:this.rock,alpha:1,scale:.5,duration:220,ease:'Back.Out',onComplete:()=>{this.busy=false;G.mui.refresh()}})}})})}
 }
 class MineUI extends BaseUI{
@@ -158,20 +158,20 @@ class MineUI extends BaseUI{
     this.adBtn.setVisible(en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55)}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}}
   noEnergy(){const m=mineSt();this.tweens.add({targets:[this.enBg,this.enFill],x:'+='+this.u(4),duration:40,yoyo:true,repeat:2});this.toast('Not enough energy.')}
-  adRefill(){const m=mineSt();mineDaily();if(m.adUsed){this.toast('Back at midnight ET.');return}this.watchAd(()=>{mineEn();m.en=Math.min(MEN_MAX,m.en+MAD_EN);m.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()})}
+  adRefill(){const m=mineSt();mineDaily();if(m.adUsed){this.toast('Back at midnight ET.');return}this.watchAd(()=>{if(!actMineRefill().ok)return;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()})}
   afterBreak(d,s){const u=v=>this.u(v);this.refresh();if(d.item){const tg=d.item.startsWith('gem')?this.gmIc:this.oreIc,mt=tg.getWorldTransformMatrix();for(let i=0;i<Math.min(d.n,3);i++){const c=this.img(s.x,s.y,d.item,.7).setDepth(95);this.tweens.chain({targets:c,tweens:[{y:s.y-u(26),duration:180,delay:i*60,ease:'Quad.Out'},{x:mt.tx,y:mt.ty,duration:420,ease:'Quad.In',onComplete:()=>{c.destroy();Snd.pop()}}]})}
       if(d.item.startsWith('gem')){Snd.chime();this.toast('A '+GOODS[d.item].name+'!')}else this.gainPop(this.oreC.x+u(40),this.oreC.y+u(25),d.n)}else{const ic=this.img(s.x-u(12),s.y-u(30),'coin',.45).setDepth(80);this.tweens.add({targets:ic,y:ic.y-u(10),alpha:{from:1,to:0},delay:900,duration:450,onComplete:()=>ic.destroy()});this.gainPop(s.x+u(4),s.y-u(38),d.gold,'#ffe6b0')}} /* Rob: the bare 8 was stone gold, so it gets a coin */
   openGemma(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),ks=ORES,rs=u(46),h=u(150)+ks.length*rs;
     this.openModal(w,h,c=>{if(this.textures.exists('portr27')&&this.textures.get('portr27').has(6))c.add(this.add.image(-w/2+u(40),-h/2+u(38),'portr27',6).setScale(Math.max(1,Math.round(u(52)/48))/2));else c.add(this.add.image(-w/2+u(40),-h/2+u(56),'miner22',0).setOrigin(.5,1).setScale(G.P*.8));c.add(this.txt(-w/2+u(76),-h/2+u(30),"Gemma's Ore Shop",16,'#4a2f22',{ox:0,bold:true}));
       let tot=0;ks.forEach((k,i)=>{const y=-h/2+u(92)+i*rs,n=st.items[k]||0;tot+=n*GOODS[k].sell;c.add(this.slice(0,y,w-u(24),rs-u(6),'chip'));c.add(this.img(-w/2+u(34),y,k,.55));c.add(this.txt(-w/2+u(56),y-u(8),GOODS[k].name,12,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));c.add(this.ntxt(-w/2+u(56),y+u(10),'x'+n+' · '+GOODS[k].sell+'g',11,'#fff3a6',{ox:0,stroke:'#3d2b2e'}));
-        const b=this.button(w/2-u(50),y,u(70),u(30),{label:'Sell',style:'btnSel',size:12,onTap:()=>{const q=st.items[k]||0;if(!q)return;st.items[k]=0;st.gold+=q*GOODS[k].sell;save();Snd.coin();this.closeModal(true);this.still(()=>this.openGemma());this.toast('+'+q*GOODS[k].sell+' gold')}});this.setEnabled(b,n>0);c.add(b)});
-      const all=this.button(0,h/2-u(34),u(160),u(44),{label:'Sell all '+tot+'g',style:'btnG',size:15,onTap:()=>{let g=0;ks.forEach(k=>{g+=(st.items[k]||0)*GOODS[k].sell;st.items[k]=0});if(!g)return;st.gold+=g;save();Snd.coin();Snd.chime();this.closeModal(true);this.toast('+'+g+' gold')}});this.setEnabled(all,tot>0);c.add(all)})}
+        const b=this.button(w/2-u(50),y,u(70),u(30),{label:'Sell',style:'btnSel',size:12,onTap:()=>{const r=actSellOre([k]);if(!r.ok)return;save();Snd.coin();this.closeModal(true);this.still(()=>this.openGemma());this.toast('+'+r.gold+' gold')}});this.setEnabled(b,n>0);c.add(b)});
+      const all=this.button(0,h/2-u(34),u(160),u(44),{label:'Sell all '+tot+'g',style:'btnG',size:15,onTap:()=>{const r=actSellOre(ks);if(!r.ok)return;save();Snd.coin();Snd.chime();this.closeModal(true);this.toast('+'+r.gold+' gold')}});this.setEnabled(all,tot>0);c.add(all)})}
   openPick(){const st=G.st,m=mineSt(),u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(330),nx=PICKS[m.pick+1];
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),PICKS[m.pick].name,20,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(52),`${PICKS[m.pick].hits} hits per rock`,13,'#6a4a3a'));
       if(!nx){c.add(this.txt(0,0,'Max level',14,'#4a2f22',{wrap:w-u(40)}));return}
       c.add(this.txt(0,-h/2+u(80),`Next: ${nx.name} (${nx.hits} hits, rarer finds)`,12,'#6a4a3a',{wrap:w-u(40)}));
       const rows=Object.entries(nx.cost).map(([k,q])=>k==='gold'?['coin','Gold',q,st.gold,'']:[k,GOODS[k].name,q,st.items[k]||0,null]);const ok=this.costRows(c,w,-h/2+u(124),rows);
-      const b=this.button(0,h/2-u(34),u(140),u(44),{label:'Upgrade',style:'btnG',size:18,onTap:()=>{if(!Object.entries(nx.cost).every(([k,q])=>(k==='gold'?st.gold:(st.items[k]||0))>=q))return;Object.entries(nx.cost).forEach(([k,q])=>{if(k==='gold')st.gold-=q;else st.items[k]-=q});m.pick++;save();Snd.level();haptic(15);this.closeModal(true);G.mw.setRock();this.toast(nx.name+'! Rocks break faster.');this.refresh()}});this.setEnabled(b,ok);c.add(b)})}
+      const b=this.button(0,h/2-u(34),u(140),u(44),{label:'Upgrade',style:'btnG',size:18,onTap:()=>{if(!actBuyPick().ok)return;save();Snd.level();haptic(15);this.closeModal(true);G.mw.setRock();this.toast(nx.name+'! Rocks break faster.');this.refresh()}});this.setEnabled(b,ok);c.add(b)})}
   leave(){const mw=G.mw;if(this.leaving||mw.busy)return;this.closeModal(true);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);mw.cameras.main.fadeOut(220,30,20,20);
     this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;Snd.stopAmb();Snd.setTrack('farm');sm.sleep('mine');sm.sleep('mineui');sm.wake('farm');sm.wake('ui')})}
 }
