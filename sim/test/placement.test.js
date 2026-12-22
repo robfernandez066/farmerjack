@@ -75,12 +75,32 @@ test('beehives, fruit trees and compost: buying, removing and undoing in any ord
       const dc = s.st.deco, x = R();
       if (x < 0.45) { const k = KS[Math.floor(R() * 4)], at = s.api.autoSpot(k, 18, 22), r = at && s.do('actPlaceDeco', k, ...at); if (r && r.ok) undo.push(['actRemoveDeco', r.o]); }
       else if (x < 0.75 && dc.length) undo.push(['actRestoreDeco', s.do('actRemoveDeco', dc[Math.floor(R() * dc.length)])]);
-      else if (undo.length) s.do(...undo.pop());
+      else if (undo.length) s.do(...undo.splice(R() < 0.5 ? undo.length - 1 : Math.floor(R() * undo.length), 1)[0]); // any order, not only the last one
     }
     while (s.st.deco.length) s.do('actRemoveDeco', s.st.deco[0]);
     assert.strictEqual(s.st.gold - g0, old.reduce((n, k) => n + WAS[k], 0), `run ${run}: ${old}`);
     assert.strictEqual(s.st.lum.planks, p0);
   }
+});
+
+test('undo of a removal is refused once its price ladder has moved, and works again when it is back', () => {
+  for (const was of [true, false]) { // an old-price hive, a new-price one
+    const s = farm(was ? { deco: [{ k: 'beehive', c: 14, r: 22 }] } : {}), g0 = s.st.gold;
+    if (!was) s.do('actPlaceDeco', 'beehive', 14, 22);
+    const rc = s.do('actRemoveDeco', s.st.deco[0]), b = s.do('actPlaceDeco', 'beehive', 16, 22);
+    refused(s, 'ladder', 'actRestoreDeco', rc);
+    s.do('actRemoveDeco', b.o);
+    assert.ok(s.do('actRestoreDeco', rc).ok);
+    s.do('actRemoveDeco', s.st.deco[0]);
+    assert.strictEqual(s.st.gold - g0, was ? 600 : 0);
+  }
+});
+
+test('old saves: a sprinkler count larger than the sprinklers on the farm cannot break refunds', () => {
+  const s = farm({ sprkLg: 5, deco: [{ k: 'sprinkler', c: 16, r: 17 }] }, 0);
+  assert.deepStrictEqual(copy(s.st.oldPaid), { sprk: [500] });
+  assert.strictEqual(s.do('actRemoveDeco', s.st.deco[0]).gold, 500);
+  assert.deepStrictEqual(copy(farm({}, 0).st.oldPaid), {});
 });
 
 test('sprinklers: buying, removing, undoing and moving in any order never earns gold or planks', () => {

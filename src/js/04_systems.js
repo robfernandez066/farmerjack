@@ -86,7 +86,9 @@ const decoCost=d=>d.lad?d.costs[Math.min(ladN(d.lad),d.costs.length-1)]:d.cost;
 /* Pieces bought before the ladders: st.oldPaid[lad] lists the gold really paid for each. They fill the lowest price steps, so
    while only those are left a removal gives back one of these; otherwise it gives back the dearest step owned. Buying and
    removing in any order can never earn gold. */
-const oldPaid=d=>{const l=d.lad&&(G.st.oldPaid||{})[d.lad]||[];return ladN(d.lad)<=l.length?l:[]};
+const oldPaid=d=>{const l=d.lad&&G.st.oldPaid[d.lad]||[];return ladN(d.lad)<=l.length?l:[]};
+/* Where a ladder stands: pieces owned and how many of them are old-price ones. */
+const ladAt=d=>d.lad?ladN(d.lad)+'/'+(G.st.oldPaid[d.lad]||[]).length:'';
 const decoRefund=d=>{if(!d.lad)return d.cost;const l=oldPaid(d);return l.length?l[l.length-1]:d.costs[Math.min(ladN(d.lad),d.costs.length)-1]};
 /* ---- Farmhouse milestones (Rob): tap the house for tiered goals; finishing a tier upgrades the house [numbers are guesses] ---- */
 const SPRK_R=2/* Rob (Dec 21): waters 5x5, was 4 = 9x9 */,HOME_UNLOCK=3,HOME_GOLD=.05;
