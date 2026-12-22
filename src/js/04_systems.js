@@ -206,6 +206,8 @@ function achCheck(){const st=G.st;if(st.tut<99||!G.ui||!G.ui.toast)return;st.ach
 function qProg(ev,d={}){const st=G.st;st.stats=st.stats||{};st.stats[ev]=(st.stats[ev]||0)+(d.n||1);achCheck();if(st.tut<99||st.level<QUEST_UNLOCK)return;const q=questDaily();let fin=false;
   q.list.forEach(x=>{if(x.id!==ev||x.claimed||x.p>=x.n)return;if(ev==='harvest'&&d.crop!==x.crop)return;x.p=Math.min(x.n,x.p+(d.n||1));if(x.p>=x.n)fin=true});
   if(fin){save();if(G.ui&&G.ui.toast)G.ui.toast('Quest complete!');if(G.farm&&G.farm.qbFx)G.farm.qbFx()}}
+/* the first tab of the quest board with something to claim or finish ('' = none) */
+const boardNow=()=>qReady()?'day':townOpen()&&boardReady()?'town':'';
 const qReady=()=>{const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return false;const q=questDaily();return q.list.some(x=>x.p>=x.n&&!x.claimed)||(!q.chest&&q.list.length&&q.list.every(x=>x.claimed))};
 function fishDaily(){const f=G.st.fish,k=dayKey();if(f.day===k)return false;f.day=k;f.adUsed=false;const ks=Object.keys(BOOSTS);f.deal=ks[grand()*ks.length|0];save();return true}
 const boostCost=k=>{const f=G.st.fish,c=BOOSTS[k].costs[f.boost[k]];return c==null?null:Math.round(c*(f.deal===k?DEAL:1))};

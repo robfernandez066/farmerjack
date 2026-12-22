@@ -295,19 +295,19 @@ test('a stand moved before it had its own front row steps aside only when someth
 
 test('the pet bed and the town pieces move, never vanish, and step aside when their usual spot is built on', () => {
   const s = farm(), a = s.api;
-  for (const [k, c, r] of [['pet', 9, 22], ['stall', 5, 22], ['well', 14, 22], ['mayor', 13, 11]]) {
+  for (const [k, c, r] of [['pet', 3, 22], ['stall', 8, 25], ['well', 14, 22], ['mayor', 13, 11]]) {
     assert.deepStrictEqual(copy(a.bAt(k, ...a.bCell(k, ...a.BDEF[k]))), copy(a.BDEF[k]), 'the default spot must not shift');
     const res = s.do('actMoveBuilding', k, c, r);
     assert.ok(res.ok, `${k} ${res.why}`);
     assert.deepStrictEqual(copy(a.bCell(k, res.x, res.y)), [c, r]);
   }
-  refused(s, 'blocked', 'actMoveBuilding', 'well', 10, 22); // the bowl's tile
-  refused(s, 'blocked', 'actPlaceDeco', 'bench', 9, 22);
+  refused(s, 'blocked', 'actMoveBuilding', 'well', 4, 22); // the bowl's tile
+  refused(s, 'blocked', 'actPlaceDeco', 'bench', 3, 22);
   const t = farm({ level: 8 }), b = t.api;
   t.st.xp = b.xpFor(8);
-  refused(t, 'unbuilt', 'actMoveBuilding', 'pet', 9, 22);
+  refused(t, 'unbuilt', 'actMoveBuilding', 'pet', 3, 22);
   for (const k of a.TOWN_K) refused(t, 'unbuilt', 'actMoveBuilding', k, 5, 22);
-  for (const [c, r] of [[6, 20], [10, 24]]) assert.ok(t.do('actPlaceDeco', 'bench', c, r).ok);
+  for (const [c, r] of [[6, 20], [10, 23]]) assert.ok(t.do('actPlaceDeco', 'bench', c, r).ok);
   t.st.xp = b.xpFor(10); b.levelUps();
   assert.ok(t.st.bpos.pet && t.st.bpos.stall && !t.st.bpos.well, 'only the ones that were built on step aside');
   t.sync();

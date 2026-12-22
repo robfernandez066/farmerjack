@@ -38,7 +38,7 @@ Object.assign(UI.prototype,{
   /* the first time she introduces herself; later her house just has a kind word */
   openMayor(){const u=v=>this.u(v),N='#493126',GH=u(44),hi=!mayorMet(),PW=u(76),pw=Math.min(this.W-u(16),u(380)),line=hi?(mayorHome()?"Hello, neighbor! The town square is moving to your farm.":"What a lovely farm! May I move in next door?"):MAYOR_LINES[this.mayorN=((this.mayorN??-1)+1)%MAYOR_LINES.length];
     const sayT=()=>this.txt(0,0,line,16,N,{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20));t0.destroy();let c0=null;
-    const go=()=>{if(this.modal!==c0)return;const r=actMeetMayor();this.tapGuard();this.closeModal(true);if(!r.ok)return;gIs('mayor')?gEv('mayor',this):gMark('mayor');save();G.farm.mayorIn(r.first)};
+    const go=()=>{if(this.modal!==c0)return;const r=actMeetMayor();this.tapGuard();this.closeModal(true);if(!r.ok)return;gIs('mayor')||gStart('mayor');/* another hint is on: hers waits its turn, and its first step is done already */gEv('mayor',this);save();G.farm.mayorIn(r.first)};
     c0=this.openPanel({title:'Mayor Maple',icon:'icMayorH',bodyH:u(24)+qh,footH:hi?u(20)+GH:0,body:(c,b)=>{const x0=-b.w/2+u(12),y=b.y0+u(12)+qh/2,t=sayT();t.setPosition(x0+PW+u(20),y);c.add([this.slice(0,y,b.w-u(24),qh,'strip2'),this.portrait(x0+u(8)+PW/2,y,'mayor',hi,PW),t])},
       foot:hi?(c,b)=>c.add(this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'Welcome!',size:16,style:'btnP',color:'#193d21',pitch:1.2,onTap:go})):null})},
   /* one line of a trader's list: icon, name, a short note under it */
