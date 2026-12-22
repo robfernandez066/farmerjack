@@ -1,0 +1,36 @@
+{
+ "case": "mine-buy-pick-refused-ore",
+ "src": "124d934198cb",
+ "pre": "(s) => { Object.assign(s, { level: 22, xp: 0, mine: { en: 50, t: START, day: DAY, adUsed: false, pick: 0, hits: 0, rock: 'copper', tot: 4, met: 1, ...m } }, more); Object.assign(s.items, items); }",
+ "steps": [
+  {
+   "eval": "__G.mui.openPick()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Upgrade"
+  }
+ ],
+ "scene": "mine",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [],
+   "errors": []
+  }
+ ]
+}

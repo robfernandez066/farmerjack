@@ -1,0 +1,84 @@
+{
+ "case": "mine-buy-pick",
+ "src": "124d934198cb",
+ "pre": "(s) => { Object.assign(s, { level: 22, xp: 0, mine: { en: 50, t: START, day: DAY, adUsed: false, pick: 0, hits: 0, rock: 'copper', tot: 4, met: 1, ...m } }, more); Object.assign(s.items, items); }",
+ "steps": [
+  {
+   "eval": "__G.mui.openPick()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Upgrade"
+  }
+ ],
+ "scene": "mine",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 700,
+     "after": 100
+    },
+    {
+     "path": "items.ore_copper",
+     "before": 13,
+     "after": 1
+    },
+    {
+     "path": "mine.pick",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 700,
+     "after": 100
+    },
+    {
+     "path": "items.ore_copper",
+     "before": 13,
+     "after": 1
+    },
+    {
+     "path": "mine.pick",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 700,
+     "after": 100
+    },
+    {
+     "path": "items.ore_copper",
+     "before": 13,
+     "after": 1
+    },
+    {
+     "path": "mine.pick",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

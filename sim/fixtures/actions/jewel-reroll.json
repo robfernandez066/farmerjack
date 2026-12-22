@@ -1,0 +1,84 @@
+{
+ "case": "jewel-reroll",
+ "src": "124d934198cb",
+ "pre": "(s) => { Object.assign(s, { level: 23, xp: 0, gold, jewel: { eq } }); Object.assign(s.items, items); }",
+ "steps": [
+  {
+   "eval": "__G.tu.openJeweler()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Reroll"
+  }
+ ],
+ "scene": "town",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "items.gem_emerald",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "jewel.eq.ring.k",
+     "before": "grow",
+     "after": "dbl"
+    },
+    {
+     "path": "jewel.eq.ring.t",
+     "before": 1,
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "items.gem_emerald",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "jewel.eq.ring.k",
+     "before": "grow",
+     "after": "prod"
+    },
+    {
+     "path": "jewel.eq.ring.t",
+     "before": 1,
+     "after": 2
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "items.gem_emerald",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "jewel.eq.ring.k",
+     "before": "grow",
+     "after": "fr"
+    },
+    {
+     "path": "jewel.eq.ring.t",
+     "before": 1,
+     "after": 9
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

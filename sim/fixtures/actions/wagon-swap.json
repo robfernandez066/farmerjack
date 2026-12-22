@@ -1,0 +1,78 @@
+{
+ "case": "wagon-swap",
+ "src": "124d934198cb",
+ "pre": "(s) => { Object.assign(s, { level: 19, xp: 0, wagon: { t: 0, cr, n: 2 } }); Object.assign(s.items, items); }",
+ "steps": [
+  {
+   "eval": "__G.ui.openWagon()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "let b=null;const walk=o=>{if(o&&o.list)o.list.forEach(x=>{if(!b&&x.onTap&&x.icon&&!x.label)b=x;walk(x)})};walk(__G.ui.modal);b.onTap()"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "wagon.cr.0.k",
+     "before": "wheat",
+     "after": "carrot"
+    },
+    {
+     "path": "wagon.cr.0.sw",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "wagon.cr.0.k",
+     "before": "wheat",
+     "after": "strawberry"
+    },
+    {
+     "path": "wagon.cr.0.n",
+     "before": 24,
+     "after": 18
+    },
+    {
+     "path": "wagon.cr.0.sw",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "wagon.cr.0.k",
+     "before": "wheat",
+     "after": "sunflower"
+    },
+    {
+     "path": "wagon.cr.0.n",
+     "before": 24,
+     "after": 6
+    },
+    {
+     "path": "wagon.cr.0.sw",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

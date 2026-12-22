@@ -8,7 +8,7 @@
    probe      JS expression read after the action for outcomes kept outside the save; the Node twin's
               `.probe` field (or its return value) must equal it
    run        JS run in the page under the constant, or `steps`: [{eval}|{click:label,nth}|{wait:ms}]
-   scene      'fish' | 'woods' to travel there (under seeded randomness) after setup
+   scene      'fish' | 'woods' | 'town' | 'mine' to travel there (under seeded randomness) after setup
    Keep each case to one player action. */
 /* Pinned starting state, applied to every case's save after its own `pre` (capture and parity both use it).
    - Daily quest board: the game rolls today's board at boot. Since Phase 1 that roll comes from the gameplay
@@ -43,6 +43,14 @@ const CARD = (k) => ERASE.replace('k:null,erase:true', `k:'${k}',erase:false`).r
 /* Phase 3C: the capture's clock (capture-actions.js START), and a tap on the placed piece the farm drew for `prop`. */
 const START = Date.parse(require('../fixtures/saves/post-tutorial.json').start) + 3600000;
 const OBJ = (prop, tap) => `const im=__G.farm.decoObjs.find(x=>x.${prop});__G.farm.${tap}(im.${prop},im)`;
+
+/* Phase 3D starting states: the Market Wagon with its crates, the mine mid-visit, gems and gold ore for the Jeweler. */
+const CRATES = () => [{ k: 'wheat', n: 24, done: 0, sw: 0 }, { k: 'egg', n: 8, done: 1, sw: 0 }, { k: 'jam', n: 6, done: 0, sw: 1 }];
+const WAGON = (cr, items = {}) => (s) => { Object.assign(s, { level: 19, xp: 0, wagon: { t: 0, cr, n: 2 } }); Object.assign(s.items, items); };
+const MINE = (m, more = {}, items = {}) => (s) => { Object.assign(s, { level: 22, xp: 0, mine: { en: 50, t: START, day: DAY, adUsed: false, pick: 0, hits: 0, rock: 'copper', tot: 4, met: 1, ...m } }, more); Object.assign(s.items, items); };
+const JEWEL = (eq, gold, items) => (s) => { Object.assign(s, { level: 23, xp: 0, gold, jewel: { eq } }); Object.assign(s.items, items); };
+/* Taps the first icon-only reroll button in the open popup (it has no label to press). */
+const REROLL_ICON = `let b=null;const walk=o=>{if(o&&o.list)o.list.forEach(x=>{if(!b&&x.onTap&&x.icon&&!x.label)b=x;walk(x)})};walk(__G.ui.modal);b.onTap()`;
 
 const CASES = {
   'plant-wheat': {
@@ -731,6 +739,85 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 18, xp: 0, gold: 900, nails: 3 }); s.deco.push({ k: 'greenhouse', c: 3, r: 26, s: [null, null, null, null] }); s.lum.planks = 4; },
     steps: [{ eval: `__G.ui.openWsUp(st.deco.find(o=>o.k==='greenhouse'))` }, { wait: 600 }, { click: 'Upgrade' }],
   },
+  /* Phase 3D: the Market Wagon, the mine, the Jeweler and the Museum, captured on the scene code before their rules moved. */
+  'wagon-arrive': {
+    pre: (s) => { Object.assign(s, { level: 19, xp: 0, wagon: { t: 9e15, cr: null, n: 0 } }); s.mill.built = true; s.mill.v2 = 1; s.coop.built = true; },
+    run: `st.wagon.t=0;__G.farm.refreshLate2(true)`,
+  },
+  'wagon-fill': {
+    pre: WAGON(CRATES(), { wheat: 30 }),
+    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { click: 'Fill', nth: 0 }],
+  },
+  'wagon-fill-refused-short': {
+    pre: WAGON(CRATES(), { jam: 5 }),
+    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { click: 'Fill', nth: 1 }],
+  },
+  'wagon-swap': {
+    pre: WAGON(CRATES()),
+    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { eval: REROLL_ICON }],
+  },
+  'wagon-send': {
+    pre: WAGON(CRATES().map((c) => ({ ...c, done: 1 }))),
+    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { click: 'Send wagon' }],
+  },
+  'wagon-send-refused-unpacked': {
+    pre: WAGON(CRATES()),
+    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { click: 'Send wagon' }],
+  },
+  'mine-first-hit': { pre: MINE({}), scene: 'mine', run: `__G.mw.hit()` },
+  'mine-hit-refused-no-energy': { pre: MINE({ en: 5 }), scene: 'mine', run: `__G.mw.hit()` },
+  // the last hit breaks the rock and pays (the next rock rolls after a fade that the frozen capture clock never finishes: mine-next-rock)
+  'mine-break-stone': { pre: MINE({ hits: 3, rock: 'stone' }), scene: 'mine', run: `__G.mw.hit()` },
+  'mine-break-copper': { pre: MINE({ hits: 3 }), scene: 'mine', run: `__G.mw.hit()` },
+  'mine-break-gold-best-pick': { pre: MINE({ hits: 1, pick: 2, rock: 'gold' }), scene: 'mine', run: `__G.mw.hit()` },
+  'mine-break-gem': { pre: MINE({ hits: 2, pick: 1, rock: 'gem' }), scene: 'mine', run: `__G.mw.hit()` },
+  'mine-next-rock': { pre: MINE({ pick: 1 }), scene: 'mine', run: `st.mine.rock=null;__G.mw.setRock()` },
+  'mine-sell-one-kind': {
+    pre: MINE({}, {}, { ore_copper: 4, ore_iron: 3, gem_ruby: 1 }), scene: 'mine',
+    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Sell', nth: 1 }],
+  },
+  'mine-sell-all': {
+    pre: MINE({}, {}, { ore_copper: 4, ore_iron: 3, gem_ruby: 1 }), scene: 'mine',
+    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Sell all 900g' }],
+  },
+  'mine-buy-pick': {
+    pre: MINE({}, { gold: 700 }, { ore_copper: 13 }), scene: 'mine',
+    steps: [{ eval: `__G.mui.openPick()` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
+  'mine-buy-pick-refused-ore': {
+    pre: MINE({ pick: 1 }, { gold: 9000 }, { ore_iron: 12, ore_gold: 3 }), scene: 'mine',
+    steps: [{ eval: `__G.mui.openPick()` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
+  'mine-ad-refill': { pre: MINE({ en: 4 }), setup: `st.dev.adSkip=true`, scene: 'mine', run: `__G.mui.adRefill()` },
+  'mine-ad-refill-refused-used': { pre: MINE({ en: 4, adUsed: true }), setup: `st.dev.adSkip=true`, scene: 'mine', run: `__G.mui.adRefill()` },
+  'jewel-make': {
+    pre: JEWEL({}, 600, { gem_amethyst: 3, ore_gold: 3 }), scene: 'town',
+    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'Make', nth: 0 }],
+  },
+  'jewel-make-ruby': {
+    pre: JEWEL({}, 3000, { gem_ruby: 3, ore_gold: 4 }), scene: 'town',
+    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'Make', nth: 2 }],
+  },
+  'jewel-make-refused-ore': {
+    pre: JEWEL({}, 3000, { gem_emerald: 3, ore_gold: 1 }), scene: 'town',
+    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'Make', nth: 0 }],
+  },
+  'jewel-new': {
+    pre: JEWEL({ ring: { g: 0, k: 'grow', t: 1 } }, 600, { gem_emerald: 1, ore_gold: 2 }), scene: 'town',
+    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'New' }],
+  },
+  'jewel-reroll': {
+    pre: JEWEL({ ring: { g: 1, k: 'grow', t: 1 } }, 0, { gem_emerald: 2, gem_ruby: 1 }), scene: 'town',
+    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'Reroll' }],
+  },
+  'jewel-reroll-refused-gem': {
+    pre: JEWEL({ ring: { g: 1, k: 'grow', t: 1 } }, 0, { gem_ruby: 1 }), scene: 'town',
+    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'Reroll' }],
+  },
+  'museum-place': {
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0, museum: { got: { golden: 1 } } }); s.stats = { golden: 10, harvest: 1500 }; s.achSeen = { golden: 2, harvest: 2 }; s.deco.push({ k: 'museum', c: 3, r: 26 }); },
+    steps: [{ eval: `__G.ui.openMuseum()` }, { wait: 600 }, { click: 'Place' }],
+  },
 });
 
 /* The same action through the shared rules (04b_rules.js), run headless by test/parity.test.js.
@@ -875,6 +962,33 @@ const NODE = {
   'barn-feed-sheep': (a) => a.actFeedBarn(),
   'loom-make-cloth': (a, st) => a.actWsMake(DK(st, 'loom'), 'cloth'),
   'upgrade-greenhouse': (a, st) => a.actUpgrade('deco', DK(st, 'greenhouse')),
+  // Phase 3D
+  'wagon-arrive': (a, st) => { st.wagon.t = 0; return a.wagHere(); },
+  'wagon-fill': (a) => [a.actWagFill(0), a.levelUps()],
+  'wagon-fill-refused-short': (a) => a.actWagFill(2),
+  'wagon-swap': (a) => a.actWagSwap(0),
+  'wagon-send': (a) => [a.actWagSend(), a.levelUps()],
+  'wagon-send-refused-unpacked': (a) => a.actWagSend(),
+  'mine-first-hit': (a) => a.actMineHit(),
+  'mine-hit-refused-no-energy': (a) => a.actMineHit(),
+  'mine-break-stone': (a) => [a.actMineHit(), a.actMineBreak()],
+  'mine-break-copper': (a) => [a.actMineHit(), a.actMineBreak()],
+  'mine-break-gold-best-pick': (a) => [a.actMineHit(), a.actMineBreak()],
+  'mine-break-gem': (a) => [a.actMineHit(), a.actMineBreak()],
+  'mine-next-rock': (a, st) => { st.mine.rock = null; return a.mineNextRock(); },
+  'mine-sell-one-kind': (a) => a.actSellOre(['ore_iron']),
+  'mine-sell-all': (a) => a.actSellOre(a.ORES),
+  'mine-buy-pick': (a) => a.actBuyPick(),
+  'mine-buy-pick-refused-ore': (a) => a.actBuyPick(),
+  'mine-ad-refill': (a) => a.actMineRefill(),
+  'mine-ad-refill-refused-used': (a) => a.actMineRefill(),
+  'jewel-make': (a) => a.actJewelMake('ring', 0),
+  'jewel-make-ruby': (a) => a.actJewelMake('brooch', 2),
+  'jewel-make-refused-ore': (a) => a.actJewelMake('ring', 1),
+  'jewel-new': (a) => a.actJewelMake('ring', 1),
+  'jewel-reroll': (a) => a.actJewelReroll('ring'),
+  'jewel-reroll-refused-gem': (a) => a.actJewelReroll('ring'),
+  'museum-place': (a) => a.actPlaceTrophy('harvest'),
   // not compared headless: 'mill-build' (spot picked by the Build-mode preview)
 };
 for (const [k, f] of Object.entries(NODE)) { if (!CASES[k]) throw new Error(`cases.js: NODE entry ${k} has no browser case`); CASES[k].node = f; }

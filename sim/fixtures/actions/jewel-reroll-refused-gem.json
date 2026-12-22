@@ -1,0 +1,36 @@
+{
+ "case": "jewel-reroll-refused-gem",
+ "src": "124d934198cb",
+ "pre": "(s) => { Object.assign(s, { level: 23, xp: 0, gold, jewel: { eq } }); Object.assign(s.items, items); }",
+ "steps": [
+  {
+   "eval": "__G.tu.openJeweler()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Reroll"
+  }
+ ],
+ "scene": "town",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [],
+   "errors": []
+  }
+ ]
+}
