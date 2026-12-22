@@ -196,9 +196,9 @@ function actRestoreDeco(rc){const st=G.st;if(!rc||!rc.ok||rc.back||st.deco.inclu
 /* Move a building (farmhouse, bin and quest board included) so its anchor tile (bCell) is c,r. */
 function actMoveBuilding(k,c,r,keep){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};const c0=bCell(k,b[1],b[2]);if(c0[0]===c&&c0[1]===r)return{ok:false,why:'same'};
   const [x,y]=bAt(k,c,r),m=G.movB;G.movB=k;const free=bFree(k,x,y,keep);G.movB=m;if(!free)return{ok:false,why:'blocked'};st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);return{ok:true,x,y}}
-/* The Blacksmith, the pet bed and the town sign turn up by themselves at their levels: where the player already built on the usual
+/* The Blacksmith, the pet bed and the town sign turn up by themselves at their levels, the order stand on farms from before it: where the player already built on the usual
    spot, each takes the nearest free one. */
-function spotsSettle(){const st=G.st,m=G.movB;[['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()],['town',townSignOn()]].forEach(([k,on])=>{if(!on||(st.bpos&&st.bpos[k]))return;const [x,y]=BDEF[k],t=bTiles(k,x,y);G.movB=k;
+function spotsSettle(){const st=G.st,m=G.movB;[['stand',true],['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()],['town',townSignOn()]].forEach(([k,on])=>{if(!on||(st.bpos&&st.bpos[k]))return;const [x,y]=BDEF[k],t=bTiles(k,x,y);G.movB=k;
     let ok=true;for(let r=t[1];r<=t[3];r++)for(let c=t[0];c<=t[2];c++)if(!tileFree(c,r,{k:'_b',nonat:1}))ok=false; /* a tree beside the usual spot was always there */
     if(!ok){const at=nearTile(...bCell(k,x,y),(c,r)=>bFree(k,...bAt(k,c,r)));if(at){st.bpos=st.bpos||{};st.bpos[k]=bAt(k,at[0],at[1]);bClearNat(k,...st.bpos[k]);applyBpos()}}});G.movB=m}
 /* ---- plots (Rob, Dec 21): move them anywhere, crop, water and timer included; put empty ones away and set them down again, free ---- */
