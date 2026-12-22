@@ -995,7 +995,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261222173435';
+const FJ_BUILD='20261222175301';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1404,7 +1404,9 @@ function wagCrate(ex){const P=wagPool().filter(k=>!ex.includes(k)),k=P[Math.floo
   const n=CROPS[k]?Math.max(4,Math.min(24,Math.round(180/it.sell)*2)):Math.max(2,Math.min(8,Math.round(540/it.sell)));return{k,n,done:0,sw:0}}
 function wagArrive(){const w=wagSt(),cr=[];for(let i=0;i<3;i++)cr.push(wagCrate(cr.map(c=>c.k)));w.cr=cr;w.t=0;save()}
 function wagHere(){const st=G.st;if(!st||st.tut<99||st.level<WAG_UNLOCK)return false;const w=wagSt();if(!w.cr&&now()>=w.t)wagArrive();return !!w.cr}
-const wagPay=c=>Math.round(Math.max(c.n*itemOf(c.k).sell*1.5,200+10*G.st.level)+20);
+/* Rob (Dec 22, Phase 3D review): the wagon pays a quarter less gold, and the first one sent each day also brings WAG_PLANKS planks. XP is
+   unchanged, so it still counts from the full price (wagFull) */
+const WAG_GOLD=.75,WAG_PLANKS=2,wagFull=c=>Math.round(Math.max(c.n*itemOf(c.k).sell*1.5,200+10*G.st.level)+20),wagPay=c=>Math.round(wagFull(c)*WAG_GOLD),wagPlanks=()=>wagSt().pd===dayKey()?0:WAG_PLANKS;
 function wagBonus(){const w=wagSt();return w.cr?Math.round(w.cr.reduce((a,c)=>a+wagPay(c),0)*.5):0}
 function wagCan(){const st=G.st,w=wagSt();return !!w.cr&&(w.cr.every(c=>c.done)||w.cr.some(c=>!c.done&&(st.items[c.k]||0)>=c.n))}
 /* the pet digs up one treasure a day near its bed */
@@ -1566,9 +1568,9 @@ function actPlaceBuilding(k,x,y){const st=G.st,it=bItem(k);if(!it||!it.bld||!st[
 function actCollectFlour(){const st=G.st,m=st.mill,n=m.out;if(n<=0)return{ok:false,why:'none'};m.out=0;st.items.flour=(st.items.flour||0)+n;noteMade('flour',n);st.xp+=GOODS.flour.xp*n;return{ok:true,n,xp:GOODS.flour.xp*n}}
 
 /* ---- Hazel the carpenter (were Farm.tick, UI.fulfilCarp) ---- */
-function carpTick(){const st=G.st;if(carpDue()&&!st.carp.req){st.carp.req=makeCarpReq();return st.carp.req}return null}
+function carpTick(){const st=G.st;if(carpDue()&&!st.carp.req){st.carp.req=makeCarpReq();st.carp.req.day=dayKey();return st.carp.req}return null}
 function actHazel(){const st=G.st,rq=st.carp.req;if(!rq||!rq.lines.every(l=>lineHave(l)>=l.n))return{ok:false,why:'short'};rq.lines.forEach(lineTake);st.nails+=rq.nails;st.gold+=rq.gold;st.xp+=rq.xp;
-  const wasFirst=st.carp.first;st.carp.first=false;st.carp.req=null;st.carp.doneDay=dayKey();return{ok:true,req:rq,wasFirst}}
+  const wasFirst=st.carp.first;st.carp.first=false;st.carp.req=null;/* Rob (Dec 22): a request kept overnight counts for the day it was made, so today's comes right after it. One at most: today's is made today */st.carp.doneDay=rq.day||dayKey();return{ok:true,req:rq,wasFirst}}
 
 /* ---- fishing (were FishWorld.tryCast, FishUI.reelEnd / showChest / sellFish / buyRod) ---- */
 /* Spend stamina and pick what bites: the fish that got away last time, else a fresh roll. */
@@ -1791,15 +1793,15 @@ function actCommission(){const st=G.st;if(!townOpen()||st.level<COMM_UNLOCK)retu
    stall or the Museum stand. The wagon arrives through wagHere(), the next rock through mineNextRock(). */
 /* Load crate i of the parked wagon: its goods for wagPay gold and a little XP. Each crate pays once. */
 function actWagFill(i){const st=G.st,c=st.wagon&&st.wagon.cr&&st.wagon.cr[i];if(!c)return{ok:false,why:'away'};if(c.done)return{ok:false,why:'done'};if((st.items[c.k]||0)<c.n)return{ok:false,why:'short'};
-  const gold=wagPay(c),xp=Math.round(gold/20);st.items[c.k]-=c.n;c.done=1;st.gold+=gold;st.xp+=xp;qProg('wagon');return{ok:true,k:c.k,n:c.n,gold,xp}}
+  const gold=wagPay(c),xp=Math.round(wagFull(c)/20);st.items[c.k]-=c.n;c.done=1;st.gold+=gold;st.xp+=xp;qProg('wagon');return{ok:true,k:c.k,n:c.n,gold,xp}}
 /* Swap crate i for another request, once per crate. */
 function actWagSwap(i){const st=G.st,cr=st.wagon&&st.wagon.cr,c=cr&&cr[i];if(!c)return{ok:false,why:'away'};if(c.done)return{ok:false,why:'done'};if(c.sw)return{ok:false,why:'swapped'};
   const nc=wagCrate(cr.map(x=>x.k));nc.sw=1;cr[i]=nc;return{ok:true,k:nc.k,n:nc.n}}
-/* Send the fully packed wagon to market: the bonus, XP and WAG_SEEDS seeds of one of the three newest crops. It is back after WAG_AWAY. */
+/* Send the fully packed wagon to market: the bonus, XP, the first wagon's planks each day and WAG_SEEDS seeds of one of the three newest crops. It is back after WAG_AWAY. */
 const WAG_SEEDS=4;
 function actWagSend(){const st=G.st,w=st.wagon;if(!w||!w.cr)return{ok:false,why:'away'};if(!w.cr.every(c=>c.done))return{ok:false,why:'unpacked'};
-  const gold=wagBonus(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),seed=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
-  st.gold+=gold;st.xp+=xp;st.seeds[seed]=(st.seeds[seed]||0)+WAG_SEEDS;w.cr=null;w.t=now()+WAG_AWAY;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;return{ok:true,gold,xp,seed}}
+  const gold=wagBonus(),planks=wagPlanks(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),seed=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
+  st.gold+=gold;st.lum.planks+=planks;w.pd=dayKey();st.xp+=xp;st.seeds[seed]=(st.seeds[seed]||0)+WAG_SEEDS;w.cr=null;w.t=now()+WAG_AWAY;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;return{ok:true,gold,planks,xp,seed}}
 
 /* The rock to break: rolls the next one when the last is gone. */
 function mineNextRock(){const m=mineSt();if(!m.rock)m.rock=mineRoll();return m.rock}
@@ -2218,7 +2220,7 @@ class Farm extends Phaser.Scene{
     if(st.kitch.built){if(kitchSync()){Snd.chime();this.emSpark.explode(6,KITCH_X,KITCH_Y-30)}this.kitchFx();}
     this.binHint(any);this.buildQB();this.qbFx();if(st.coop.built){if(coopSync()){Snd.pop();this.emSpark.explode(5,COOP_X,COOP_Y-20)}}this.coopFx();if(st.barn.built){if(barnSync()){Snd.pop();this.emSpark.explode(5,BARN_X,BARN_Y-24)}}this.barnFx();
     if(this.smithSpr&&Math.random()<.02)this.clink();
-    if(carpDue()&&!this.carp){if(carpTick())save();this.spawnCarp(false)}
+    if(carpDue()&&!this.carp&&!(this.carpOut&&this.carpOut.scene)/* she leaves before she comes back with today's request */){if(carpTick())save();this.spawnCarp(false)}
     {const ph=pedTick();if(ph&&!this.ped)this.spawnPed(false);else if(!ph&&this.ped&&this.ped.ready)this.pedLeave()}
     if(this.carp&&!(this.carp.scene&&this.carp.spr.scene))this.carp=null;if(this.vil&&!(this.vil.scene&&this.vil.spr.scene))this.vil=null;
     if(this.carp&&!carpDue()&&this.carp.ready)this.carpLeave();
@@ -2298,7 +2300,7 @@ class Farm extends Phaser.Scene{
     arrive();if(!instant)this.poofIn(v,null,3)}
   pedLeave(){const v=this.ped;this.ped=null;delete this.vSpots.ped;if(!v||!v.scene)return;v.ready=false;if(v.bub)v.bub.destroy();if(G.ui&&G.ui.say)G.ui.say('ped',()=>v.scene?{x:v.x+(v.npc&&v.npc.scene?v.npc.x:0),y:v.y-30}:null,"I'll be back later!",2400);if(v.idle)v.idle.remove();v.cart.disableInteractive();
     if(v.npc&&v.npc.scene){v.npc.disableInteractive();if(v.npc.frame&&this.textures.exists('ped28p'))v.npc.setFrame(0)}this.poofOut(v,2500,3)}
-  carpLeave(){const v=this.carp;this.carp=null;delete this.vSpots.carp;if(!v||!v.scene||!v.spr.scene)return;v.ready=false;if(v.bub)v.bub.destroy();v.spr.disableInteractive();this.emHeart.explode(4,v.x,v.y-24);this.poofOut(v,900)}
+  carpLeave(){const v=this.carpOut=this.carp;this.carp=null;delete this.vSpots.carp;if(!v||!v.scene||!v.spr.scene)return;v.ready=false;if(v.bub)v.bub.destroy();v.spr.disableInteractive();this.emHeart.explode(4,v.x,v.y-24);this.poofOut(v,900)}
   /* ---- visitors (Rob, Dec 21): nobody walks in or out any more, so no lane is kept free for them. Everyone has a usual spot; if
      something was built there they use the nearest free one, and they come and go in a soft puff. ---- */
   /* w tiles in a row from c,r are free for visitor `key`. usual = its own usual spot, where a tree canopy above is fine. */
@@ -2658,8 +2660,9 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
   /* row of tabs; tabs=[[key,label]], cur = the open one */
   tabRow(c,b,y,tabs,cur,go){const u=v=>this.u(v),g=u(3),tw=(b.w-u(24)-g*(tabs.length-1))/tabs.length;return tabs.map(([k,l],i)=>{const on=k===cur,t=this.button(-b.w/2+u(12)+tw/2+i*(tw+g),y,tw,u(44),{label:l,style:on?'tab2On':'tab2',size:14,color:on?'#36552e':'#755635',onTap:()=>{if(k!==cur)go(k)}});this.fitW(t.label,tw-u(6));t.tabKey=k;t.tutKey='any';c.add(t);return t})}
   /* button text with numbers in line: word, count, an item name (tail), then a coin and the gold (no coin when gold is null). Redraws on every call */
-  payLab(btn,word,n,gold,w,col,tail,cur='coin'){const u=v=>this.u(v);if(btn.pay)btn.pay.destroy();const L=btn.pay=this.add.container(0,-u(1)),a=this.txt(0,0,word,16,col,{ox:0,bold:true}),T=[a];btn.label=a;let x=a.width;const y=()=>this.baseY(a,T[T.length-1]);btn.add(L);
+  payLab(btn,word,n,gold,w,col,tail,cur='coin',also){const u=v=>this.u(v);if(btn.pay)btn.pay.destroy();const L=btn.pay=this.add.container(0,-u(1)),a=this.txt(0,0,word,16,col,{ox:0,bold:true}),T=[a];btn.label=a;let x=a.width;const y=()=>this.baseY(a,T[T.length-1]);btn.add(L);
     if(n!=null){const q=this.txt(x+(word?u(5):0),0,String(n),16,col,{ox:0,num:true});T.push(q);q.y=y();x=q.x+q.width}if(tail){const e=this.txt(x+u(5),0,tail,16,col,{ox:0,bold:true});T.push(e);x=e.x+e.width}if(gold!=null){const ic=this.img(0,0,cur,.3);if(cur==='token')ic.setScale(this.img32(true));ic.x=x+(word||n!=null?u(12):0)+ic.displayWidth/2;const g=this.txt(ic.x+ic.displayWidth/2+u(4),0,String(gold),16,col,{ox:0,num:true});T.push(g);g.y=y();T.push(ic);x=g.x+g.width}
+    if(also){/* a second amount: [icon, how many] */const ic=this.img(0,0,also[0],.3);ic.x=x+u(12)+ic.displayWidth/2;const g=this.txt(ic.x+ic.displayWidth/2+u(4),0,String(also[1]),16,col,{ox:0,num:true});T.push(g);g.y=y();T.push(ic);x=g.x+g.width}
     T.forEach(t=>t.x-=x/2);L.add(T);L.setScale(Math.min(1,(w-u(20))/x))}
   /* Sell controls (Rob, Dec 21), shared by the Inventory's Sell popup and the shipping bin: Min, slider, Max, then one Sell button. Starts at max.
      y = top; takes SELL_H. sell(n, button) does the sale. Returns the Sell button */
@@ -3237,7 +3240,7 @@ class UI extends BaseUI{
           if(cr.done){L.add([this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Packed',14,'#3d6b32')]);return}
           const f=this.button(bx,cy,bw,GH,{label:ok||!go?'Fill':'Get',size:14,style:ok?'btnP':go?'btnA':'btnD',color:ok?'#193d21':go?'#4a3324':'#807765',onTap:()=>{if(this.modal!==c||!this.sameSpot('wag:'+i+cr.k))return;if(!ok){go();return}const m=f.getWorldTransformMatrix(),r=actWagFill(i);if(!r.ok)return;save();haptic(10);this.flyCoins(r.gold,m.tx,m.ty);this.refreshHud();G.farm.refreshLate2(true);re();this.checkLevel&&this.checkLevel()}});f.enabled=ok||!!go;L.add(f);
           if(!cr.sw)L.add(this.button(bx-bw/2-u(6)-GH/2,cy,GH,GH,{icon:'icReroll',iconScale:.6,style:'btnN',onTap:()=>{if(this.modal!==c||!this.sameSpot('wagSw'+i)||!actWagSwap(i).ok)return;save();Snd.select();haptic(6);G.farm.refreshLate2(true);re()}}))});L.refresh();if(at)L.to(at)},
-      foot:(c,b)=>{const all=wg.cr.every(x=>x.done),w=b.w-u(24),q=this.button(0,b.y0+u(10)+GH/2,w,GH,{style:all?'btnP':'btnD',onTap:()=>{if(this.modal!==c||!this.sameSpot('wagSend'))return;const r=actWagSend();if(!r.ok)return;save();this.tapGuard();this.closeModal(true);Snd.level();haptic(20);this.flyCoins(r.gold,this.W/2,this.H/2);this.flyStars(this.W/2,this.H/2);this.toast(`+${WAG_SEEDS} ${CROPS[r.seed].name} seeds`);this.refreshHud();this.checkLevel&&this.checkLevel();G.farm.wagLeave()}});this.payLab(q,'Send wagon',null,wagBonus(),w,all?'#193d21':'#807765');q.enabled=all;c.add(q)}})}
+      foot:(c,b)=>{const all=wg.cr.every(x=>x.done),w=b.w-u(24),q=this.button(0,b.y0+u(10)+GH/2,w,GH,{style:all?'btnP':'btnD',onTap:()=>{if(this.modal!==c||!this.sameSpot('wagSend'))return;const r=actWagSend();if(!r.ok)return;save();this.tapGuard();this.closeModal(true);Snd.level();haptic(20);this.flyCoins(r.gold,this.W/2,this.H/2);this.flyStars(this.W/2,this.H/2);this.toast(`${r.planks?`+${r.planks} planks, `:''}+${WAG_SEEDS} ${CROPS[r.seed].name} seeds`);this.refreshHud();this.checkLevel&&this.checkLevel();G.farm.wagLeave()}});const pl=wagPlanks();this.payLab(q,'Send wagon',null,wagBonus(),w,all?'#193d21':'#807765',null,'coin',pl?['iplank',pl]:null);q.enabled=all;c.add(q)}})}
   /* shooting stars cross the night sky now and then; tap one for a small gift */
   starTick(){const st=G.st;if(!st||st.tut<99||st.level<STAR_UNLOCK||this.modal||G.deco||this.star)return;if(nightLevel().d<NIGHT_A*.6){this.starNext=0;return}const tn=Date.now();if(!this.starNext){this.starNext=tn+120000+Math.random()*180000;return}if(tn<this.starNext)return;this.starNext=tn+480000+Math.random()*420000; /* Rob: too frequent, so 8-15 min and at most 3 a night */const nk=new Date(tn-432e5).toDateString(),sn=st.starN&&st.starN.d===nk?st.starN:(st.starN={d:nk,n:0});if(sn.n>=3)return;sn.n++;this.shootStar()}
   shootStar(){const W=this.W,H=this.H,x0=W*(.05+Math.random()*.35),y0=H*(.14+Math.random()*.1),x1=x0+W*.55,y1=y0+H*.14,a=Math.atan2(y1-y0,x1-x0);
@@ -3378,7 +3381,7 @@ class UI extends BaseUI{
       foot:(c,b)=>{const q=this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'Give',size:16,style:ok?'btnP':'btnD',color:ok?'#193d21':'#807765',pitch:1.2,onTap:()=>{if(this.modal===c0){this.tapGuard();this.fulfilCarp()}}});q.enabled=ok;this.carpGive=q;c.add(q)}})}
   fulfilCarp(){const st=G.st,prevLv=st.level,res=actHazel();if(!res.ok)return;const rq=res.req,wasFirst=res.wasFirst;save();const gp=this.carpGive.getWorldTransformMatrix();this.closeModal(true);Snd.buy();Object.values(this.basket).forEach(c=>c.shown=null);this.mats.bread.shown=null;this.refreshHud();
     this.flyCoins(rq.gold,gp.tx,gp.ty,()=>{this.flyStars(this.W/2,this.H/2);this.time.delayedCall(900,()=>this.checkLevel(prevLv))});G.farm.carpLeave();
-    const nc=this.mats.nail;this.bump(nc,1.3,120,2);this.toast(wasFirst&&!st.mill.built?`+${rq.nails} nails! Save them for the Mill (level ${MILL_UNLOCK}).`:`+${rq.nails} nails! She'll be back tomorrow.`)}
+    const nc=this.mats.nail;this.bump(nc,1.3,120,2);this.toast(wasFirst&&!st.mill.built?`+${rq.nails} nails! Save them for the Mill (level ${MILL_UNLOCK}).`:`+${rq.nails} nails! ${carpDue()?'One more request today.':"She'll be back tomorrow."}`)}
   // ---------- mill ----------
   /* Production panel (menu redesign, Dec 22), shared by the Mill, Bakery, Jam Kitchen, Creamery and Loom. It only draws: every start, collect and skip goes through the same rules as before.
      F() is read again on every draw: {key, title, icon, slots, lv (none = no level row), up() (none = top level), book, jobs:[{k,e,ms}] (item, end time, length), done:[[item,n]] = waiting to be collected,
