@@ -1,0 +1,135 @@
+{
+ "case": "mine-sell-all",
+ "src": "124d934198cb",
+ "pre": "(s) => { Object.assign(s, { level: 22, xp: 0, mine: { en: 50, t: START, day: DAY, adUsed: false, pick: 0, hits: 0, rock: 'copper', tot: 4, met: 1, ...m } }, more); Object.assign(s.items, items); }",
+ "steps": [
+  {
+   "eval": "__G.mui.openGemma()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Sell all 900g"
+  }
+ ],
+ "scene": "mine",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 900
+    },
+    {
+     "path": "items.ore_copper",
+     "before": 4,
+     "after": 0
+    },
+    {
+     "path": "items.ore_iron",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "items.gem_ruby",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "items.ore_gold",
+     "after": 0
+    },
+    {
+     "path": "items.gem_amethyst",
+     "after": 0
+    },
+    {
+     "path": "items.gem_emerald",
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 900
+    },
+    {
+     "path": "items.ore_copper",
+     "before": 4,
+     "after": 0
+    },
+    {
+     "path": "items.ore_iron",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "items.gem_ruby",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "items.ore_gold",
+     "after": 0
+    },
+    {
+     "path": "items.gem_amethyst",
+     "after": 0
+    },
+    {
+     "path": "items.gem_emerald",
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 900
+    },
+    {
+     "path": "items.ore_copper",
+     "before": 4,
+     "after": 0
+    },
+    {
+     "path": "items.ore_iron",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "items.gem_ruby",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "items.ore_gold",
+     "after": 0
+    },
+    {
+     "path": "items.gem_amethyst",
+     "after": 0
+    },
+    {
+     "path": "items.gem_emerald",
+     "after": 0
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

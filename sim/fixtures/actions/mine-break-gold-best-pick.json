@@ -1,0 +1,101 @@
+{
+ "case": "mine-break-gold-best-pick",
+ "src": "124d934198cb",
+ "pre": "(s) => { Object.assign(s, { level: 22, xp: 0, mine: { en: 50, t: START, day: DAY, adUsed: false, pick: 0, hits: 0, rock: 'copper', tot: 4, met: 1, ...m } }, more); Object.assign(s.items, items); }",
+ "run": "__G.mw.hit()",
+ "scene": "mine",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 41600,
+     "after": 41614
+    },
+    {
+     "path": "items.ore_gold",
+     "after": 3
+    },
+    {
+     "path": "mine.hits",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "mine.rock",
+     "before": "gold",
+     "after": null
+    },
+    {
+     "path": "mine.tot",
+     "before": 4,
+     "after": 5
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 41600,
+     "after": 41614
+    },
+    {
+     "path": "items.ore_gold",
+     "after": 2
+    },
+    {
+     "path": "mine.hits",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "mine.rock",
+     "before": "gold",
+     "after": null
+    },
+    {
+     "path": "mine.tot",
+     "before": 4,
+     "after": 5
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 41600,
+     "after": 41614
+    },
+    {
+     "path": "items.ore_gold",
+     "after": 2
+    },
+    {
+     "path": "mine.hits",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "mine.rock",
+     "before": "gold",
+     "after": null
+    },
+    {
+     "path": "mine.tot",
+     "before": 4,
+     "after": 5
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
