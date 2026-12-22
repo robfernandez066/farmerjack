@@ -30,6 +30,7 @@ npm run browser:capture              # re-capture fixtures/actions/*.json (only 
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
 npm run browser:saves-roundtrip      # headless saves after 3 days of play load in the real game unchanged, and back
 npm run browser:saves-roundtrip-3a   # saves with Phase 3A progress (boosts, journal claims, half-done board, shop buys/sales, today's wish) load both ways, repeats stay refused, next day rolls over the same
+npm run browser:saves-roundtrip-3d   # the same for Phase 3D progress (wagon, mine, pick, jewelry, Museum)
 npm run browser:saves-roundtrip-3c   # saves with Phase 3C progress (hive, fruit tree, compost, greenhouse beds, sheep, Loom) load both ways and pay the same, once
 npm run browser:play-existing        # plays an existing save through the real scenes (farm, order, Mill, real fishing, woods)
 npm run browser:playlog              # the opt-in playtest log: off by default, records, exports (uses the disk index.html: run build.py)
@@ -266,6 +267,36 @@ The Greenhouse grows exotics only (Rob, Dec 22): the rules, ledger and `phase3c-
 Purchases come after the main spending list, never while gold is short for something on it, keep `goldReserve` gold (and `planksReserve` planks), and are tried once a session at most (`visitChance`). Greenhouse and Loom upgrades also wait until nothing on the main list lacks planks or nails.
 Phase 3C metrics (`sprinklers`, `compostSpreads`, `honeyCollected`, `fruitPicked`, `exoticsHarvested`, `loomGoods`, ...) and the split bin lines (`bin: honey and fruit`, `bin: exotics`, `bin: wool goods`) only appear when a 3C system is on, so the Phase 3A + 3B list (without the 3C ids) reproduces Phase 3B exactly.
 
+## Phase 3D: the Market Wagon, the mine, the Jeweler and the Museum
+
+Fourth step of the coverage plan.
+
+**Shared rules** (`src/js/04b_rules.js`, moved from `wagFill` / `wagSwap` / `wagSend` and `UI.openWagon`, `MineWorld.hit` / `breakRock`, `MineUI.openGemma` / `openPick` / `adRefill`, `TownUI.openJeweler` and `UI.openMuseum`, behaviour unchanged):
+`actWagFill(i)`, `actWagSwap(i)`, `actWagSend()`, `mineNextRock()`, `actMineHit()`, `actMineBreak()`, `actSellOre(kinds)`, `actBuyPick()`, `actMineRefill()`, `actJewelMake(t, g)`, `actJewelReroll(t)`, `actPlaceTrophy(id)`.
+None of them knows where the wagon, the mine, the Jeweler or the Museum stand, so moving a stall changes no rule.
+Browser cases `wagon-*`, `mine-*`, `jewel-*` and `museum-place` were captured on the game before the move. A captured break leaves no next rock: it rolls after a fade the frozen capture clock never finishes (`mine-next-rock` covers that roll).
+
+**Per-profile settings** (`config/systems/<profile>.json`; every value is an uncalibrated guess, profiles are unchanged):
+- `wagon`: looks after the wagon (`visitChance` per session); `plansFor` = its crates are planted and made for after orders, Hazel, the board and the commission; `swaps` = swaps crates it cannot make. Sent as soon as it is full.
+- `mine`: one trip a session once `minEnergy` is stored; `rockSeconds` = the wait per broken rock; buys picks, keeps the ore a pick or the Jeweler still needs and sells the rest. The daily ad refill is a shared rule but no player uses it (nor the pond's or the woods').
+- `jewel`: makes each missing piece from its best gem, then rerolls pieces below `targetTier` with gems of their own kind. Making a new piece over a worn one is not modelled. Needs `mine`, the only source of gems and ore.
+- `museum`: places the free Museum and puts earned trophies on show.
+
+Phase 3D metrics (`wagonsSent`, `rocksBroken`, `pickAtEnd`, `jewelryWorn`, `trophiesPlaced`, ...), booking lines (`Market Wagon`, `mine: ore and gems`, `picks`, `jewelry`) and time areas only appear when a 3D system is on, so `--systems approved` keeps Phase 3C's results.
+
+## Shortages: what the report means
+
+A shortage is what the first purchase the player could not afford lacked. The report used to give one number, the active minutes of every session that met one, which read like waiting time. It never was: the player keeps farming meanwhile. Reports now show, kept apart:
+- **sessions** that met a shortage and their whole length (`shortages.sessions`, `shortages.minutes`, `short*Min`; the historical numbers, same values, new label);
+- **play with the shortage open** (`shortages.playMinutes`): from the spending pass that found it to the next pass;
+- **real delay per purchase** (`upgrades.<id>.delay`, "Real delay by resource"): how long a purchase stood unlocked but short of that resource. Use this one to say what a shortage costs.
+
+Two resources can hold up one purchase at the same time, so delays of different resources do not add up.
+
+## Proposed Grange Hall (sim only, not in the game)
+
+`config/proposals/grange-hall.json` holds the proposed rooms (gold, goods, build wait, thank-you). `--systems approved,hall` lets the players use them, to test pacing before the feature is built. It is never part of `all` or `approved`; its settings sit under `proposed` in the systems files. The model reuses the game's own perk code (old restoration flags, cafe special). It has no rule, ledger entry or browser case because the game has none yet: when the hall ships, delete the proposal file and call the shared rules instead (`test/hall-proposal.test.js` fails as a reminder once the game defines `HALL`).
+
 ## Calibration: recording a playtest
 
 The game has an opt-in action log (`src/js/11b_playlog.js`) for calibrating profiles. It is off unless turned on, keeps everything in this browser's localStorage under its own keys (`farmerjack.playlog.*`, never inside the save), sends nothing anywhere, and is separate from any production telemetry. When on it records rule calls with their results, level-ups, new orders and Hazel requests, taps (screen position, scene, whether a popup was open), scene changes, tutorial steps and app hide/show. It never changes gameplay (wrappers pass arguments and results straight through and draw no random numbers); `npm run browser:playlog` checks that.
@@ -316,11 +347,12 @@ runs only as-is vs calibrated on 6 seeds.
 - `.github/workflows/sim-batch.yml` (started by hand: Actions > "sim batch" > Run workflow, choose `smoke` or `standard`, optional seeds/days): runs the batch, puts the Markdown report in the run summary and uploads `sim/out/` as the `sim-batch-report` artifact. Fails only on invalid states, deadlocks or save reload failures.
 - The browser checks (`browser:*`) need a server and Chromium; they stay a manual gate before refactors.
 
-## Limitations (after Phase 3C)
+## Limitations (after Phase 3D)
 
-- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), wagon, town restoration, the wishing fountain's build, jeweler, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
+- **Still scene-only (not callable headless):** town restoration, the wishing fountain's build, the cafe, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; Phase 3C and 3D the Build-mode producers, the Market Wagon, the mine, the Jeweler and the Museum; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
 - **Callable, but not used by the simulated players:** moving or removing decor, moving buildings (the farmhouse, pet bed and town sign included), and moving or putting away plots (`actMoveDeco`, `actRemoveDeco`, `actRestoreDeco`, `actMoveBuilding`, `actMovePlot`, `actStorePlot`, `actPlacePlot`). Covered by `test/placement.test.js`.
-- **Not modelled by the player yet** (rules exist or are scene-only): Market Wagon, mine, Jeweler, Museum (3D); shooting stars; decor.
+- **Not modelled by the player:** shooting stars, decor, the mine's ad refill, replacing a worn piece of jewelry.
+- **Hazel and the Idle Checker (Dec 22):** Engaged Casual and the Optimizer finish every daily request (14 of 14, usually within one visit). The Idle Checker finishes about 9 in 14 days. Cause: with two short visits a day a request often lasts until the next day, and finishing it then uses up that day's request; its player also grinds wheat into flour before keeping Hazel's share (keeping it gives about 0.7 more requests). A player-model habit plus the one-a-day rule, not a game bug. Unchanged, because the fix would move every baseline.
 - **Gameplay rolls still on `Math.random` in scenes:** fishing bite delay and reel fish movement (`10_fishing.js`; they shape the minigame, which profiles model as a success chance), shooting-star timing (`08_ui.js` `starTick`). Everything else left on `Math.random` in scenes is visual.
 - **Guides and tutorials** (Mill guide steps, woods/fishing intro flags, hint queue) are scene state; headless runs set the end-of-guide flags directly.
 - `questDaily` still shuffles with `sort(() => grand() - .5)`; the number of rolls depends on the JS engine's sort (V8 vs Safari). Tracked as a separate gameplay fix, unchanged on purpose.
