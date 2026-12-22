@@ -218,6 +218,9 @@ function bClearNat(k,x,y){const st=G.st;st.cleared=(st.cleared||[]).concat(bNatU
 /* Rob (Dec 15): every building costs gold now, so all of them are bought and placed from Build mode (no placeholder sites on the farm) */
 const BLDS=[{k:'mill',name:'Mill',lv:MILL_UNLOCK,cost:MILL_COST.gold,ic:'b_mill',is:.6,t:'Grinds flour'},{k:'coop',name:'Chicken Coop',lv:COOP_UNLOCK,cost:COOP_COST.gold,ic:'b_coop',is:.6,t:'Hens lay eggs'},{k:'barn',name:'Dairy Barn',lv:BARN_UNLOCK,cost:BARN_COST.gold,ic:'b_barn',is:.6,t:'Cows give milk'},{k:'kitch',name:'Jam Kitchen',lv:KITCH_UNLOCK,cost:KITCH_COST.gold,ic:'b_kitch',is:.6,t:'Jams and treats'}];
 const bBuilt=k=>!!(G.st[k]&&G.st[k].built);
+/* Where the town pieces go on the farm by default, [col,row,w,h] with the top left tile: Rob's layout (Dec 22), hall and Mayor's
+   house at their final size on his spots; jeweler and crate put next to them. So far only the DEV layout planner reads it. */
+const TOWN_SPOTS={hall:[21,8,4,2],mayor:[16,7,3,2],stall:[9,23,3,2],well:[12,23,2,2],jewel:[7,23,2,2],crate:[20,9,1,1]};
 /* the Plot card in Build mode: only there while put-away plots wait in st.plotStock */
 const PLOT_D={k:'plot',name:'Plot',plot:1,lv:1,cost:0};
 function bItem(k){if(k==='plot')return{k,name:'Plot',lv:1,cost:0,ic:'d_plot',is:.5,d:PLOT_D};const b=BLDS.find(x=>x.k===k);if(b)return{...b,bld:true};const d=DECO.find(x=>x.k===k);return d?{k,name:d.name,lv:d.lv,cost:decoCost(d),pl:d.pl,ic:'d_'+k,is:d.w?.3:d.h?.32:d.g?.5:.4,d}:null}
