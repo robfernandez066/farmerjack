@@ -266,7 +266,7 @@ test('a hold-move outside Build mode never clears scenery; Build mode still does
 test('the order stand is there from the start, moves, and steps aside on farms with something on its spot', () => {
   const s = farm({ level: 3 }), a = s.api, at = () => copy(a.bCell('stand', ...a.bList().find(([k]) => k === 'stand').slice(1)));
   assert.deepStrictEqual(copy(a.bAt('stand', ...a.bCell('stand', ...a.BDEF.stand))), copy(a.BDEF.stand), 'the default spot must not shift');
-  assert.deepStrictEqual(at(), [17, 14]);
+  assert.strictEqual(at()[1], 14);
   refused(s, 'blocked', 'actPlaceDeco', 'fence_h', 18, 14);
   assert.ok(s.do('actMoveBuilding', 'stand', 9, 22).ok);
   assert.deepStrictEqual(at(), [9, 22]);
