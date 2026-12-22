@@ -21,10 +21,11 @@ const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
 /* Baselines (Rob, Dec 20):
    - 'none' stays the historical regression baseline (Phase 2B / PR 7 player).
    - 'approved' = every system from phases Rob has approved. A later phase's impact report uses it as the baseline, so
-     the report isolates only that phase's new systems: e.g. Phase 3D compares `approved` against `approved,<3D ids>`.
+     the report isolates only that phase's new systems: `approved` against `approved,<new ids>`.
    Add a phase's ids here when Rob gives its final approval. */
 const APPROVED = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped',
-  'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep']; // Phase 3A (Rob, Dec 21 11am ET) + 3B (Rob, Dec 21 6pm ET) + 3C (Rob, Dec 22 8am ET)
+  'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep',
+  'wagon', 'mine', 'jewel', 'museum']; // Phase 3A (Rob, Dec 21 11am ET) + 3B (Rob, Dec 21 6pm ET) + 3C (Rob, Dec 22 8am ET) + 3D (Rob, Dec 22 11am ET)
 
 /* 'none' | 'all' | 'approved' | 'approved,<new ids>' | 'board,well' | ['board'] -> sorted list of system ids (unknown ids throw). */
 function parseSystems(v) {
