@@ -1,0 +1,123 @@
+{
+ "case": "mill-skip-ad",
+ "src": "b8fe9f4e137e",
+ "pre": "(s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.shop = Object.assign({}, s.shop, { own: { adSkip: true } }); }",
+ "setup": "st.mill.q=[Date.now()+120000,Date.now()+420000]",
+ "steps": [
+  {
+   "eval": "__G.ui.openMill()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Skip"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "mill.q.0",
+     "before": 1803909720000,
+     "after": 1803909900000
+    },
+    {
+     "path": "mill.q.1",
+     "before": 1803910020000
+    },
+    {
+     "path": "mill.out",
+     "before": 0,
+     "after": 6
+    },
+    {
+     "path": "mill.first0",
+     "after": 300000
+    },
+    {
+     "path": "shop.spd",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "mill.q.0",
+     "before": 1803909720000,
+     "after": 1803909900000
+    },
+    {
+     "path": "mill.q.1",
+     "before": 1803910020000
+    },
+    {
+     "path": "mill.out",
+     "before": 0,
+     "after": 6
+    },
+    {
+     "path": "mill.first0",
+     "after": 300000
+    },
+    {
+     "path": "shop.spd",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "mill.q.0",
+     "before": 1803909720000,
+     "after": 1803909900000
+    },
+    {
+     "path": "mill.q.1",
+     "before": 1803910020000
+    },
+    {
+     "path": "mill.out",
+     "before": 0,
+     "after": 6
+    },
+    {
+     "path": "mill.first0",
+     "after": 300000
+    },
+    {
+     "path": "shop.spd",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

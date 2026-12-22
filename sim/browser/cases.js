@@ -544,6 +544,19 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.kitch, { built: true, q: [{ r: 'jam', e: 1 }], first: false }); s.kitch.out.preserve = 2; },
     run: `__G.farm.collectKitch()`,
   },
+  'mill-grind': {
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 14; },
+    steps: [{ eval: `__G.ui.openMill()` }, { wait: 600 }, { click: 'Grind' }],
+  },
+  'mill-skip-ad': { // ad-skip owned, so the reward comes at once: the running batch finishes and the queue moves up
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.shop = Object.assign({}, s.shop, { own: { adSkip: true } }); },
+    setup: `st.mill.q=[Date.now()+120000,Date.now()+420000]`,
+    steps: [{ eval: `__G.ui.openMill()` }, { wait: 600 }, { click: 'Skip' }],
+  },
+  'bakery-bake-bread': {
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [] }); s.items.flour = 5; },
+    steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='bakery'))` }, { wait: 600 }, { click: 'Bake', nth: 0 }],
+  },
   'creamery-make-cheese': {
     pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); Object.assign(s.barn, { built: true }); s.deco.push({ k: 'creamery', c: 3, r: 26 }); s.items.milk = 5; },
     setup: `const o=st.deco.find(o=>o.k==='creamery');o.q=o.q||[]`, // the farm scene gives a placed Loom/Creamery its empty queue
@@ -699,6 +712,9 @@ const NODE = {
   'barn-collect-milk-wool': (a) => [a.actCollectMilk(), a.levelUps()],
   'kitchen-cook-jam': (a) => a.actCook('jam'),
   'kitchen-collect': (a) => [a.actCollectKitchen(), a.levelUps()],
+  'mill-grind': (a) => a.actBake(),
+  'mill-skip-ad': (a) => a.prodSkip('mill'),
+  'bakery-bake-bread': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'bakery'), 'bread'),
   'creamery-make-cheese': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'creamery'), 'cheese'),
   'creamery-collect': (a, st) => [a.actWsCollect(st.deco.find((o) => o.k === 'creamery')), a.levelUps()],
   'upgrade-mill': (a) => a.actUpgrade('mill'),
