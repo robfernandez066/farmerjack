@@ -81,16 +81,17 @@ class Farm extends Phaser.Scene{
     else{const i=G.ui.bIcon(k,0,0),q=G.ui.img(0,0,'b_mill',1);im=this.add.image(x,y,i.texture.key,i.frame.name).setOrigin(i.originX,i.originY).setScale(i.scaleX*s/q.displayWidth);i.destroy();q.destroy()}return im}
   /* each frame: redraw the boxes only when a piece changed (layNew, or the carried or previewed one is on another tile), refit the labels only when the zoom did */
   layoutTick(){const m=this.moving,pv=G.deco.pv,z=this.cameras.main.zoom,bot=G.ui.decoPH,at=m&&m.gh?m.c*1e3+m.r*2+(m.ok?1:0):pv?1e6+pv.c*1e3+pv.r*2+(pv.ok?1:0):-1,fresh=!this.layG||!this.layG.scene;
-    if(fresh){/* just switched on, or the farm was redrawn */const S=o=>this.layShow(o),c=this.cameras.main,p=this.textures.getPixel(4,4,'ground');this.layT=[];this.layBg=c.backgroundColor.rgba;c.setBackgroundColor(p?p.color:0x7fae5a);
+    if(fresh){/* just switched on, or the farm was redrawn */const S=o=>this.layShow(o);this.layT=[];this.layBg=this.cameras.main.backgroundColor.rgba;this.layGk=null;
       this.layV=S(this.add.rectangle(-2000,-2000,WW+4000,WH+4000,0xf3efdc,.42).setOrigin(0).setDepth(8800));this.layG=S(this.add.graphics().setDepth(8900));
       /* the tiles as a faint checkerboard: thin lines drop out when zoomed far out */const q=this.layQ=S(this.add.graphics().setDepth(8850)).fillStyle(0x3f5f30,.13);for(let r=0;r<WH/T;r++)for(let c=r%2;c<WW/T;c+=2)q.fillRect(c*T,r*T,T,T)}
+    /* past the map edge: this season's grass */const gk=this.groundImg.texture.key;if(gk!==this.layGk){this.layGk=gk;const p=this.textures.getPixel(4,4,gk);this.cameras.main.setBackgroundColor(p?p.color:0x7fae5a)}
     const redraw=fresh||this.layNew||at!==this.layAt;if(redraw){this.layNew=false;this.layAt=at;this.layDraw()}
     if(redraw||z!==this.layZ||bot!==this.layBot){this.layZ=z;this.layBot=bot;this.layBounds();this.layT.forEach(t=>this.layFit(t,z))}}
   layDraw(){const g=this.layG.clear(),old=this.layT,S=o=>this.layShow(o);this.layT=[];
     const txt=(s,num)=>S(this.add.text(0,0,s,{fontFamily:num?NUMFONT:FONT,fontSize:Math.round(14*G.S)+'px',color:'#2e1d14',align:'center',lineSpacing:-2*G.S}).setOrigin(.5));
     this.layList().forEach(([col,c,r,w,h,name,k,st],i)=>{const x=c*T,y=r*T,bw=w*T,bh=h*T;g.fillStyle(st?st===1?0x8ad0ff:0xff7a6a:col,.92).fillRect(x+.5,y+.5,bw-1,bh-1);g.lineStyle(1.2,st?st===1?0x2f7fd0:0xd0402a:0x493126,1).strokeRect(x+.5,y+.5,bw-1,bh-1);if(!k)return;
       /* a label is kept while its piece is there and only moved along with it */const n=old.findIndex(t=>t.k===k),big=w*h>1,t=n>=0?old.splice(n,1)[0]:{k,ic:S(this.layIcon(k,0,0,13)),nm:big?txt(name):null,nm2:big&&name.includes(' ')?txt(name.replace(' ','\n')):null,sz:big?txt(w+'x'+h,1):null};
-      if(!t.ic0)t.ic0=t.ic.scaleX/13;Object.assign(t,{cx:x+bw/2,cy:y+bh/2,bw,bh});[t.ic,t.nm,t.nm2,t.sz].forEach(o=>o&&o.setPosition(t.cx,t.cy).setDepth(8910+i/1e3));this.layT.push(t)});
+      if(!t.ic0)t.ic0=t.ic.scaleX/13;Object.assign(t,{cx:x+bw/2,cy:y+bh/2,bw,bh});[t.ic,t.nm,t.nm2,t.sz].forEach(o=>o&&o.setPosition(t.cx,t.cy).setDepth(/* carried: above its footprint and the tile grid */(st?9600:8910)+i/1e3));this.layT.push(t)});
     old.forEach(t=>[t.ic,t.nm,t.nm2,t.sz].forEach(o=>o&&o.destroy()))}
   /* text keeps one size on screen. Where the name would not fit, the icon stands in for it */
   layFit(t,z){const {cx,cy,bw,bh,ic,nm,nm2,sz}=t;if(!nm)return;[nm,nm2,sz].forEach(o=>o&&o.setScale(1/z).setVisible(false));ic.setVisible(false);
