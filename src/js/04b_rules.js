@@ -178,16 +178,17 @@ function clearPlot(c,r){const p=plotAt(c,r);if(!p)return null;const k=p.crop;p.c
 /* Pick a placed piece up and set it down with its left tile at c,r. Free; it keeps everything it holds. */
 function actMoveDeco(o,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};if(o.c===c&&o.r===r)return{ok:false,why:'same'};const d=decoOf(o.k);
   const m=G.movO;G.movO=o;const free=tileFree(c,r,d);G.movO=m;if(!free)return{ok:false,why:'blocked'};o.c=c;o.r=r;return{ok:true,lost:d.sprk?clearPlot(c,r):null}}
-/* Take a placed piece away: full refund (sprinklers: decoRefund). A greenhouse hands over ripe crops and the seeds still growing.
+/* Take a placed piece away: full refund (sprinklers: decoRefund). A greenhouse hands over ripe crops; those still growing are
+   lost with no refund, and the game asks first (Rob, Dec 21).
    The result is the receipt actRestoreDeco needs to undo it. */
 function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const i=(st.deco||[]).indexOf(o);if(i<0)return{ok:false,why:'unbuilt'};const d=decoOf(o.k),gold=d.fest?0:decoRefund(d),planks=d.fest?0:(d.pl||0),old=!!d.sprk&&sprkN()<=(st.sprkLg||0);
-  st.deco.splice(i,1);if(d.gh&&o.s){ghCollect(o);o.s.forEach(x=>{if(x)st.seeds[x.k]=(st.seeds[x.k]||0)+1});o.s=null}
+  st.deco.splice(i,1);if(d.gh&&o.s){ghCollect(o);o.s=null}
   if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1}else{st.gold+=gold;st.lum.planks+=planks;if(old)st.sprkLg--}
   return{ok:true,o,d,gold,planks,old,at:now()}}
 /* Undo a removal: rc is the result actRemoveDeco gave. Pays back exactly what that removal refunded. A beehive comes back with the
-   honey and progress it had: its clock (o.t) stood still while it was away. */
+   honey and progress it had, a fruit tree with its growth and fruit: their clocks stood still while they were away. */
 function actRestoreDeco(rc){const st=G.st;if(!rc||!rc.ok||rc.back||st.deco.includes(rc.o))return{ok:false,why:'none'};const {o,d}=rc;if(!tileFree(o.c,o.r,d))return{ok:false,why:'blocked'};if(d.fest?!((st.festOwn||{})[d.k]>0):st.gold<rc.gold||st.lum.planks<rc.planks)return{ok:false,why:'cost'};
-  if(d.fest)st.festOwn[d.k]--;else{st.gold-=rc.gold;st.lum.planks-=rc.planks;if(rc.old)st.sprkLg++}if(d.hive&&o.t)o.t+=now()-rc.at;st.deco.push(o);rc.back=1;if(d.sprk)clearPlot(o.c,o.r);return{ok:true,o}}
+  if(d.fest)st.festOwn[d.k]--;else{st.gold-=rc.gold;st.lum.planks-=rc.planks;if(rc.old)st.sprkLg++}{const away=now()-rc.at;if(d.hive&&o.t)o.t+=away;if(d.fruit&&o.p!=null){o.p+=away;o.f+=away}}st.deco.push(o);rc.back=1;if(d.sprk)clearPlot(o.c,o.r);return{ok:true,o}}
 /* Move a building (farmhouse, bin and quest board included) so its anchor tile (bCell) is c,r. */
 function actMoveBuilding(k,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};const c0=bCell(k,b[1],b[2]);if(c0[0]===c&&c0[1]===r)return{ok:false,why:'same'};
   const [x,y]=bAt(k,c,r),m=G.movB;G.movB=k;const free=bFree(k,x,y);G.movB=m;if(!free)return{ok:false,why:'blocked'};st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);return{ok:true,x,y}}
