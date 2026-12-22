@@ -5,12 +5,12 @@ class BaseUI extends Phaser.Scene{
   /* guide box + hand for the current step, in whichever scene the step belongs to */
   gTick(){const st=G.st;if(!st||!this.W)return;const s=gStep(),g=st.gd,key=this.sys.settings.key,u=v=>this.u(v);
     if(!this.gC){this.gC=this.add.container(0,0).setDepth(52).setVisible(false);this.gH=this.img(0,0,'hand',1).setVisible(false).setDepth(96).setOrigin(.4,0);this.gBob=0}
-    let on=!!(s&&(s.sc||'ui')===key&&st.tut>=99&&(!this.modal||s.inm)&&!this.leaving&&Date.now()-(G.gdT||0)>=(s.dl||0));
+    let on=!!(s&&(s.sc||'ui')===key&&st.tut>=99&&(!this.modal||s.inm||(s.deco&&this.modal===this.cat))&&!this.leaving&&Date.now()-(G.gdT||0)>=(s.dl||0));
     if(on&&key==='ui'&&(this.tutBox.visible||this.pointerTarget||(G.deco&&!s.deco)))on=false;
     if(on&&s.ok&&s.ok()){gEv(s.ev,this);return}
     if(!on){this.gC.setVisible(false);this.gH.setVisible(false);return}
     const kk=g.id+':'+g.i;if(this.gK!==kk){this.gK=kk;this.gBuild(s.t);this.gCam(s)}
-    this.gC.setVisible(!!s.t);const tg=this.gPt(s);if(tg&&s.tw&&G.tw&&(tg.x<u(20)||tg.x>this.W-u(20)||tg.y<u(60)||tg.y>this.H-u(20))&&!G.tw.cameras.main.panEffect.isRunning&&Date.now()-(this.gPanAt||0)>1200){this.gPanAt=Date.now();this.gCam(s)}if(tg){this.gH.setVisible(true);this.gBob+=.12;this.gH.setPosition(tg.x,tg.y+u(10)+Math.sin(this.gBob)*u(6))}else this.gH.setVisible(false)}
+    this.gC.setVisible(!!s.t&&!(s.deco&&this.modal));const tg=this.gPt(s);if(tg&&s.tw&&G.tw&&(tg.x<u(20)||tg.x>this.W-u(20)||tg.y<u(60)||tg.y>this.H-u(20))&&!G.tw.cameras.main.panEffect.isRunning&&Date.now()-(this.gPanAt||0)>1200){this.gPanAt=Date.now();this.gCam(s)}if(tg){this.gH.setVisible(true);this.gBob+=.12;this.gH.setPosition(tg.x,tg.y+u(10)+Math.sin(this.gBob)*u(6))}else this.gH.setVisible(false)}
   gBuild(m){const c=this.gC,u=v=>this.u(v),W=this.W;c.removeAll(true);if(!m)return;const w=Math.min(W-u(68),u(340)),t=this.txt(0,0,m,16,'#4a2f22',{wrap:w-u(36)}),h=t.height+u(28);c.add(this.slice(0,0,w,h,'panel'));c.add(t);
     if(this.sys.settings.key==='ui'){const roomy=W/2-w/2>u(190)&&W/2+w/2<W-u(150);c.y=(roomy?u(12):u(134))+h/2;c.x=roomy?W/2:Math.min(W/2,W-u(52)-w/2)}else{c.x=W/2;c.y=u(72)+h/2}
     c.setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
@@ -117,8 +117,8 @@ class BaseUI extends Phaser.Scene{
      o: {title, icon, bodyH, footH=0, body(c,b), foot(c,b), lock, keep, onClose}. bodyH = height the body wants; b = {w, y0, y1} is the box it gets, relative to the panel ---- */
   openPanel(o){const u=v=>this.u(v),fH=o.footH||0,w=Math.min(this.W-u(16),u(380)),h=Math.min(this.H-u(8)-u(72),u(HDR_H)+o.bodyH+fH+u(5));
     return this.openModal(w,h,c=>{const y0=-h/2+u(HDR_H),y1=h/2-fH-u(5);if(fH){const Q=this.q2();c.add(this.slice(0,h/2-Q*2-fH/2,w-Q*4,fH,'ftr2'))}o.body(c,{w,y0,y1});if(fH&&o.foot)o.foot(c,{w,y0:h/2-fH-this.q2()*2,y1:h/2-this.q2()*2})},{lock:o.lock,keep:o.keep,onClose:o.onClose,dock:{title:o.title,icon:o.icon}})}
-  panelHead(c,w,h,D){const u=v=>this.u(v),Q=this.q2(),hh=u(HDR_H)-Q*2,y=-h/2+Q*2+hh/2;c.add(this.slice(0,y,w-Q*4,hh,'hdr2'));let x=-w/2+u(16);if(D.icon){const ic=this.img(0,y,D.icon,1);ic.x=x+ic.displayWidth/2;c.add(ic);x=ic.x+ic.displayWidth/2+u(9)}
-    const t=this.txt(x,y-u(2),D.title,20,'#ffecc4',{ox:0});t.setShadow(Q,Q,'#40291f',0,false,true);c.add(this.fitW(t,w/2-u(58)-x))}
+  panelHead(c,w,h,D){const u=v=>this.u(v),Q=this.q2(),hh=u(HDR_H)-Q*2,y=-h/2+Q*2+hh/2;c.add(this.slice(0,y,w-Q*4,hh,'hdr2'));let x=-w/2+u(16);if(D.icon||D.pic){const ic=D.pic||this.img(0,y,D.icon,1);ic.y=y;ic.x=x+ic.displayWidth/2;c.add(ic);x=ic.x+ic.displayWidth/2+u(9)}
+    const t=this.txt(x,y-u(2),D.title,20,D.col||'#ffecc4',{ox:0});t.setShadow(Q,Q,'#40291f',0,false,true);c.add(this.fitW(t,w/2-u(58)-x-(D.rw||0)/* room kept on the right, before the X */))}
   /* scrolling part of a panel body: rows hidden above or below the window can't be tapped */
   panelList(c,b,y0,y1,contentH){const L=this.scrollList(c,b.w-this.u(10),y0,y1,contentH),H=c.mh,cover=(t,bt)=>{const z=this.add.zone(0,(t+bt)/2,b.w,bt-t).setInteractive();z.on('pointerdown',p=>p.__ui=p.downTime);c.add(z)};cover(-H/2,y0);cover(y1,H/2+this.u(8));return L}
   /* one row of cards that scrolls sideways: the window is x0..x1 wide and y..y+h tall; place cards from 0. to(v), pos() and show(a,b) as in scrollList */

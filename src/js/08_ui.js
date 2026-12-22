@@ -36,7 +36,7 @@ class UI extends BaseUI{
     this.bookBtn=this.button(W-u(28),u(318),u(44),u(44),{icon:'recBook',style:'btn',iconScale:0.6,onTap:()=>this.openRecipes()});
     this.calBtn=this.button(W-u(28),u(358),u(44),u(44),{icon:'icCal',style:'btn',iconScale:0.6,onTap:()=>this.openLogin()});this.calDot=this.img(u(17),-u(16),'dot',.55).setVisible(false);this.calBtn.add(this.calDot);
     this.petBtn=this.button(W-u(28),u(278),u(44),u(44),{icon:'icPaw',style:'btn',iconScale:0.6,onTap:()=>{const p=petSt();p.has?this.openPet():this.openPetAdopt()}});this.petDot=this.img(u(17),-u(16),'dot',.55).setVisible(false);this.petBtn.add(this.petDot);
-    this.decoBtn=this.button(W-u(28),u(238),u(44),u(44),{icon:'icDeco',style:'btn',iconScale:0.5,onTap:()=>this.enterDeco()});this.buildBtn=this.button(W-u(28),u(398),u(44),u(44),{icon:'icBuild',style:'btn',iconScale:0.6,onTap:()=>{if(!this.modal){G.deco=null;this.decoPg=0;const g=G.st.gd,gk=g&&g.id.slice(0,2)==='b_'?g.id.slice(2):null;if(gk)this.decoTab=bTab(gk);this.enterDeco(false,true);if(gk){let n=0;while(this.decoCells&&!this.decoCells[gk]&&n++<6){this.decoPg++;this.enterDeco(true)}}}}});this.decoPanel=null;if(G.deco)this.time.delayedCall(0,()=>this.enterDeco(true));
+    this.decoBtn=this.button(W-u(28),u(238),u(44),u(44),{icon:'icDeco',style:'btn',iconScale:0.5,onTap:()=>this.enterDeco()});this.buildBtn=this.button(W-u(28),u(398),u(44),u(44),{icon:'icBuild',style:'btn',iconScale:0.6,onTap:()=>{if(!this.modal){G.deco=null;const g=G.st.gd,gk=g&&g.id.slice(0,2)==='b_'?g.id.slice(2):null;if(gk)this.decoTab=bTab(gk);this.enterDeco()}}});this.decoPanel=null;if(G.deco)this.time.delayedCall(0,()=>this.enterDeco(true));
     /* Rob: declutter. Crops and goods live in one Inventory button; rarely used buttons fold into a More toggle */
     this.invBtn=this.button(W-u(28),u(158),u(44),u(44),{icon:'icSatchel',style:'btn',iconScale:0.66,onTap:()=>this.openInv()});
     this.moreBtn=this.button(W-u(28),u(198),u(44),u(44),{icon:'plus',style:'btn',iconScale:0.66,onTap:()=>{G.st.moreOpen=!G.st.moreOpen;if(G.st.moreOpen&&this.bagOpen){this.bagOpen=false;this.refreshTools()}save();Snd.tap(G.st.moreOpen?1.2:.9);this.refreshHud()}});this.moreDot=this.img(u(17),-u(16),'dot',.55).setVisible(false);this.moreBtn.add(this.moreDot);
@@ -382,54 +382,49 @@ class UI extends BaseUI{
     r.prizes.forEach(R=>{if(R.gold)this.flyCoins(R.gold,m.tx,m.ty);if(R.deco)this.time.delayedCall(700,()=>{Snd.heartUp();this.toast(`You won the ${decoOf(R.deco).name}! `)});else{Snd.chime();this.toast(`Festival prize: +${R.gold} gold${R.xp?` and ${R.xp} XP`:''}!`)}});
     save();this.refreshHud();this.time.delayedCall(1200,()=>{if(!this.modal)this.checkLevel()})}
   // ---------- decorations ----------
-  enterDeco(again,bm){const st=G.st,u=v=>this.u(v),W=this.W,H=this.H;if(this.modal&&!again)return;
-    if(!ICON.b_mill)Object.assign(ICON,{b_mill:['mill',MF.idle],b_coop:['coop7',2],b_barn:['barn11',2],b_kitch:['jamk',V6F.idle]});
+  /* Build mode (menu redesign, Dec 21). Two parts: the Build list (openCat: tabs and labelled rows) and, under it, a small bar docked at the bottom
+     (buildBar) that stays while things are placed, moved or removed. G.deco = the mode: {k: picked item, erase, tab, pv: previewed spot} */
+  enterDeco(again){const st=G.st;if(this.modal&&!again)return;const fresh=!G.deco;
     if(!st.seenB){st.seenB={};BLDS.concat(DECO).forEach(d=>{if(d.lv<st.level||bOwned(bItem(d.k)))st.seenB[d.k]=1});save()}
-    if(!G.deco){G.deco={k:null,erase:false,b:1,tab:this.decoTab||'bld',pv:null};/* FJ-005: remember the view so Done puts the farm back where it was */const fc=G.farm&&G.farm.cameras.main;this.camSave=fc?{x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom}:null}const D=G.deco;D.tab=D.tab||'bld';this.decoTab=D.tab;if(this.decoPanel)this.decoPanel.destroy();
-    const own=st.festOwn||{},keys=BLDS.map(x=>x.k).concat(DECO.filter(d=>!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k)).map(d=>d.k),st.plotStock>0?['plot']:[])/* Rob (Dec 20): chain buildings stay hidden until their item is made */.filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))}),isNew=k=>{const it=bItem(k);return it.lv<=st.level&&!st.seenB[k]&&!bOwned(it)};
-    const ALL=keys.filter(k=>bTab(k)===D.tab).sort((x,y)=>{const A=bItem(x),B=bItem(y);return((A.lv>st.level)-(B.lv>st.level))||((A.d&&A.d.fest?1:0)-(B.d&&B.d.fest?1:0))||(bOwned(A)-bOwned(B))||(A.lv-B.lv)});
-    const pw=Math.min(W,u(580)),cell=u(52),cols=Math.max(4,Math.floor((pw-u(24))/cell)),more=ALL.length>cols*2,per=more?cols*2-1:cols*2,pages=Math.max(1,Math.ceil(ALL.length/per));this.decoPg=Math.min(this.decoPg||0,pages-1);
-    const ph=u(184),pc=this.add.container(W/2,H-ph/2).setDepth(6);this.decoPanel=pc;const bg=this.slice(0,0,pw,ph,'panel');bg.setInteractive();bg.on('pointerdown',p=>p.__ui=p.downTime);pc.add(bg);
-    /* header: category tabs on the left, Remove / Undo / Done on the right */
-    [['bld','icBuild',.55],['farm','item_honey',.45],['deco','icDeco',.5]].forEach(([t,ic,sc],i)=>{const x=-pw/2+u(32)+i*u(50),on=D.tab===t,tb=this.button(x,-ph/2+u(24),u(46),u(34),{icon:ic,iconScale:sc,style:on?'btnSel':'btn',onTap:()=>{if(D.tab===t)return;G.farm.pvClear();G.deco={k:null,erase:false,b:1,tab:t,pv:null};this.decoTab=t;this.decoPg=0;Snd.tap(1.1);this.enterDeco(true)}});pc.add(tb);(this.decoTabB=this.decoTabB||{})[t]=tb;
-      if(keys.some(k=>bTab(k)===t&&isNew(k)))pc.add(this.add.circle(x+u(18),-ph/2+u(12),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff))});
-    pc.add(this.button(pw/2-u(40),-ph/2+u(24),u(66),u(34),{label:'Done',style:'btnG',size:14,color:'#24401a',onTap:()=>this.exitDeco()}));
-    this.undoBtn=this.button(pw/2-u(100),-ph/2+u(24),u(44),u(34),{icon:'reset',iconScale:.45,onTap:()=>this.decoUndo()});pc.add(this.undoBtn);
-    const er=this.button(pw/2-u(162),-ph/2+u(24),u(68),u(34),{label:'Remove',size:11,style:D.erase?'btnSel':'btn',onTap:()=>{G.farm.pvClear();G.deco={k:null,erase:!D.erase,b:1,tab:D.tab,pv:null};Snd.tap(1);this.enterDeco(true);G.farm.drawDecoGrid()}});pc.add(er);
-    /* info row: what is selected, or Build / cancel while a spot is previewed */
-    this.decoInfo=this.add.container(0,-ph/2+u(60));pc.add(this.decoInfo);this.decoInfoW=pw-u(24);
-    /* item cells, two rows, the last cell pages when the tab has more */
-    this.decoCells={};const list=ALL.slice(this.decoPg*per,this.decoPg*per+per);const x0=-cols*cell/2+cell/2;
-    list.forEach((k,i)=>{const it=bItem(k),d=it.d,cx=x0+(i%cols)*cell,cy=-ph/2+u(104)+Math.floor(i/cols)*u(56),lk=it.lv>st.level,ow=bOwned(it),fest=d&&d.fest;
-      const b=this.button(cx,cy-u(4),cell-u(6),u(48),{icon:it.ic,iconScale:it.is,style:'btn',onTap:()=>this.decoPick(k)});if(b.icon)b.icon.y-=u(5);const sel=this.slice(0,0,cell-u(6),u(48),'btnSel');b.addAt(sel,1);b.sel=sel;sel.setVisible(!D.erase&&D.k===k);pc.add(b);
-      if(lk){b.setAlpha(.5);pc.add(this.txt(cx,cy+u(13),'Lv '+it.lv,10,'#ffffff',{stroke:'#3d2b2e'}))}
-      else if(ow)pc.add(this.img(cx,cy+u(12),'recOk',.32));
-      else if(fest)pc.add(this.ntxt(cx,cy+u(13),'x'+(own[k]||0),10,'#ffd0dc',{stroke:'#3d2b2e'}));
-      else if(d&&d.plot)pc.add(this.ntxt(cx,cy+u(13),'x'+st.plotStock,10,'#ffffff',{stroke:'#3d2b2e'}));
-      else if(!it.cost&&!it.pl)pc.add(this.add.image(cx,cy+u(13),'freeTag').setScale(u(1)));/* Rob (Dec 20): every building is free */
-      else{/* FJ-006: color each cost on its own */pc.add(this.ntxt(cx,cy+u(13),String(it.cost),10,st.gold>=it.cost?'#fff3a6':'#ff9a8a',{stroke:'#3d2b2e'}));if(it.pl){b.add(this.img(cell/2-u(13),-u(17),'iplank',.3));b.add(this.ntxt(cell/2-u(10),-u(9),String(it.pl),9,st.lum.planks>=it.pl?'#ffffff':'#ff9a8a',{stroke:'#3d2b2e'}))}}
-      if(isNew(k))pc.add(this.add.circle(cx+cell/2-u(9),cy-u(24),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));this.decoCells[k]=b});
-    this.decoMore=null;if(more){const i=per,cx=x0+(i%cols)*cell,cy=-ph/2+u(104)+Math.floor(i/cols)*u(56);pc.add(this.decoMore=this.button(cx,cy-u(4),cell-u(6),u(48),{label:'>',size:18,onTap:()=>{this.decoPg=(this.decoPg+1)%pages;this.enterDeco(true)}}));pc.add(this.ntxt(cx,cy+u(13),`${this.decoPg+1}/${pages}`,10,'#ffffff',{stroke:'#3d2b2e'}))}
-    if(!list.length)pc.add(this.txt(0,-ph/2+u(130),'Nothing here yet',13,'#6a4a3a',{}));
-    {let ch=0;list.forEach(k=>{if(isNew(k)){st.seenB[k]=1;ch=1}});if(ch)save()}
-    this.decoSel();this.refreshHud();G.farm.drawDecoGrid()}
-  decoPick(k){const st=G.st,it=bItem(k),F=G.farm;if(it.lv>st.level){Snd.nope();this.toast(`Unlocks at level ${it.lv}.`);return}
-    if(bOwned(it)){Snd.nope();this.toast(it.bld?'Built! Hold it on the farm to move it.':`You already have a ${it.name}.`);return}
-    F.pvClear();const was=!st.seenB[k];st.seenB[k]=1;G.deco={k,erase:false,b:1,tab:G.deco.tab,pv:null};Snd.tap(1.15);if(was)save();
-    this.enterDeco(true);if(needConf(it))F.pvAuto(k);this.decoSel()}
-  decoSel(){const D=G.deco,st=G.st,u=v=>this.u(v);if(!D||!this.decoInfo)return;const c=this.decoInfo,w=this.decoInfoW;c.removeAll(true);if(this.undoBtn)this.setEnabled(this.undoBtn,!!(this.undo&&this.undo.length));
-    Object.entries(this.decoCells||{}).forEach(([k,b])=>b.sel&&b.sel.setVisible(!D.erase&&k===D.k));
-    if(D.erase){c.add(this.fitW(this.txt(0,0,'Tap a piece to remove it',13,'#6a4a3a',{}),w));return}
-    const it=D.k&&bItem(D.k);if(!it){c.add(this.fitW(this.txt(0,0,'Pick something to build',13,'#6a4a3a',{}),w));return}
-    const d=it.d,sub=it.bld?it.t:BTXT[it.k]||'';
-    if(!D.pv){c.add(this.fitW(this.txt(0,0,needConf(it)?`${it.name}: tap a spot`:sub?`${it.name}: ${sub}`:it.name,13,'#4a2f22',{bold:true}),w));return}
-    /* previewing: name + cost on the left, cancel and Build on the right */
-    const can=st.gold>=it.cost&&(!it.pl||st.lum.planks>=it.pl),ok=D.pv.ok&&can;
-    c.add(this.fitW(this.txt(-w/2,-u(1),it.name,13,'#4a2f22',{ox:0,bold:true}),w-u(it.pl?290:230)));
-    let cx=w/2-u(144);if(!it.cost&&!it.pl)c.add(this.add.image(cx+u(22),0,'freeTag').setScale(u(1)));else{/* price ends just before the X, however long it is */const pt=this.ntxt(w/2-u(103),0,String(it.cost),14,st.gold>=it.cost?'#7a5a1a':'#b03a2a',{ox:1});cx=Math.min(cx,pt.x-pt.width-u(10));c.add(this.img(cx,0,'coin',.34));c.add(pt)}/* FJ-006: planks shown next to gold; only the missing one turns red */if(it.pl){const px=cx-u(58);c.add(this.img(px,0,'iplank',.34));c.add(this.ntxt(px+u(10),0,st.lum.planks+'/'+it.pl,14,st.lum.planks>=it.pl?'#7a5a1a':'#b03a2a',{ox:0}))}
-    c.add(this.button(w/2-u(80),0,u(36),u(30),{icon:'icX',iconScale:.42,style:'btnR',onTap:()=>{G.farm.pvClear();D.pv=null;Snd.tap(.9);this.decoSel()}}));
-    const bb=this.button(w/2-u(28),0,u(60),u(30),{label:it.bld?'Build':'Place',style:'btnG',size:12,color:'#24401a',onTap:()=>this.decoConfirm()});this.pvBB=bb;this.setEnabled(bb,ok);c.add(bb);
-    if(!D.pv.ok)c.list[0].setText("Can't go here").setColor('#b03a2a');else if(D.pv.crop)this.fitW(c.list[0].setText('Crop will be lost').setColor('#b03a2a'),w-u(230))}
+    if(fresh){G.deco={k:null,erase:false,b:1,tab:this.decoTab||'bld',pv:null};/* FJ-005: remember the view so closing puts the farm back where it was */const fc=G.farm&&G.farm.cameras.main;this.camSave=fc?{x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom}:null}
+    const D=G.deco;D.tab=D.tab||'bld';this.decoTab=D.tab;if(D.k&&!D.pv&&bOwned(bItem(D.k)))D.k=null;this.barKey=null;this.buildBar();this.refreshHud();G.farm.drawDecoGrid();if(fresh)this.openCat()}
+  /* everything the Build list can show, by tab. Built buildings are left out (Rob); chain buildings stay hidden until their item is made */
+  catKeys(){const st=G.st,own=st.festOwn||{};return BLDS.map(x=>x.k).concat(DECO.filter(d=>!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k)).map(d=>d.k),st.plotStock>0?['plot']:[]).filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))})}
+  bNew(k){const it=bItem(k);return it.lv<=G.st.level&&!G.st.seenB[k]&&!bOwned(it)}
+  /* price of a Build item in one line: FREE, how many are left, or gold (and planks). A cost that can't be paid is red. Read .width; left end at x */
+  bPrice(it,x,y,col,bad){const st=G.st,u=v=>this.u(v),d=it.d,c=this.add.container(x,y),n=d&&d.fest?(st.festOwn||{})[it.k]||0:d&&d.plot?st.plotStock:null;let w=0;const add=(o,g)=>{const q=o.__nt?o.width:o.displayWidth;o.x=w+(o.__nt?0:q/2);w+=q+g;c.add(o)};
+    if(n!=null)add(this.ntxt(0,0,'x'+n,14,n?col:bad,{ox:0}),0);else if(!it.cost&&!it.pl)add(this.add.image(0,0,'freeTag').setScale(u(1)),0);
+    else{add(this.img(0,0,'coin',.3),u(4));add(this.ntxt(0,0,String(it.cost),14,st.gold>=it.cost?col:bad,{ox:0}),0);if(it.pl){w+=u(10);add(this.img(0,0,'iplank',.3),u(4));add(this.ntxt(0,0,String(it.pl),14,st.lum.planks>=it.pl?col:bad,{ox:0}),0)}}c.width=w;return c}
+  /* the item's picture, the same size for every item */
+  bIcon(k,x,y,box){const big=ICON['bld_'+k]?'bld_'+k:null,ic=this.img(x,y,big||bItem(k).ic,1);if(!big&&!ICON['b_'+k]){const d=bItem(k).d;if(d.fruit)ic.setFrame(d.f+3);/* the grown tree with fruit */const F=ic.frame;ic.setScale(Math.max(.5,Math.floor(box/Math.max(F.realWidth,F.realHeight)*2)/2))}return ic}
+  openCat(sw){const st=G.st,D=G.deco,u=v=>this.u(v);if(!D)return;G.farm.pvClear();D.k=null;D.erase=false;D.pv=null;this.buildBar();G.farm.drawDecoGrid();
+    const keys=this.catKeys(),list=keys.filter(k=>bTab(k)===D.tab).sort((x,y)=>{const A=bItem(x),B=bItem(y);return((A.lv>st.level)-(B.lv>st.level))||((A.d&&A.d.fest?1:0)-(B.d&&B.d.fest?1:0))||(A.lv-B.lv)}),RG=u(6),say=k=>{const it=bItem(k);return it.bld?it.t:BTXT[k]||''},RH=list.some(say)?u(82):u(66),at=this.catAt||(this.catAt={});let L=null;this.decoCells={};
+    const c=this.openPanel({title:'Build',icon:'icBuild',bodyH:u(520),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(66),sx=u(84);
+      L=this.panelList(c,b,y0,b.y1-u(8),list.length*(RH+RG)-RG);if(!list.length)c.add(this.txt(0,(y0+b.y1)/2,'Nothing to build right now',14,'#77634e'));
+      const tabs=this.tabRow(c,b,b.y0+u(34),[['bld','Buildings'],['farm','Farm'],['deco','Decor']],D.tab,t=>{at[D.tab]=L.pos();D.tab=this.decoTab=t;this.closeModal(true);this.still(()=>this.openCat(true))});this.decoTabB={};tabs.forEach(t=>{this.decoTabB[t.tabKey]=t;if(t.tabKey!==D.tab&&keys.some(k=>bTab(k)===t.tabKey&&this.bNew(k)))t.add(this.add.circle(t.width/2-u(9),-t.height/2+u(9),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff))});
+      list.forEach((k,i)=>{const it=bItem(k),lk=it.lv>st.level,cy=i*(RH+RG)+RH/2,row=this.add.container(0,cy),sub=say(k),tx=x0+u(66),ic=this.bIcon(k,x0+u(33),0,u(44));L.add(row);row.add([this.slice(0,0,x1-x0,RH,'card2'),ic]);if(lk)ic.setAlpha(.45);
+        const nm=this.txt(tx,0,it.name,16,lk?'#77634e':'#493126',{ox:0}),ds=sub?this.txt(tx,0,sub,14,'#77634e',{ox:0}):null,mw=x1-u(8)-sx-u(6)-tx;[nm,ds].forEach(t=>t&&row.add(this.fitW(t,mw)));
+        const ys=lk?(ds?[-11,12]:[0]):ds?[-24,-1,22]:[-13,13];nm.y=u(ys[0]);if(ds)ds.y=u(ys[1]);
+        if(this.bNew(k))row.add(this.add.circle(x0+u(10),-RH/2+u(10),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));
+        if(lk){const t=this.ntxt(0,0,'Lv '+it.lv,14,'#644b32',{ox:0}),li=this.img(0,0,'lock',.3),w=li.displayWidth+u(5)+t.width,cx=x1-u(8)-sx/2;li.x=cx-w/2+li.displayWidth/2;t.x=cx-w/2+li.displayWidth+u(5);row.add([li,t]);return}
+        row.add(this.bPrice(it,tx,u(ys[ys.length-1]),'#4a3725','#9b432f'));
+        /* Rob: short on planks = a button that goes to where they come from; short on gold = nothing to press */const none=it.d&&it.d.fest&&!((st.festOwn||{})[k]>0),go=it.pl&&st.lum.planks<it.pl?this.srcGo('plank'):null,on=!!go||(!none&&st.gold>=it.cost&&!(it.pl>st.lum.planks));
+        const q=this.button(x1-u(8)-sx/2,cy,sx,u(44),{label:go?'Get':'Select',size:16,style:!on?'btnD':go?'btnN':'btnP',color:!on?'#807765':go?'#493126':'#193d21',pitch:1.15,onTap:()=>{if(this.modal!==c||!this.sameSpot('pick'))return;at[D.tab]=L.pos();if(go)this.goSrc(go);else{this.closeModal();this.decoPick(k)}}});q.enabled=on;q.tutKey='any';q.span=[i*(RH+RG),i*(RH+RG)+RH];L.add(q);this.decoCells[k]=q});
+      L.to(at[D.tab]||0);const g=st.gd&&st.gd.id.slice(0,2)==='b_'?this.decoCells[st.gd.id.slice(2)]:null;if(g)L.show(...g.span)},onClose:()=>{at[D.tab]=L.pos();this.closeModal()}});
+    this.cat=c;/* opening a page clears its red dots (Rob) */let ch=0;list.forEach(k=>{if(this.bNew(k)){st.seenB[k]=1;ch=1}});if(ch)save();return c}
+  decoPick(k){const st=G.st,it=bItem(k),F=G.farm;if(!G.deco||it.lv>st.level||bOwned(it))return;
+    F.pvClear();st.seenB[k]=1;G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};this.enterDeco(true);if(needConf(it))F.pvAuto(k);this.decoSel()}
+  /* the bar: a wood header (what is picked, its price, X leaves Build mode) and one row of buttons. With a spot previewed: Cancel and Build */
+  decoSel(){if(G.deco&&this.decoPanel)this.buildBar()}
+  buildBar(){const D=G.deco,st=G.st,F=G.farm,u=v=>this.u(v);if(!D)return;const it=D.k?bItem(D.k):null,pv=it&&D.pv,nU=(this.undo||[]).length,gold=!it||st.gold>=it.cost,wood=!it||!it.pl||st.lum.planks>=it.pl;
+    const key=JSON.stringify([D.k,D.erase,!!pv,pv&&pv.ok,pv&&pv.crop,nU>0,gold,wood,it&&it.cost,st.plotStock,it&&(st.festOwn||{})[D.k]]);if(key===this.barKey&&this.decoPanel&&this.decoPanel.active)return;this.barKey=key;if(this.decoPanel)this.decoPanel.destroy();
+    const w=Math.min(this.W-u(16),u(380)),h=u(HDR_H)+u(64)+u(5),pc=this.decoPanel=this.add.container(this.W/2,this.H-u(8)-h/2).setDepth(6),Q=this.q2();this.decoPH=h+u(8);const bg=this.slice(0,0,w,h,'pnl2');bg.setInteractive();bg.on('pointerdown',p=>p.__ui=p.downTime);pc.add([bg,this.slice(0,h/2-Q*2-u(32),w-Q*4,u(64),'ftr2')]);
+    const bad=pv&&(!pv.ok?"Can't go here":pv.crop?'Crop will be lost':''),pr=it?this.bPrice(it,0,-h/2+u(HDR_H/2),'#ffecc4','#ff9a8a'):null,pw=pr?pr.width+u(10):0;
+    this.panelHead(pc,w,h,{title:bad||(D.erase?'Remove':it?it.name:'Build'),icon:it?null:'icBuild',pic:it?this.bIcon(D.k,0,0,u(40)):null,rw:pw,col:bad?'#ffb3a3':null});if(pr){pr.x=w/2-u(58)-pr.width;pc.add(pr)}
+    pc.add(this.button(w/2-u(31),-h/2+u(HDR_H/2),u(44),u(44),{icon:'icX',style:'btnX2',pitch:.9,onTap:()=>{Snd.whoosh(false);this.exitDeco()}}));
+    const x0=-w/2+u(12),W=w-u(24),g=u(6),y=h/2-Q*2-u(32),row=(bs,ws)=>{let x=x0;const sum=ws.reduce((a,b)=>a+b,0);return bs.map(([act,label,style,col,on,fn],i)=>{const bw=(W-g*(bs.length-1))*ws[i]/sum,q=this.button(x+bw/2,y,bw,u(44),{label,size:16,style:on?style:'btnD',color:on?col:'#807765',onTap:()=>{if(!this.modal&&this.sameSpot(act))fn()}});q.enabled=on;q.tutKey='any';x+=bw+g;pc.add(q);return q})},N='#493126',G2='#193d21';this.pvBB=null;this.addBtn=null;
+    if(pv){const get=!wood?this.srcGo('plank'):null,q=row([['cancel','Cancel','btnN',N,true,()=>{Snd.tap(.9);this.openCat()}],get?['get','Get planks','btnP',G2,true,()=>this.goSrc(get)]:['put',it.bld||bigPiece(it.d)?'Build':'Place','btnP',G2,pv.ok&&gold&&wood,()=>this.decoConfirm()]],[2,3]);if(!get)this.pvBB=q[1];return}
+    const q=row([['add','Add','btnP',G2,true,()=>this.openCat()],['rm','Remove',D.erase?'tab2On':'btnN',D.erase?'#36552e':N,true,()=>{F.pvClear();G.deco={k:null,erase:!D.erase,b:1,tab:D.tab,pv:null};Snd.tap(1);this.enterDeco(true)}],['undo','Undo','btnN',N,nU>0,()=>this.decoUndo()]],[1,1,1]);this.addBtn=q[0]}
   decoConfirm(){const st=G.st,D=G.deco,F=G.farm;if(!D||!D.pv)return;const it=bItem(D.k),pv=D.pv;if(!pv.ok){Snd.nope();return}
     if(st.gold<it.cost){Snd.nope();this.toast('Not enough gold.');return}if(it.pl&&st.lum.planks<it.pl){Snd.nope();this.toast(`Needs ${it.pl} planks.`);return}
     if(it.bld){this.placeBld(it.k,pv.x,pv.y);return}F.pvClear();D.pv=null;this.placeDecoAt(pv.c,pv.r)}
@@ -450,10 +445,11 @@ class UI extends BaseUI{
   /* every building unlocked at this level gets its walkthrough, one at a time (the rest wait in the guide queue); chain buildings wait for their item */
   bldIntroFor(lv){const st=G.st;if(st.tut<99)return;const its=BLDS.concat(DECO.filter(bigPiece)).filter(d=>d.lv===lv&&d.k!=='mill'&&!CHAIN[d.k]&&!bOwned(bItem(d.k)));its.forEach((it,i)=>{if(i===0){this.introPend=1;this.bldIntro(it.k)}else gStart('b_'+it.k)})}
   bldIntro(k){const st=G.st,it=bItem(k),id='b_'+k;this.introPend=0;if(!it||bOwned(it)||it.lv>st.level)return;if(gIs(id)||gStart(id))return;
-    /* another guide is running: just open Build mode on it */if(!this.modal&&!G.deco&&!st.gd){this.decoPg=0;G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};this.enterDeco(false,true);this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}}
-  /* building guide hand: Build button, then its tab/page, its card, then the preview's Build button */
+    /* another guide is running: just open Build mode on it */if(!this.modal&&!G.deco&&!st.gd){G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}}
+  /* building guide hand: Build button, then its tab, its Select button, then the preview's Build button (or Add, to get back to the list) */
   gBtn(b){if(!b)return null;if(G.st.railMin&&this.railBtn&&this.railBtn.visible&&([this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn,this.invBtn,this.moreBtn].includes(b)||(this.moreKids||[]).includes(b)))return this.ptOf(this.railBtn);if((this.moreKids||[]).includes(b)&&!G.st.moreOpen)return this.moreBtn.visible?this.ptOf(this.moreBtn):null;return b.visible?this.ptOf(b):null}
-  bldPt(k){if(this.modal)return null;const D=G.deco;if(!D)return this.gBtn(this.buildBtn);if(D.k===k&&D.pv&&this.pvBB&&this.pvBB.active)return this.ptOf(this.pvBB);const b=this.decoCells&&this.decoCells[k];if(b&&b.active)return this.ptOf(b);const tb=this.decoTabB&&this.decoTabB[bTab(k)];if(tb&&tb.active&&D.tab!==bTab(k))return this.ptOf(tb);return this.decoMore&&this.decoMore.active?this.ptOf(this.decoMore):null}
+  bldPt(k){const D=G.deco;if(this.modal){if(!D||this.modal!==this.cat)return null;const b=this.decoCells[k],tb=this.decoTabB[bTab(k)];return b&&b.active?(b.input.enabled?this.ptOf(b):null):tb&&tb.active&&D.tab!==bTab(k)?this.ptOf(tb):null}
+    if(!D)return this.gBtn(this.buildBtn);const b=D.k===k&&D.pv?this.pvBB:this.addBtn;return b&&b.active?this.ptOf(b):null}
   /* Rob (Dec 21): taking away a greenhouse with crops still growing asks first; go() runs on Accept */
   ghAsk(o,go){const ks=ghGrowing(o).map(x=>x.k);if(!ks.length)return go();const u=v=>this.u(v),w=Math.min(this.W-u(24),u(290)),h=u(200);
     this.openModal(w,h,c=>{c.add(this.fitW(this.txt(0,-h/2+u(30),'Remove Greenhouse?',20,'#4a2f22',{bold:true}),w-u(30)));ks.forEach((k,i)=>c.add(this.img((i-(ks.length-1)/2)*u(44),-h/2+u(72),'item_'+k,.6)));
@@ -547,8 +543,8 @@ class UI extends BaseUI{
     F.emDirt&&F.emDirt.explode(8,d.x,d.y-4);Snd.decoRemove();haptic(10);F.drawDecoGrid();save();this.refreshHud();if(cost){const s=F.toScreen(d.x,d.y-10);this.spendPop(s.x,s.y,cost)}}
   /* Go button target for a missing building (house goals): unbuilt = Build mode on it, built = its upgrade panel */
   goBuild(k){const st=G.st,it=bItem(k);if(!it)return;if(bOwned(it)){const up={mill:'openMillUp',coop:'openCoopUp',barn:'openBarnUp',kitch:'openKitchUp'}[k];if(up&&this[up])this[up]();return}if(it.lv>st.level){Snd.nope();this.toast(`${it.name} unlocks at level ${it.lv}.`);return}
-    this.decoPg=0;G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};const fc=G.farm.cameras.main;this.enterDeco(false,true);this.camSave={x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom};this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}
-  exitDeco(){if(G.farm&&G.farm.pvClear)G.farm.pvClear();{const cs=this.camSave,F=G.farm;this.camSave=null;if(cs&&F&&F.sys.isActive()&&G.st.cam){const c=F.cameras.main;c.zoomTo(F.zlim(cs.z),300,'Sine.easeInOut');c.pan(cs.x,cs.y,300,'Sine.easeInOut',false,(cm,p)=>{if(p>=1&&F.camMoved)F.camMoved()})}}this.undo=[];if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}G.deco=null;if(this.decoPanel)this.decoPanel.destroy();this.decoPanel=null;this.decoCells=null;G.farm.drawDecoGrid();save();this.refreshHud();this.refreshQuick()}
+    G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};const fc=G.farm.cameras.main;this.camSave={x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom};this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}
+  exitDeco(){if(G.farm&&G.farm.pvClear)G.farm.pvClear();{const cs=this.camSave,F=G.farm;this.camSave=null;if(cs&&F&&F.sys.isActive()&&G.st.cam){const c=F.cameras.main;c.zoomTo(F.zlim(cs.z),300,'Sine.easeInOut');c.pan(cs.x,cs.y,300,'Sine.easeInOut',false,(cm,p)=>{if(p>=1&&F.camMoved)F.camMoved()})}}this.undo=[];if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}G.deco=null;if(this.decoPanel)this.decoPanel.destroy();this.decoPanel=null;this.decoCells=null;this.cat=null;G.farm.drawDecoGrid();save();this.refreshHud();this.refreshQuick()}
   decoTap(c,r){const st=G.st,D=G.deco;if(!D)return;const F=G.farm;
     if(D.erase){const o=st.deco.find(o=>decoOn(o,c,r)&&!decoOf(o.k).g)||st.deco.find(o=>decoOn(o,c,r));
       if(!o){const p=plotAt(c,r);if(p){const res=actStorePlot(p);if(!res.ok){Snd.nope();F.flashTile(c,r,false);if(res.why==='crop')this.toast('Harvest it first.');return}(this.undo=this.undo||[]).push({t:'plot-',c,r});F.delPlot(p);F.emDirt.explode(8,c*T+8,r*T+8);F.afterBuild();F.drawDecoGrid();Snd.decoRemove();haptic(8);save();this.enterDeco(true);return}
