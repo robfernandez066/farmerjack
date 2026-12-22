@@ -245,6 +245,17 @@ const CASES = {
     run: `__G.ui.decoTap(3,18)`,
     node: (a, st) => a.actRemoveDeco(st.deco[0]),
   },
+  /* Rob, Dec 21: a greenhouse with crops growing asks first. Accept: ripe crops are kept, growing ones are lost, no seeds back */
+  'greenhouse-remove-accept': {
+    setup: `${BUILD_READY}st.level=19;st.deco=[{k:'greenhouse',c:3,r:18,s:[{k:'coffee',t:Date.now()-3.6e6,m:1},{k:'orchid',t:0,m:1},null]}];__G.farm.buildDeco();${ERASE}`,
+    run: `const tap=l=>{const f=c=>{for(const x of c.list||[]){if(x.onTap&&(x.list||[]).some(t=>t.text===l)){x.onTap();return 1}if(f(x))return 1}return 0};if(!__G.ui.modal||!f(__G.ui.modal))throw new Error('no '+l+' button')};__G.ui.decoTap(3,18);if(!__G.st.deco.length)throw new Error('removed without asking');tap('Accept')`,
+    node: (a, st) => a.actRemoveDeco(st.deco[0]),
+  },
+  'greenhouse-remove-decline': {
+    setup: `${BUILD_READY}st.level=19;st.deco=[{k:'greenhouse',c:3,r:18,s:[{k:'coffee',t:Date.now()-3.6e6,m:1},{k:'orchid',t:0,m:1},null]}];__G.farm.buildDeco();${ERASE}`,
+    run: `const tap=l=>{const f=c=>{for(const x of c.list||[]){if(x.onTap&&(x.list||[]).some(t=>t.text===l)){x.onTap();return 1}if(f(x))return 1}return 0};if(!__G.ui.modal||!f(__G.ui.modal))throw new Error('no '+l+' button')};__G.ui.decoTap(3,18);tap('Decline')`,
+    node: () => {},
+  },
   'decor-remove-festival': {
     setup: `${BUILD_READY}st.festOwn={fest_arch:0};st.deco=[{k:'fest_arch',c:3,r:18}];__G.farm.buildDeco();${ERASE}`,
     run: `__G.ui.decoTap(3,18)`,
