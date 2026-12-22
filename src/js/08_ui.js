@@ -136,7 +136,7 @@ class UI extends BaseUI{
     /* sized for the full list, so the tabs stay put when the filter changes */
     this.openPanel({title:'Inventory',icon:'icSatchel',bodyH:top+Math.max(u(80),this.itemGrid(all).h)+foot,body:(c,b)=>{const y0=b.y0+top,y1=b.y1-foot,L=this.panelList(c,b,y0,y1,GR.h);let tiles={};
       const strip=this.add.container(0,b.y1-u(33));c.add(strip);
-      /* Rob (Dec 21): Info and Sell for the picked item; its name is on the tile already */const hw=(b.w-u(31))/2,acts=k=>{strip.removeAll(true);const can=!!k&&binSells(k),bt=(x,l,on,st,col,fn)=>{const q=this.button(x,0,hw,u(44),{label:l,style:on?st:'btnD',color:on?col:'#807765',size:16,onTap:fn});q.enabled=on;return q};strip.add([bt(-hw/2-u(3.5),'Info',!!k,'btnN','#493126',()=>{F.at=L.pos();F.was=k;this.openInfo(k)}),bt(hw/2+u(3.5),'Sell',can,'btnA','#4a3324',()=>{F.at=L.pos();F.was=k;this.openSell(k)})])};if(vis.length)acts(null);
+      /* Rob (Dec 21): Info and Sell for the picked item; its name is on the tile already */const hw=(b.w-u(31))/2,acts=k=>{strip.removeAll(true);const can=!!k&&binSells(k),bt=(x,l,on,st,col,fn)=>{const q=this.button(x,0,hw,u(44),{label:l,style:on?st:'btnD',color:on?col:'#807765',size:16,onTap:fn});q.enabled=on;return q};strip.add([bt(-hw/2-u(3.5),'Info',!!k,'btnN','#493126',()=>this.openInfo(k)),bt(hw/2+u(3.5),'Sell',can,'btnA','#4a3324',()=>{F.at=L.pos();F.was=k;this.openSell(k)})])};if(vis.length)acts(null);
       const pick=r=>{if(tiles[F.sel])tiles[F.sel].bg.setTexture('card2');F.sel=r[2];tiles[F.sel].bg.setTexture('card2Sel');acts(r[2])};
       tiles=GR.draw(L,r=>pick(r));L.refresh();
       /* a tab without the selected item starts with nothing selected; otherwise the item is scrolled into view */const cur=vis.find(r=>r[2]===F.sel)||(sw?null:vis[0]);if(cur){pick(cur);if(at!=null)L.to(at);if(at==null||F.sel!==F.was)L.show(...tiles[cur[2]].span)}else F.sel=null;if(!vis.length)c.add(this.txt(0,(y0+y1)/2,'Nothing here yet',14,'#77634e'));
@@ -156,9 +156,10 @@ class UI extends BaseUI{
     if(CREAM_R[k])return['Churned at the Creamery.',ws('creamery')];if(LOOM_R[k])return['Woven at the Loom.',ws('loom')];
     if(RECIPES[k]&&RECIPES[k].bake)return['Baked fresh at the Bakery.',ws('bakery')];
     if(RECIPES[k])return['Made with care in the Jam Kitchen.',bld('kitch',st.kitch.built,()=>this.openKitchen())];return['A lucky find.',null]}
-  openInfo(k){const u=v=>this.u(v),[t,go]=this.itemSrc(k),tw=Math.min(this.W-u(16),u(380))-u(40),t0=this.txt(0,0,t,16,'#493126',{wrap:tw}),th=t0.height;t0.destroy();
-    const m=this.openPanel({title:itemName(k),icon:(this.invRows().find(r=>r[2]===k)||['icSatchel'])[0],bodyH:th+u(go?90:40),onClose:()=>{if(this.modal!==m)return;this.closeModal(true);this.still(()=>this.openInv(false,this.invF&&this.invF.at))},body:(c,b)=>{c.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:tw}));
-      if(go)c.add(this.button(0,b.y1-u(32),b.w-u(24),u(44),{label:'Go',style:'btnP',color:'#193d21',onTap:()=>{if(this.modal===m)this.goSrc(go)}}))}})}
+  /* Rob (Dec 22): opens over the Inventory, which stays open under it */
+  openInfo(k){const u=v=>this.u(v),c=this.modal;if(!c)return;const [t,go]=this.itemSrc(k),w=c.mw-u(24),t0=this.txt(0,0,t,16,'#493126',{wrap:w-u(40)}),th=t0.height;t0.destroy();
+    this.popOver(c,{w,bodyH:th+u(go?92:40),title:itemName(k),icon:(this.invRows().find(r=>r[2]===k)||['icSatchel'])[0],body:(p,b)=>{p.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:w-u(40)}));
+      if(go)p.add(this.button(0,b.y1-u(34),b.w-u(24),u(44),{label:'Go',style:'btnP',color:'#193d21',onTap:()=>{if(this.modal===c)this.goSrc(go)}}))}})}
   openSell(k){const u=v=>this.u(v),back=()=>{/* a second tap while this popup fades out does nothing */if(this.modal!==m)return;this.closeModal(true);this.still(()=>this.openInv(false,this.invF&&this.invF.at))},m=this.openPanel({title:'Sell '+itemName(k),icon:'item_'+k,bodyH:u(SELL_H+50),onClose:back,body:(c,b)=>{const n=G.st.items[k]||0;
       c.add(this.ntxt(-b.w/2+u(14),b.y0+u(24),'Have '+n,14,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));this.sellBox(c,b,b.y0+u(44),k,n,(q,bt)=>{const F=this.invF,rs=this.invRows().filter(r=>!F||F.tab==='all'||r[3]===F.tab),i=rs.findIndex(r=>r[2]===k);this.sellGo(k,q,bt);/* sold out: the next item is picked */if(F&&!(G.st.items[k]>0))F.sel=(rs[i+1]||rs[i-1]||[])[2]||null;back()})}})}
   /* one sale through the bin's rule, with coins flying from the button */

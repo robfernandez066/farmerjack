@@ -114,9 +114,9 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     const set=v=>{sc=Phaser.Math.Clamp(v,0,max);list.y=y0-sc;if(bar)bar.y=y0+(vh-bar.height)*(max?sc/max:0);vis()};
     const inV=p=>Math.abs(p.x-W/2)<=w/2&&p.y>=H/2+y0&&p.y<=H/2+y1;
     const off=()=>{this.input.off('pointerdown',dn);this.input.off('pointermove',mv);this.input.off('pointerup',up);this.input.off('wheel',wh)};
-    const dn=p=>{if(this.modal!==c){off();return}drag=inV(p)?{y:p.y,s:sc,moved:false}:null};
+    const dn=p=>{if(this.modal!==c){off();return}drag=inV(p)&&!(c.pop&&c.pop.hit(p))/* a finger on the box over the panel */?{y:p.y,s:sc,moved:false}:null};
     const mv=p=>{if(this.modal!==c){off();return}if(!drag||!p.isDown)return;if(!drag.moved&&Math.abs(p.y-drag.y)>u(8)){drag.moved=true;if(this.pressed)this.release(this.pressed,false)}if(drag.moved)set(drag.s-(p.y-drag.y))};
-    const up=()=>{drag=null};const wh=(p,o,dx,dy)=>{if(this.modal!==c){off();return}set(sc+dy*.5)};
+    const up=()=>{drag=null};const wh=(p,o,dx,dy)=>{if(this.modal!==c){off();return}if(c.pop&&c.pop.hit(p))return;set(sc+dy*.5)};
     this.input.on('pointerdown',dn);this.input.on('pointermove',mv);this.input.on('pointerup',up);this.input.on('wheel',wh);list.refresh=()=>set(sc);list.pos=()=>sc;list.to=set;/* read and restore the scroll position when a panel redraws itself */list.show=(a,b)=>set(a<sc?a:b>sc+vh?b-vh:sc);/* scroll just enough to show a..b */this.time.delayedCall(0,vis);return list}
   /* true for a tap on the same spot as the one that just opened the panel */
   reTap(p){const f=this.modal&&this.modal.fresh;return !!f&&f.t>Date.now()&&Math.abs(p.x-f.x)<this.u(40)&&Math.abs(p.y-f.y)<this.u(24)}
@@ -139,6 +139,14 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
      o: {title, icon, bodyH, footH=0, body(c,b), foot(c,b), lock, keep, onClose}. bodyH = height the body wants; b = {w, y0, y1} is the box it gets, relative to the panel ---- */
   openPanel(o){const u=v=>this.u(v),fH=o.footH||0,w=Math.min(this.W-u(16),u(380)),h=Math.min(this.H-u(8)-u(72),u(HDR_H)+o.bodyH+fH+u(5));
     return this.openModal(w,h,c=>{const y0=-h/2+u(HDR_H),y1=h/2-fH-u(5);if(fH){const Q=this.q2();c.add(this.slice(0,h/2-Q*2-fH/2,w-Q*4,fH,'ftr2'))}o.body(c,{w,y0,y1});if(fH&&o.foot)o.foot(c,{w,y0:h/2-fH-this.q2()*2,y1:h/2-this.q2()*2})},{lock:o.lock,keep:o.keep,onClose:o.onClose,dock:{title:o.title,icon:o.icon,rw:o.rw}})}
+  /* small box over an open panel, which stays as it is underneath. X, or a tap or scroll outside the box, closes only the box.
+     o: {w, bodyH, title, icon, body(p,b)}; everything is a child of the panel, so it goes when the panel goes */
+  popOver(c,o){const u=v=>this.u(v),w=o.w,h=u(HDR_H)+o.bodyH+u(5),W=this.W,H=this.H,I=this.input,p=this.add.container(0,0),box=this.add.container(0,0),a=I.activePointer,f={x:a.x,y:a.y,t:Infinity};if(c.pop)c.pop.shut();
+    /* a tap that closes the box does nothing else; the double tap that opened it does not close it */const veil=this.add.rectangle(0,H/2-c.y0,W,H,0x1e1414,.35).setInteractive(),pad=this.add.zone(0,0,w,h).setInteractive();
+    const hit=q=>Math.abs(q.x-W/2)<=w/2&&Math.abs(q.y-c.y0)<=h/2,wheel=q=>{if(!hit(q))shut()},shut=()=>{if(c.pop!==p)return;c.pop=null;this.tapGuard();Snd.whoosh(false);p.destroy()};
+    p.hit=hit;p.shut=shut;p.once('destroy',()=>I.off('wheel',wheel));I.on('wheel',wheel);veil.on('pointerdown',q=>{q.__ui=q.downTime;if(f.t>Date.now()&&Math.abs(q.x-f.x)<u(40)&&Math.abs(q.y-f.y)<u(24))return;shut()});pad.on('pointerdown',q=>q.__ui=q.downTime);this.onceShown(()=>{f.t=Date.now()+500});
+    box.add([this.slice(0,0,w,h,'pnl2'),pad]);p.add([veil,box]);c.add(p);c.pop=p;o.body(box,{w,y0:-h/2+u(HDR_H),y1:h/2-u(5)});this.panelHead(box,w,h,o);const x=this.button(w/2-u(31),-h/2+u(HDR_H/2),u(44),u(44),{icon:'icX',style:'btnX2',pitch:.9,onTap:shut});x.tutKey='any';box.add(x);
+    box.y=u(24);p.setAlpha(0);this.tweens.add({targets:box,y:0,duration:160,ease:'Quad.Out'});this.tweens.add({targets:p,alpha:1,duration:160});Snd.whoosh(true);return p}
   panelHead(c,w,h,D){const u=v=>this.u(v),Q=this.q2(),hh=u(HDR_H)-Q*2,y=-h/2+Q*2+hh/2;c.add(this.slice(0,y,w-Q*4,hh,'hdr2'));let x=-w/2+u(16);if(D.icon||D.pic){const ic=D.pic||this.img(0,y,D.icon,1);ic.y=y;ic.x=x+ic.displayWidth/2;c.add(ic);x=ic.x+ic.displayWidth/2+u(9)}
     const t=this.txt(x,y-u(2),D.title,20,D.col||'#ffecc4',{ox:0});t.setShadow(Q,Q,'#40291f',0,false,true);c.add(this.fitW(t,w/2-u(58)-x-(D.rw||0)/* room kept on the right, before the X */))}
   /* scrolling part of a panel body: rows hidden above or below the window can't be tapped */
