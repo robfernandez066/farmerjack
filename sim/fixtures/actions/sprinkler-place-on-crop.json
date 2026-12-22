@@ -1,6 +1,6 @@
 {
  "case": "sprinkler-place-on-crop",
- "src": "06cd082805ce",
+ "src": "2fe469653837",
  "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};st.gold=5000;Object.assign(st.plots[4],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:'sprinkler',erase:false,b:1,tab:'farm',pv:null};__G.ui.enterDeco(true)}",
  "run": "__G.farm.pvSet('sprinkler',st.plots[4].c,st.plots[4].r);__G.ui.decoConfirm()",
  "start": "2027-03-01T14:00:00.000Z",
@@ -23,6 +23,11 @@
      }
     },
     {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
      "path": "plots.4.crop",
      "before": "wheat",
      "after": null
@@ -42,8 +47,8 @@
      "after": null
     },
     {
-     "path": "sprkLg",
-     "after": 0
+     "path": "oldPaid",
+     "after": {}
     }
    ],
    "errors": []
@@ -65,6 +70,11 @@
      }
     },
     {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
      "path": "plots.4.crop",
      "before": "wheat",
      "after": null
@@ -84,8 +94,8 @@
      "after": null
     },
     {
-     "path": "sprkLg",
-     "after": 0
+     "path": "oldPaid",
+     "after": {}
     }
    ],
    "errors": []
@@ -107,6 +117,11 @@
      }
     },
     {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
      "path": "plots.4.crop",
      "before": "wheat",
      "after": null
@@ -126,8 +141,8 @@
      "after": null
     },
     {
-     "path": "sprkLg",
-     "after": 0
+     "path": "oldPaid",
+     "after": {}
     }
    ],
    "errors": []
