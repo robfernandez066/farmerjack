@@ -31,7 +31,7 @@ const METRICS = [
   ['beehives', 'Beehives bought', 'info'], ['honeyCollected', 'Honey collected', 'info'], ['fruitTrees', 'Fruit trees bought', 'info'], ['fruitPicked', 'Fruit picked', 'info'],
   ['greenhouseDay', 'Greenhouse placed (day)', 'info'], ['exoticsHarvested', 'Exotics harvested', 'info'], ['sheepDay', 'Sheep bought (day)', 'info'], ['loomGoods', 'Loom goods made', 'info'],
   ['wagonVisits', 'Wagon visits looked at', 'info'], ['wagonCrates', 'Wagon crates packed', 'info'], ['wagonsSent', 'Wagons sent', 'info'],
-  ['mineTrips', 'Mine trips', 'info'], ['rocksBroken', 'Rocks broken', 'info'], ['oreMined', 'Ore mined', 'info'], ['gemsMined', 'Gems mined', 'info'], ['pickAtEnd', 'Pick at the end (0 = Copper, 2 = Gold)', 'info'],
+  ['mineTrips', 'Mine trips', 'info'], ['rocksBroken', 'Rocks broken', 'info'], ['oreMined', 'Ore mined', 'info'], ['gemsMined', 'Gems mined', 'info'], ['pickAtEnd', 'Pick at the end (0 = Copper, 2 = Gold)', 'info'], ['lanternAtEnd', 'Lantern level at the end', 'info'], ['sifterAtEnd', 'Sifter level at the end', 'info'],
   ['jewelryWorn', 'Jewelry worn at the end', 'info'], ['jewelryBestTier', 'Best jewelry tier (0 = F, 9 = SSS+)', 'info'], ['jewelRerolls', 'Jewelry rerolls', 'info'],
   ['museumDay', 'Museum placed (day)', 'info'], ['trophiesPlaced', 'Trophies placed', 'info'],
   ['hallRevealedDay', 'Grange Hall revealed (day)', 'info'], ['hallRoseDay', 'Room 1, Rose, done (day)', 'info'], ['hallPipDay', 'Room 2, Pip, done (day)', 'info'], ['hallWaltDay', 'Room 3, Walt, done (day)', 'info'],

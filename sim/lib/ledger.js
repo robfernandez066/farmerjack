@@ -375,14 +375,13 @@ const LEDGER = {
     if (k === 'gem' ? !a.GEMS.some(([g_]) => g_ === res.item) || res.n !== 1 : res.item !== d.item || (d.item && res.n !== d.n && res.n !== d.n + 1)) out.push(`${k} rock gave ${res.n} ${res.item}`);
     return { delta: [['gold', d.gold || 0], ['xp', d.xp], ['mine.tot', 1], ['mine.en', 0], ...a.ORES.map((o) => [`items.${o}`, o === res.item ? res.n : 0])], out };
   },
-  actSellOre: ({ a, prev, args: [ks], res }) => {
-    const gold = ks.reduce((n, k) => n + num(prev, `items.${k}`) * a.GOODS[k].sell, 0);
-    return { delta: [['gold', gold], ['xp', 0], ...a.ORES.map((k) => [`items.${k}`, ks.includes(k) ? -num(prev, `items.${k}`) : 0])], out: res.gold === gold ? [] : [`Gemma paid ${res.gold}, table says ${gold}`] };
+  actBuyMineUp: ({ a, prev, args: [k], res }) => {
+    const lv = ((prev.mine && prev.mine[k]) || 0) + 1;
+    return { delta: [...Object.entries(a.MINE_UP[k].cost(lv)).map(([i, n]) => [i === 'gold' ? 'gold' : `items.${i}`, -n]), [`mine.${k}`, 1], ['mine.en', prev.mine ? 0 : a.MEN_MAX], ['xp', 0]], out: res.lv === lv ? [] : [`${k} went to level ${res.lv}, not ${lv}`] };
   },
-  actBuyPick: ({ a, prev }) => ({ delta: [...Object.entries(a.PICKS[((prev.mine && prev.mine.pick) || 0) + 1].cost).map(([k, n]) => [k === 'gold' ? 'gold' : `items.${k}`, -n]), ['mine.pick', 1]] }),
   actMineRefill: ({ a, prev, st }) => {
-    const e0 = prev.mine ? prev.mine.en : a.MEN_MAX, out = st.mine.adUsed && st.mine.day === a.dayKey() ? [] : ['mine refill not marked used today (could be taken twice)'];
-    if (Math.abs(st.mine.en - Math.min(a.MEN_MAX, e0 + a.MAD_EN)) > EPS) out.push(`mine refill took energy ${e0} -> ${st.mine.en}`);
+    const mx = a.menMax(), e0 = prev.mine ? prev.mine.en : mx, out = st.mine.adUsed && st.mine.day === a.dayKey() ? [] : ['mine refill not marked used today (could be taken twice)'];
+    if (Math.abs(st.mine.en - Math.min(mx, e0 + a.MAD_EN)) > EPS) out.push(`mine refill took energy ${e0} -> ${st.mine.en}`);
     return { delta: [['gold', 0], ['xp', 0]], out };
   },
   actJewelMake: ({ a, prev, st, args: [t, g_], res }) => {

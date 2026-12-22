@@ -227,7 +227,7 @@ const STATE = [
     },
   },
   {
-    id: 'phase3d-limits', desc: 'Wagon crates, the mine (pick, swings, rock), worn jewelry and Museum trophies stay within the tables',
+    id: 'phase3d-limits', desc: 'Wagon crates, the mine (upgrades, swings, rock), worn jewelry and Museum trophies stay within the tables',
     check: ({ api, st }) => {
       const out = [], w = st.wagon, m = st.mine;
       if (w && w.cr) {
@@ -238,7 +238,7 @@ const STATE = [
         }
       }
       if (m) {
-        if (!api.PICKS[m.pick]) out.push(`pick ${m.pick}`);
+        for (const [k, U] of Object.entries(api.MINE_UP)) { const l = m[k] ?? 0; if (!isInt(l) || l < 0 || (l > 0 && !U.cost(l))) out.push(`${k} level ${m[k]}`); }
         // no upper limit: a new pick bought mid-rock, or a save made between the last swing and the break, keeps the swings
         if (!(isInt(m.hits) && m.hits >= 0)) out.push(`${m.hits} swings on a rock`);
         if (m.rock != null && !api.MROCKS.some((r) => r.k === m.rock)) out.push(`rock ${m.rock}`);
@@ -288,7 +288,7 @@ const STATE = [
       const c = (v, max, name) => { if (typeof v !== 'number' || !Number.isFinite(v)) out.push(`${name} is ${v}`); else if (v < -EPS) out.push(`${name} below 0 (${v})`); else if (v > max + EPS) out.push(`${name} ${v} exceeds max ${max}`); };
       if (st.fish) c(st.fish.sta, api.RODS[st.fish.rod].max, 'fishing stamina');
       if (st.lum) c(st.lum.en, api.EN_MAX, 'woods energy');
-      if (st.mine) c(st.mine.en, api.MEN_MAX, 'mine energy');
+      if (st.mine) c(st.mine.en, api.menMax(), 'mine energy');
       return out;
     },
   },

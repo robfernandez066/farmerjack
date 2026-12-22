@@ -35,7 +35,7 @@ function build(seed) {
   st.stats = { ...st.stats, harvest: Math.max(1500, st.stats.harvest || 0), fell: Math.max(250, st.stats.fell || 0) };
   must(s.do('actPlaceTrophy', 'harvest'), 'trophy');
   for (const k of a.ORES) st.items[k] = 20;
-  must(s.do('actBuyPick'), 'pick');
+  must(s.do('actBuyMineUp', 'pick'), 'pick'); st.gold += 500; st.items.ore_copper = 20; must(s.do('actBuyMineUp', 'lamp'), 'lantern'); st.items.ore_iron = 40; st.items.ore_gold = 20;
   must(s.do('actJewelMake', 'ring', 1), 'ring');
   s.do('mineNextRock'); must(s.do('actMineHit'), 'swing'); must(s.do('actMineRefill'), 'refill');
   s.do('wagHere');
@@ -48,13 +48,13 @@ function build(seed) {
   return { s, save: s.exportSave(), now: s.now };
 }
 
-const F = '{ actWagFill, actWagSwap, actWagSend, actMineHit, actMineBreak, actSellOre, actBuyPick, actMineRefill, actJewelMake, actJewelReroll, actPlaceTrophy }';
+const F = '{ actWagFill, actWagSwap, actWagSend, actMineHit, actMineBreak, actBuyMineUp, actMineRefill, actJewelMake, actJewelReroll, actPlaceTrophy }';
 /* The same script in the page and headless. Rolls differ between the two, so only what does not depend on them is kept. */
 const SCRIPT = `
   const out = {}, why = (n, r) => { out[n] = r.ok ? 'AGAIN' : r.why; };
   why('crate', call('actWagFill', 0)); why('swap', call('actWagSwap', 1)); why('unpacked', call('actWagSend')); why('refill', call('actMineRefill')); why('trophy', call('actPlaceTrophy', 'harvest'));
   out.wagon = [1, 2].map((i) => call('actWagFill', i)); out.sent = [call('actWagSend')].map((r) => [r.ok, r.gold, r.xp]); why('sentAgain', call('actWagSend'));
-  out.sold = call('actSellOre', ['ore_copper']).n; why('soldAgain', call('actSellOre', ['ore_copper']));
+  out.sift = call('actBuyMineUp', 'sift').lv; why('siftAgain', call('actBuyMineUp', 'sift')); out.lamp = st.mine.lamp;
   let h, n = 0; do { h = call('actMineHit'); n++; } while (h.ok && !h.broke); out.swings = n; out.rock = call('actMineBreak').rock; why('rockAgain', call('actMineBreak'));
   out.reroll = call('actJewelReroll', 'ring').ok; out.ring = st.jewel.eq.ring.g; out.pick = st.mine.pick; out.fell = call('actPlaceTrophy', 'fell').ok; out.back = [st.wagon.cr, st.wagon.pd];
   return JSON.parse(JSON.stringify(out));`;
