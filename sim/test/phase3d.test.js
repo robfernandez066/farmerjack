@@ -60,6 +60,13 @@ test('Market Wagon: from L19, each crate pays once, one swap a crate, sent only 
   assert.strictEqual(s.do('wagHere'), true);
 });
 
+test('wagon: a quarter less gold, full XP, and planks for the first wagon sent each day only', () => {
+  const s = at(20), a = s.api, send = () => { s.do('wagHere'); pack(s); for (let i = 0; i < 3; i++) { const full = a.wagFull(s.st.wagon.cr[i]), r = s.do('actWagFill', i); assert.strictEqual(r.gold, Math.round(full * 0.75)); assert.strictEqual(r.xp, Math.round(full / 20)); } return s.do('actWagSend').planks; };
+  assert.strictEqual(send(), 2);
+  s.advance(a.WAG_AWAY); assert.strictEqual(send(), 0);
+  s.advance(86400000); assert.strictEqual(send(), 2);
+});
+
 test('mine: from L22, the first swing costs energy, a rock breaks after the pick\'s swings and pays once', () => {
   refused(at(21), 'locked', 'actMineHit');
   refused(at(22), 'norock', 'actMineHit');

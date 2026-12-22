@@ -367,7 +367,7 @@ class Farm extends Phaser.Scene{
     if(st.kitch.built){if(kitchSync()){Snd.chime();this.emSpark.explode(6,KITCH_X,KITCH_Y-30)}this.kitchFx();}
     this.binHint(any);this.buildQB();this.qbFx();if(st.coop.built){if(coopSync()){Snd.pop();this.emSpark.explode(5,COOP_X,COOP_Y-20)}}this.coopFx();if(st.barn.built){if(barnSync()){Snd.pop();this.emSpark.explode(5,BARN_X,BARN_Y-24)}}this.barnFx();
     if(this.smithSpr&&Math.random()<.02)this.clink();
-    if(carpDue()&&!this.carp){if(carpTick())save();this.spawnCarp(false)}
+    if(carpDue()&&!this.carp&&!(this.carpOut&&this.carpOut.scene)/* she leaves before she comes back with today's request */){if(carpTick())save();this.spawnCarp(false)}
     {const ph=pedTick();if(ph&&!this.ped)this.spawnPed(false);else if(!ph&&this.ped&&this.ped.ready)this.pedLeave()}
     if(this.carp&&!(this.carp.scene&&this.carp.spr.scene))this.carp=null;if(this.vil&&!(this.vil.scene&&this.vil.spr.scene))this.vil=null;
     if(this.carp&&!carpDue()&&this.carp.ready)this.carpLeave();
@@ -447,7 +447,7 @@ class Farm extends Phaser.Scene{
     arrive();if(!instant)this.poofIn(v,null,3)}
   pedLeave(){const v=this.ped;this.ped=null;delete this.vSpots.ped;if(!v||!v.scene)return;v.ready=false;if(v.bub)v.bub.destroy();if(G.ui&&G.ui.say)G.ui.say('ped',()=>v.scene?{x:v.x+(v.npc&&v.npc.scene?v.npc.x:0),y:v.y-30}:null,"I'll be back later!",2400);if(v.idle)v.idle.remove();v.cart.disableInteractive();
     if(v.npc&&v.npc.scene){v.npc.disableInteractive();if(v.npc.frame&&this.textures.exists('ped28p'))v.npc.setFrame(0)}this.poofOut(v,2500,3)}
-  carpLeave(){const v=this.carp;this.carp=null;delete this.vSpots.carp;if(!v||!v.scene||!v.spr.scene)return;v.ready=false;if(v.bub)v.bub.destroy();v.spr.disableInteractive();this.emHeart.explode(4,v.x,v.y-24);this.poofOut(v,900)}
+  carpLeave(){const v=this.carpOut=this.carp;this.carp=null;delete this.vSpots.carp;if(!v||!v.scene||!v.spr.scene)return;v.ready=false;if(v.bub)v.bub.destroy();v.spr.disableInteractive();this.emHeart.explode(4,v.x,v.y-24);this.poofOut(v,900)}
   /* ---- visitors (Rob, Dec 21): nobody walks in or out any more, so no lane is kept free for them. Everyone has a usual spot; if
      something was built there they use the nearest free one, and they come and go in a soft puff. ---- */
   /* w tiles in a row from c,r are free for visitor `key`. usual = its own usual spot, where a tree canopy above is fine. */

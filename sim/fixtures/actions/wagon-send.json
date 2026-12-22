@@ -1,6 +1,6 @@
 {
  "case": "wagon-send",
- "src": "124d934198cb",
+ "src": "e9d13f11b04f",
  "pre": "(s) => { Object.assign(s, { level: 19, xp: 0, wagon: { t: 0, cr, n: 2 } }); Object.assign(s.items, items); }",
  "steps": [
   {
@@ -22,7 +22,7 @@
     {
      "path": "gold",
      "before": 0,
-     "after": 1230
+     "after": 923
     },
     {
      "path": "xp",
@@ -33,6 +33,16 @@
      "path": "seeds.sunflower",
      "before": 0,
      "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 0,
+     "after": 2
     },
     {
      "path": "wagon.t",
@@ -67,6 +77,10 @@
      "path": "wagon.n",
      "before": 2,
      "after": 3
+    },
+    {
+     "path": "wagon.pd",
+     "after": "2027-03-01"
     },
     {
      "path": "stats",
@@ -83,7 +97,7 @@
     {
      "path": "gold",
      "before": 0,
-     "after": 1230
+     "after": 923
     },
     {
      "path": "xp",
@@ -94,6 +108,16 @@
      "path": "seeds.blueberry",
      "before": 0,
      "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 0,
+     "after": 2
     },
     {
      "path": "wagon.t",
@@ -128,6 +152,10 @@
      "path": "wagon.n",
      "before": 2,
      "after": 3
+    },
+    {
+     "path": "wagon.pd",
+     "after": "2027-03-01"
     },
     {
      "path": "stats",
@@ -144,7 +172,7 @@
     {
      "path": "gold",
      "before": 0,
-     "after": 1230
+     "after": 923
     },
     {
      "path": "xp",
@@ -155,6 +183,16 @@
      "path": "seeds.corn",
      "before": 0,
      "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 0,
+     "after": 2
     },
     {
      "path": "wagon.t",
@@ -189,6 +227,10 @@
      "path": "wagon.n",
      "before": 2,
      "after": 3
+    },
+    {
+     "path": "wagon.pd",
+     "after": "2027-03-01"
     },
     {
      "path": "stats",

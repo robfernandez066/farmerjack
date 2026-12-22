@@ -108,9 +108,9 @@ function actPlaceBuilding(k,x,y){const st=G.st,it=bItem(k);if(!it||!it.bld||!st[
 function actCollectFlour(){const st=G.st,m=st.mill,n=m.out;if(n<=0)return{ok:false,why:'none'};m.out=0;st.items.flour=(st.items.flour||0)+n;noteMade('flour',n);st.xp+=GOODS.flour.xp*n;return{ok:true,n,xp:GOODS.flour.xp*n}}
 
 /* ---- Hazel the carpenter (were Farm.tick, UI.fulfilCarp) ---- */
-function carpTick(){const st=G.st;if(carpDue()&&!st.carp.req){st.carp.req=makeCarpReq();return st.carp.req}return null}
+function carpTick(){const st=G.st;if(carpDue()&&!st.carp.req){st.carp.req=makeCarpReq();st.carp.req.day=dayKey();return st.carp.req}return null}
 function actHazel(){const st=G.st,rq=st.carp.req;if(!rq||!rq.lines.every(l=>lineHave(l)>=l.n))return{ok:false,why:'short'};rq.lines.forEach(lineTake);st.nails+=rq.nails;st.gold+=rq.gold;st.xp+=rq.xp;
-  const wasFirst=st.carp.first;st.carp.first=false;st.carp.req=null;st.carp.doneDay=dayKey();return{ok:true,req:rq,wasFirst}}
+  const wasFirst=st.carp.first;st.carp.first=false;st.carp.req=null;/* Rob (Dec 22): a request kept overnight counts for the day it was made, so today's comes right after it. One at most: today's is made today */st.carp.doneDay=rq.day||dayKey();return{ok:true,req:rq,wasFirst}}
 
 /* ---- fishing (were FishWorld.tryCast, FishUI.reelEnd / showChest / sellFish / buyRod) ---- */
 /* Spend stamina and pick what bites: the fish that got away last time, else a fresh roll. */
@@ -333,15 +333,15 @@ function actCommission(){const st=G.st;if(!townOpen()||st.level<COMM_UNLOCK)retu
    stall or the Museum stand. The wagon arrives through wagHere(), the next rock through mineNextRock(). */
 /* Load crate i of the parked wagon: its goods for wagPay gold and a little XP. Each crate pays once. */
 function actWagFill(i){const st=G.st,c=st.wagon&&st.wagon.cr&&st.wagon.cr[i];if(!c)return{ok:false,why:'away'};if(c.done)return{ok:false,why:'done'};if((st.items[c.k]||0)<c.n)return{ok:false,why:'short'};
-  const gold=wagPay(c),xp=Math.round(gold/20);st.items[c.k]-=c.n;c.done=1;st.gold+=gold;st.xp+=xp;qProg('wagon');return{ok:true,k:c.k,n:c.n,gold,xp}}
+  const gold=wagPay(c),xp=Math.round(wagFull(c)/20);st.items[c.k]-=c.n;c.done=1;st.gold+=gold;st.xp+=xp;qProg('wagon');return{ok:true,k:c.k,n:c.n,gold,xp}}
 /* Swap crate i for another request, once per crate. */
 function actWagSwap(i){const st=G.st,cr=st.wagon&&st.wagon.cr,c=cr&&cr[i];if(!c)return{ok:false,why:'away'};if(c.done)return{ok:false,why:'done'};if(c.sw)return{ok:false,why:'swapped'};
   const nc=wagCrate(cr.map(x=>x.k));nc.sw=1;cr[i]=nc;return{ok:true,k:nc.k,n:nc.n}}
-/* Send the fully packed wagon to market: the bonus, XP and WAG_SEEDS seeds of one of the three newest crops. It is back after WAG_AWAY. */
+/* Send the fully packed wagon to market: the bonus, XP, the first wagon's planks each day and WAG_SEEDS seeds of one of the three newest crops. It is back after WAG_AWAY. */
 const WAG_SEEDS=4;
 function actWagSend(){const st=G.st,w=st.wagon;if(!w||!w.cr)return{ok:false,why:'away'};if(!w.cr.every(c=>c.done))return{ok:false,why:'unpacked'};
-  const gold=wagBonus(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),seed=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
-  st.gold+=gold;st.xp+=xp;st.seeds[seed]=(st.seeds[seed]||0)+WAG_SEEDS;w.cr=null;w.t=now()+WAG_AWAY;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;return{ok:true,gold,xp,seed}}
+  const gold=wagBonus(),planks=wagPlanks(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),seed=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
+  st.gold+=gold;st.lum.planks+=planks;w.pd=dayKey();st.xp+=xp;st.seeds[seed]=(st.seeds[seed]||0)+WAG_SEEDS;w.cr=null;w.t=now()+WAG_AWAY;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;return{ok:true,gold,planks,xp,seed}}
 
 /* The rock to break: rolls the next one when the last is gone. */
 function mineNextRock(){const m=mineSt();if(!m.rock)m.rock=mineRoll();return m.rock}

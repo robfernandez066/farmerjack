@@ -69,9 +69,9 @@ const LEDGER = {
     if (JSON.stringify(p1.items) !== JSON.stringify(p0.items)) out.push("Pete's stock changed when he was sent off");
     return { delta: [], out };
   },
-  actHazel: ({ prev, st }) => {
+  actHazel: ({ a, prev, st }) => {
     const rq = prev.carp.req;
-    return { delta: [['nails', rq.nails], ['gold', rq.gold], ['xp', rq.xp]], out: st.carp.req ? ["Hazel's request still open after it was paid"] : [] };
+    return { delta: [['nails', rq.nails], ['gold', rq.gold], ['xp', rq.xp]], out: (st.carp.req ? ["Hazel's request still open after it was paid"] : []).concat(st.carp.doneDay === (rq.day || a.dayKey()) ? [] : [`Hazel's request of ${rq.day} counted for ${st.carp.doneDay}`]) };
   },
   actCast: ({ a }) => ({ delta: [['fish.sta', -a.STA_COST]] }),
   actLandFish: ({ a, res }) => ({ delta: [[`fish.bag.${res.sp}`, 1], [`fish.log.${res.sp}`, 1], ['xp', a.FISH[res.sp].xp]] }),
@@ -344,7 +344,7 @@ const LEDGER = {
     const c = prev.wagon.cr[i], pay = a.wagPay(c), out = [];
     if (res.gold !== pay) out.push(`crate paid ${res.gold}, price ${pay}`);
     if (c.done || !st.wagon.cr[i].done) out.push('crate not marked packed (could be paid twice)');
-    return { delta: [[`items.${c.k}`, -c.n], ['gold', pay], ['xp', res.xp]], out: out.concat(res.xp === Math.round(pay / 20) ? [] : [`crate gave ${res.xp} XP`]) };
+    return { delta: [[`items.${c.k}`, -c.n], ['gold', pay], ['xp', res.xp]], out: out.concat(res.xp === Math.round(a.wagFull(c) / 20) ? [] : [`crate gave ${res.xp} XP`]) };
   },
   actWagSwap: ({ prev, st, args: [i] }) => {
     const c0 = prev.wagon.cr, c1 = st.wagon.cr, out = [];
@@ -354,12 +354,14 @@ const LEDGER = {
   },
   actWagSend: ({ a, prev, st, res }) => {
     const w = prev.wagon, bonus = Math.round(w.cr.reduce((n, c) => n + a.wagPay(c), 0) * 0.5), out = [];
+    const planks = w.pd === a.dayKey() ? 0 : a.WAG_PLANKS; // the first wagon each day
     if (!w.cr.every((c) => c.done)) out.push('wagon sent with an unpacked crate');
+    if (st.wagon.pd !== a.dayKey()) out.push("today's wagon planks not marked paid (could be paid twice)");
     if (st.wagon.cr) out.push('wagon still here after it was sent (could be paid twice)');
     if (st.wagon.t !== a.now() + a.WAG_AWAY) out.push(`wagon back in ${st.wagon.t - a.now()} ms, table says ${a.WAG_AWAY}`);
     if (!a.CROPS[res.seed] || a.CROPS[res.seed].unlock > st.level) out.push(`wagon brought ${res.seed} seeds`);
     if (res.xp !== 40 + 5 * prev.level) out.push(`wagon gave ${res.xp} XP`);
-    return { delta: [['gold', bonus], ['xp', res.xp], [`seeds.${res.seed}`, a.WAG_SEEDS], ['wagon.n', 1]], out };
+    return { delta: [['gold', bonus], ['lum.planks', planks], ['xp', res.xp], [`seeds.${res.seed}`, a.WAG_SEEDS], ['wagon.n', 1]], out };
   },
   actMineHit: ({ a, prev, res }) => {
     const first = !(prev.mine.hits > 0);

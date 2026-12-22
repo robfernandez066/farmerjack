@@ -174,7 +174,9 @@ function wagCrate(ex){const P=wagPool().filter(k=>!ex.includes(k)),k=P[Math.floo
   const n=CROPS[k]?Math.max(4,Math.min(24,Math.round(180/it.sell)*2)):Math.max(2,Math.min(8,Math.round(540/it.sell)));return{k,n,done:0,sw:0}}
 function wagArrive(){const w=wagSt(),cr=[];for(let i=0;i<3;i++)cr.push(wagCrate(cr.map(c=>c.k)));w.cr=cr;w.t=0;save()}
 function wagHere(){const st=G.st;if(!st||st.tut<99||st.level<WAG_UNLOCK)return false;const w=wagSt();if(!w.cr&&now()>=w.t)wagArrive();return !!w.cr}
-const wagPay=c=>Math.round(Math.max(c.n*itemOf(c.k).sell*1.5,200+10*G.st.level)+20);
+/* Rob (Dec 22, Phase 3D review): the wagon pays a quarter less gold, and the first one sent each day also brings WAG_PLANKS planks. XP is
+   unchanged, so it still counts from the full price (wagFull) */
+const WAG_GOLD=.75,WAG_PLANKS=2,wagFull=c=>Math.round(Math.max(c.n*itemOf(c.k).sell*1.5,200+10*G.st.level)+20),wagPay=c=>Math.round(wagFull(c)*WAG_GOLD),wagPlanks=()=>wagSt().pd===dayKey()?0:WAG_PLANKS;
 function wagBonus(){const w=wagSt();return w.cr?Math.round(w.cr.reduce((a,c)=>a+wagPay(c),0)*.5):0}
 function wagCan(){const st=G.st,w=wagSt();return !!w.cr&&(w.cr.every(c=>c.done)||w.cr.some(c=>!c.done&&(st.items[c.k]||0)>=c.n))}
 /* the pet digs up one treasure a day near its bed */
