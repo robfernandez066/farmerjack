@@ -49,7 +49,6 @@ const LEDGER = {
     };
   },
   actSellBin: ({ a, args: [k], res }) => ({ delta: [[`items.${k}`, -res.n], ['gold', res.n * a.binPrice(k)]] }),
-  actBuySeeds: ({ a, args: [k], res }) => ({ delta: [[`seeds.${k}`, res.n], ['gold', -res.n * a.CROPS[k].seedCost]] }),
   actBuyExpansion: ({ a, prev, st, args: [i] }) => {
     const e = a.EXPANSIONS[i];
     const n = (e.c1 - e.c0 + 1) * (e.r1 - e.r0 + 1);

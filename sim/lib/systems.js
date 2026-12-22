@@ -21,10 +21,11 @@ const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
 /* Baselines (Rob, Dec 20):
    - 'none' stays the historical regression baseline (Phase 2B / PR 7 player).
    - 'approved' = every system from phases Rob has approved. A later phase's impact report uses it as the baseline, so
-     the report isolates only that phase's new systems: e.g. Phase 3D compares `approved` against `approved,<3D ids>`.
+     the report isolates only that phase's new systems: `approved` against `approved,<new ids>`.
    Add a phase's ids here when Rob gives its final approval. */
 const APPROVED = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped',
-  'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep']; // Phase 3A (Rob, Dec 21 11am ET) + 3B (Rob, Dec 21 6pm ET) + 3C (Rob, Dec 22 8am ET)
+  'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep',
+  'wagon', 'mine', 'jewel', 'museum']; // Phase 3A (Rob, Dec 21 11am ET) + 3B (Rob, Dec 21 6pm ET) + 3C (Rob, Dec 22 8am ET) + 3D (Rob, Dec 22 11am ET)
 
 /* 'none' | 'all' | 'approved' | 'approved,<new ids>' | 'board,well' | ['board'] -> sorted list of system ids (unknown ids throw). */
 function parseSystems(v) {
@@ -65,9 +66,9 @@ function checkSystems(f, id) {
   const nn = (k, ...fs_) => { for (const f_ of fs_) if (!(Number.isInteger((S[k] || {})[f_]) && S[k][f_] >= 0)) errs.push(`systems ${id}: ${k}.${f_} must be a whole number >= 0`); };
   const tf = (k, ...fs_) => { for (const f_ of fs_) if (typeof (S[k] || {})[f_] !== 'boolean') errs.push(`systems ${id}: ${k}.${f_} must be true or false`); };
   nn('sprk', 'max', 'minPlots', 'goldReserve');
-  nn('comp', 'max', 'goldReserve', 'planksReserve', 'minPlots', 'minMinutesLeft');
+  nn('comp', 'max', 'goldReserve', 'minPlots', 'minMinutesLeft');
   if (!p01((S.comp || {}).useChance)) errs.push(`systems ${id}: comp.useChance must be 0..1`);
-  nn('hive', 'max', 'goldReserve', 'planksReserve'); tf('hive', 'flowers');
+  nn('hive', 'max', 'goldReserve'); tf('hive', 'flowers');
   nn('fruit', 'apple', 'peach', 'goldReserve');
   nn('gh', 'goldReserve', 'keepStock', 'orderWaitHours'); tf('gh', 'upgrades');
   nn('sheep', 'goldReserve', 'planksReserve'); tf('sheep', 'usesLoom', 'upgrades');

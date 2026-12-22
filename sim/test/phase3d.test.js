@@ -234,10 +234,10 @@ test('player: each system alone is clean and does only its own thing; the same s
 });
 
 test('player: all of them with the approved systems reach a pick and jewelry; off = the old shape', () => {
-  const r = play('approved,wagon,mine,jewel,museum', 9);
+  const r = play('approved', 9);
   clean(r);
   assert.ok(r.metrics.wagonsSent > 0 && r.metrics.pickAtEnd > 0 && r.metrics.jewelryWorn > 0 && r.metrics.trophiesPlaced > 0, JSON.stringify(r.metrics));
-  const off = play('approved', 2);
+  const off = play('boosts,journal,board,shop,well,fest,pet,comm,ped,sprk,comp,hive,fruit,gh,sheep', 2); // Phase 3A + 3B + 3C
   for (const k of ['wagonsSent', 'rocksBroken', 'jewelryWorn', 'trophiesPlaced']) assert.ok(!(k in off.metrics));
   for (const k of ['wagon', 'mine', 'jeweler', 'museum']) assert.ok(!(k in off.time.activeMinByArea));
 });

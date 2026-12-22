@@ -41,21 +41,6 @@ test('the bin buys every crop and good at its own price; planks and nails cannot
   assert.ok(a.actSellWood('logs', 3).ok);
 });
 
-test('seeds are bought all or nothing at the table price', () => {
-  const sim = postTut({ strict: true }), { api: a, st } = sim, c = a.CROPS.wheat.seedCost;
-  st.gold = 5 * c; const had = st.seeds.wheat || 0;
-  assert.ok(sim.do('actBuySeeds', 'wheat', 5).ok);
-  assert.deepStrictEqual([st.gold, st.seeds.wheat], [0, had + 5]);
-  st.gold = 2 * c;
-  const before = JSON.stringify(st), locked = Object.keys(a.CROPS).find((k) => a.CROPS[k].unlock > st.level);
-  assert.strictEqual(a.actBuySeeds('wheat', 3).why, 'cost');
-  assert.strictEqual(a.actBuySeeds('wheat', 0).why, 'none');
-  assert.strictEqual(a.actBuySeeds('wheat', NaN).why, 'none');
-  assert.strictEqual(a.actBuySeeds(locked, 1).why, 'locked');
-  assert.strictEqual(a.actBuySeeds('nope', 1).why, 'locked');
-  assert.strictEqual(JSON.stringify(st), before, 'a refused purchase changes nothing');
-});
-
 test('orders and Hazel pay once: the second hand-over is refused', () => {
   const sim = postTut({ strict: true });
   sim.st.nextOrder = 0;
