@@ -193,8 +193,8 @@ function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked
 function actRestoreDeco(rc){const st=G.st;if(!rc||!rc.ok||rc.back||st.deco.includes(rc.o))return{ok:false,why:'none'};const {o,d}=rc;if(!tileFree(o.c,o.r,d))return{ok:false,why:'blocked'};if(d.fest?!((st.festOwn||{})[d.k]>0):st.gold<rc.gold||st.lum.planks<rc.planks)return{ok:false,why:'cost'};
   if(d.fest)st.festOwn[d.k]--;else{st.gold-=rc.gold;st.lum.planks-=rc.planks;if(rc.old)st.sprkLg++}{const away=now()-rc.at;if(d.hive&&o.t)o.t+=away;if(d.fruit&&o.p!=null){o.p+=away;o.f+=away}}st.deco.push(o);rc.back=1;if(d.sprk)clearPlot(o.c,o.r);return{ok:true,o}}
 /* Move a building (farmhouse, bin and quest board included) so its anchor tile (bCell) is c,r. */
-function actMoveBuilding(k,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};const c0=bCell(k,b[1],b[2]);if(c0[0]===c&&c0[1]===r)return{ok:false,why:'same'};
-  const [x,y]=bAt(k,c,r),m=G.movB;G.movB=k;const free=bFree(k,x,y);G.movB=m;if(!free)return{ok:false,why:'blocked'};st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);return{ok:true,x,y}}
+function actMoveBuilding(k,c,r,keep){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};const c0=bCell(k,b[1],b[2]);if(c0[0]===c&&c0[1]===r)return{ok:false,why:'same'};
+  const [x,y]=bAt(k,c,r),m=G.movB;G.movB=k;const free=bFree(k,x,y,keep);G.movB=m;if(!free)return{ok:false,why:'blocked'};st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);return{ok:true,x,y}}
 /* The Blacksmith, the pet bed and the town sign turn up by themselves at their levels: where the player already built on the usual
    spot, each takes the nearest free one. */
 function spotsSettle(){const st=G.st,m=G.movB;[['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()],['town',townSignOn()]].forEach(([k,on])=>{if(!on||(st.bpos&&st.bpos[k]))return;const [x,y]=BDEF[k],t=bTiles(k,x,y);G.movB=k;
