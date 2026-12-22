@@ -551,7 +551,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       let miss = missing(t.cost);
       if (miss.planks > 0 && S.lum.logs >= a.AXES[S.lum.axe].rate) { go('actTrade', cost.menuOpenSeconds + cost.tapSeconds, miss.planks); miss = missing(t.cost); }
       // nails: from the Blacksmith for gold, when nails are all that is missing (gold left for the target)
-      while (dec.buysNails && miss.nails > 0 && !miss.planks && S.level >= a.SMITH_UNLOCK && a.nailsLeft() > 0 && S.gold - a.NAIL_GOLD >= t.cost.gold && has()) {
+      while (dec.buysNails && miss.nails > 0 && !miss.planks && S.level >= a.SMITH_UNLOCK && a.nailsLeft() > 0 && S.gold - a.nailPrice() >= t.cost.gold && has()) {
         area = 'blacksmith';
         if (!go('actBuyNail', menu('smith') + cost.tapSeconds).ok) break;
         miss = missing(t.cost);

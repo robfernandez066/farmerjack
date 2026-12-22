@@ -107,6 +107,20 @@ test('farmhouse: needs its goals, pays its reward once per tier', () => {
   assert.strictEqual(s.do('actUpgradeHome').why, 'goals', 'the next tier has its own goals');
 });
 
+test('Blacksmith: each gold nail of the day costs the next price in the table, and midnight starts it over', () => {
+  const s = at(12, { gold: 249, nails: 0 });
+  const buy = () => { const g = s.st.gold, n = s.st.nails, r = s.do('actBuyNail'); if (r.ok) { assert.strictEqual(g - s.st.gold, r.gold); assert.strictEqual(s.st.nails, n + 1); } else assert.strictEqual(s.st.gold, g); return r.ok ? r.gold : r.why; };
+  assert.strictEqual(buy(), 'gold');
+  s.st.gold = 4250 + 499;
+  assert.deepStrictEqual([buy(), buy(), buy()], [250, 250, 250]);
+  s.st.gold = 499;
+  assert.strictEqual(buy(), 'gold', 'the 4th nail costs 500');
+  s.st.gold = 1e4;
+  assert.deepStrictEqual([buy(), buy(), buy(), buy()], [500, 1000, 2000, 'today']);
+  s.advance(DAY);
+  assert.strictEqual(buy(), 250, 'the first price again the next day');
+});
+
 test('Blacksmith: nails only from level 12, at most the daily cap, again next day; tools in tier order', () => {
   const s = at(11, { gold: 100000, nails: 20 });
   assert.strictEqual(s.do('actBuyNail').why, 'level');
