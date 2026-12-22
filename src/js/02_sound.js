@@ -25,7 +25,7 @@ const Snd={ctx:null,
     this.smpLast={};this.smpEnd=[];this.lastA=-9;this.bigT=-9;
     this.init();if(!this.ctx)return;this.ctx.resume().catch(()=>{});if(mus&&G.st&&G.st.music!==false)this.startMusic();if(ak)this.startAmb(ak);if(wk&&wk!=='clear')this.weatherAmb(wk)},
   /* Rob (Dec 17): volume sliders. st.vol {m,mu,sf,am} 0..1; ambience was too loud -> its bus tops out at .55 and defaults to half */
-  vol(){const st=G.st;if(!st)return{m:1,mu:1,sf:1,am:.5};if(!st.vol)st.vol={m:1,mu:st.music===false?0:1,sf:st.sfx===false?0:1,am:.5};return st.vol},
+  vol(){const st=G.st;if(!st)return{m:1,mu:1,sf:1,am:.5};if(!st.vol)st.vol={m:1,mu:st.music===false?0:1,sf:st.sfx===false?0:1,am:st.sfx===false?0:.5/* an old save with sounds off stays quiet: that switch muted the rain too */};return st.vol},
   applyVol(){const v=this.vol(),c=this.ctx;if(!c)return;const set=(n,x)=>{if(!n)return;n.gain.cancelScheduledValues(c.currentTime);n.gain.setTargetAtTime(x,c.currentTime,.03)};set(this.master,.9*v.m);set(this.musV,v.mu);set(this.sfx,.6*v.sf);set(this.ambB,.55*v.am)},
   applySfx(){this.applyVol()},
   /* Rob's UI pack (Dec 18): recorded tap/open/close/select/nope. A dedicated UI sound replaces a button click from the same press (no stacked clicks). */
@@ -80,7 +80,7 @@ const Snd={ctx:null,
     if(kind!=='rain'&&kind!=='snow')return;const s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const f=c.createBiquadFilter(),f2=c.createBiquadFilter(),g=c.createGain();
     if(kind==='rain'){f.type='bandpass';f.frequency.value=1100;f.Q.value=.5;f2.type='lowpass';f2.frequency.value=2200} /* Rob: rain was too loud/hissy */else{f.type='lowpass';f.frequency.value=480;f2.type='highpass';f2.frequency.value=90}
     s.connect(f);f.connect(f2);f2.connect(g);g.connect(this.ambB);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(kind==='rain'?.016:.03,c.currentTime+3);s.start();
-    const drip=kind==='rain'?setInterval(()=>{if(c.state!=='running'||this.vol().am<=0)return;if(Math.random()<.3){const b=1500+Math.random()*900;this.tone({f:b,f2:b*.7,d:.04,v:.006})}},500):0;this.wx={s,g,drip}},
+    const drip=kind==='rain'?setInterval(()=>{if(c.state!=='running')return;if(Math.random()<.3){const b=1500+Math.random()*900;this.tone({f:b,f2:b*.7,d:.04,v:.012,dest:this.ambB})}},500):0;this.wx={s,g,drip}},
   // ---- fishing sfx ----
   cast(){if(this.smp('fish_cast'))return;this.noise({f:450,f2:2400,q:.8,d:.28,v:.1});this.tone({f:1800,f2:2600,d:.05,v:.02,t:.02})},
   reelOut(){if(this.bufs&&this.bufs.fish_cast&&this.ctx&&this.ctx.currentTime-(this.smpLast.fish_cast??-9)<.8)return;/* cast clip already has the line whizz */if(this.smp('fish_line_reel',1,0,.3))return;for(let i=0;i<7;i++)this.tone({f:2100-i*90,type:'triangle',d:.02,v:.03,t:i*.055})},

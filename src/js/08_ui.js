@@ -251,7 +251,7 @@ class UI extends BaseUI{
   onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),adN=st.tut>=99?adsLeft():0,OL=orderLines(o),V=vill(o.who),showH=st.tut>=99&&st.level>=FR_UNLOCK,w=Math.min(this.W-u(24),u(320)),h0=adN?u(356):u(290);
     /* the card grows by a row per extra item (and by ex when the request text is long); D = what the parts above and below the rows shift by */
     const pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]),sayT=()=>this.txt(-w/2+u(96),0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:w-u(116)});
-    const t0=sayT(),qh=t0.height;t0.destroy();const qTop=-h0/2+u(showH?56:42),qBot=-u(8),ex=Math.max(0,qh-(qBot-qTop)),xr=(OL.length-1)*u(48)+ex,D=xr/2,h=h0+xr;
+    const t0=sayT(),qh=t0.height;t0.destroy();const qTop=-h0/2+u(showH?56:42),qBot=-u(8),xi=(OL.length-1)*u(48),ex=Phaser.Math.Clamp(qh-(qBot-qTop),0,Math.max(0,this.H-u(24)-h0-xi))/* never taller than the screen */,xr=xi+ex,D=xr/2,h=h0+xr;
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(showH?22:26),V.name,20,'#4a2f22',{bold:true}));if(showH)c.add(this.heartRow(0,-h/2+u(44),hearts(o.who),.8));
       const port=this.portrait(-w/2+u(48),-u(52)+ex/2-D,V.id,0,u(76));c.add(port);/* Rob (Dec 18): villager order lines stay */
       {const q=sayT();q.y=Phaser.Math.Clamp(-u(58),qTop+qh/2,qBot+ex-qh/2)-D;c.add(q)}
