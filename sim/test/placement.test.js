@@ -199,3 +199,22 @@ test('sweep: random Build-mode calls: refusals change nothing, accepted ones kee
   }
   assert.ok(ok > 500 && no > 500, `${ok} accepted, ${no} refused`);
 });
+
+test('removing a greenhouse keeps ripe crops, loses growing ones without a refund, and undo brings it back empty', () => {
+  const s = farm();
+  s.st.level = 19;
+  const d = s.api.decoOf('greenhouse'), spot = [];
+  for (let r = 0; r < 60 && !spot.length; r++) for (let c = 0; c < 60 && !spot.length; c++) if (s.api.tileFree(c, r, d)) spot.push(c, r);
+  const gh = { k: 'greenhouse', c: spot[0], r: spot[1], s: [{ k: 'coffee', t: s.api.now(), m: 1 }, { k: 'orchid', t: 0, m: 1 }, null] };
+  s.st.deco = [gh];
+  assert.strictEqual(s.api.ghGrowing(gh).length, 1, 'one bed still growing: the game asks first');
+  const seeds = JSON.stringify(s.st.seeds), gold = s.st.gold, orchids = s.st.items.orchid || 0;
+  const rc = s.do('actRemoveDeco', gh);
+  assert.ok(rc.ok);
+  assert.ok(s.st.items.orchid > orchids);
+  assert.strictEqual(s.st.items.coffee || 0, 0);
+  assert.strictEqual(JSON.stringify(s.st.seeds), seeds);
+  assert.strictEqual(s.st.gold, gold);
+  assert.ok(s.do('actRestoreDeco', rc).ok);
+  assert.strictEqual(s.api.ghGrowing(gh).length, 0);
+});

@@ -178,10 +178,11 @@ function clearPlot(c,r){const p=plotAt(c,r);if(!p)return null;const k=p.crop;p.c
 /* Pick a placed piece up and set it down with its left tile at c,r. Free; it keeps everything it holds. */
 function actMoveDeco(o,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};if(o.c===c&&o.r===r)return{ok:false,why:'same'};const d=decoOf(o.k);
   const m=G.movO;G.movO=o;const free=tileFree(c,r,d);G.movO=m;if(!free)return{ok:false,why:'blocked'};o.c=c;o.r=r;return{ok:true,lost:d.sprk?clearPlot(c,r):null}}
-/* Take a placed piece away: full refund (sprinklers: decoRefund). A greenhouse hands over ripe crops and the seeds still growing.
+/* Take a placed piece away: full refund (sprinklers: decoRefund). A greenhouse hands over ripe crops; those still growing are
+   lost with no refund, and the game asks first (Rob, Dec 21).
    The result is the receipt actRestoreDeco needs to undo it. */
 function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const i=(st.deco||[]).indexOf(o);if(i<0)return{ok:false,why:'unbuilt'};const d=decoOf(o.k),gold=d.fest?0:decoRefund(d),planks=d.fest?0:(d.pl||0),old=!!d.sprk&&sprkN()<=(st.sprkLg||0);
-  st.deco.splice(i,1);if(isBuild(d)){o.h=o.t=0}if(d.gh&&o.s){ghCollect(o);o.s.forEach(x=>{if(x)st.seeds[x.k]=(st.seeds[x.k]||0)+1});o.s=null}
+  st.deco.splice(i,1);if(isBuild(d)){o.h=o.t=0}if(d.gh&&o.s){ghCollect(o);o.s=null}
   if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1}else{st.gold+=gold;st.lum.planks+=planks;if(old)st.sprkLg--}
   return{ok:true,o,d,gold,planks,old}}
 /* Undo a removal: rc is the result actRemoveDeco gave. Pays back exactly what that removal refunded. */
