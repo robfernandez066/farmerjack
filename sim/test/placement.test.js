@@ -271,11 +271,26 @@ test('the order stand is there from the start, moves, and steps aside on farms w
   assert.ok(s.do('actMoveBuilding', 'stand', 9, 22).ok);
   assert.deepStrictEqual(at(), [9, 22]);
   assert.ok(s.do('actPlaceDeco', 'fence_h', 18, 14).ok);
+  refused(s, 'blocked', 'actPlaceDeco', 'fence_h', 9, 23); // the row in front, where the villager waits
   const save = Object.assign(copy(s.st), { level: 20 }); delete save.bpos.stand; // a farm from before the stand
   const old = farm(save, 0);
   old.api.spotsSettle(); old.sync(); // what opening the farm does
   assert.ok(old.st.bpos.stand);
   assert.ok(old.do('actClaimLogin').ok); // every invariant on the settled farm
+});
+
+test('a stand moved before it had its own front row steps aside only when something stands there', () => {
+  const s = farm({ level: 20 }), a = s.api;
+  assert.ok(s.do('actPlaceDeco', 'fence_h', 9, 23).ok);
+  const load = (c, r) => { const o = farm(Object.assign(copy(s.st), { bpos: { stand: [(c + 0.5) * 16, (r + 0.6) * 16] } }), 0); o.api.spotsSettle(); o.sync(); return o; }; // saved when it was 3 wide
+  const at = (o) => copy(o.api.bCell('stand', ...o.st.bpos.stand));
+  const free = load(10, 25), cell = at(free);
+  free.api.spotsSettle();
+  assert.deepStrictEqual(at(free), cell, 'it settles once');
+  assert.deepStrictEqual(cell, [10, 25], 'nothing in front: it keeps its right side');
+  const hit = load(9, 22);
+  assert.notDeepStrictEqual(at(hit), [9, 22]);
+  assert.ok(hit.do('actClaimLogin').ok); // every invariant on the settled farm
 });
 
 test('the pet bed and town sign move, never vanish, and step aside when their usual spot is built on', () => {
