@@ -17,6 +17,7 @@
     "browser:saves-roundtrip": "node browser/save-roundtrip.js",
     "browser:saves-roundtrip-3a": "node browser/save-roundtrip-3a.js",
     "browser:saves-roundtrip-3b": "node browser/save-roundtrip-3b.js",
+    "browser:saves-roundtrip-3c": "node browser/save-roundtrip-3c.js",
     "browser:play-existing": "node browser/existing-save-play.js",
     "browser:check": "node browser/capture-actions.js --check",
     "batch": "node tools/batch.js",

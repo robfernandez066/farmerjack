@@ -197,6 +197,32 @@ const STATE = [
     },
   },
   {
+    id: 'phase3c-limits', desc: 'Beehives, compost bins, greenhouse beds, sheep and placed-piece counts stay within the tables',
+    check: ({ api, st }) => {
+      const out = [], n = {};
+      for (const o of st.deco || []) {
+        const d = api.decoOf(o.k);
+        if (!d) continue; // reported by free-placement
+        n[o.k] = (n[o.k] || 0) + 1;
+        if (d.hive && o.h != null && !(isInt(o.h) && o.h >= 0 && o.h <= api.HIVE_CAP)) out.push(`hive holds ${o.h} honey (max ${api.HIVE_CAP})`);
+        if (d.comp && o.cm != null && !(isInt(o.cm) && o.cm >= 0 && o.cm <= api.COMP_NEED)) out.push(`compost bin holds ${o.cm} (max ${api.COMP_NEED})`);
+        if (d.gh && o.s) {
+          if (o.s.length > api.GH_SLOTS) out.push(`greenhouse has ${o.s.length} beds (max ${api.GH_SLOTS})`);
+          for (const x of o.s) if (x && !api.EXO[x.k]) out.push(`greenhouse grows ${x.k}, not an exotic`);
+        }
+        if (d.k === 'loom' && (o.q || []).length > api.wsUp(o).slots) out.push(`Loom queue ${o.q.length} (max ${api.wsUp(o).slots})`);
+      }
+      for (const [k, c] of Object.entries(n)) { const m = api.decoOf(k).max; if (m && c > m) out.push(`${c} x ${k} placed (max ${m})`); }
+      const b = st.barn;
+      if (b && b.sheep) {
+        if (!b.built) out.push('sheep without a barn');
+        if (b.sheep.length !== api.SHEEP_N) out.push(`${b.sheep.length} sheep (table says ${api.SHEEP_N})`);
+        if (st.level < api.SHEEP_UNLOCK) out.push(`sheep at level ${st.level}, unlock at ${api.SHEEP_UNLOCK}`);
+      }
+      return out;
+    },
+  },
+  {
     id: 'nail-cap', desc: "The Blacksmith's gold nails bought today never pass the daily cap",
     check: ({ api, st }) => { const n = st.smith && st.smith.bought; return n == null || (isInt(n) && n >= 0 && n <= api.NAIL_DAY) ? [] : [`${n} gold nails bought today (cap ${api.NAIL_DAY})`]; },
   },

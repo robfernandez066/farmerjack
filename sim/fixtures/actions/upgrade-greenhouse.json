@@ -1,0 +1,95 @@
+{
+ "case": "upgrade-greenhouse",
+ "src": "56512549ffd6",
+ "pre": "(s) => { Object.assign(s, { level: 18, xp: 0, gold: 900, nails: 3 }); s.deco.push({ k: 'greenhouse', c: 3, r: 26, s: [null, null, null, null] }); s.lum.planks = 4; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openWsUp(st.deco.find(o=>o.k==='greenhouse'))"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Upgrade"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 900,
+     "after": 100
+    },
+    {
+     "path": "deco.0.lv",
+     "after": 1
+    },
+    {
+     "path": "nails",
+     "before": 3,
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 4,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 900,
+     "after": 100
+    },
+    {
+     "path": "deco.0.lv",
+     "after": 1
+    },
+    {
+     "path": "nails",
+     "before": 3,
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 4,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 900,
+     "after": 100
+    },
+    {
+     "path": "deco.0.lv",
+     "after": 1
+    },
+    {
+     "path": "nails",
+     "before": 3,
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 4,
+     "after": 1
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

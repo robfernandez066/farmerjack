@@ -111,7 +111,7 @@ function giveLogin(r){const st=G.st;if(r.gold)st.gold+=r.gold;if(r.xp)st.xp+=r.x
 CLEAR_COST.fence=0;/* Rob (Dec 21): every tile can be freed, so the old fence pieces clear like rocks */
 const natKind=d=>d.k.startsWith('tree')?'tree':d.k;
 function natAt(c,r){/* Rob: let the player clear trees, bushes, rocks and stumps (Decorate > remove) */let best=null,bd=1e9;DECOR.forEach(d=>{if(!(natKind(d) in CLEAR_COST))return;const dc=Math.floor(d.x/T),dr=Math.floor(d.y/T),tall=natKind(d)==='tree';if(Math.abs(dc-c)>(tall?1:0))return;if(r>dr||r<dr-(tall?3:0))return;const dist=Math.abs(d.x-(c*T+8))+Math.abs(dr-r)*2;if(dist<bd){bd=dist;best=d}});return best}
-/* Greenhouse (L18): 4 beds, any crop in any season, no watering, 3 crops per seed [numbers are guesses] */
+/* Greenhouse (L18): 4 beds, exotic crops only (Rob, Dec 22), no watering, 3 crops per seed [numbers are guesses] */
 const GH_SLOTS=4,GH_YIELD=3,GH_SPEED=.8;
 /* ---- Greenhouse exotics (Rob, Dec 17): crops that only grow in the greenhouse, about a day each [numbers are guesses] ---- */
 const EXO={coffee:{name:'Coffee',pl:'coffee beans',grow:72000,sell:140,xp:28,seed:120},cocoa:{name:'Cocoa',pl:'cocoa pods',grow:79200,sell:170,xp:32,seed:150},vanilla:{name:'Vanilla',pl:'vanilla pods',grow:86400,sell:210,xp:38,seed:180},orchid:{name:'Orchid',pl:'orchids',grow:86400,sell:280,xp:46,seed:220}},EXO_K=Object.keys(EXO),EXO_R=['mocha','cocoacake','vpud','bouquet'];
@@ -122,10 +122,9 @@ EXO_R.forEach(r=>BOOK.push({r,b:RECIPES[r].bake?'bake':'kitch',need:'gh'}));
 EXO_K.forEach((k,i)=>{ICON['item_'+k]=['exo26',i];ICON['seed_'+k]=['exoseed26',i]});EXO_R.forEach((k,i)=>ICON['item_'+k]=['exog26',i]);
 [['grandpa',['coffee','mocha']],['baker',['cocoa','cocoacake']],['kid',['vpud']],['florist',['orchid','bouquet']]].forEach(([id,ks])=>{const v=VILLS.find(x=>x.id===id);if(v)ks.forEach(k=>{if(!v.likes.includes(k))v.likes.push(k)})});
 const hasGH=()=>(G.st.deco||[]).some(o=>o.k==='greenhouse'),exoGoods=()=>{const st=G.st;return st.kitch&&st.kitch.built&&hasGH()?EXO_R.filter(r=>learned(r)):[]};
-const ghMs=(k,m)=>Math.round((CROPS[k]||EXO[k]).grow*1000*GH_SPEED*(m||1)*Math.max(.3,1-jb('walleye')-pb('grow'))),ghIsReady=x=>!!x&&now()>=x.t+ghMs(x.k,x.m),ghReady=o=>(o.s||[]).filter(ghIsReady).length;
+const ghMs=(k,m)=>Math.round(EXO[k].grow*1000*GH_SPEED*(m||1)*Math.max(.3,1-jb('walleye')-pb('grow'))),ghIsReady=x=>!!x&&now()>=x.t+ghMs(x.k,x.m),ghReady=o=>(o.s||[]).filter(ghIsReady).length;
 const ghGrowing=o=>((o&&o.s)||[]).filter(x=>x&&!ghIsReady(x));
-function ghCollect(o){const st=G.st,got=[];(o.s||[]).forEach((x,i)=>{if(!ghIsReady(x))return;const n=ghUp(o).y+(grand()<jb('muskie')?1:0);st.items[x.k]=(st.items[x.k]||0)+n;noteMade(x.k,n);st.xp+=ITEM(x.k).xp*n;if(CROPS[x.k])qProg('harvest',{crop:x.k,n});got.push([x.k,n]);o.s[i]=null});if(got.length)save();return got}
-function ghPlant(o,k,one){/* exotic seeds are bought per bed, no seed stock */const st=G.st;o.s=o.s||Array(GH_SLOTS).fill(null);let n=0,spent=0;for(let i=0;i<GH_SLOTS;i++){if(o.s[i])continue;const c=EXO[k].seed;if(st.gold<c)break;st.gold-=c;spent+=c;o.s[i]={k,t:now(),m:ghUp(o).mul};n++;if(one)break}if(n)save();return{n,spent}}
+function ghCollect(o){const st=G.st,got=[];(o.s||[]).forEach((x,i)=>{if(!ghIsReady(x))return;const n=ghUp(o).y+(grand()<jb('muskie')?1:0);st.items[x.k]=(st.items[x.k]||0)+n;noteMade(x.k,n);st.xp+=EXO[x.k].xp*n;got.push([x.k,n]);o.s[i]=null});if(got.length)save();return got}
 const HIVE_LV=9,HIVE_MS=900000,HIVE_CAP=3,HIVE_FLOWER=.5; // honey every 15 min from the moment it is placed (Rob, Dec 21: no quick first one), 50% faster near flowerbeds (3 tiles) [guesses]
 function hiveFast(o){return (G.st.deco||[]).some(d=>d.k.startsWith('flowerbed')&&Math.abs(d.c-o.c)<=3&&Math.abs(d.r-o.r)<=3)}
 function hiveMs(o){return Math.round(HIVE_MS/(1+(hiveFast(o)?HIVE_FLOWER:0))*(1-pb('prod')-jb('whitefish')))}

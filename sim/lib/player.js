@@ -31,11 +31,11 @@
 
    Phase 3A (optional, per profile, lib/systems.js): Fish Monger boosts, journal claims, the Town Board, the town shop
    and the wishing well. Phase 3B (same switches): festival giving, the pet (adopt, dig, level, lock, reroll) and Mabel's
-   commission, and the Produce Peddler (ped). Off unless the run lists them.
+   commission, and the Produce Peddler (ped). Phase 3C: the Build-mode producers: sprinklers, compost, beehives, fruit
+   trees, the greenhouse, sheep and the Loom. Off unless the run lists them.
 
    Not modelled (scene-only or out of scope, README "Limitations"): the tutorial itself (assumed tutorialMinutes), the
-   mine, town restoration, the greenhouse, the Loom/sheep, beehives and
-   fruit trees, friendship gifts. Orders for goods the player cannot make are declined. */
+   mine, town restoration, the Market Wagon, the Jeweler, the Museum, friendship gifts. Orders for goods the player cannot make are declined. */
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
 const { startSave, etMidnight } = require('./starts');
@@ -58,6 +58,7 @@ const SPEND = {
   actPlant: 'seeds', actBuyExpansion: 'land', actPlaceBuilding: 'buildings', actPlaceDeco: 'buildings', actUpgrade: 'building upgrades',
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
   actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls', actPedBuy: 'Produce Peddler',
+  actGhPlant: 'exotic seeds', actBuySheep: 'sheep',
 };
 /* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
 const SRC = (rule) => rule.replace(/^act/, '');
@@ -106,14 +107,17 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const menu = (k) => (opened.has(k) ? 0 : (opened.add(k), cost.menuOpenSeconds));
   const add = (o, k, n) => { if (n) o[k] = (o[k] || 0) + n; };
 
+  /* Phase 3C goods and pieces get their own lines (never reached with those systems off). */
+  const binKind = (k) => (a.EXO[k] || a.EXO_R.includes(k) ? 'bin: exotics' : k === 'honey' || k === 'apple' || k === 'peach' ? 'bin: honey and fruit' : k === 'wool' || a.LOOM_R[k] ? 'bin: wool goods' : 'bin: goods');
+  const PIECE = { sprinkler: 'sprinklers', compost: 'compost bins', beehive: 'beehives', flowerbed_red: 'beehives', tree_apple: 'fruit trees', tree_peach: 'fruit trees' };
   function book(rule, args, r, dg) {
     if (!dg) return;
     if (dg > 0) {
       let k = EARN[rule] || `other: ${rule}`;
-      if (rule === 'actSellBin' && !a.CROPS[args[0]]) k = 'bin: goods';
+      if (rule === 'actSellBin' && !a.CROPS[args[0]]) k = binKind(args[0]);
       if (rule === 'actFulfilOrder' && args[0] > 1) { const base = Math.round(dg / args[0]); add(earned, 'villager orders', base); add(earned, 'order ad bonus', dg - base); return; }
       add(earned, k, dg);
-    } else add(spent, SPEND[rule] || `other: ${rule}`, -dg);
+    } else add(spent, (rule === 'actPlaceDeco' && PIECE[args[0]]) || SPEND[rule] || `other: ${rule}`, -dg);
   }
   /* One player action: refused for lack of session time before anything happens; else run, pay the time, book gold. */
   function go(rule, secs, ...args) {
@@ -145,6 +149,11 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const built = (k) => !!(st()[k] && st()[k].built);
   const cream = () => (st().deco || []).find((o) => o.k === 'creamery');
   const bakery = () => (st().deco || []).find((o) => o.k === 'bakery');
+  /* Phase 3C pieces: every placed piece of a kind, for the systems this player uses */
+  const pieces = (id, k) => (sys[id] ? (st().deco || []).filter((o) => o.k === k) : []);
+  const piece = (id, k) => pieces(id, k)[0];
+  const sprinklers = () => pieces('sprk', 'sprinkler');
+  const inReach = (o, p) => Math.abs(o.c - p.c) <= a.SPRK_R && Math.abs(o.r - p.r) <= a.SPRK_R;
   const uses = { coop: dec.usesCoop, barn: dec.usesBarn, kitch: dec.usesKitchen, creamery: dec.usesCreamery };
   /* Which producer makes k: 'crop' | 'mill' | 'bake' | 'coop' | 'barn' | 'kitch' | 'cream' | null (cannot make it).
      Dec 21 design build: the Mill grinds flour; bread and the other bake recipes come from the Bakery. */
@@ -155,6 +164,11 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (a.RECIPES[k] && a.RECIPES[k].bake) return bakery() && a.bakeKnown(k) && Object.keys(a.RECIPES[k].need).every((i) => maker(i)) ? 'bake' : null;
     if (k === 'egg') return built('coop') && uses.coop ? 'coop' : null;
     if (k === 'milk') return built('barn') && uses.barn ? 'barn' : null;
+    if (k === 'honey') return piece('hive', 'beehive') ? 'hive' : null;
+    if (k === 'apple' || k === 'peach') return sys.fruit && a.canMake(k) ? 'tree' : null;
+    if (a.EXO[k]) return piece('gh', 'greenhouse') ? 'gh' : null;
+    if (k === 'wool') return sys.sheep && S.barn && S.barn.sheep ? 'sheep' : null;
+    if (a.LOOM_R[k]) return piece('sheep', 'loom') && maker('wool') ? 'loom' : null;
     if (a.CREAM_R[k]) return cream() && uses.creamery && maker('milk') ? 'cream' : null;
     if (a.RECIPES[k]) return built('kitch') && uses.kitch && a.kitchShown(k) && Object.keys(a.RECIPES[k].need).every((i) => maker(i)) ? 'kitch' : null;
     return null;
@@ -162,7 +176,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const canMake = (k) => !!maker(k);
   /* An order's lines: multi-item orders carry o.lines (all-or-nothing); single orders are {crop, qty}. */
   const lines = (o) => a.orderLines(o).map((l) => ({ k: l.crop, n: l.qty }));
-  const recipeOf = (k) => (maker(k) === 'cream' ? a.CREAM_R[k] : a.RECIPES[k]);
+  const recipeOf = (k) => (a.LOOM_R[k] || (maker(k) === 'cream' ? a.CREAM_R[k] : a.RECIPES[k]));
   /* Units of k already in production (not yet in the inventory). */
   function coming(k) {
     const S = st();
@@ -173,6 +187,10 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       case 'barn': return (S.barn.out || 0) + S.barn.cows.filter((t) => t > 0).length;
       case 'kitch': return (S.kitch.out[k] || 0) + S.kitch.q.filter((q) => q.r === k).length;
       case 'cream': return ((cream().q) || []).filter((q) => q.k === k).length;
+      case 'hive': return pieces('hive', 'beehive').reduce((n, o) => n + (o.h || 0), 0);
+      case 'gh': return (piece('gh', 'greenhouse').s || []).filter((x) => x && x.k === k).length * a.ghUp(piece('gh', 'greenhouse')).y;
+      case 'sheep': return (S.barn.wool || 0) + S.barn.sheep.filter((t) => t > 0).length;
+      case 'loom': return (piece('sheep', 'loom').q || []).filter((q) => q.k === k).length;
       default: return 0;
     }
   }
@@ -190,6 +208,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       if (m === 'mill') want('wheat', Math.ceil(short / a.FLOUR_N) * a.FLOUR_WHEAT, depth + 1);
       else if (m === 'coop') want('wheat', short, depth + 1);
       else if (m === 'barn') want('wheat', short * a.BARN_FEED, depth + 1);
+      else if (m === 'sheep') want('wheat', short * a.SHEEP_FEED, depth + 1);
+      else if (m === 'hive' || m === 'tree' || m === 'gh') return; // nothing to grow on the plots for these
       else for (const [i, q] of Object.entries(recipeOf(k).need)) want(i, short * q, depth + 1);
     };
     if (S.order && lines(S.order).every((l) => canMake(l.k))) for (const l of lines(S.order)) want(l.k, l.n);
@@ -209,6 +229,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (S.mill.built && dec.bakesBread) w(a.FLOUR_WHEAT * Math.max(0, a.millSlots() - S.mill.q.length));
     if (maker('egg')) w(S.coop.hens.filter((t) => t === 0).length);
     if (maker('milk')) w(a.BARN_FEED * S.barn.cows.filter((t) => t === 0).length);
+    if (maker('wool')) w(a.SHEEP_FEED * S.barn.sheep.filter((t) => t === 0).length);
+    if (maker('coffee') && sys.gh.keepStock && !noTargets) for (const k of a.EXO_K) keep[k] = Math.max(keep[k] || 0, sys.gh.keepStock);
     if (dec.stockForOrders && !noTargets) for (const k of unlocked()) keep[k] = Math.max(keep[k] || 0, stockTarget(k));
     return keep;
   }
@@ -262,16 +284,21 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     const S = st();
     for (const p of S.plots) if (a.plotStage(p) === 3) { if (!go('actHarvest', plotSecs('harvest'), p).ok && out) return; }
     lvUp();
+    if (sys.sprk) { buySprinkler(); if (!has()) return; }
+    const spk = sprinklers();
     const want = shortfalls();
     const touched = new Set();
     for (const p of S.plots) {
       if (!has()) return;
+      if (spk.length && a.plotBlocked(p)) continue; // a sprinkler stands here
       if (!p.crop) {
         let k;
         if (want.length && !chance(dec.mistakeRate)) { k = want[0][0]; if (--want[0][1] <= 0) want.shift(); }
         else k = filler();
         if (!go('actPlant', plotSecs(`plant:${k}`), p, k).ok) continue;
       }
+      // a sprinkler in reach waters it on the farm's next tick, at no player time
+      if (p.crop && !p.w && spk.some((o) => inReach(o, p))) { const r = s.do('actSprinkle'); if (r.ok) add(tally, 'sprinkled', r.plots.length); }
       if (p.crop && !p.w) go('actWater', plotSecs('water'), p, touched);
     }
   }
@@ -288,10 +315,12 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (built('kitch') && a.kitchOut() > 0) { if (go('actCollectKitchen', cost.tapSeconds).ok) mark('firstJar'); lvUp(); }
     const o = cream();
     if (o && (o.q || []).some((q) => q.t <= s.now)) { if (go('actWsCollect', cost.tapSeconds, o).ok) mark('firstDairy'); lvUp(); }
+    gatherProducers();
     if (!has()) return;
     // feed: hens and cows eat wheat (kept back in reserve())
     if (maker('egg') && S.coop.hens.some((t) => t === 0) && (S.items.wheat || 0) >= 1) go('actFeedCoop', menu('coop') + cost.tapSeconds);
-    if (maker('milk') && S.barn.cows.some((t) => t === 0) && (S.items.wheat || 0) >= a.BARN_FEED) go('actFeedBarn', menu('barn') + cost.tapSeconds);
+    const hungrySheep = maker('wool') && S.barn.sheep.some((t) => t === 0) && (S.items.wheat || 0) >= a.SHEEP_FEED;
+    if ((maker('milk') && S.barn.cows.some((t) => t === 0) && (S.items.wheat || 0) >= a.BARN_FEED) || hungrySheep) go('actFeedBarn', menu('barn') + cost.tapSeconds);
     // grind: the Mill turns wheat into flour (rule still named actBake)
     if (S.mill.built && (dec.bakesBread || needs().flour || needs().bread)) {
       while (has() && S.mill.q.length < a.millSlots() && (S.items.wheat || 0) >= a.FLOUR_WHEAT) { if (!go('actBake', menu('mill') + cost.tapSeconds).ok) break; }
@@ -308,12 +337,13 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       const ok = Object.entries(r.need).every(([x, q]) => (S.items[x] || 0) - (keep[x] || 0) >= q);
       if (!ok) return false;
       if (m === 'kitch') return go('actCook', menu('kitch') + cost.menuReadSeconds + cost.tapSeconds, k).ok;
+      if (m === 'loom') { const r = go('actWsMake', menu('loom') + cost.menuReadSeconds + cost.tapSeconds, piece('sheep', 'loom'), k); if (r.ok) add(tally, 'loomGoods', 1); return r.ok; }
       if (m === 'bake') return go('actWsMake', menu('bake') + cost.menuReadSeconds + cost.tapSeconds, bakery(), k).ok;
       return go('actWsMake', menu('cream') + cost.menuReadSeconds + cost.tapSeconds, cream(), k).ok;
     };
     for (const k of Object.keys(need)) {
       const m = maker(k);
-      if (m !== 'kitch' && m !== 'cream' && m !== 'bake') continue;
+      if (m !== 'kitch' && m !== 'cream' && m !== 'bake' && m !== 'loom') continue;
       let short = need[k] - (S.items[k] || 0) - coming(k);
       while (short-- > 0 && has() && cookFor(k, 0, {})) { /* one jar per cook */ }
     }
@@ -326,13 +356,13 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
     if (!dec.cooksForSale || !has()) return;
     const keep = reserve();
-    for (const m of ['kitch', 'cream', 'bake']) {
-      const cands = [...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R)].filter((k, i, l) => l.indexOf(k) === i && maker(k) === m);
+    for (const m of piece('sheep', 'loom') ? ['kitch', 'cream', 'bake', 'loom'] : ['kitch', 'cream', 'bake']) {
+      const cands = [...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R), ...Object.keys(a.LOOM_R)].filter((k, i, l) => l.indexOf(k) === i && maker(k) === m);
       cands.sort((x, y) => a.GOODS[y].sell - a.GOODS[x].sell);
       for (const k of cands) {
         let guard = 8;
         while (guard-- > 0 && has()) {
-          const o = m === 'cream' ? cream() : bakery();
+          const o = m === 'cream' ? cream() : m === 'loom' ? piece('sheep', 'loom') : bakery();
           const free = m === 'kitch' ? S.kitch.q.length < a.kitchSlots() : (o.q || []).length < a.wsUp(o).slots;
           if (!free || !cookFor(k, 0, keep)) break;
         }
@@ -354,6 +384,22 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     });
   }
 
+  /* Phase 3C gh.orderWaitHours: exotics take about a day, so an order that needs them (also inside a recipe) is kept only
+     when stock plus the beds ripe within that many hours cover it. */
+  function exoticsSoon(o) {
+    const g = piece('gh', 'greenhouse');
+    if (!g) return true;
+    const S = st(), need = {};
+    const want = (k, n) => {
+      if (a.EXO[k]) { need[k] = (need[k] || 0) + n; return; }
+      const R = a.RECIPES[k];
+      if (R && a.EXO_R.includes(k)) { const short = n - (S.items[k] || 0) - coming(k); if (short > 0) for (const [i, q] of Object.entries(R.need)) want(i, short * q); }
+    };
+    for (const l of lines(o)) want(l.k, l.n);
+    const soon = (k) => (g.s || []).filter((x) => x && x.k === k && x.t + a.ghMs(x.k, x.m) <= s.now + sys.gh.orderWaitHours * HOUR).length * a.ghUp(g).y;
+    return Object.entries(need).every(([k, n]) => (S.items[k] || 0) + soon(k) >= n);
+  }
+
   function orders() {
     area = 'orders';
     const S = st();
@@ -362,7 +408,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (S.order && lines(S.order).every((l) => (S.items[l.k] || 0) >= l.n)) {
       const ad = P.monetization.watchesBonusAds && a.adsLeft() > 0;
       if (go('actFulfilOrder', cost.menuOpenSeconds + cost.tapSeconds + (ad ? cost.adWatchSeconds : 0), ad ? a.AD_ORDER_MUL : 1).ok) { lvUp(); mark('firstOrder'); }
-    } else if (S.order && (!lines(S.order).every((l) => canMake(l.k)) || !fillsSoon(S.order))) go('actDeclineOrder', cost.menuOpenSeconds + cost.tapSeconds);
+    } else if (S.order && (!lines(S.order).every((l) => canMake(l.k)) || !fillsSoon(S.order) || !exoticsSoon(S.order))) go('actDeclineOrder', cost.menuOpenSeconds + cost.tapSeconds);
     const fresh = s.do('carpTick');
     if (fresh && !mile.hazelAvailable) mark('hazelAvailable', { t: s.now });
     if (S.carp.req && S.carp.req.lines.every((l) => a.lineHave(l) >= l.n)) {
@@ -400,7 +446,10 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   function sell() {
     area = 'selling';
     const keep = reserve();
-    const goods = ['flour', 'bread', 'egg', 'milk', ...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R)].filter((k, i, l) => l.indexOf(k) === i);
+    const made3c = [...(sys.hive ? ['honey'] : []), ...(sys.fruit ? ['apple', 'peach'] : []), ...(sys.gh ? a.EXO_K : []), ...(sys.sheep ? ['wool', ...Object.keys(a.LOOM_R)] : [])];
+    // the Loom's own ingredients stay for it: all the wool, and the cloth a sweater or rug still takes
+    if (maker('cloth') && dec.cooksForSale) { keep.wool = Infinity; keep.cloth = (keep.cloth || 0) + Math.max(...Object.values(a.LOOM_R).map((x) => x.need.cloth || 0)); }
+    const goods = ['flour', 'bread', 'egg', 'milk', ...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R), ...made3c].filter((k, i, l) => l.indexOf(k) === i);
     // decisions.keepForOrders (optional, default 0): crops kept in stock for orders instead of going to the bin
     const spare = (k) => (st().items[k] || 0) - Math.max(keep[k] || 0, a.CROPS[k] ? dec.keepForOrders || 0 : 0);
     const list = [...unlocked(), ...goods];
@@ -485,12 +534,14 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     return { gold: Math.max(0, c.gold - S.gold), planks: Math.max(0, c.planks - S.lum.planks), nails: Math.max(0, c.nails - S.nails) };
   };
   let blockedBy = null; // what the first eligible but unaffordable target lacked in this session
+  let matShort = false; // Phase 3C: something on the main list lacked planks or nails in the last spending pass
   let goldShort = 0; // gold the first gold-blocked target lacked in the last spending pass (binOnlyToBuy)
 
   function spendGold() {
     area = 'building';
     const S = st();
     goldShort = 0;
+    matShort = false;
     for (const t of targets()) {
       if (!has()) return;
       if (!t.eligible) continue;
@@ -517,6 +568,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
         if (out) return;
         continue;
       }
+      if (miss.planks || miss.nails) matShort = true;
       if (!blockedBy) blockedBy = { id: t.id, miss };
       if (!goldShort && miss.gold > 0 && !miss.planks && !miss.nails) goldShort = miss.gold;
       // saving: gold is what lacks for a target the player saves for, so nothing further down the list is bought
@@ -580,7 +632,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
 
   /* ---------- Phase 3A: Fish Monger boosts and journal claims (at the pond, after selling the catch) ---------- */
   const once = new Set(); // systems already tried this session (each is visited at most once a session)
-  const tryOnce = (id) => { if (!sys[id] || once.has(id)) return false; once.add(id); return chance(sys[id].visitChance); };
+  const tryOnce = (id, of = id) => { if (!sys[of] || once.has(id)) return false; once.add(id); return chance(sys[of].visitChance); };
   function monger() {
     const S = st();
     if (tryOnce('boosts')) {
@@ -749,6 +801,121 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (PS.sendsOff && has() && a.pedHere()) go('actPedDone', cost.tapSeconds);
   }
 
+  /* ---------- Phase 3C: the Build-mode producers ----------
+     Each piece is bought in Build mode at the spot the menu suggests (autoSpot), at most one shopping trip per system per
+     session (visitChance), never while gold is short for a purchase and keeping the system's reserves. */
+  const canSpend = (c, cost_) => !(goldShort > 0) && st().gold - (cost_.gold || 0) >= (c.goldReserve || 0) && (!cost_.planks || st().lum.planks - cost_.planks >= (c.planksReserve || 0)) && st().nails >= (cost_.nails || 0);
+  function placePiece(k, at) {
+    const sp = at || decoSpot(k);
+    if (!sp) return false;
+    const r = go('actPlaceDeco', BUILD_SECS(), k, sp[0], sp[1]);
+    if (r.ok) s.sync(); // the farm's next tick starts a new hive's or tree's clock
+    return r.ok;
+  }
+  const pieceCost = (k) => { const d = a.decoOf(k); return { gold: a.decoCost(d), planks: d.pl || 0 }; };
+  const openPiece = (k) => st().tut >= 99 && st().level >= (a.decoOf(k).lv || 0);
+
+  /* Sprinklers: right after harvesting, while plots are empty (a crop under a new sprinkler is lost). */
+  function buySprinkler() {
+    const c = sys.sprk, own = sprinklers();
+    if (!openPiece('sprinkler') || once.has('sprk') || own.length >= c.max) return;
+    const S = st(), dry = S.plots.filter((p) => !own.some((o) => inReach(o, p)));
+    if (dry.length < c.minPlots || !canSpend(c, pieceCost('sprinkler')) || !S.plots.some((p) => !p.crop && !a.plotBlocked(p))) return;
+    if (!tryOnce('sprk')) return;
+    const at = a.autoSpot('sprinkler', S.plots[0].c, S.plots[0].r), p = at && S.plots.find((x) => x.c === at[0] && x.r === at[1]);
+    if (!p || p.crop || dry.filter((x) => inReach({ c: at[0], r: at[1] }, x)).length < c.minPlots) return;
+    area = 'building';
+    if (placePiece('sprinkler', at)) { add(tally, 'sprinklers', 1); mark('firstSprinkler'); s.do('actSprinkle'); }
+    area = 'farm';
+  }
+
+  /* Collect honey, fruit, exotics and Loom goods that are ready (one tap each), then the compost bins. */
+  function gatherProducers() {
+    const S = st();
+    for (const o of pieces('hive', 'beehive')) if (o.h > 0) { const r = go('actCollectHoney', cost.tapSeconds, o); if (r.ok) { add(tally, 'honey', r.n); mark('firstHoney'); lvUp(); } }
+    if (sys.fruit) for (const o of S.deco || []) if (a.decoOf(o.k).fruit && a.ftStage(o) === 3) { const r = go('actPickFruit', cost.tapSeconds, o); if (r.ok) { add(tally, 'fruit', r.n); mark('firstFruit'); lvUp(); } }
+    const g = piece('gh', 'greenhouse');
+    if (g && a.ghReady(g)) { const r = go('actGhCollect', cost.tapSeconds, g); if (r.ok) { add(tally, 'exotics', r.got.reduce((n, x) => n + x[1], 0)); mark('firstExotic'); lvUp(); } }
+    const l = piece('sheep', 'loom');
+    if (l && (l.q || []).some((q) => q.t <= s.now)) { if (go('actWsCollect', cost.tapSeconds, l).ok) { mark('firstCloth'); lvUp(); } }
+    if (g) plantGreenhouse(g);
+    compost();
+  }
+
+  /* Fill the empty beds: exotics an order or commission still lacks first, then the best gold per hour. */
+  function plantGreenhouse(g) {
+    if (!has() || (g.s && !g.s.some((x) => !x)) || !tryOnce('ghPlant', 'gh')) return;
+    const c = sys.gh, need = needs(), y = a.ghUp(g).y;
+    const rate = (k) => (a.EXO[k].sell * y - a.EXO[k].seed) / a.EXO[k].grow;
+    for (let i = 0; i < a.GH_SLOTS && has(); i++) {
+      const lack = a.EXO_K.filter((k) => (need[k] || 0) > (st().items[k] || 0) + coming(k));
+      const low = a.EXO_K.filter((k) => (st().items[k] || 0) + coming(k) < c.keepStock);
+      const k = (lack.length ? lack : low.length ? low : a.EXO_K).slice().sort((p, q) => rate(q) - rate(p))[0];
+      if (!canSpend(c, { gold: a.EXO[k].seed })) return;
+      if (!go('actGhPlant', menu('gh') + cost.tapSeconds, g, k).ok) return;
+      add(tally, 'exoticBeds', 1);
+    }
+  }
+
+  /* Compost: spread a ready bin when enough crops still have a while to grow, and fill the bins with crops nothing needs. */
+  let compOn = false;
+  function compost() {
+    const c = sys.comp, bins = pieces('comp', 'compost'), S = st();
+    if (!bins.length) return;
+    if (!once.has('compUse')) { once.add('compUse'); compOn = chance(c.useChance); }
+    if (!compOn) return;
+    for (const o of bins) {
+      if (!has()) return;
+      if (a.compReady(o)) {
+        const slow = S.plots.filter((p) => p.crop && !p.f && (p.w ? ripeAt(p) - s.now : Infinity) >= c.minMinutesLeft * MIN).length;
+        if (slow >= c.minPlots && go('actCompostSpread', cost.tapSeconds, o).ok) { add(tally, 'spreads', 1); mark('firstSpread'); }
+      }
+      const keep = reserve();
+      const spare = () => unlocked().filter((k) => (S.items[k] || 0) - (keep[k] || 0) >= a.COMP_TAP).sort((x, y) => a.CROPS[x].sell - a.CROPS[y].sell)[0];
+      while (has() && (o.cm || 0) < a.COMP_NEED) {
+        const k = spare();
+        if (!k || !go('actCompostAdd', menu('comp') + cost.tapSeconds, o, k).ok) break;
+      }
+    }
+  }
+
+  /* Shopping for the other pieces, after the main spending list. */
+  function buyProducers() {
+    if (!(sys.comp || sys.hive || sys.fruit || sys.gh || sys.sheep)) return;
+    area = 'building';
+    const S = st();
+    const shop = (id, k, max) => {
+      if (!has() || !openPiece(k) || once.has(id) || pieces(id, k).length >= max || !canSpend(sys[id], pieceCost(k)) || !tryOnce(id)) return false;
+      if (!placePiece(k)) return false;
+      add(tally, k, 1); mark(`${k}Built`);
+      return true;
+    };
+    if (sys.comp) shop('comp', 'compost', Math.min(sys.comp.max, a.decoOf('compost').max));
+    if (sys.hive && shop('hive', 'beehive', sys.hive.max) && sys.hive.flowers) {
+      const h = pieces('hive', 'beehive').slice(-1)[0], d = a.decoOf('flowerbed_red');
+      if (!a.hiveFast(h) && canSpend(sys.hive, pieceCost('flowerbed_red'))) { const at = a.nearTile(h.c, h.r, (x, y) => a.tileFree(x, y, d), 4); if (at) placePiece('flowerbed_red', at); }
+    }
+    if (sys.fruit) { // the kind it owns fewest of that it still wants
+      const ks = ['apple', 'peach'].map((f) => [`tree_${f}`, sys.fruit[f]]).filter(([k, m]) => openPiece(k) && pieces('fruit', k).length < m);
+      ks.sort((x, y) => pieces('fruit', x[0]).length - pieces('fruit', y[0]).length);
+      if (ks.length) shop('fruit', ks[0][0], ks[0][1]);
+    }
+    if (sys.gh && shop('gh', 'greenhouse', 1)) plantGreenhouse(piece('gh', 'greenhouse'));
+    if (sys.sheep) {
+      if (has() && built('barn') && uses.barn && !S.barn.sheep && S.level >= a.SHEEP_UNLOCK && canSpend(sys.sheep, a.SHEEP_COST) && tryOnce('sheep')) {
+        if (go('actBuySheep', cost.menuOpenSeconds * 2 + cost.menuReadSeconds + cost.tapSeconds).ok) mark('sheepBought');
+      }
+      // the Loom is free and opens with the first wool (06_guides chainOpen: the piece's `chain` item made once)
+      if (has() && sys.sheep.usesLoom && openPiece('loom') && !piece('sheep', 'loom') && a.madeOnce(a.decoOf('loom').chain) && placePiece('loom')) mark('loomBuilt');
+    }
+    for (const [id, k, T] of [['gh', 'greenhouse', a.GH_UP], ['sheep', 'loom', a.WS_UP]]) {
+      const o = piece(id, k), nx = o && sys[id].upgrades && T[(o.lv || 0) + 1];
+      if (!nx || !has() || matShort || S.level < (nx.lvl || 0) || !canSpend({ goldReserve: sys[id].goldReserve }, nx) || once.has(`${id}Up`)) continue;
+      once.add(`${id}Up`);
+      if (go('actUpgrade', UPG_SECS(), 'deco', o).ok) { add(tally, `${k}Ups`, 1); mark(`${k}Upgrade`); }
+    }
+  }
+
   /* ---------- session calendar (ET): first session at the save's start time, then check-ins over the active hours ---------- */
   const slots = [];
   for (let d = 0; d < days; d++) {
@@ -763,6 +930,12 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
   }
 
+  /* When the Phase 3C producers have something next (none: an empty list, so earlier players wait exactly as before). */
+  const soonest3C = () => [
+    ...pieces('hive', 'beehive').filter((o) => !o.h).map((o) => o.t + a.hiveMs(o)),
+    ...['tree_apple', 'tree_peach'].flatMap((k) => pieces('fruit', k)).map((o) => Math.max(o.f, o.p + a.FT_FULL) + a.FT_MS),
+    ...(maker('wool') ? st().barn.sheep.filter((t) => t > 0) : []), ...pieces('sheep', 'loom').flatMap((o) => (o.q || []).map((q) => q.t)),
+  ].filter((t) => t > s.now);
   const daily = {}; // day -> {xp, gold, playedMin}: deadlock detection
   const sessions = [];
   for (const sl of slots) {
@@ -773,13 +946,13 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) town(); if (has()) sell(); if (has()) spendGold(); if (has()) pet(); if (has()) fish(); if (has()) woods();
+      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) town(); if (has()) sell(); if (has()) spendGold(); if (has()) buyProducers(); if (has()) pet(); if (has()) fish(); if (has()) woods();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
       const ready = [...S.plots.filter((p) => p.crop && p.w).map(ripeAt), ...(S.mill.built ? S.mill.q.map((q) => q.e || q.t || Infinity) : []),
         ...(built('coop') ? S.coop.hens.filter((t) => t > 0) : []), ...(built('barn') ? S.barn.cows.filter((t) => t > 0) : []),
-        ...(built('kitch') ? S.kitch.q.map((q) => q.e) : []), ...(cream() ? (cream().q || []).map((q) => q.t) : [])].filter(Number.isFinite);
+        ...(built('kitch') ? S.kitch.q.map((q) => q.e) : []), ...(cream() ? (cream().q || []).map((q) => q.t) : []), ...soonest3C()].filter(Number.isFinite);
       const next = Math.min(...ready);
       const wait = next - s.now;
       if (!Number.isFinite(next) || wait > P.sessions.maxWaitSeconds * SEC) break;
@@ -876,6 +1049,20 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     pedVisits: tally.pedVisits || 0,
     pedBuys: tally.pedBuys || 0,
     pedUnits: tally.pedUnits || 0,
+  });
+  // Phase 3C: only reported when a 3C system is on
+  if (['sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep'].some((k) => sys[k])) Object.assign(metrics, {
+    sprinklers: tally.sprinklers || 0,
+    sprinkledPlots: tally.sprinkled || 0,
+    compostSpreads: tally.spreads || 0,
+    beehives: tally.beehive || 0,
+    honeyCollected: tally.honey || 0,
+    fruitTrees: (tally.tree_apple || 0) + (tally.tree_peach || 0),
+    fruitPicked: tally.fruit || 0,
+    greenhouseDay: m('greenhouseBuilt', 'day'),
+    exoticsHarvested: tally.exotics || 0,
+    sheepDay: m('sheepBought', 'day'),
+    loomGoods: tally.loomGoods || 0,
   });
   for (const v of Object.values(mile)) delete v.t;
   const round = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +(v / MIN).toFixed(2)]));
