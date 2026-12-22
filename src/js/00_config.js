@@ -172,10 +172,12 @@ let MILL_X=25.5*T,MILL_Y=19.6*T;const CARP_X=16*T;
 /* ---- shop + ads (Rob: opt-in small buttons only, never popups; ad-skip keeps every daily cap) [prices are guesses] ---- */
 const AD_ORDER_MAX=10,AD_ORDER_MUL=2;
 const PRODUCTS={
-  adSkip:{name:'Ad-skip',price:'$5',ico:'icAdSkip',desc:'Skip every ad for good: rewards are claimed instantly. Daily limits stay the same.'},
-  offline2x:{name:'2x Offline',price:'$5',ico:'ui_bonus_gold',desc:'Goods that finish while you are away (bread, jars, eggs, milk, wool) come out doubled. Forever.'},
-  bundle:{name:'Ad-skip + 2x Offline',price:'$7',ico:'icAdSkip',desc:'Both upgrades, for good: no ads, and double goods made while you are away.'},
-  autoFish:{name:'Auto-fishing pack',price:'$2.99',ico:'icAuto',desc:'Your farmer casts and reels on their own, landing commons and rares. Epic and legendary bites still need you.'},
+  supporter:{name:'Supporter',price:'$11.99',ico:'icAdSkip',desc:'Ad-skip and all three helpers, for good.',own:['adSkip','autoFish','autoChop','autoMine']},
+  adSkip:{name:'Ad-skip',price:'$4.99',ico:'icAdSkip',desc:'Skip every ad for good: rewards are claimed instantly. Daily limits stay the same.'},
+  helpers3:{name:'All three helpers',price:'$8.99',ico:'icAuto',desc:'Auto-fishing, auto-chopping and auto-mining, for good.',own:['autoFish','autoChop','autoMine']},
+  autoFish:{name:'Auto-fishing',price:'$3.99',ico:'icAuto',desc:'Your farmer casts and reels on their own, landing commons and rares. Epic and legendary bites still need you.'},
+  autoChop:{name:'Auto-chopping',price:'$3.99',ico:'icAuto',desc:'Your farmer chops on their own while you are in the woods. Same energy, same logs and planks.'},
+  autoMine:{name:'Auto-mining',price:'$3.99',ico:'icAuto',desc:'Your farmer mines on their own while you are in the mine. Same energy, same ore and gems.'},
   nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5}};
 /* ---- Blacksmith (L12): nails for gold + tool upgrades, a planks/nails sink [all guesses] ---- */
 let FORGE_X=30.5*T,FORGE_Y=19.8*T;const SMITH_UNLOCK=12,NAIL_PRICES=[250,250,250,500,1000,2000],NAIL_DAY=NAIL_PRICES.length/* Rob (Dec 21): 6 gold nails a day, each priced by how many were bought today (was 3 at 250) */,SMITH_NAME='Greta the Blacksmith';

@@ -81,7 +81,7 @@ class UI extends BaseUI{
       ['Mill + nails...',()=>{this.closeModal(true);this.devMill()}],['Shop + late game...',()=>{this.closeModal(true);this.devShop()}],['Menu parts...',()=>{this.closeModal(true);this.devParts()}]];
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(24),'Dev mode',20,'#4a2f22',{bold:true}));
       const bw=(w-u(36))/2,L=this.scrollList(c,w-u(8),-h/2+u(42),h/2-u(62),Math.ceil(items.length/2)*u(42)+u(4));items.forEach(([lab,fn],i)=>{const x=(i%2?1:-1)*(bw/2+u(4)),y=u(22)+Math.floor(i/2)*u(42);const b=this.button(x,y,bw,u(36),{label:typeof lab==='function'?lab():lab,size:13,style:i>=16?'btnSel':i>=14?'btnO':i>=12?'btnT':'btn',onTap:()=>fn(b)});b.tutKey='any';L.add(b)});L.refresh();
-      c.add(this.txt(0,h/2-u(32),'Ad-skip makes ad buttons claim instantly. Free packs unlocks the auto-fishing pack. No real ads or store yet.',10,'#6a4a3a',{wrap:w-u(30)}));
+      c.add(this.txt(0,h/2-u(32),'Ad-skip makes ad buttons claim instantly. Free packs unlocks the three helpers. No real ads or store yet.',10,'#6a4a3a',{wrap:w-u(30)}));
     })}
   /* DEV: every part of the redesigned menus on one panel */
   devParts(tab='a'){const u=v=>this.u(v);this.openPanel({title:'Menu parts',icon:'icBuild',bodyH:u(560),footH:u(116),
@@ -833,9 +833,10 @@ class UI extends BaseUI{
     const boost=(ico,t,cur,max,used,give,msg)=>day.push({ico,t,s:`${Math.floor(cur)}/${max} now`,b:used?'Used':cur>=max?'Full':adS,sty:'btnAd',on:!used&&cur<max,fn:()=>this.watchAd(()=>{give();save();Snd.chime();Snd.coin();this.toast(msg);if(this.modal===c0)re();else this.refreshHud()})});
     if(st.level>=FISH_UNLOCK){const f=st.fish;boost('ui_refill_fish',`Fishing stamina +${AD_STA}`,fishSta(),fishMax(),f.adUsed,()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true},`+${AD_STA} fishing stamina!`)}
     if(st.level>=LUM_UNLOCK){const l=st.lum;boost('ui_refill_lumber',`Chopping energy +${AD_EN}`,lumEn(),EN_MAX,l.adUsed,()=>{lumEn();l.en=Math.min(EN_MAX,l.en+AD_EN);l.adUsed=true},`+${AD_EN} chopping energy!`)}
-    const sell=(id,s,own,msg)=>up.push({ico:PRODUCTS[id].ico,t:id==='nails'?`Pouch of ${PRODUCTS.nails.n} nails`:PRODUCTS[id].name,s,own,b:PRODUCTS[id].price,num:true,sty:'btnA',on:true,fn:()=>this.buyStub(id,()=>{this.refreshHud();this.openShop();this.toast(msg)},back)});
-    if(!own.adSkip&&!ownOff())sell('bundle','Both, for good',false,'Both upgrades are yours!');sell('adSkip','No more ads',!!own.adSkip,'Ad-skip is yours! No more ads.');sell('offline2x','Double goods while away',ownOff(),'2x Offline is yours!');
-    if(st.level>=FISH_UNLOCK)sell('autoFish','Commons and rares',!!own.autoFish,'Auto-fishing unlocked!');if(st.level>=SMITH_UNLOCK)sell('nails','',false,`+${PRODUCTS.nails.n} nails!`);
+    const sell=(id,s,msg)=>up.push({ico:PRODUCTS[id].ico,t:PRODUCTS[id].name,s,own:!!own[id],b:PRODUCTS[id].price,num:true,sty:'btnA',on:true,fn:()=>this.buyStub(id,()=>{this.refreshHud();this.openShop();this.toast(msg)},back)});
+    if(packOpen('supporter'))sell('supporter','Ad-skip and all helpers','Thank you! Ad-skip and all helpers are yours.');sell('adSkip','No more ads','Ad-skip is yours! No more ads.');
+    if(packOpen('helpers3'))sell('helpers3','Fish, chop and mine','All three helpers are yours!');
+    [['autoFish',FISH_UNLOCK,'At the pond'],['autoChop',LUM_UNLOCK,'In the woods'],['autoMine',MINE_UNLOCK,'In the mine']].forEach(([id,l,s])=>{if(st.level>=l)sell(id,s,PRODUCTS[id].name+' is yours!')});
     const rows=tab==='day'?day:up,RH=u(66),RG=u(6),listH=n=>n*(RH+RG)-RG;
     c0=this.openPanel({title:'Shop',icon:'icShop',bodyH:u(66)+listH(Math.max(day.length,up.length))+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(66),bw=u(92),L=this.panelList(c,b,y0,b.y1-u(8),listH(rows.length));
       this.tabRow(c,b,b.y0+u(34),[['day','Daily boosts'],['up','Upgrades']],tab,k=>{this.shopTab=k;this.closeModal(true);this.still(()=>this.openShop(true))});
@@ -844,8 +845,7 @@ class UI extends BaseUI{
         const q=this.button(bx,cy,bw,u(44),{label:r.num?null:r.b,size:14,style:r.on?r.sty:'btnD',color:!r.on?'#807765':r.sty==='btnAd'?'#214b48':N,pitch:1.15,onTap:()=>{if(r.on&&this.modal===c&&this.sameSpot('shop:'+r.t))r.fn()}});if(r.num)q.add(this.txt(0,-u(1),r.b,16,'#4a3324',{num:true}));q.enabled=r.on;L.add(q)});L.refresh()}})}
   devShop(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(n,v)=>`${n}: ${v?'ON':'OFF'}`;
     const items=[[()=>lab('Own Ad-skip',st.shop.own.adSkip),b=>{st.shop.own.adSkip=!st.shop.own.adSkip;save();b.label.setText(lab('Own Ad-skip',st.shop.own.adSkip))}],
-      [()=>lab('Own 2x Offline',st.shop.own.offline2x),b=>{st.shop.own.offline2x=!st.shop.own.offline2x;save();b.label.setText(lab('Own 2x Offline',st.shop.own.offline2x))}],
-      [()=>lab('Own auto-fish',st.shop.own.autoFish),b=>{st.shop.own.autoFish=!st.shop.own.autoFish;if(!ownAuto())st.fish.autoOn=false;save();b.label.setText(lab('Own auto-fish',st.shop.own.autoFish))}],
+      ...['autoFish','autoChop','autoMine'].map(k=>[()=>lab('Own '+PRODUCTS[k].name,st.shop.own[k]),b=>{st.shop.own[k]=!st.shop.own[k];save();b.label.setText(lab('Own '+PRODUCTS[k].name,st.shop.own[k]))}]),
       ['New day (ads reset)',()=>{st.shop.day='';st.fish.day='';st.lum.day='';shopDaily();fishDaily();lumDaily();this.toast('Daily ad limits reset.')}],['Use all 2x ads',()=>{shopDaily();st.shop.ads=AD_ORDER_MAX;save();this.toast('No 2x order ads left today.')}],
       ['Open shop',()=>{this.closeModal(true);this.openShop()}],
       ['Unlock Blacksmith',()=>{this.closeModal(true);if(st.tut<99)this.skipTutorial();st.xp=Math.max(st.xp,xpFor(SMITH_UNLOCK));this.checkLevel()}],['+5 nails, +8 planks',()=>{st.nails+=5;st.lum.planks+=8;save();this.refreshHud();this.toast('+5 nails, +8 planks')}],

@@ -203,6 +203,16 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     const u=v=>this.u(v),W=this.W,H=this.H;this.blocking=true;const dim=this.add.rectangle(0,0,W,H,0x141010,.88).setOrigin(0).setDepth(200).setInteractive();dim.on('pointerdown',p=>p.__ui=p.downTime);
     const t=this.txt(W/2,H/2-u(24),'A short rewarded ad would play here.\n(Stub: no real ads in this prototype)',15,'#ffffff',{wrap:W-u(60)}).setDepth(201);const cd=this.txt(W/2,H/2+u(36),'3',26,'#f5c542',{num:true}).setDepth(201);
     let n=3;this.time.addEvent({delay:700,repeat:2,callback:()=>{n--;cd.setText(String(n));if(n===0){[dim,t,cd].forEach(o=>o.destroy());this.blocking=false;give()}}})}
+  /* the Auto button (bottom right) of the pond, woods and mine; on(): is it running now */
+  autoButton(id,on,tap){const u=v=>this.u(v),b=this.button(this.W-u(52),this.H-u(52),u(88),u(56),{label:'Auto',size:15,onTap:tap}),k=this.img(u(32),-u(18),'lock',.45);b.add(k);
+    b.look=()=>{const r=on();k.setVisible(!ownAuto(id));b.bg.setTexture(r?'btnSel':'btn');b.label.setText(r?'Auto on':'Auto')};b.look();return b}
+  /* woods and mine: world.auto = helping now. It stops on leaving the screen, so coming back never starts it (Rob, Dec 21) */
+  autoTap(id,world){const n=PRODUCTS[id].name,set=(v,msg)=>{world.auto=v;this.toast(msg);this.refresh()};if(!ownAuto(id)){this.buyStub(id,()=>set(true,n+' is yours!'));return}set(!world.auto,n+(world.auto?' off.':' on.'))}
+  /* a tap that had to wait for the falling tree or breaking rock (leave, shop) runs once it is done */
+  runFree(busy){if(busy||!this.whenFree)return;const f=this.whenFree;this.whenFree=null;if(!this.modal&&!this.blocking)f()}
+  /* one calm swing every AUTO_MS through the same call a tap makes; ready = the tree or rock can be hit, energy = there is enough for it */
+  autoStep(id,world,dt,ready,energy,swing){if(!world.auto||!ownAuto(id)||!ready||this.modal||this.blocking||this.leaving){world.autoT=0;return}world.autoT=(world.autoT||0)+dt;if(world.autoT<AUTO_MS)return;world.autoT=0;
+    if(energy())swing();else{world.auto=false;this.toast(PRODUCTS[id].name+' paused: out of energy.');this.refresh()}}
   // stands in for the App Store / Google Play sheet. Test purchases only: nothing is charged
   /* back: where closing it without buying goes (the Shop) */
   buyStub(id,done,back){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc,12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),h=u(142)+ds.height+u(84);/* as tall as its text needs */
