@@ -14,7 +14,7 @@ test('the proposal only runs when a batch names it, and uses real goods and perk
   assert.deepStrictEqual(parseSystems('hall'), ['hall']);
   const a = postTut().api;
   assert.strictEqual(a.HALL, undefined, 'the game now has HALL: delete the proposal and use the game\'s tables');
-  assert.strictEqual(HALL.rooms.reduce((n, r) => n + r.gold, 0), 300000);
+  assert.strictEqual(HALL.rooms.reduce((n, r) => n + r.gold, 0), 450000);
   for (const r of HALL.rooms) {
     for (const [k, n] of Object.entries(r.goods)) assert.ok((a.CROPS[k] || a.GOODS[k]) && n > 0, `${r.id}: ${k}`);
     if (r.perk) assert.ok(a.RESTO[r.perk].pk, r.perk);
