@@ -184,6 +184,23 @@ test('buildings: the farmhouse, bin, board and Mill move anywhere free, keep the
   refused(s, 'blocked', 'actMoveBuilding', 'bin', 26, 28); // the pond
 });
 
+test('a hold-move outside Build mode never clears scenery; Build mode still does', () => {
+  const s = farm(), a = s.api;
+  s.st.mill.built = true;
+  a.planDecor(); // trees and rocks, as the game has them
+  const under = a.bNatUnder('mill', ...a.bAt('mill', 24, 17));
+  assert.ok(under.length > 0, 'this spot has scenery on it');
+  refused(s, 'blocked', 'actMoveBuilding', 'mill', 24, 17, true);
+  assert.ok(s.do('actMoveBuilding', 'mill', 24, 17).ok);
+  assert.ok(under.every((id) => s.st.cleared.includes(id)));
+  const n = s.st.cleared.length; // a cleared spot takes a hold-move, and that clears nothing more
+  assert.ok(s.do('actMoveBuilding', 'mill', 25, 19).ok);
+  const m = s.st.cleared.length;
+  assert.ok(m >= n);
+  assert.ok(s.do('actMoveBuilding', 'mill', 24, 17, true).ok);
+  assert.strictEqual(s.st.cleared.length, m);
+});
+
 test('the pet bed and town sign move, never vanish, and step aside when their usual spot is built on', () => {
   const s = farm(), a = s.api;
   for (const [k, c, r] of [['pet', 9, 22], ['town', 5, 22]]) {
