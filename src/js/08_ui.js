@@ -154,11 +154,29 @@ class UI extends BaseUI{
     /* sized for the full list, so the tabs stay put when the filter changes */
     this.openPanel({title:'Inventory',icon:'icSatchel',bodyH:top+Math.max(u(80),this.itemGrid(all).h)+foot,body:(c,b)=>{const y0=b.y0+top,y1=b.y1-foot,L=this.panelList(c,b,y0,y1,GR.h);let tiles={};
       const strip=this.add.container(0,b.y1-u(33));c.add(strip);
-      const pick=r=>{if(tiles[F.sel])tiles[F.sel].bg.setTexture('card2');F.sel=r[2];tiles[F.sel].bg.setTexture('card2Sel');strip.removeAll(true);const hw=(b.w-u(31))/2,can=binSells(r[2]),sb=this.button(hw/2+u(3.5),0,hw,u(44),{label:'Sell',style:can?'btnA':'btnD',color:can?'#4a3324':'#807765',onTap:()=>this.openSell(r[2])});sb.enabled=can;strip.add([this.button(-hw/2-u(3.5),0,hw,u(44),{label:'Info',style:'btnN',onTap:()=>this.openInfo(r[2])}),sb])};
+      /* Rob (Dec 21): Info and Sell for the picked item; its name is on the tile already */const hw=(b.w-u(31))/2,acts=k=>{strip.removeAll(true);const can=!!k&&binSells(k),bt=(x,l,on,st,col,fn)=>{const q=this.button(x,0,hw,u(44),{label:l,style:on?st:'btnD',color:on?col:'#807765',size:16,onTap:fn});q.enabled=on;return q};strip.add([bt(-hw/2-u(3.5),'Info',!!k,'btnN','#493126',()=>this.openInfo(k)),bt(hw/2+u(3.5),'Sell',can,'btnA','#4a3324',()=>this.openSell(k))])};if(vis.length)acts(null);
+      const pick=r=>{if(tiles[F.sel])tiles[F.sel].bg.setTexture('card2');F.sel=r[2];tiles[F.sel].bg.setTexture('card2Sel');acts(r[2])};
       tiles=GR.draw(L,r=>pick(r));L.refresh();
       /* a tab without the selected item starts with nothing selected; otherwise the item is scrolled into view */const cur=vis.find(r=>r[2]===F.sel)||(sw?null:vis[0]);if(cur){pick(cur);L.show(...tiles[cur[2]].span)}else F.sel=null;if(!vis.length)c.add(this.txt(0,(y0+y1)/2,'Nothing here yet',14,'#77634e'));
       this.tabRow(c,b,b.y0+u(34),TABS,F.tab,k=>{F.tab=k;re()});c.add(this.ntxt(-b.w/2+u(13),b.y0+u(73),`${vis.length} item type${vis.length===1?'':'s'}`,14,'#77634e',{ox:0}));}})}
-  openInfo(k){this.toast(itemName(k))}
+  /* where an item comes from: [one short line, what the Go button does (null = no button)] */
+  itemSrc(k){const st=G.st,D=f=>(st.deco||[]).find(f),bld=(o,own,open)=>own?open:()=>this.goBuild(o),ws=n=>{const o=D(x=>x.k===n);return bld(n,!!o,()=>this.openLoom(o))},spot=(n,o)=>bld(n,!!o,()=>G.farm.panTo((o.c+.5)*T,o.r*T,G.farm.cameras.main.zoom,700));
+    if(CROPS[k])return['Grows in your farm plots.',CROPS[k].unlock<=st.level?()=>{this.selectSeed(k);this.bagOpen=true;this.bagHide=false;if(st.moreOpen){st.moreOpen=false;this.refreshHud()}this.refreshTools()}:null];
+    if(EXO[k]){const o=D(x=>x.k==='greenhouse');return['Loves the warm air of the Greenhouse.',bld('greenhouse',!!o,()=>this.openGreenhouse(o))]}
+    const tree=DECO.find(d=>d.fruit===k);if(tree)return[`Picked from your ${tree.name}s.`,spot(tree.k,D(x=>x.k===tree.k))];
+    if(k==='plank')return['Chopped from the trees in the woods.',this.srcGo('plank')];if(k==='nail')return[st.level>=SMITH_UNLOCK?'Forged by Greta, or a thank-you from Hazel.':"A thank-you for Hazel's daily request.",this.srcGo('nail')];
+    if(/^ore_/.test(k))return['Dug up in the mine.',this.srcGo('mine')];if(/^gem_/.test(k))return['A rare sparkle in the mine.',this.srcGo('mine')];
+    if(k==='truffle')return['Sniffed out by the truffle pig in the woods.',this.srcGo('plank')];
+    if(k==='honey')return['Made by the bees in your Beehives.',spot('beehive',D(x=>x.k==='beehive'))];
+    if(k==='flour')return['Ground from wheat at the Mill.',bld('mill',st.mill.built,()=>this.openMill())];
+    if(k==='egg')return['Laid by your hens in the Coop.',bld('coop',st.coop.built,()=>this.openCoop())];
+    if(k==='milk'||k==='wool')return[k==='milk'?'Fresh from the cows in the Barn.':'Sheared from the sheep in the Barn.',bld('barn',st.barn.built,()=>this.openBarn())];
+    if(CREAM_R[k])return['Churned at the Creamery.',ws('creamery')];if(LOOM_R[k])return['Woven at the Loom.',ws('loom')];
+    if(RECIPES[k]&&RECIPES[k].bake)return['Baked fresh at the Bakery.',ws('bakery')];
+    if(RECIPES[k])return['Made with care in the Jam Kitchen.',bld('kitch',st.kitch.built,()=>this.openKitchen())];return['A lucky find.',null]}
+  openInfo(k){const u=v=>this.u(v),[t,go]=this.itemSrc(k),tw=Math.min(this.W-u(16),u(380))-u(40),t0=this.txt(0,0,t,16,'#493126',{wrap:tw}),th=t0.height;t0.destroy();
+    this.openPanel({title:itemName(k),icon:this.invRows().find(r=>r[2]===k)[0],bodyH:th+u(go?90:40),onClose:()=>{this.closeModal(true);this.still(()=>this.openInv())},body:(c,b)=>{c.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:tw}));
+      if(go)c.add(this.button(0,b.y1-u(32),b.w-u(24),u(44),{label:'Go',style:'btnP',color:'#193d21',onTap:()=>this.goSrc(go)}))}})}
   openSell(k){const u=v=>this.u(v),back=()=>{this.closeModal(true);this.still(()=>this.openInv())};this.openPanel({title:'Sell '+itemName(k),icon:'item_'+k,bodyH:u(SELL_H+50),onClose:back,body:(c,b)=>{const n=G.st.items[k]||0;
       c.add(this.ntxt(-b.w/2+u(14),b.y0+u(24),'Have '+n,14,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));this.sellBox(c,b,b.y0+u(44),k,n,(q,bt)=>{if(this.sellGo(k,q,bt))back()})}})}
   /* one sale through the bin's rule, with coins flying from the button */
@@ -273,7 +291,7 @@ class UI extends BaseUI{
   /* Rob (Dec 21): pick an item, the slider starts at max, hit Sell. After a sale the next item is ready */
   openBin(sel){const st=G.st,u=v=>this.u(v);this.binTut=null;if(st.tut<99&&st.tut!==16){this.toast('The shipping bin opens after the tutorial.');return}
     const rows=this.invRows().filter(r=>binSells(r[2])),cur=rows.find(r=>r[2]===sel)||rows[0],G0=this.itemGrid(rows),foot=rows.length?u(SELL_H+44):0;
-    this.openPanel({title:'Shipping bin',icon:'item_carrot',bodyH:u(12)+Math.max(u(80),G0.h),footH:foot,body:(c,b)=>{if(!rows.length){c.add(this.txt(0,(b.y0+b.y1)/2,'Nothing to sell',14,'#77634e'));return}
+    this.openPanel({title:'Shipping bin',icon:'crateF',bodyH:u(12)+Math.max(u(80),G0.h),footH:foot,body:(c,b)=>{if(!rows.length){c.add(this.txt(0,(b.y0+b.y1)/2,'Nothing to sell',14,'#77634e'));return}
       const L=this.panelList(c,b,b.y0+u(12),b.y1,G0.h),re=k=>{this.closeModal(true);this.still(()=>this.openBin(k))},tiles=G0.draw(L,r=>{if(r[2]!==cur[2])re(r[2])});tiles[cur[2]].bg.setTexture('card2Sel');L.refresh();L.show(...tiles[cur[2]].span)},
       foot:(c,b)=>{const k=cur[2],i=rows.indexOf(cur);c.add(this.txt(-b.w/2+u(14),b.y0+u(24),itemName(k),16,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));
         const nx=(rows[i+1]||rows[i-1]||[])[2],bt=this.sellBox(c,b,b.y0+u(42),k,cur[1],(q,b2)=>{if(!this.sellGo(k,q,b2))return;const left=st.items[k]>0;this.closeModal(true);if(st.tut===16&&!(st.items.wheat>0)){this.time.delayedCall(700,()=>this.tutCycle2());return}this.still(()=>this.openBin(left?k:nx))});if(k==='wheat'&&st.tut===16)this.binTut=bt}})}
