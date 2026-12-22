@@ -48,6 +48,8 @@ const Snd={ctx:null,
   flour(){this.noise({type:'lowpass',f:900,f2:300,d:.25,v:.18});this.tone({f:this.n(79),type:'triangle',d:.2,v:.05,t:.03})},
   /* Rob's construction pack (Dec 18): one recorded hammer strike per hit, no pitch ladder */
   build(i){if(this.smp('farm_hammer',1,0,.1))return;this.noise({type:'lowpass',f:1000,d:.06,v:.3});this.tone({f:160+i*30,f2:90,d:.09,v:.2})},
+  /* visitors pop in and out: a soft breath of air with a small round pop, no chime */
+  poof(){this.noise({type:'lowpass',f:1100,f2:350,d:.24,v:.13});this.tone({f:300,f2:480,d:.09,v:.06,t:.03})},
   villager(){this.tone({f:520,f2:600,d:.08,v:.1});this.tone({f:660,f2:760,d:.1,v:.1,t:.12})},
   level(){[72,76,79,84,88].forEach((m,i)=>{this.tone({f:this.n(m),type:'triangle',d:.5,v:.11,t:i*.09});this.tone({f:this.n(m+12),d:.35,v:.03,t:i*.09})});for(let i=0;i<8;i++)this.tone({f:this.n(96+this.pent[i%6]),d:.2,v:.025,t:.5+i*.05})},
   /* Rob (Dec 17): the buy thud sounded like the planting sound -> recorded coins only */

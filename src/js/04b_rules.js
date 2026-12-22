@@ -18,7 +18,7 @@ const pend=()=>G.pend||(G.pend={bite:null,chest:0});
 
 /* ---- farming (was Farm.doPlot) ---- */
 /* Plant seed sd in plot p. Buys one seed with gold when out (after the tutorial). */
-function actPlant(p,sd){const st=G.st;if(p.crop||p.sk)return{ok:false,why:'busy'};if(!CROPS[sd]||CROPS[sd].unlock>st.level)return{ok:false,why:'locked'};let bought=0;
+function actPlant(p,sd){const st=G.st;if(p.crop||plotBlocked(p))return{ok:false,why:'busy'};if(!CROPS[sd]||CROPS[sd].unlock>st.level)return{ok:false,why:'locked'};let bought=0;
   if((st.seeds[sd]||0)<=0&&st.tut>=99&&st.gold>=CROPS[sd].seedCost){bought=CROPS[sd].seedCost;st.gold-=bought;st.seeds[sd]=1}
   if((st.seeds[sd]||0)<=0)return{ok:false,why:'noSeed',bought};
   const keep=st.tut>=99&&grand()<toolV('dibber')+pb('seed');if(!keep)st.seeds[sd]--;p.crop=sd;p.last=null;p.w=false;p.t=0;p.f=st.tut<99;p.g=st.tut>=99&&grand()<GOLDEN_P?1:0;
@@ -35,7 +35,7 @@ function actHarvest(p){const st=G.st;if(plotStage(p)!==3)return{ok:false,why:'un
 
 /* ---- levels (was UI.checkLevel) ---- */
 /* Raise the level while XP allows. Returns the new levels reached (empty when none). */
-function levelUps(){const st=G.st,ups=[];while(st.xp>=xpFor(st.level+1)){st.level++;ups.push(st.level)}if(ups.length){save();achCheck()}return ups}
+function levelUps(){const st=G.st,ups=[];while(st.xp>=xpFor(st.level+1)){st.level++;ups.push(st.level)}if(ups.length){spotsSettle();save();achCheck()}return ups}
 
 /* ---- villager orders (were Farm.tick / makeOrder in 05_farm, UI.fulfil / declineOrder) ---- */
 /* Design review (Rob, Dec 20): a villager may ask for anything the player can make right now (no need to have made it
@@ -58,7 +58,7 @@ function orderLine(k,v,fG,fX,scale=1){const st=G.st,vg=v.gold||1,tap=1-Math.exp(
   if(GOODS[k]){const qty=Math.max(1,Math.round((1+Math.floor(grand()*2))*(v.qty||1)*(1+.6*tap)*scale));return line(k,qty,GOODS[k].sell*BREAD_ORDER_MUL,GOODS[k].xp*2.5,1)}
   const g=CROPS[k].grow,sp=g<=120?Math.pow(120/g,.45):Math.pow(120/g,.55),L=Math.min(st.level,8);
   /* Rob (Dec 18): crop amounts follow how many plots you've unlocked, leveling off */
-  const qty=Math.max(scale<1?2:2,Math.round((3+.3*L+grand()*(1.5+.5*L))*(v.qty||1)*sp*(1+1.2*(1-Math.exp(-Math.max(0,(st.plots||[]).length-6)/16)))*scale));
+  const qty=Math.max(scale<1?2:2,Math.round((3+.3*L+grand()*(1.5+.5*L))*(v.qty||1)*sp*(1+1.2*(1-Math.exp(-Math.max(0,(st.plots||[]).length+(st.plotStock||0)-6)/16)))*scale));
   return line(k,qty,CROPS[k].seedCost*2.6,CROPS[k].xp*6,1);
   function line(k,qty,val,xpe){return{crop:k,qty,gold:qty*val*fG,g0:qty*val*vg,xp:(qty*xpe+8*scale)*(v.xp||1)*fX,x0:(qty*xpe+8*scale)*(v.xp||1)}}}
 function makeOrder(){const st=G.st;
@@ -91,10 +91,12 @@ function actSellBin(k,n){const st=G.st;n=Math.min(n,st.items[k]);if(n<=0)return{
 /* ---- land and buildings (were UI.buyExpansion + Farm.expand, UI.placeBld) ---- */
 /* Only the next piece of land (the farm shows one sign, for st.exp), once its level is reached. */
 function actBuyExpansion(i){const st=G.st,e=EXPANSIONS[i];if(!e||i!==st.exp)return{ok:false,why:'order'};if(st.level<e.lvl)return{ok:false,why:'level'};if(st.gold<e.cost||st.lum.planks<(e.pl||0))return{ok:false,why:'cost'};st.gold-=e.cost;st.lum.planks-=(e.pl||0);return{ok:true,cost:e.cost,planks:e.pl||0,...expandLand()}}
-/* The next expansion's plots, plus starter seeds for each new plot. */
+/* The next expansion's plots, plus starter seeds for each new plot. A plot whose usual tile is taken lands on the nearest free
+   one; with nowhere to go it waits in Build mode (plotStock). */
 function expandLand(){const st=G.st,i=st.exp,e=EXPANSIONS[i];st.exp++;
   const n=(e.c1-e.c0+1)*(e.r1-e.r0+1),cb=i===0?4:0;st.seeds.wheat=(st.seeds.wheat||0)+n;st.seeds.carrot=(st.seeds.carrot||0)+cb;
-  const plots=[];for(let r=e.r0;r<=e.r1;r++)for(let c=e.c0;c<=e.c1;c++){const p={c,r,crop:null,w:false,t:0};st.plots.push(p);plots.push(p)}
+  const plots=[],over=[];for(let r=e.r0;r<=e.r1;r++)for(let c=e.c0;c<=e.c1;c++){if(tileFree(c,r,PLOT_D)){const p={c,r,crop:null,w:false,t:0};st.plots.push(p);plots.push(p)}else over.push([c,r])}
+  over.forEach(([c,r])=>{const at=nearTile(c,r,(a,b)=>tileFree(a,b,PLOT_D));if(!at){st.plotStock=(st.plotStock||0)+1;return}const p={c:at[0],r:at[1],crop:null,w:false,t:0};st.plots.push(p);plots.push(p)});
   return{i,seeds:n,carrots:cb,plots}}
 /* Buy and place farm building k (mill, coop, barn, kitch) at world x,y. */
 function actPlaceBuilding(k,x,y){const st=G.st,it=bItem(k);if(!it||!it.bld||!st[k])return{ok:false,why:'unknown'};if(st[k].built)return{ok:false,why:'built'};if(st.level<it.lv||st.gold<it.cost||!bFree(k,x,y))return{ok:false,why:st.level<it.lv?'level':st.gold<it.cost?'gold':'blocked'};
@@ -167,10 +169,40 @@ function actCollectKitchen(){const st=G.st,k=st.kitch;if(!k||!k.built)return{ok:
   RK().forEach(r=>{const m=k.out[r];if(!m)return;k.out[r]=0;qProg('jar',{n:m});st.items[r]+=m;noteMade(r,m);st.xp+=GOODS[r].xp*m;xp+=GOODS[r].xp*m;got.push([r,m])});return{ok:true,got,xp}}
 
 /* ---- Build-mode decor (was the state half of UI.placeDecoAt): Creamery, Loom, sprinklers, hives, trees, decor. ---- */
-function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!decoFree(c,r,d))return{ok:false,why:'blocked'};
-  if(st.gold<d.cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
-  if(d.fest)st.festOwn[d.k]--;else{st.gold-=d.cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};st.deco.push(o);if(d.sprk){const pp=st.plots.find(p=>p.c===c&&p.r===r);if(pp){pp.sk=1;pp.last=null}}
-  return{ok:true,o,d,cost:d.fest?0:d.cost,planks:d.fest?0:(d.pl||0)}}
+function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
+  const cost=decoCost(d);if(st.gold<cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
+  if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};st.deco.push(o);let lost=null;if(d.sprk){if(st.sprkLg==null)st.sprkLg=0;lost=clearPlot(c,r)}
+  return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost}}
+/* A sprinkler landing on a plot: whatever grows there is gone, crop and seed (Rob, Dec 21: no refund). Returns the lost crop. */
+function clearPlot(c,r){const p=plotAt(c,r);if(!p)return null;const k=p.crop;p.crop=null;p.last=null;p.w=false;p.t=0;p.g=0;return k}
+/* Pick a placed piece up and set it down with its left tile at c,r. Free; it keeps everything it holds. */
+function actMoveDeco(o,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};if(o.c===c&&o.r===r)return{ok:false,why:'same'};const d=decoOf(o.k);
+  const m=G.movO;G.movO=o;const free=tileFree(c,r,d);G.movO=m;if(!free)return{ok:false,why:'blocked'};o.c=c;o.r=r;return{ok:true,lost:d.sprk?clearPlot(c,r):null}}
+/* Take a placed piece away: full refund (sprinklers: decoRefund). A greenhouse hands over ripe crops and the seeds still growing.
+   The result is the receipt actRestoreDeco needs to undo it. */
+function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const i=(st.deco||[]).indexOf(o);if(i<0)return{ok:false,why:'unbuilt'};const d=decoOf(o.k),gold=d.fest?0:decoRefund(d),planks=d.fest?0:(d.pl||0),old=!!d.sprk&&sprkN()<=(st.sprkLg||0);
+  st.deco.splice(i,1);if(isBuild(d)){o.h=o.t=0}if(d.gh&&o.s){ghCollect(o);o.s.forEach(x=>{if(x)st.seeds[x.k]=(st.seeds[x.k]||0)+1});o.s=null}
+  if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1}else{st.gold+=gold;st.lum.planks+=planks;if(old)st.sprkLg--}
+  return{ok:true,o,d,gold,planks,old}}
+/* Undo a removal: rc is the result actRemoveDeco gave. Pays back exactly what that removal refunded. */
+function actRestoreDeco(rc){const st=G.st;if(!rc||!rc.ok||rc.back||st.deco.includes(rc.o))return{ok:false,why:'none'};const {o,d}=rc;if(!tileFree(o.c,o.r,d))return{ok:false,why:'blocked'};if(d.fest?!((st.festOwn||{})[d.k]>0):st.gold<rc.gold||st.lum.planks<rc.planks)return{ok:false,why:'cost'};
+  if(d.fest)st.festOwn[d.k]--;else{st.gold-=rc.gold;st.lum.planks-=rc.planks;if(rc.old)st.sprkLg++}st.deco.push(o);rc.back=1;if(d.sprk)clearPlot(o.c,o.r);return{ok:true,o}}
+/* Move a building (farmhouse, bin and quest board included) so its anchor tile (bCell) is c,r. */
+function actMoveBuilding(k,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};const c0=bCell(k,b[1],b[2]);if(c0[0]===c&&c0[1]===r)return{ok:false,why:'same'};
+  const [x,y]=bAt(k,c,r),m=G.movB;G.movB=k;const free=bFree(k,x,y);G.movB=m;if(!free)return{ok:false,why:'blocked'};st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);return{ok:true,x,y}}
+/* The Blacksmith, the pet bed and the town sign turn up by themselves at their levels: where the player already built on the usual
+   spot, each takes the nearest free one. */
+function spotsSettle(){const st=G.st,m=G.movB;[['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()],['town',townSignOn()]].forEach(([k,on])=>{if(!on||(st.bpos&&st.bpos[k]))return;const [x,y]=BDEF[k],t=bTiles(k,x,y);G.movB=k;
+    let ok=true;for(let r=t[1];r<=t[3];r++)for(let c=t[0];c<=t[2];c++)if(!tileFree(c,r,{k:'_b',nonat:1}))ok=false; /* a tree beside the usual spot was always there */
+    if(!ok){const at=nearTile(...bCell(k,x,y),(c,r)=>bFree(k,...bAt(k,c,r)));if(at){st.bpos=st.bpos||{};st.bpos[k]=bAt(k,at[0],at[1]);bClearNat(k,...st.bpos[k]);applyBpos()}}});G.movB=m}
+/* ---- plots (Rob, Dec 21): move them anywhere, crop, water and timer included; put empty ones away and set them down again, free ---- */
+function actMovePlot(p,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!p||!st.plots.includes(p))return{ok:false,why:'unknown'};if(p.c===c&&p.r===r)return{ok:false,why:'same'};
+  const o=sprkAt(p.c,p.r),mp=G.movP,mo=G.movO;G.movP=p;if(o)G.movO=o;const free=tileFree(c,r,PLOT_D);G.movP=mp;G.movO=mo;if(!free)return{ok:false,why:'blocked'};p.c=c;p.r=r;if(o){o.c=c;o.r=r}return{ok:true,o:o||null}}
+function actStorePlot(p){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const i=st.plots.indexOf(p);if(i<0)return{ok:false,why:'unknown'};if(p.crop)return{ok:false,why:'crop'};if(plotBlocked(p))return{ok:false,why:'sprinkler'};st.plots.splice(i,1);st.plotStock=(st.plotStock||0)+1;return{ok:true}}
+function actPlacePlot(c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!(st.plotStock>0))return{ok:false,why:'none'};if(!tileFree(c,r,PLOT_D))return{ok:false,why:'blocked'};st.plotStock--;const p={c,r,crop:null,w:false,t:0};st.plots.push(p);return{ok:true,p}}
+/* Sprinklers water the dry crops around them (SPRK_R tiles each way). Returns the plots watered. (was half of Farm.sprinkle) */
+function actSprinkle(tn=now()){const st=G.st,sp=(st.deco||[]).filter(o=>o.k==='sprinkler'),plots=[];if(sp.length)st.plots.forEach(p=>{if(!p.crop||p.w||p.f||plotStage(p,tn)===3)return;const o=sp.find(o=>Math.abs(o.c-p.c)<=SPRK_R&&Math.abs(o.r-p.r)<=SPRK_R);if(!o)return;p.w=true;p.t=tn;o.fx=1;plots.push(p)});
+  return plots.length?{ok:true,plots}:{ok:false,why:'none'}}
 
 /* ---- building upgrades (were the openUp callbacks: pay(nx) then lv+1; coop/barn also gain an empty hen/cow spot) ---- */
 const UPG={mill:{t:MILL_UP,s:()=>G.st.mill},kitch:{t:KITCH_UP,s:()=>G.st.kitch},
@@ -268,10 +300,19 @@ function actCommission(){const st=G.st;if(!townOpen()||st.level<COMM_UNLOCK)retu
   if(!l.every(({k,n})=>(st.items[k]||0)>=n))return{ok:false,why:'short'};const rw=commReward(l);l.forEach(({k,n})=>st.items[k]-=n);t.comm=dayKey();st.gold+=rw.gold;st.xp+=rw.xp;let scale=0;if(st.pet&&st.pet.has){st.pet.mats.scale=(st.pet.mats.scale||0)+1;scale=1}
   return{ok:true,list:l,gold:rw.gold,xp:rw.xp,scale}}
 
-/* Nearest free Build-mode tile to (c0,r0), searched in growing rings (was inside Farm.pvAuto). Buildings are placed at
-   ((c+.5)*T, (r+.6)*T) and decor at column c minus half its width, exactly as the Build-mode preview does. */
-function autoSpot(k,c0,r0){const it=bItem(k);if(!it)return null;const test=(c,r)=>it.bld?bFree(k,(c+.5)*T,(r+.6)*T):decoFree(c-(it.d.w?Math.round((it.d.w-1)/2):0),r,it.d);
-  for(let rad=0;rad<12;rad++)for(let dr=-rad;dr<=rad;dr++)for(let dc=-rad;dc<=rad;dc++){if(Math.max(Math.abs(dr),Math.abs(dc))!==rad)continue;const c=c0+dc,r=r0+dr;if(test(c,r))return[c,r]}return null}
+/* Nearest tile to (c0,r0) that passes test, searched in growing rings. */
+function nearTile(c0,r0,test,max=40){for(let rad=0;rad<max;rad++)for(let dr=-rad;dr<=rad;dr++)for(let dc=-rad;dc<=rad;dc++){if(Math.max(Math.abs(dr),Math.abs(dc))!==rad)continue;if(test(c0+dc,r0+dr))return[c0+dc,r0+dr]}return null}
+/* The spot Build mode suggests for k near (c0,r0) (was inside Farm.pvAuto). Buildings are placed at ((c+.5)*T, (r+.6)*T) and
+   decor at column c minus half its width, exactly as the Build-mode preview does. Quiet tiles first, then any free one.
+   A sprinkler goes where it waters the most plots nothing waters yet, on an empty plot if there is one. */
+function autoSpot(k,c0,r0){const it=bItem(k);if(!it)return null;
+  if(it.d&&it.d.sprk){const st=G.st,near=(a,b)=>Math.abs(a.c-b.c)<=SPRK_R&&Math.abs(a.r-b.r)<=SPRK_R,sp=(st.deco||[]).filter(o=>o.k==='sprinkler'),dry=st.plots.filter(p=>!sp.some(o=>near(o,p)));let best=null,bs=-1e9;
+    /* looks one sprinkler ahead, so the first one does not land where it strands a strip of plots */
+    const ok=st.plots.filter(p=>tileFree(p.c,p.r,it.d)),wet=ok.map(p=>dry.filter(q=>near(p,q))),next=i=>{const S=new Set(wet[i]);let m=0;wet.forEach(w=>{let n=0;w.forEach(q=>{if(!S.has(q))n++});if(n>m)m=n});return m};
+    ok.forEach((p,i)=>{const s=(p.crop?0:1e4)+(wet[i].length+next(i))*100+wet[i].length*10-Math.hypot(p.c-c0,p.r-r0)*.1;if(s>bs){bs=s;best=p}});return best&&[best.c,best.r]}
+  const off=it.bld?0:it.d.w?Math.round((it.d.w-1)/2):0,test=(c,r)=>it.bld?bFree(k,(c+.5)*T,(r+.6)*T):tileFree(c-off,r,it.d);
+  const quiet=(c,r)=>{const t=it.bld?bTiles(k,(c+.5)*T,(r+.6)*T):[c-off,r-(it.d.rows||1)+1,c-off+(it.d.w||1)-1,r];for(let b=t[1];b<=t[3];b++)for(let a=t[0];a<=t[2];a++)if(!quietTile(a,b))return false;return true};
+  return nearTile(c0,r0,(c,r)=>quiet(c,r)&&test(c,r),12)||nearTile(c0,r0,test)}
 /* ---- Pete the Peddler (Rob, Dec 20) ---- */
 /* "All done": the player sends Pete off. No stock refresh; his return timer restarts from now (see pedDepart). */
 function actPedDone(){if(!pedHere())return{ok:false,why:'away'};const p=pedSt(),tn=now(),next0=p.next;pedDepart(tn);return{ok:true,next:p.next,gained:Math.max(0,next0-p.next)}}

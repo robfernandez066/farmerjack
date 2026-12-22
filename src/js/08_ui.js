@@ -266,7 +266,7 @@ class UI extends BaseUI{
   layoutPlanner(){const st=G.st,F=G.farm,u=v=>this.u(v),W=this.W,H=this.H;if(this.lp)return;st.dev.layout=st.dev.layout||[];const P=st.dev.layout;
     const KINDS=[['Stand',3,2,0xffb04a,"Mabel's stand"],['Board',2,1,0x6ec8ff,'Town Board'],['Well',2,2,0x8ad0ff,'Well'],['House',4,3,0xc58aff,"Mayor's house"],['Hall',6,4,0xff7a6a,'Old Grange Hall'],['Block',1,1,0xb5ec8f,'Block']];
     const lp=this.lp={sel:null};const g=F.add.graphics().setDepth(9100),gb=F.add.graphics().setDepth(9099),labs=[];
-    gb.fillStyle(0xff3030,.18);for(let r=0;r<WH/T;r++)for(let c=0;c<WW/T;c++)if(!decoFree(c,r,{k:'_lp',nonat:1}))gb.fillRect(c*T,r*T,T,T);
+    gb.fillStyle(0xff3030,.18);for(let r=0;r<WH/T;r++)for(let c=0;c<WW/T;c++)if(!tileFree(c,r,{k:'_lp',nonat:1}))gb.fillRect(c*T,r*T,T,T);
     gb.lineStyle(1,0xffffff,.25);for(let c=0;c<=WW/T;c++)gb.lineBetween(c*T,0,c*T,WH);for(let r=0;r<=WH/T;r++)gb.lineBetween(0,r*T,WW,r*T);
     const ph=u(196),pc=this.add.container(W/2,H-ph/2).setDepth(60),pw=Math.min(W,u(560));pc.add(this.slice(0,0,pw,ph,'panel'));
     const info=this.txt(0,-ph/2+u(18),'',12,'#4a2f22');pc.add(info);
@@ -338,7 +338,7 @@ class UI extends BaseUI{
     if(!ICON.b_mill)Object.assign(ICON,{b_mill:['mill',MF.idle],b_coop:['coop7',2],b_barn:['barn11',2],b_kitch:['jamk',V6F.idle]});
     if(!st.seenB){st.seenB={};BLDS.concat(DECO).forEach(d=>{if(d.lv<st.level||bOwned(bItem(d.k)))st.seenB[d.k]=1});save()}
     if(!G.deco){G.deco={k:null,erase:false,b:1,tab:this.decoTab||'bld',pv:null};/* FJ-005: remember the view so Done puts the farm back where it was */const fc=G.farm&&G.farm.cameras.main;this.camSave=fc?{x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom}:null}const D=G.deco;D.tab=D.tab||'bld';this.decoTab=D.tab;if(this.decoPanel)this.decoPanel.destroy();
-    const own=st.festOwn||{},keys=BLDS.map(x=>x.k).concat(DECO.filter(d=>!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k)).map(d=>d.k))/* Rob (Dec 20): chain buildings stay hidden until their item is made */.filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))}),isNew=k=>{const it=bItem(k);return it.lv<=st.level&&!st.seenB[k]&&!bOwned(it)};
+    const own=st.festOwn||{},keys=BLDS.map(x=>x.k).concat(DECO.filter(d=>!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k)).map(d=>d.k),st.plotStock>0?['plot']:[])/* Rob (Dec 20): chain buildings stay hidden until their item is made */.filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))}),isNew=k=>{const it=bItem(k);return it.lv<=st.level&&!st.seenB[k]&&!bOwned(it)};
     const ALL=keys.filter(k=>bTab(k)===D.tab).sort((x,y)=>{const A=bItem(x),B=bItem(y);return((A.lv>st.level)-(B.lv>st.level))||((A.d&&A.d.fest?1:0)-(B.d&&B.d.fest?1:0))||(bOwned(A)-bOwned(B))||(A.lv-B.lv)});
     const pw=Math.min(W,u(580)),cell=u(52),cols=Math.max(4,Math.floor((pw-u(24))/cell)),more=ALL.length>cols*2,per=more?cols*2-1:cols*2,pages=Math.max(1,Math.ceil(ALL.length/per));this.decoPg=Math.min(this.decoPg||0,pages-1);
     const ph=u(184),pc=this.add.container(W/2,H-ph/2).setDepth(6);this.decoPanel=pc;const bg=this.slice(0,0,pw,ph,'panel');bg.setInteractive();bg.on('pointerdown',p=>p.__ui=p.downTime);pc.add(bg);
@@ -357,6 +357,7 @@ class UI extends BaseUI{
       if(lk){b.setAlpha(.5);pc.add(this.txt(cx,cy+u(13),'Lv '+it.lv,10,'#ffffff',{stroke:'#3d2b2e'}))}
       else if(ow)pc.add(this.img(cx,cy+u(12),'recOk',.32));
       else if(fest)pc.add(this.ntxt(cx,cy+u(13),'x'+(own[k]||0),10,'#ffd0dc',{stroke:'#3d2b2e'}));
+      else if(d&&d.plot)pc.add(this.ntxt(cx,cy+u(13),'x'+st.plotStock,10,'#ffffff',{stroke:'#3d2b2e'}));
       else if(!it.cost&&!it.pl)pc.add(this.add.image(cx,cy+u(13),'freeTag').setScale(u(1)));/* Rob (Dec 20): every building is free */
       else{/* FJ-006: color each cost on its own */pc.add(this.ntxt(cx,cy+u(13),String(it.cost),10,st.gold>=it.cost?'#fff3a6':'#ff9a8a',{stroke:'#3d2b2e'}));if(it.pl){b.add(this.img(cell/2-u(13),-u(17),'iplank',.3));b.add(this.ntxt(cell/2-u(10),-u(9),String(it.pl),9,st.lum.planks>=it.pl?'#ffffff':'#ff9a8a',{stroke:'#3d2b2e'}))}}
       if(isNew(k))pc.add(this.add.circle(cx+cell/2-u(9),cy-u(24),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));this.decoCells[k]=b});
@@ -377,10 +378,10 @@ class UI extends BaseUI{
     /* previewing: name + cost on the left, cancel and Build on the right */
     const can=st.gold>=it.cost&&(!it.pl||st.lum.planks>=it.pl),ok=D.pv.ok&&can;
     c.add(this.fitW(this.txt(-w/2,-u(1),it.name,13,'#4a2f22',{ox:0,bold:true}),w-u(it.pl?290:230)));
-    const cx=w/2-u(144);if(!it.cost&&!it.pl)c.add(this.add.image(cx+u(22),0,'freeTag').setScale(u(1)));else{c.add(this.img(cx,0,'coin',.34));c.add(this.ntxt(cx+u(10),0,String(it.cost),14,st.gold>=it.cost?'#7a5a1a':'#b03a2a',{ox:0}))}/* FJ-006: planks shown next to gold; only the missing one turns red */if(it.pl){const px=cx-u(58);c.add(this.img(px,0,'iplank',.34));c.add(this.ntxt(px+u(10),0,st.lum.planks+'/'+it.pl,14,st.lum.planks>=it.pl?'#7a5a1a':'#b03a2a',{ox:0}))}
+    let cx=w/2-u(144);if(!it.cost&&!it.pl)c.add(this.add.image(cx+u(22),0,'freeTag').setScale(u(1)));else{/* price ends just before the X, however long it is */const pt=this.ntxt(w/2-u(103),0,String(it.cost),14,st.gold>=it.cost?'#7a5a1a':'#b03a2a',{ox:1});cx=Math.min(cx,pt.x-pt.width-u(10));c.add(this.img(cx,0,'coin',.34));c.add(pt)}/* FJ-006: planks shown next to gold; only the missing one turns red */if(it.pl){const px=cx-u(58);c.add(this.img(px,0,'iplank',.34));c.add(this.ntxt(px+u(10),0,st.lum.planks+'/'+it.pl,14,st.lum.planks>=it.pl?'#7a5a1a':'#b03a2a',{ox:0}))}
     c.add(this.button(w/2-u(80),0,u(36),u(30),{icon:'icX',iconScale:.42,style:'btnR',onTap:()=>{G.farm.pvClear();D.pv=null;Snd.tap(.9);this.decoSel()}}));
     const bb=this.button(w/2-u(28),0,u(60),u(30),{label:it.bld?'Build':'Place',style:'btnG',size:12,color:'#24401a',onTap:()=>this.decoConfirm()});this.pvBB=bb;this.setEnabled(bb,ok);c.add(bb);
-    if(!D.pv.ok)c.list[0].setText("Can't go here").setColor('#b03a2a')}
+    if(!D.pv.ok)c.list[0].setText("Can't go here").setColor('#b03a2a');else if(D.pv.crop)this.fitW(c.list[0].setText('Crop will be lost').setColor('#b03a2a'),w-u(230))}
   decoConfirm(){const st=G.st,D=G.deco,F=G.farm;if(!D||!D.pv)return;const it=bItem(D.k),pv=D.pv;if(!pv.ok){Snd.nope();return}
     if(st.gold<it.cost){Snd.nope();this.toast('Not enough gold.');return}if(it.pl&&st.lum.planks<it.pl){Snd.nope();this.toast(`Needs ${it.pl} planks.`);return}
     if(it.bld){this.placeBld(it.k,pv.x,pv.y);return}F.pvClear();D.pv=null;this.placeDecoAt(pv.c,pv.r)}
@@ -405,10 +406,10 @@ class UI extends BaseUI{
   /* building guide hand: Build button, then its tab/page, its card, then the preview's Build button */
   gBtn(b){if(!b)return null;if(G.st.railMin&&this.railBtn&&this.railBtn.visible&&([this.fishBtn,this.lumBtn,this.townBtn,this.mineBtn,this.invBtn,this.moreBtn].includes(b)||(this.moreKids||[]).includes(b)))return this.ptOf(this.railBtn);if((this.moreKids||[]).includes(b)&&!G.st.moreOpen)return this.moreBtn.visible?this.ptOf(this.moreBtn):null;return b.visible?this.ptOf(b):null}
   bldPt(k){if(this.modal)return null;const D=G.deco;if(!D)return this.gBtn(this.buildBtn);if(D.k===k&&D.pv&&this.pvBB&&this.pvBB.active)return this.ptOf(this.pvBB);const b=this.decoCells&&this.decoCells[k];if(b&&b.active)return this.ptOf(b);const tb=this.decoTabB&&this.decoTabB[bTab(k)];if(tb&&tb.active&&D.tab!==bTab(k))return this.ptOf(tb);return this.decoMore&&this.decoMore.active?this.ptOf(this.decoMore):null}
-  decoUndo(){const st=G.st,F=G.farm,x=(this.undo||[]).pop();if(!x){Snd.nope();return}const {o,d}=x;
-    if(x.t==='add'){const i=st.deco.indexOf(o);if(i>=0){st.deco.splice(i,1);if(d.sprk){const pp=st.plots.find(p=>p.c===o.c&&p.r===o.r);if(pp)pp.sk=0}if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1}else{st.gold+=d.cost;if(d.pl)st.lum.planks+=d.pl}}}
-    else{if(!decoFree(o.c,o.r,d)||(!d.fest&&(st.gold<d.cost||(d.pl&&st.lum.planks<d.pl)))){Snd.nope();this.toast("Can't undo that.");this.decoSel();return}if(d.fest)st.festOwn[d.k]--;else{st.gold-=d.cost;if(d.pl)st.lum.planks-=d.pl}st.deco.push(o);if(d.sprk){const pp=st.plots.find(p=>p.c===o.c&&p.r===o.r);if(pp)pp.sk=1}}
-    F.buildDeco();F.drawDecoGrid();Snd.decoRemove();haptic(8);this.goldShown=st.gold;save();this.refreshHud();this.enterDeco(true)}
+  decoUndo(){const st=G.st,F=G.farm,x=(this.undo||[]).pop();if(!x){Snd.nope();return}
+    const res=x.t==='add'?actRemoveDeco(x.o):x.t==='rm'?actRestoreDeco(x.rc):x.t==='plot+'?actStorePlot(x.p):actPlacePlot(x.c,x.r);if(!res.ok){Snd.nope();this.toast("Can't undo that.");this.decoSel();return}
+    if(x.t==='plot+')F.delPlot(x.p);else if(x.t==='plot-')F.addPlot(res.p,60);
+    F.buildDeco();if(x.t==='rm')F.plotRefreshAt(x.rc.o.c,x.rc.o.r);F.drawDecoGrid();Snd.decoRemove();haptic(8);this.goldShown=st.gold;save();this.refreshHud();this.enterDeco(true)}
   openHome(){gEv('home',this);const st=G.st,u=v=>this.u(v),t=homeTier(),cur=HOME_TIERS[t],nx=homeNext(),w=Math.min(this.W-u(24),u(340)),rh=u(44),hc=nx?[nx.pl,nx.nl].filter(x=>x>0).length:0,h=nx?u(230)+nx.goals.length*rh+hc*u(56)-u(30):u(260);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),cur.name,20,'#4a2f22',{bold:true}));
       if(!nx){if(this.textures.exists('farmhouse23'))c.add(this.add.image(0,u(10),'farmhouse23',t).setScale(u(150)/160));c.add(this.txt(0,h/2-u(30),'Fully upgraded',14,'#4a2f22',{}));return}
@@ -496,24 +497,27 @@ class UI extends BaseUI{
       c.add(this.button(0,h/2-u(38),u(150),u(44),{label:cost?`Clear ${cost}g`:'Clear',style:'btnG',size:16,color:'#24401a',onTap:()=>{if(st.gold<cost){Snd.nope();this.toast('Not enough gold.');return}this.closeModal(true);this.clearNat(d,cost)}}))})}
   clearNat(d,cost){const st=G.st,F=G.farm;st.gold-=cost;st.cleared=st.cleared||[];st.cleared.push(d.id);const i=DECOR.indexOf(d);if(i>=0)DECOR.splice(i,1);F.decorImgs=F.decorImgs.filter(o=>o.d!==d);
     if(d.spr){const sp=d.spr;F.tweens.killTweensOf(sp);F.tweens.add({targets:sp,scaleY:0,alpha:0,duration:260,ease:'Back.In',onComplete:()=>sp.destroy()})}
-    {const S=SEASON_PAL[SEASONS[seasonIdx()]],big=d.k.startsWith('tree');F.add.ellipse(d.x,d.y-1,big?22:14,big?8:6,Phaser.Display.Color.HexStringToColor(S.g1).color).setDepth(-9999)} /* cover the baked shadow until next load */
+    if(d.k==='fence')F.seasonDress(seasonIdx());else{const S=SEASON_PAL[SEASONS[seasonIdx()]],big=d.k.startsWith('tree');F.add.ellipse(d.x,d.y-1,big?22:14,big?8:6,Phaser.Display.Color.HexStringToColor(S.g1).color).setDepth(-9999)} /* cover the baked shadow until next load */
     F.emDirt&&F.emDirt.explode(8,d.x,d.y-4);Snd.decoRemove();haptic(10);F.drawDecoGrid();save();this.refreshHud();if(cost){const s=F.toScreen(d.x,d.y-10);this.spendPop(s.x,s.y,cost)}}
   /* Go button target for a missing building (house goals): unbuilt = Build mode on it, built = its upgrade panel */
   goBuild(k){const st=G.st,it=bItem(k);if(!it)return;if(bOwned(it)){const up={mill:'openMillUp',coop:'openCoopUp',barn:'openBarnUp',kitch:'openKitchUp'}[k];if(up&&this[up])this[up]();return}if(it.lv>st.level){Snd.nope();this.toast(`${it.name} unlocks at level ${it.lv}.`);return}
     this.decoPg=0;G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};const fc=G.farm.cameras.main;this.enterDeco(false,true);this.camSave={x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom};this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}
   exitDeco(){if(G.farm&&G.farm.pvClear)G.farm.pvClear();{const cs=this.camSave,F=G.farm;this.camSave=null;if(cs&&F&&F.sys.isActive()&&G.st.cam){const c=F.cameras.main;c.zoomTo(F.zlim(cs.z),300,'Sine.easeInOut');c.pan(cs.x,cs.y,300,'Sine.easeInOut',false,(cm,p)=>{if(p>=1&&F.camMoved)F.camMoved()})}}this.undo=[];if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}G.deco=null;if(this.decoPanel)this.decoPanel.destroy();this.decoPanel=null;this.decoCells=null;G.farm.drawDecoGrid();save();this.refreshHud();this.refreshQuick()}
   decoTap(c,r){const st=G.st,D=G.deco;if(!D)return;const F=G.farm;
-    if(D.erase){const hit=o=>{const d=decoOf(o.k);return r<=o.r&&r>o.r-(d.rows||1)&&c>=o.c&&c<o.c+(d.w||1)};let i=st.deco.findIndex(o=>hit(o)&&!decoOf(o.k).g);if(i<0)i=st.deco.findIndex(hit);if(i<0){const n=natAt(c,r);if(n){this.openClear(n);return}Snd.nope();F.flashTile(c,r,false);return}
-      const o=st.deco.splice(i,1)[0],d=decoOf(o.k);(this.undo=this.undo||[]).push({t:'rm',o,d});if(d.sprk){const pp=st.plots.find(p=>p.c===o.c&&p.r===o.r);if(pp)pp.sk=0}F.buildDeco();F.drawDecoGrid();Snd.decoRemove();if(isBuild(d)){o.h=o.t=0}if(d.gh&&o.s){ghCollect(o);o.s.forEach(x=>{if(x)st.seeds[x.k]=(st.seeds[x.k]||0)+1});o.s=null}if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1;save();this.enterDeco(true);return}st.gold+=d.cost;if(d.pl)st.lum.planks+=d.pl;save();this.refreshHud();this.decoSel();const s=F.toScreen(c*T+8,r*T);this.flyCoins(d.cost,s.x,s.y);return}
+    if(D.erase){const o=st.deco.find(o=>decoOn(o,c,r)&&!decoOf(o.k).g)||st.deco.find(o=>decoOn(o,c,r));
+      if(!o){const p=plotAt(c,r);if(p){const res=actStorePlot(p);if(!res.ok){Snd.nope();F.flashTile(c,r,false);if(res.why==='crop')this.toast('Harvest it first.');return}(this.undo=this.undo||[]).push({t:'plot-',c,r});F.delPlot(p);F.emDirt.explode(8,c*T+8,r*T+8);F.afterBuild();F.drawDecoGrid();Snd.decoRemove();haptic(8);save();this.enterDeco(true);return}
+        const n=natAt(c,r);if(n){this.openClear(n);return}Snd.nope();F.flashTile(c,r,false);return}
+      const rc=actRemoveDeco(o);if(!rc.ok){Snd.nope();return}(this.undo=this.undo||[]).push({t:'rm',rc});F.buildDeco();F.drawDecoGrid();Snd.decoRemove();save();if(rc.d.fest){this.enterDeco(true);return}this.refreshHud();if(rc.d.costs)this.enterDeco(true);else this.decoSel();const s=F.toScreen(c*T+8,r*T);this.flyCoins(rc.gold,s.x,s.y);return}
     {const it=D.k&&bItem(D.k);if(!it)return;if(needConf(it)){if(it.lv>st.level)return;F.pvSet(D.k,c,r);Snd.tap(1.1);this.decoSel();return}}
     this.placeDecoAt(c,r)}
   placeDecoAt(c,r){const st=G.st,D=G.deco,F=G.farm;if(!D)return;
+    if(D.k==='plot'){const res=actPlacePlot(c,r);if(!res.ok){Snd.nope();if(res.why==='blocked')F.flashTile(c,r,false);return}(this.undo=this.undo||[]).push({t:'plot+',p:res.p});F.addPlot(res.p,1);F.emDirt.explode(6,c*T+8,r*T+8);F.afterBuild();Snd.deco({k:'path_stone',g:1},1);haptic();if(!st.plotStock)D.k=null;save();this.enterDeco(true);return}
     const d=decoOf(D.k);if(!d)return;const res=actPlaceDeco(D.k,c,r);
     if(!res.ok){Snd.nope();if(res.why==='none')this.toast('None left.');else if(res.why==='blocked')F.flashTile(c,r,false);else if(res.why==='gold')this.toast('Not enough gold.');else if(res.why==='planks')this.toast(`Needs ${d.pl} planks.`);else if(res.why==='max')this.toast(`You already have a ${d.name}.`);return}
     const o=res.o;(this.undo=this.undo||[]).push({t:'add',o,d});const spr=F.decoSprite(o);F.decoObjs.push(spr);const sy=spr.scaleY;spr.setScale(spr.scaleX,0);F.tweens.add({targets:spr,scaleY:sy,duration:220,ease:'Back.Out'});F.emGreen&&F.emGreen.explode(4,c*T+8,r*T+10);
-    this.decoN=(this.decoN||0)+1;clearTimeout(this.decoNT);this.decoNT=setTimeout(()=>this.decoN=0,1500);Snd.deco(d,this.decoN);haptic();F.drawDecoGrid();achCheck();F.buildGlows();if(d.fest){save();this.enterDeco(true);return}const s=F.toScreen(c*T+8,r*T);this.spendPop(s.x,s.y-this.u(10),d.cost);save();this.refreshHud();
+    this.decoN=(this.decoN||0)+1;clearTimeout(this.decoNT);this.decoNT=setTimeout(()=>this.decoN=0,1500);Snd.deco(d,this.decoN);haptic();if(d.sprk)F.plotRefreshAt(c,r);F.afterBuild();F.drawDecoGrid();achCheck();F.buildGlows();if(d.fest){save();this.enterDeco(true);return}const s=F.toScreen(c*T+8,r*T);this.spendPop(s.x,s.y-this.u(10),res.cost);save();this.refreshHud();
     {const it=bItem(d.k);if(needConf(it)&&(bigPiece(d)||this.guideShown==='bld')){/* Rob: after Build on a prompted building, close Build mode and move to its next step */if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}this.exitDeco();const px=c*T+8*(d.w||1),py=r*T-8*((d.rows||1)-1),id='b_'+d.k;if(!st.gd&&!(st.gdone||{})[id]&&G_BW[d.k])st.gd={id,i:0};if(gIs(id)){st.gd.p=[px,py-10];gEv('built_'+d.k,this)}if(!gIs(id))gMark(id);save();return}}
-    this.decoSel();if(bOwned(bItem(d.k)))this.enterDeco(true)}
+    this.decoSel();if(bOwned(bItem(d.k))||d.costs/* the next one costs more */)this.enterDeco(true)}
   // ---------- friendship ----------
   heartRow(x,y,n,s=.8){const c=this.add.container(x,y);for(let i=0;i<5;i++)c.add(this.img(0,0,i<n?'heartF':'heartE',.3)); /* hearts are a small inline icon (ICON_SM) */const gap=c.list[0].displayWidth+this.u(2);c.list.forEach((h,i)=>h.x=(i-2)*gap);return c}
   heartPop(sx,sy,n){const u=v=>this.u(v),c=this.add.container(sx,sy).setDepth(85);const t=this.txt(u(4),0,'+'+n,15,'#ffb3c6',{stroke:'#3d2b2e',num:true,ox:0});c.add([this.img(-u(6),0,'heartF',1.1),t]);Snd.heart();
@@ -614,7 +618,7 @@ class UI extends BaseUI{
         lk.forEach((k,j)=>row.add(this.img(w/2-u(28)-(lk.length-1-j)*u(18),-u(4),'item_'+k,.36)))})})}
   // ---------- carpenter ----------
   onCarpArrived(){const st=G.st;if(st.carp.intro||st.mill.tut===3)return;if(this.modal||G.deco||this.introPend||gBusy()||(this.guideShown&&this.guideShown!=='carp')||this.pointerTarget){this.time.delayedCall(1000,()=>this.onCarpArrived());return}st.carp.intro=true;save();this.guideShown='carp';
-    G.farm.panTo(CARP_X+30,PATH_Y-30,G.farm.cameras.main.zoom,800);this.showTutText('You can now trade with Hazel!');this.pointerTarget=()=>{const v=G.farm.carp;return v&&v.ready&&!this.modal?G.farm.toScreen(v.x,v.y-24):null}}
+    const cs=G.farm.carp&&G.farm.carp.spot;G.farm.panTo((cs?cs.x:CARP_X)+30,(cs?cs.y:PATH_Y)-30,G.farm.cameras.main.zoom,800);this.showTutText('You can now trade with Hazel!');this.pointerTarget=()=>{const v=G.farm.carp;return v&&v.ready&&!this.modal?G.farm.toScreen(v.x,v.y-24):null}}
   openCarp(){const st=G.st,rq=st.carp.req;if(!rq)return;if(this.guideShown==='carp'){this.hideTut();this.guideShown=null}
     const u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),h=u(236)+rq.lines.length*u(50);
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(26),st.carp.first?'Hazel the Carpenter':'Daily request',22,'#4a2f22',{bold:true}));
@@ -962,7 +966,7 @@ class UI extends BaseUI{
     if(n('scythe'))return['scythe',n('scythe')];if(n('can'))return['can',n('can')];const e=n('dibber'),sd=G.seed;if(e&&CROPS[sd].unlock<=st.level&&((st.seeds[sd]||0)>0||st.gold>=CROPS[sd].seedCost))return['dibber',e];return null}
   /* FJ-009 (Rob): exactly what Replant will do: same order as replantAll, seeds in the bag first, then bought with gold */
   replantPlan(){const st=G.st,sd={...st.seeds},cnt={};let gold=st.gold,cost=0,n=0;if(st.tut<99)return {n,cost,cnt};
-    st.plots.filter(p=>!p.crop&&!p.sk&&p.last&&CROPS[p.last]&&CROPS[p.last].unlock<=st.level).sort((a,b)=>a.r-b.r||a.c-b.c).forEach(p=>{const k=p.last,c=CROPS[k].seedCost;if((sd[k]||0)>0)sd[k]--;else if(gold>=c){gold-=c;cost+=c}else return;n++;cnt[k]=(cnt[k]||0)+1});return {n,cost,cnt}}
+    st.plots.filter(p=>!p.crop&&!plotBlocked(p)&&p.last&&CROPS[p.last]&&CROPS[p.last].unlock<=st.level).sort((a,b)=>a.r-b.r||a.c-b.c).forEach(p=>{const k=p.last,c=CROPS[k].seedCost;if((sd[k]||0)>0)sd[k]--;else if(gold>=c){gold-=c;cost+=c}else return;n++;cnt[k]=(cnt[k]||0)+1});return {n,cost,cnt}}
   refreshReplant(){const b=this.replant;if(!b)return;if(G.deco||!(this.tray&&this.tray.visible)||G.st.moreOpen){ /* Rob (Dec 15): Replant shows only while the seed bag tray is open */b.setVisible(false);return}const st=G.st,u=v=>this.u(v),pl=this.replantPlan();
     if(!pl.n){if(b.visible)b.setVisible(false);return}const ks=Object.keys(pl.cnt).sort((a,c)=>pl.cnt[c]-pl.cnt[a]);
     const key=pl.n+'|'+pl.cost+'|'+ks.join();if(b.key!==key){b.key=key;b.icon.setVisible(false);if(b.mix)b.mix.destroy();const m=this.add.container(0,0);b.add(m);b.mix=m;const bw=u(200);
