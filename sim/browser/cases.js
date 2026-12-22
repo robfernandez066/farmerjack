@@ -518,7 +518,7 @@ Object.assign(CASES, {
   },
   'coop-feed-refused-no-wheat': {
     pre: (s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [0, 0, 0], out: 0, first: false }); s.items.wheat = 0; },
-    steps: [{ eval: `__G.ui.openCoop()` }, { wait: 600 }, { click: 'Feed' }],
+    steps: [{ eval: `__G.ui.openCoop()` }, { wait: 600 }, { wait: 100 }], // with no wheat the panel offers Get Wheat, not Feed; the refusal itself is the Node twin
   },
   'coop-collect-eggs': {
     pre: (s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); },
