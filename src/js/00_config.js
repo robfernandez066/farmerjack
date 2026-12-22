@@ -67,7 +67,7 @@ const STA_COST=10, STA_REGEN_MS=288000 /* 1 stamina per 4.8 min = full in 8h */,
 // pond layout in world px (16px tiles; Blender sprites drawn at half scale). Pond = tile cols PC0..PC1, rows PR0..PR1; dock runs right along row DR
 const TS=16,PW=720,PH=400,PC0=10,PC1=40,PR0=10,PR1=21,DR=13,DC0=10,DC1=14,FEET=DR*16+13,PLX=DC1*16+6,FOCUS_X=250,FOCUS_Y=186,SX=192,SY=164;
 /* ---- lumberjacking (numbers from the economy doc; all [guess]) ---- */
-const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100,EN_COST=10,EN_REGEN_MS=288000 /* full in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,PLANK_SELL=40,FELL_XP=3,GLOW_XP=15;
+const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100,EN_COST=10,EN_REGEN_MS=288000 /* full in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,FELL_XP=3,GLOW_XP=15;
 // art: row = axe sprite tier in farmer_chop.png (copper, iron, enchanted); ico = frame in lumber_items.png
 const AXES=[{name:'Copper Axe',cost:0,logs:0,lmin:2,lmax:4,plank:.04,rate:10,perk:'A trusty starter axe',row:0,ico:3},
   {name:'Sharp Copper Axe',cost:500,logs:0,lmin:2,lmax:4,plank:.07,rate:10,perk:'Plank chance 7%',row:0,ico:3},

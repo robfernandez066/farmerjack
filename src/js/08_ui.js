@@ -1,4 +1,4 @@
-const itemName=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k,BIN_GOODS=['flour','bread','apple','peach','egg','milk','honey','jam','preserve','custard','cheese','butter','honeycake','stew','pie'],binSells=k=>!!CROPS[k]||BIN_GOODS.includes(k)||EXO_K.includes(k)||EXO_R.includes(k);
+const itemName=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k;
 class UI extends BaseUI{
   constructor(){super('ui')}
   init(){super.init();this.cropTL=null;this.prodL=null} /* scene.restart reuses this object: drop labels from the old run */
@@ -175,12 +175,12 @@ class UI extends BaseUI{
     if(RECIPES[k]&&RECIPES[k].bake)return['Baked fresh at the Bakery.',ws('bakery')];
     if(RECIPES[k])return['Made with care in the Jam Kitchen.',bld('kitch',st.kitch.built,()=>this.openKitchen())];return['A lucky find.',null]}
   openInfo(k){const u=v=>this.u(v),[t,go]=this.itemSrc(k),tw=Math.min(this.W-u(16),u(380))-u(40),t0=this.txt(0,0,t,16,'#493126',{wrap:tw}),th=t0.height;t0.destroy();
-    this.openPanel({title:itemName(k),icon:this.invRows().find(r=>r[2]===k)[0],bodyH:th+u(go?90:40),onClose:()=>{this.closeModal(true);this.still(()=>this.openInv())},body:(c,b)=>{c.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:tw}));
-      if(go)c.add(this.button(0,b.y1-u(32),b.w-u(24),u(44),{label:'Go',style:'btnP',color:'#193d21',onTap:()=>this.goSrc(go)}))}})}
-  openSell(k){const u=v=>this.u(v),back=()=>{this.closeModal(true);this.still(()=>this.openInv())};this.openPanel({title:'Sell '+itemName(k),icon:'item_'+k,bodyH:u(SELL_H+50),onClose:back,body:(c,b)=>{const n=G.st.items[k]||0;
-      c.add(this.ntxt(-b.w/2+u(14),b.y0+u(24),'Have '+n,14,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));this.sellBox(c,b,b.y0+u(44),k,n,(q,bt)=>{if(this.sellGo(k,q,bt))back()})}})}
+    const m=this.openPanel({title:itemName(k),icon:(this.invRows().find(r=>r[2]===k)||['icSatchel'])[0],bodyH:th+u(go?90:40),onClose:()=>{if(this.modal!==m)return;this.closeModal(true);this.still(()=>this.openInv())},body:(c,b)=>{c.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:tw}));
+      if(go)c.add(this.button(0,b.y1-u(32),b.w-u(24),u(44),{label:'Go',style:'btnP',color:'#193d21',onTap:()=>{if(this.modal===m)this.goSrc(go)}}))}})}
+  openSell(k){const u=v=>this.u(v),back=()=>{/* a second tap while this popup fades out does nothing */if(this.modal!==m)return;this.closeModal(true);this.still(()=>this.openInv())},m=this.openPanel({title:'Sell '+itemName(k),icon:'item_'+k,bodyH:u(SELL_H+50),onClose:back,body:(c,b)=>{const n=G.st.items[k]||0;
+      c.add(this.ntxt(-b.w/2+u(14),b.y0+u(24),'Have '+n,14,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));this.sellBox(c,b,b.y0+u(44),k,n,(q,bt)=>{this.sellGo(k,q,bt);back()})}})}
   /* one sale through the bin's rule, with coins flying from the button */
-  sellGo(k,n,bt){const st=G.st,res=actSellBin(k,n);if(!res.ok)return null;const c=this.chipOf(k);if(c)c.shown=st.items[k];save();this.refreshHud();const m=bt.getWorldTransformMatrix();this.flyCoins(res.gold,m.tx,m.ty);return res}
+  sellGo(k,n,bt){const st=G.st,res=actSellBin(k,n);if(!res.ok){this.toast(`No ${itemName(k)} left to sell.`);return null}const c=this.chipOf(k);if(c)c.shown=st.items[k];save();this.refreshHud();const m=bt.getWorldTransformMatrix();this.flyCoins(res.gold,m.tx,m.ty);return res}
   invFlash(k,n){const u=v=>this.u(v),b=this.invBtn;if(!b||!b.visible)return;const P=this.invPop;P.removeAll(true);P.setPosition(b.x-u(58),b.y).setVisible(true).setAlpha(1);
     P.add(this.slice(0,0,u(66),u(30),'chip'));P.add(this.img(-u(16),0,k==='plank'?'iplank':k==='nail'?'inails':'item_'+k,.45));P.add(this.ntxt(u(10),0,String(n),14,'#ffffff',{stroke:'#3d2b2e'}));
     this.tweens.killTweensOf(P);this.tweens.add({targets:P,alpha:0,delay:1300,duration:400,onComplete:()=>P.setVisible(false)})}
@@ -293,8 +293,8 @@ class UI extends BaseUI{
     const rows=this.invRows().filter(r=>binSells(r[2])),cur=rows.find(r=>r[2]===sel)||rows[0],G0=this.itemGrid(rows),foot=rows.length?u(SELL_H+44):0;
     this.openPanel({title:'Shipping bin',icon:'crateF',bodyH:u(12)+Math.max(u(80),G0.h),footH:foot,body:(c,b)=>{if(!rows.length){c.add(this.txt(0,(b.y0+b.y1)/2,'Nothing to sell',14,'#77634e'));return}
       const L=this.panelList(c,b,b.y0+u(12),b.y1,G0.h),re=k=>{this.closeModal(true);this.still(()=>this.openBin(k))},tiles=G0.draw(L,r=>{if(r[2]!==cur[2])re(r[2])});tiles[cur[2]].bg.setTexture('card2Sel');L.refresh();L.show(...tiles[cur[2]].span)},
-      foot:(c,b)=>{const k=cur[2],i=rows.indexOf(cur);c.add(this.txt(-b.w/2+u(14),b.y0+u(24),itemName(k),16,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));
-        const nx=(rows[i+1]||rows[i-1]||[])[2],bt=this.sellBox(c,b,b.y0+u(42),k,cur[1],(q,b2)=>{if(!this.sellGo(k,q,b2))return;const left=st.items[k]>0;this.closeModal(true);if(st.tut===16&&!(st.items.wheat>0)){this.time.delayedCall(700,()=>this.tutCycle2());return}this.still(()=>this.openBin(left?k:nx))});if(k==='wheat'&&st.tut===16)this.binTut=bt}})}
+      foot:(c,b)=>{const k=cur[2],i=rows.indexOf(cur);const ea=this.eachTxt(b.w/2-u(14),b.y0+u(24),k);c.add([this.fitW(this.txt(-b.w/2+u(14),b.y0+u(24),itemName(k),16,'#493126',{ox:0}),b.w-u(38)-ea.width),ea]);
+        const nx=(rows[i+1]||rows[i-1]||[])[2],bt=this.sellBox(c,b,b.y0+u(42),k,cur[1],(q,b2)=>{this.sellGo(k,q,b2);const left=st.items[k]>0;this.closeModal(true);if(st.tut===16&&!(st.items.wheat>0)){this.time.delayedCall(700,()=>this.tutCycle2());return}this.still(()=>this.openBin(left?k:nx))});if(k==='wheat'&&st.tut===16)this.binTut=bt}})}
   /* Rob (Dec 20): no toast on decline; the villager says an accepting line in a bubble while walking away */
   declineOrder(){const st=G.st;if(st.tut<99)return;const who=st.order&&st.order.who;this.closeModal();actDeclineOrder();const v=G.farm.vil;G.farm.villagerLeave(true);save();if(v&&who){const L=vill(who).bye||[];if(L.length)this.say('vil',()=>v.scene?{x:v.x,y:v.y-40}:null,L[Math.floor(Math.random()*L.length)])}}
   fulfil(mul=1){const st=G.st,o=st.order,prevLv=st.level,res=actFulfilOrder(mul);if(!res.ok)return;const fr=res.fr;if(fr){const v=G.farm.vil;if(v){const p=G.farm.toScreen(v.x,v.y-44);this.time.delayedCall(250,()=>this.heartPop(p.x,p.y,fr.add))}}orderLines(o).forEach(l=>{const c=this.chipOf(l.crop);if(c)c.shown=st.items[l.crop]});const g=res.gold;
