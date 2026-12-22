@@ -774,7 +774,7 @@ const Snd={ctx:null,
     this.smpLast={};this.smpEnd=[];this.lastA=-9;this.bigT=-9;
     this.init();if(!this.ctx)return;this.ctx.resume().catch(()=>{});if(mus&&G.st&&G.st.music!==false)this.startMusic();if(ak)this.startAmb(ak);if(wk&&wk!=='clear')this.weatherAmb(wk)},
   /* Rob (Dec 17): volume sliders. st.vol {m,mu,sf,am} 0..1; ambience was too loud -> its bus tops out at .55 and defaults to half */
-  vol(){const st=G.st;if(!st)return{m:1,mu:1,sf:1,am:.5};if(!st.vol)st.vol={m:1,mu:st.music===false?0:1,sf:st.sfx===false?0:1,am:.5};return st.vol},
+  vol(){const st=G.st;if(!st)return{m:1,mu:1,sf:1,am:.5};if(!st.vol)st.vol={m:1,mu:st.music===false?0:1,sf:st.sfx===false?0:1,am:st.sfx===false?0:.5/* an old save with sounds off stays quiet: that switch muted the rain too */};return st.vol},
   applyVol(){const v=this.vol(),c=this.ctx;if(!c)return;const set=(n,x)=>{if(!n)return;n.gain.cancelScheduledValues(c.currentTime);n.gain.setTargetAtTime(x,c.currentTime,.03)};set(this.master,.9*v.m);set(this.musV,v.mu);set(this.sfx,.6*v.sf);set(this.ambB,.55*v.am)},
   applySfx(){this.applyVol()},
   /* Rob's UI pack (Dec 18): recorded tap/open/close/select/nope. A dedicated UI sound replaces a button click from the same press (no stacked clicks). */
@@ -829,7 +829,7 @@ const Snd={ctx:null,
     if(kind!=='rain'&&kind!=='snow')return;const s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const f=c.createBiquadFilter(),f2=c.createBiquadFilter(),g=c.createGain();
     if(kind==='rain'){f.type='bandpass';f.frequency.value=1100;f.Q.value=.5;f2.type='lowpass';f2.frequency.value=2200} /* Rob: rain was too loud/hissy */else{f.type='lowpass';f.frequency.value=480;f2.type='highpass';f2.frequency.value=90}
     s.connect(f);f.connect(f2);f2.connect(g);g.connect(this.ambB);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(kind==='rain'?.016:.03,c.currentTime+3);s.start();
-    const drip=kind==='rain'?setInterval(()=>{if(c.state!=='running'||this.vol().am<=0)return;if(Math.random()<.3){const b=1500+Math.random()*900;this.tone({f:b,f2:b*.7,d:.04,v:.006})}},500):0;this.wx={s,g,drip}},
+    const drip=kind==='rain'?setInterval(()=>{if(c.state!=='running')return;if(Math.random()<.3){const b=1500+Math.random()*900;this.tone({f:b,f2:b*.7,d:.04,v:.012,dest:this.ambB})}},500):0;this.wx={s,g,drip}},
   // ---- fishing sfx ----
   cast(){if(this.smp('fish_cast'))return;this.noise({f:450,f2:2400,q:.8,d:.28,v:.1});this.tone({f:1800,f2:2600,d:.05,v:.02,t:.02})},
   reelOut(){if(this.bufs&&this.bufs.fish_cast&&this.ctx&&this.ctx.currentTime-(this.smpLast.fish_cast??-9)<.8)return;/* cast clip already has the line whizz */if(this.smp('fish_line_reel',1,0,.3))return;for(let i=0;i<7;i++)this.tone({f:2100-i*90,type:'triangle',d:.02,v:.03,t:i*.055})},
@@ -983,7 +983,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261222025452';
+const FJ_BUILD='20261222031158';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2739,7 +2739,7 @@ class UI extends BaseUI{
   onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),adN=st.tut>=99?adsLeft():0,OL=orderLines(o),V=vill(o.who),showH=st.tut>=99&&st.level>=FR_UNLOCK,w=Math.min(this.W-u(24),u(320)),h0=adN?u(356):u(290);
     /* the card grows by a row per extra item (and by ex when the request text is long); D = what the parts above and below the rows shift by */
     const pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]),sayT=()=>this.txt(-w/2+u(96),0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:w-u(116)});
-    const t0=sayT(),qh=t0.height;t0.destroy();const qTop=-h0/2+u(showH?56:42),qBot=-u(8),ex=Math.max(0,qh-(qBot-qTop)),xr=(OL.length-1)*u(48)+ex,D=xr/2,h=h0+xr;
+    const t0=sayT(),qh=t0.height;t0.destroy();const qTop=-h0/2+u(showH?56:42),qBot=-u(8),xi=(OL.length-1)*u(48),ex=Phaser.Math.Clamp(qh-(qBot-qTop),0,Math.max(0,this.H-u(24)-h0-xi))/* never taller than the screen */,xr=xi+ex,D=xr/2,h=h0+xr;
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(showH?22:26),V.name,20,'#4a2f22',{bold:true}));if(showH)c.add(this.heartRow(0,-h/2+u(44),hearts(o.who),.8));
       const port=this.portrait(-w/2+u(48),-u(52)+ex/2-D,V.id,0,u(76));c.add(port);/* Rob (Dec 18): villager order lines stay */
       {const q=sayT();q.y=Phaser.Math.Clamp(-u(58),qTop+qh/2,qBot+ex-qh/2)-D;c.add(q)}
