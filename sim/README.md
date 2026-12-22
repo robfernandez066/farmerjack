@@ -127,7 +127,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `claims-within-earned` | Achievement and fish journal rewards never claimed beyond what was earned |
 | `valid-save` | Save version 2, plain JSON, no NaN/Infinity |
 | `nail-cap` | Gold nails bought today never pass the Blacksmith's daily cap |
-| `free-placement` | No two plots, buildings or pieces on one tile, nothing planted under a sprinkler, sane counts of put-away plots and old-price sprinklers |
+| `free-placement` | No two plots, buildings or pieces on one tile, nothing planted under a sprinkler, sane counts of put-away plots, and no more old-price pieces listed (`oldPaid`) than stand on the farm |
 | `plots-kept` | Plots on the farm + put away only change by the land bought |
 | `xp-level-monotonic` | XP and level never go down |
 | `no-duplicate-rewards` | Claimed quests, quest chest, achievement tiers, journal tiers, daily gift never become claimable again |
@@ -259,7 +259,7 @@ The Greenhouse grows exotics only (Rob, Dec 22): the rules, ledger and `phase3c-
 **Per-profile settings** (`config/systems/<profile>.json`; every value is an uncalibrated guess, profiles are unchanged):
 - `sprk`: sprinklers by the Dec 21 rules (on plots, 5x5, 1,500 / 3,000 / 6,000 / 12,000, then 20,000 gold), at the spot Build mode suggests, on an empty plot right after a harvest. Bought only if one would reach at least `minPlots` plots nothing waters yet. Plots in reach cost no watering time; each sprinkler takes one plot out of use.
 - `comp`: fills the bins with crops nothing needs (cheapest first) and spreads a ready one when at least `minPlots` crops have `minMinutesLeft` to go.
-- `hive`, `fruit`: how many of each. Honey and fruit are collected when ready, go to orders and recipes, and the rest is sold.
+- `hive`, `fruit`: how many of each. Since Dec 22 both have the sprinkler's rising prices, each on its own ladder (apple and peach trees share one), and neither hives nor compost bins cost planks, so `planksReserve` no longer holds them back. Honey and fruit are collected when ready, go to orders and recipes, and the rest is sold.
 - `gh`: replants empty beds (what an order or commission lacks first, then the best gold per hour). Orders for exotics the beds cannot cover within `orderWaitHours` are declined.
 - `sheep`: buys the sheep; `usesLoom` places the free Loom and makes cloth, sweaters and rugs (else the wool is sold).
 
@@ -342,3 +342,5 @@ runs only as-is vs calibrated on 6 seeds.
 - **Phase 3A (Dec 20):** with all five systems on, the extra plank supply moves the bottleneck from planks to nails. The Town Board pays about 24 planks over 14 days for Engaged Casual, and plank-short active time drops from 534 to 345 minutes. Nail-short time rises from 360 to 420 minutes, because the Blacksmith's daily nail cap and Hazel are unchanged. Unspent gold also grows: Engaged Casual ends with about 185,000 gold and the Optimizer with about 492,000, from more boost-driven harvests and order gold. Not acted on.
 
 - **Phase 3C (Dec 22, 20 seeds, uncalibrated, on the game with gold nails):** with all six systems on, gold earned over 14 days rises about 20% for Engaged Casual, 30% for the Optimizer and 14% for the Idle Checker (mean of the paired seeds). Spending rises less, so unspent gold grows for the two active profiles (medians: 150,000 to 196,000 and 522,000 to 689,000). The median farmhouse tier 2 day slips from 5 to 7 for Engaged Casual and from 4 to 5 for the Optimizer. Single systems that show day 6 for Engaged Casual are within noise: reshuffling only the player's own dice on the approved systems moves that median between day 5 and 6, and Town Board requests done between 5.1 and 6.2 a run. Alone, the greenhouse adds about 8 to 9% gold for the two active profiles, fruit trees 4 to 7% and beehives 4 to 11%. Not acted on.
+
+- **Rising hive and tree prices (Dec 22, 20 seeds, approved systems before and after, same seeds):** hives and fruit trees on their own 1,500 / 3,000 / 6,000 / 12,000 / 20,000 ladders, compost bins 1,500 gold, no planks for hives and bins. The simulated players still buy as many as before, so unspent gold at day 14 falls (means: Engaged Casual 194,000 to 166,000, Optimizer 690,000 to 581,000, Idle Checker 33,000 to 29,000). Level timing, building days and gold earned stay within the noise above. Gold still never blocks a purchase; planks and nails still do. The profiles stop at 1 to 4 hives and 2 to 7 trees, so only the Optimizer's trees reach the 20,000 gold step. New approved baseline: results `2b138f8d4e4a4968`.
