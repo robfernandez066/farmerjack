@@ -97,6 +97,33 @@ test('beehives: removing and undoing gives back the hive as it was, never refill
   }
 });
 
+test('beehives: a new hive makes its first honey after the normal time, placed and removed as often as you like', () => {
+  const s = farm(), a = s.api;
+  s.st.lum.planks = 50;
+  for (let i = 0; i < 3; i++) {
+    assert.ok(s.do('actPlaceDeco', 'beehive', 18, 22).ok);
+    const o = s.st.deco[0];
+    a.hiveSync();
+    s.advance(a.hiveMs(o) - 1000); a.hiveSync();
+    assert.strictEqual(o.h, 0);
+    s.advance(1000); a.hiveSync();
+    assert.strictEqual(o.h, 1);
+    assert.ok(s.do('actRemoveDeco', o).ok);
+  }
+});
+
+test('fruit trees: removing and undoing gives back the tree as it was, and it does not grow while put away', () => {
+  const s = farm(), a = s.api, MIN = 60000;
+  for (const [planted, picked] of [[3, 3], [15, 15], [40, 5], [90, 10], [90, 60]]) { // minutes ago
+    const o = { k: 'tree_apple', c: 18, r: 22, p: a.now() - planted * MIN, f: a.now() - picked * MIN };
+    s.st.deco = [o]; s.sync();
+    const stage = a.ftStage(o), age = a.now() - o.p, since = a.now() - o.f, rc = s.do('actRemoveDeco', o);
+    s.advance(120 * MIN);
+    assert.ok(s.do('actRestoreDeco', rc).ok);
+    assert.deepStrictEqual([a.ftStage(o), a.now() - o.p, a.now() - o.f], [stage, age, since]);
+  }
+});
+
 test('old saves: sprinklers stay, 2 planks each come back once, removing one gives back the 500 gold paid', () => {
   const save = copy(SAVE.save);
   save.deco = [{ k: 'sprinkler', c: 12, r: 25 }, { k: 'sprinkler', c: 17, r: 17 }];
@@ -220,4 +247,23 @@ test('sweep: random Build-mode calls: refusals change nothing, accepted ones kee
     }
   }
   assert.ok(ok > 500 && no > 500, `${ok} accepted, ${no} refused`);
+});
+
+test('removing a greenhouse keeps ripe crops, loses growing ones without a refund, and undo brings it back empty', () => {
+  const s = farm();
+  s.st.level = 19;
+  const d = s.api.decoOf('greenhouse'), spot = [];
+  for (let r = 0; r < 60 && !spot.length; r++) for (let c = 0; c < 60 && !spot.length; c++) if (s.api.tileFree(c, r, d)) spot.push(c, r);
+  const gh = { k: 'greenhouse', c: spot[0], r: spot[1], s: [{ k: 'coffee', t: s.api.now(), m: 1 }, { k: 'orchid', t: 0, m: 1 }, null] };
+  s.st.deco = [gh];
+  assert.strictEqual(s.api.ghGrowing(gh).length, 1, 'one bed still growing: the game asks first');
+  const seeds = JSON.stringify(s.st.seeds), gold = s.st.gold, orchids = s.st.items.orchid || 0;
+  const rc = s.do('actRemoveDeco', gh);
+  assert.ok(rc.ok);
+  assert.ok(s.st.items.orchid > orchids);
+  assert.strictEqual(s.st.items.coffee || 0, 0);
+  assert.strictEqual(JSON.stringify(s.st.seeds), seeds);
+  assert.strictEqual(s.st.gold, gold);
+  assert.ok(s.do('actRestoreDeco', rc).ok);
+  assert.strictEqual(s.api.ghGrowing(gh).length, 0);
 });
