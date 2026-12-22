@@ -1,0 +1,60 @@
+{
+ "case": "museum-place",
+ "src": "124d934198cb",
+ "pre": "(s) => { Object.assign(s, { level: 13, xp: 0, museum: { got: { golden: 1 } } }); s.stats = { golden: 10, harvest: 1500 }; s.achSeen = { golden: 2, harvest: 2 }; s.deco.push({ k: 'museum', c: 3, r: 26 }); }",
+ "steps": [
+  {
+   "eval": "__G.ui.openMuseum()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Place"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "museum.got.harvest",
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "museum.got.harvest",
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "museum.got.harvest",
+     "after": 1
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

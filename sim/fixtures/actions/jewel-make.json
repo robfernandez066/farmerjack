@@ -1,0 +1,109 @@
+{
+ "case": "jewel-make",
+ "src": "124d934198cb",
+ "pre": "(s) => { Object.assign(s, { level: 23, xp: 0, gold, jewel: { eq } }); Object.assign(s.items, items); }",
+ "steps": [
+  {
+   "eval": "__G.tu.openJeweler()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Make",
+   "nth": 0
+  }
+ ],
+ "scene": "town",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 600,
+     "after": 100
+    },
+    {
+     "path": "items.gem_amethyst",
+     "before": 3,
+     "after": 2
+    },
+    {
+     "path": "items.ore_gold",
+     "before": 3,
+     "after": 1
+    },
+    {
+     "path": "jewel.eq.ring",
+     "after": {
+      "g": 0,
+      "k": "grow",
+      "t": 0
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 600,
+     "after": 100
+    },
+    {
+     "path": "items.gem_amethyst",
+     "before": 3,
+     "after": 2
+    },
+    {
+     "path": "items.ore_gold",
+     "before": 3,
+     "after": 1
+    },
+    {
+     "path": "jewel.eq.ring",
+     "after": {
+      "g": 0,
+      "k": "en",
+      "t": 2
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 600,
+     "after": 100
+    },
+    {
+     "path": "items.gem_amethyst",
+     "before": 3,
+     "after": 2
+    },
+    {
+     "path": "items.ore_gold",
+     "before": 3,
+     "after": 1
+    },
+    {
+     "path": "jewel.eq.ring",
+     "after": {
+      "g": 0,
+      "k": "fr",
+      "t": 9
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

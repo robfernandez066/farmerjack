@@ -1,0 +1,109 @@
+{
+ "case": "jewel-make-ruby",
+ "src": "124d934198cb",
+ "pre": "(s) => { Object.assign(s, { level: 23, xp: 0, gold, jewel: { eq } }); Object.assign(s.items, items); }",
+ "steps": [
+  {
+   "eval": "__G.tu.openJeweler()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Make",
+   "nth": 2
+  }
+ ],
+ "scene": "town",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 3000,
+     "after": 500
+    },
+    {
+     "path": "items.gem_ruby",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "items.ore_gold",
+     "before": 4,
+     "after": 0
+    },
+    {
+     "path": "jewel.eq.brooch",
+     "after": {
+      "g": 2,
+      "k": "grow",
+      "t": 0
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 3000,
+     "after": 500
+    },
+    {
+     "path": "items.gem_ruby",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "items.ore_gold",
+     "before": 4,
+     "after": 0
+    },
+    {
+     "path": "jewel.eq.brooch",
+     "after": {
+      "g": 2,
+      "k": "en",
+      "t": 2
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 3000,
+     "after": 500
+    },
+    {
+     "path": "items.gem_ruby",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "items.ore_gold",
+     "before": 4,
+     "after": 0
+    },
+    {
+     "path": "jewel.eq.brooch",
+     "after": {
+      "g": 2,
+      "k": "fr",
+      "t": 9
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
