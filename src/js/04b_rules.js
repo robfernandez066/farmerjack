@@ -330,7 +330,7 @@ function actCommission(){const st=G.st;if(!townOpen()||st.level<COMM_UNLOCK)retu
   return{ok:true,list:l,gold:rw.gold,xp:rw.xp,scale}}
 
 /* ---- Phase 3D (simulator, Dec 22): the Market Wagon, the mine and its picks, the Jeweler and the Museum ----
-   Moved from wagFill / wagSwap / wagSend and UI.openWagon, MineWorld.hit / breakRock, MineUI.openGemma / openPick / adRefill,
+   Moved from wagFill / wagSwap / wagSend and UI.openWagon, MineWorld.hit / breakRock, MineUI.openGemma / adRefill,
    TownUI.openJeweler and UI.openMuseum with behaviour unchanged. Nothing here knows where the wagon, the mine, the Jeweler's
    stall or the Museum stand. The market's crates come through wagHere(), the next rock through mineNextRock(). */
 /* Load crate i of the parked wagon: its goods for wagPay gold and a little XP. Each crate pays once. */

@@ -779,7 +779,7 @@ Object.assign(CASES, {
   },
   'mine-buy-pick-refused-ore': {
     pre: MINE({ pick: 1 }, { gold: 9000 }, { ore_iron: 12, ore_gold: 3 }), scene: 'mine',
-    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Upgrade' }],
+    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Get' }],
   },
   'mine-buy-lamp': {
     pre: MINE({ pick: 2 }, { gold: 700 }, { ore_copper: 16 }), scene: 'mine',
