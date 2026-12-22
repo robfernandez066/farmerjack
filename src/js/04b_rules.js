@@ -86,7 +86,9 @@ function actDeclineOrder(){const st=G.st;if(st.tut<99)return{ok:false,why:'tutor
 
 /* ---- shipping bin (was a closure inside UI.openBin) ---- */
 const binPrice=k=>ITEM(k).sell+Math.round(ITEM(k).sell*(pb('bin')+jb('bluegill')));
-function actSellBin(k,n){const st=G.st;n=Math.min(n,st.items[k]);if(n<=0)return{ok:false,why:'none'};if(CROPS[k])qProg('ship',{n});st.items[k]-=n;const g=n*binPrice(k);st.gold+=g;return{ok:true,n,gold:g}}
+/* Rob (Dec 21): the bin buys every crop and every good at its normal price. Planks and nails can't be sold anywhere: they are not items here, and actSellWood takes only logs */
+const binSells=k=>!!ITEM(k)&&ITEM(k).sell>0;
+function actSellBin(k,n){const st=G.st;if(!binSells(k))return{ok:false,why:'unsellable'};n=Math.min(n,st.items[k]||0);if(n<=0)return{ok:false,why:'none'};if(CROPS[k])qProg('ship',{n});st.items[k]-=n;const g=n*binPrice(k);st.gold+=g;return{ok:true,n,gold:g}}
 
 /* ---- land and buildings (were UI.buyExpansion + Farm.expand, UI.placeBld) ---- */
 /* Only the next piece of land (the farm shows one sign, for st.exp), once its level is reached. */

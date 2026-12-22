@@ -113,11 +113,11 @@ const CASES = {
   },
   'bin-sell-all': {
     pre: (s) => { s.items.wheat = 7; },
-    steps: [{ eval: `__G.ui.openBin()` }, { wait: 700 }, { click: 'Sell all', nth: 0 }],
+    steps: [{ eval: `__G.ui.openBin()` }, { wait: 700 }, { click: 'Sell' }],
   },
   'bin-sell-one': {
     pre: (s) => { s.items.wheat = 7; },
-    steps: [{ eval: `__G.ui.openBin()` }, { wait: 700 }, { click: 'Sell 1', nth: 0 }],
+    steps: [{ eval: `__G.ui.openBin()` }, { wait: 700 }, { click: 'Min' }, { click: 'Sell' }],
   },
   'mill-build': {
     pre: (s) => { Object.assign(s, { level: 7, xp: 0, gold: 400 }); },
