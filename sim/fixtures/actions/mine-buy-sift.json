@@ -1,6 +1,6 @@
 {
  "case": "mine-buy-sift",
- "src": "884b87d1c90a",
+ "src": "324b590c7227",
  "pre": "(s) => { Object.assign(s, { level: 22, xp: 0, mine: { en: 50, t: START, day: DAY, adUsed: false, pick: 0, hits: 0, rock: 'copper', tot: 4, met: 1, ...m } }, more); Object.assign(s.items, items); }",
  "steps": [
   {
@@ -26,11 +26,6 @@
      "after": 1
     },
     {
-     "path": "items.ore_gold",
-     "before": 3,
-     "after": 0
-    },
-    {
      "path": "mine.sift",
      "after": 1
     }
@@ -46,11 +41,6 @@
      "after": 1
     },
     {
-     "path": "items.ore_gold",
-     "before": 3,
-     "after": 0
-    },
-    {
      "path": "mine.sift",
      "after": 1
     }
@@ -64,11 +54,6 @@
      "path": "items.ore_iron",
      "before": 31,
      "after": 1
-    },
-    {
-     "path": "items.ore_gold",
-     "before": 3,
-     "after": 0
     },
     {
      "path": "mine.sift",

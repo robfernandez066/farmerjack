@@ -786,7 +786,7 @@ Object.assign(CASES, {
     steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Upgrade' }],
   },
   'mine-buy-sift': {
-    pre: MINE({ pick: 2, lamp: 4 }, { gold: 700 }, { ore_iron: 31, ore_gold: 3 }), scene: 'mine',
+    pre: MINE({ pick: 2, lamp: 4 }, { gold: 700 }, { ore_iron: 31, ore_gold: 1 }), scene: 'mine',
     steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Upgrade' }],
   },
   'mine-ad-refill': { pre: MINE({ en: 4 }), setup: `st.dev.adSkip=true`, scene: 'mine', run: `__G.mui.adRefill()` },
