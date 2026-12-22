@@ -406,11 +406,11 @@ const PED_TAP = (b) => [{ eval: `__G.ui.openPed()` }, { wait: 300 }, { eval: UTA
 Object.assign(CASES, {
   'fest-give-first-tier': {
     pre: FEST_PRE, setup: `st.items.wheat=30`,
-    steps: [{ eval: `__G.ui.openFest()` }, { wait: 300 }, { eval: UTAP('/^Give \\d+$/') }, { wait: 1600 }],
+    steps: [{ eval: `__G.ui.openFest()` }, { wait: 300 }, { eval: UTAP('/^Give$/') }, { wait: 1600 }],
   },
   'fest-give-all-tiers': {
     pre: FEST_PRE, setup: `st.items.wheat=300`,
-    steps: [{ eval: `__G.ui.openFest()` }, { wait: 300 }, { eval: UTAP('/^Give \\d+$/') }, { wait: 1600 }],
+    steps: [{ eval: `__G.ui.openFest()` }, { wait: 300 }, { eval: UTAP('/^Give$/') }, { wait: 1600 }],
   },
   'fest-give-refused-full': {
     pre: FEST_PRE, setup: `st.items.wheat=30;st.fest={id:0,n:200,got:3}`, // festId() is 0 on the pinned capture day
@@ -635,11 +635,11 @@ Object.assign(CASES, {
   },
   'ach-claim': {
     pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); s.stats = { harvest: 60 }; s.achSeen = { harvest: 1 }; },
-    steps: [{ eval: `__G.ui.openAch()` }, { wait: 600 }, { click: '+60' }],
+    steps: [{ eval: `__G.ui.openAch()` }, { wait: 600 }, { click: 'Claim' }],
   },
   'ach-claim-all': {
     pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); s.stats = { harvest: 600, order: 12 }; s.achSeen = { harvest: 2, order: 1 }; s.achC = { harvest: 1 }; },
-    steps: [{ eval: `__G.ui.openAch()` }, { wait: 600 }, { click: 'Claim all +260' }],
+    steps: [{ eval: `__G.ui.openAch()` }, { wait: 600 }, { click: 'Claim all' }],
   },
   'login-claim': {
     pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); s.login = { last: '', n: 2 }; },
