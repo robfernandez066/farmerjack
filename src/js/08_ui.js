@@ -699,8 +699,6 @@ class UI extends BaseUI{
         else this.payLab(bt('btnD',false),'All fed',null,null,w,'#807765')}});
     if(this.modal===c0)this.prodTick(c0,F,sig,sig0,live,re)}
   /* parts shared by openProd and openPen */
-  /* double taps: when a footer button turns into another one (Collect into Bake, Bake into Get), a second tap on the same spot within 0.8 s is ignored, counted from when the new button is on screen. Taps on the same button, or somewhere else, always count */
-  sameSpot(act){const p=this.input.activePointer||{x:0,y:0},t=Date.now(),L=this.footTap;if(L&&L.act!==act&&t-L.t<800&&Math.abs(p.x-L.x)<this.u(40)&&Math.abs(p.y-L.y)<this.u(24))return false;const f=this.footTap={act,t,x:p.x,y:p.y};this.onceShown(()=>{f.t=Date.now()});return true}
   prodClose(){this.closeModal();/* a level gained by collecting in here shows once the panel is gone */this.time.delayedCall(250,()=>{if(!this.modal)this.checkLevel()})}
   prodTick(c,F,sig,sig0,live,re){const upd=()=>{if(this.modal!==c){ev.remove();return}const X=F();if(X.fx)X.fx();if(sig(X)!==sig0){const p=this.input.activePointer;if(!(p&&p.isDown))re();return}
       live.forEach(o=>{const s=Math.max(0,Math.ceil((o.j.e-now())/1000));o.t.setText(o.j.e<=now()?'Ready':s>=3600?fmtT(s*1000):Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));if(o.fill)o.fill.width=Math.max(1,o.len*Phaser.Math.Clamp(1-(o.j.e-now())/Math.max(1,o.j.ms),0,1))})};const ev=this.time.addEvent({delay:250,loop:true,callback:upd});upd()}

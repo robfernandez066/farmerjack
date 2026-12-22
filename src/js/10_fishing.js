@@ -120,6 +120,8 @@ class FishWorld extends Phaser.Scene{
 }
 
 /* ================= FISHING: HUD, REEL MINIGAME, FISH MONGER ================= */
+/* rarity colours dark enough to read on the light menu cards */
+const RAR_INK=['#3d6b32','#2b5f86','#6d3f9c','#8a5a0c'];
 class FishUI extends BaseUI{
   constructor(){super('fishui')}
   create(){this.cameras.main.setRoundPixels(true); /* Rob: crisper menus */G.fui=this;this.modal=null;this.blocking=false;this.reeling=false;const W=this.scale.width,H=this.scale.height,u=v=>this.u(v),st=G.st,f=st.fish;this.W=W;this.H=H;
@@ -265,61 +267,48 @@ class FishUI extends BaseUI{
     if(!ownAuto()){this.buyStub('autoFish',()=>{f.autoOn=true;if(G.fw)G.fw.autoGo=true;/* bought by tapping Auto: that tap starts it */save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
     f.autoOn=!autoRunning();if(G.fw)G.fw.autoGo=f.autoOn;save();this.toast(f.autoOn?'Auto-fishing on.':'Auto-fishing off.');this.refresh()}
   // ---------- Fish Monger ----------
-  openMonger(tab='sell'){const u=v=>this.u(v),st=G.st,f=st.fish,w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(24),u(500));fishDaily();if(f.tut===2&&f.jHint===1&&tab==='log'){this.hint(null)}else if(f.tut===2&&f.jHint!==1){f.tut=3;save();this.hint(null)}
-    const lines=['Fresh catch? I pay in Fishy Tokens!','The pond\'s lively today.','Folks say a Sunscale Koi glows near the reeds...','A better rod makes your green bar bigger!',`Today's deal: ${BOOSTS[f.deal].name} is on sale!`];
-    this.openModal(w,h,c=>{const port=this.portrait(-w/2+u(38),-h/2+u(54),'gus',0,u(54));c.add(port);this.tweens.add({targets:port,y:port.y-u(3),duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-      c.add(this.txt(-w/2+u(72),-h/2+u(28),'Gus the Fish Monger',16,'#4a2f22',{ox:0,bold:true}));
-      /* Rob (Dec 18): no flavor lines *//* long quotes wrap downward, never up into the name */
-      c.add(this.slice(w/2-u(46),-h/2+u(58),u(72),u(28),'chip'));c.add(this.img(w/2-u(70),-h/2+u(58),'token',.45));this.mTok=this.txt(w/2-u(60),-h/2+u(57),String(f.tok),13,'#bff3ee',{ox:0,stroke:'#3d2b2e',bold:true});c.add(this.mTok);
-      const tabs=[['sell','Sell'],['rod','Rod'],['boost','Boosts'],['log','Journal']],tw=(w-u(28))/4;this.mTabs={};
-      tabs.forEach(([k,l],i)=>{const b=this.button(-w/2+u(14)+tw*i+tw/2,-h/2+u(104),tw-u(4),u(32),{label:l,size:13,onTap:()=>this.monTab(k)});c.add(b);this.mTabs[k]=b;if(k==='log'){const d=this.add.circle(tw/2-u(8),-u(12),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff);b.add(d);b.dot=d;d.setVisible(jAny())}});
-      this.mBody=this.add.container(0,0);c.add(this.mBody);this.mW=w;this.mH=h;
-    });
-    this.monTab(tab)}
-  monTab(tab){const u=v=>this.u(v);this.mTab=tab;if(this.mTabs&&this.mTabs.log&&this.mTabs.log.dot)this.mTabs.log.dot.setVisible(jAny());Object.entries(this.mTabs).forEach(([k,b])=>b.bg.setTexture(k===tab?'btnSel':'btn'));this.mBody.removeAll(true);this.mTok.setText(String(G.st.fish.tok));
-    const y0=-this.mH/2+u(128),y1=this.mH/2-u(14);({sell:this.secSell,rod:this.secRod,boost:this.secBoost,log:this.secLog})[tab].call(this,this.mBody,y0,y1)}
-  secSell(b,y0,y1){const f=G.st.fish,u=v=>this.u(v),w=this.mW,ks=Object.keys(FISH).filter(k=>(f.bag[k]||0)>0);
-    if(!ks.length){b.add(this.txt(0,(y0+y1)/2-u(10),'Your bucket is empty.',14,'#6a4a3a',{wrap:w-u(40)}));return}
-    const total=ks.reduce((a,k)=>a+f.bag[k]*FISH[k].tok,0);
-    const all=this.button(0,y0+u(20),w-u(40),u(38),{style:'btnG',onTap:()=>this.sellFish(ks,all)});const al=this.ntxt(-u(8),-u(1),`Sell all for ${total}`,15,'#24401a',{bold:true});all.add(al);all.add(this.img(al.width/2+u(6),0,'token',.5));b.add(all);
-    const step=Math.min(u(36),(y1-y0-u(52))/ks.length);
-    ks.forEach((k,i)=>{const y=y0+u(62)+i*step,fd=FISH[k];b.add(this.slice(0,y,w-u(24),step-u(4),'chip'));b.add(this.img(-w/2+u(32),y,'fish_'+k,.75));
-      b.add(this.txt(-w/2+u(54),y-u(1),fd.name,13,RAR[fd.r].col,{ox:0,stroke:'#3d2b2e',bold:true}));
-      b.add(this.txt(u(26),y,'x'+f.bag[k],13,'#ffffff',{ox:0,stroke:'#3d2b2e'}));b.add(this.img(u(66),y,'token',.35));b.add(this.txt(u(74),y,String(fd.tok),12,'#bff3ee',{ox:0,stroke:'#3d2b2e'}));
-      const sb=this.button(w/2-u(42),y,u(56),Math.min(u(26),step-u(8)),{label:'Sell',style:'btnSel',size:13,onTap:()=>this.sellFish([k],sb)});b.add(sb)})}
-  sellFish(ks,btn){const res=actSellFish(ks);if(!res.ok)return;const n=res.tok,m=btn.getWorldTransformMatrix();save();Snd.buy();haptic(10);this.flyTokens(n,m.tx,m.ty);this.monTab('sell');this.refresh()}
-  oddsRow(b,y,odds,dark){const w=this.mW,u=v=>this.u(v),sp=(w-u(48))/4;odds.forEach((o,i)=>{const x=-w/2+u(24)+sp*i;b.add(this.add.rectangle(x+u(6),y,u(9),u(9),RAR[i].hex).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e));b.add(this.txt(x+u(14),y,o+'%',10,dark?'#4a2f22':'#ffffff',{ox:0,num:true,stroke:dark?undefined:'#3d2b2e'}))})}
-  secRod(b,y0,y1){const f=G.st.fish,u=v=>this.u(v),w=this.mW,cur=RODS[f.rod],nx=RODS[f.rod+1];let y=y0+u(34);
-    b.add(this.slice(0,y,w-u(24),u(62),'chip'));b.add(this.img(w/2-u(34),y-u(14),'fitems',0).setFrame([0,0,1,1,2][f.rod]).setScale(G.P*.45));b.add(this.txt(-w/2+u(24),y-u(15),'Your rod: '+cur.name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));this.oddsRow(b,y+u(12),cur.odds);
-    y+=u(84);
-    if(nx){b.add(this.slice(0,y,w-u(24),u(96),'panel'));b.add(this.txt(-w/2+u(24),y-u(30),'Upgrade: '+nx.name,14,'#4a2f22',{ox:0,bold:true}));b.add(this.ntxt(-w/2+u(24),y-u(8),nx.perk,12,'#367a7c',{ox:0,bold:true}));this.oddsRow(b,y+u(22),nx.odds,true);
-      const buy=this.button(w/2-u(56),y-u(18),u(84),u(34),{label:String(nx.cost),icon:'token',iconScale:.45,style:'btnG',size:14,color:'#24401a',onTap:()=>this.buyRod()});this.setEnabled(buy,f.tok>=nx.cost);b.add(buy)}
-    else b.add(this.txt(0,y,'Max level',14,'#4a2f22',{bold:true}));
-    y+=u(98);b.add(this.slice(0,y,w-u(24),u(62),'chip'));b.add(this.img(-w/2+u(34),y,'bait',.8));b.add(this.txt(-w/2+u(54),y-u(11),'Shiny Bait',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
-    b.add(this.ntxt(-w/2+u(54),y+u(11),'Rare or better · own '+f.bait,11,'#e2cb9c',{ox:0}));
-    const bb=this.button(w/2-u(50),y,u(72),u(32),{label:String(BAIT_COST),icon:'token',iconScale:.4,style:'btnG',size:13,color:'#24401a',onTap:()=>this.buyBait()});this.setEnabled(bb,f.tok>=BAIT_COST);b.add(bb)}
+  /* Gus the Fish Monger (menu redesign): who and tokens on top, then Sell, Rod, Boosts and Journal. at = scroll position to come back to */
+  openMonger(tab='sell',at){const st=G.st,f=st.fish,u=v=>this.u(v),GH=u(44),G_=u(6);fishDaily();if(f.tut===2&&f.jHint===1&&tab==='log'){this.hint(null)}else if(f.tut===2&&f.jHint!==1){f.tut=3;save();this.hint(null)}
+    const ks=Object.keys(FISH).filter(k=>(f.bag[k]||0)>0),tot=ks.reduce((a,k)=>a+f.bag[k]*FISH[k].tok,0);this.mTab=tab;this.mL=null;
+    this.openPanel({title:'Gus the Fish Monger',icon:'hudFish',bodyH:this.H,footH:tab==='sell'?u(20)+GH:0,body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_,loc=this.logLoc||fishLoc(),yl=yt+GH+u(8),y=yl+(tab==='log'&&riverOpen()?GH+u(8):0),y1=b.y1-u(8),n={sell:ks.length,rod:3,boost:4,log:locKs(loc).length}[tab],RH=u({sell:60,rod:110,boost:100,log:84}[tab]),H=n*(RH+G_)-G_,r1=H<=y1-y?x1:x1-u(8),L=this.mL=this.panelList(c,b,y,y1,H);let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'gus');
+        const has=(ic,n)=>{const t=this.ntxt(0,b.y0+u(12+WHO_H/2),String(n),16,'#493126',{ox:0});ic.y=t.y;ic.x=hx+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(6);hx=t.x+t.width+u(20);c.add([ic,t])};has(this.img(0,0,'token',1).setScale(this.img32()),f.tok);
+        const T=this.tabRow(c,b,yt+GH/2,[['sell','Sell'],['rod','Rod'],['boost','Boosts'],['log','Journal']],tab,k=>this.monTab(k));if(tab!=='log'&&jAny())T[3].add(this.add.circle(T[3].width/2-u(9),-T[3].height/2+u(9),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));
+        if(tab==='log'){has(this.img(0,0,'icBook',1),`${locGot(loc)}/${n}`);
+          /* the river's tab shows once it is open; the lake's is locked until then */if(riverOpen()){const lk=!lakeOpen(),q=this.tabRow(c,b,yl+GH/2,LOCS.map(l=>[l,l==='lake'&&st.level<LAKE_UNLOCK&&lk?`Lv ${LAKE_UNLOCK}`:FLOC[l].name]),loc,l=>{if(!locOk(l)){this.toast('Catch every Willow River fish to open Misty Lake.');return}this.logLoc=l;this.monTab('log')});if(lk){const i=this.img(0,0,'lock',.3),t=q[2].label;t.x+=(i.displayWidth+u(4))/2;i.x=t.x-t.displayWidth/2-u(4)-i.displayWidth/2;q[2].add(i)}}}
+                if(!n)c.add(this.txt(0,(y+y1)/2,'Your bucket is empty',16,'#77634e'));
+        const o={c,L,x0,r1,mx:(x0+r1)/2,W:r1-x0,RH,G_,GH,tx:x0+u(64),ic:x0+u(33),N:'#493126',B:'#77634e',GR:'#3d6b32'};({sell:this.secSell,rod:this.secRod,boost:this.secBoost,log:this.secLog})[tab].call(this,o,ks);L.refresh();if(at)L.to(at)},
+      foot:(c,b)=>{const w=b.w-u(24),q=this.button(0,b.y0+u(10)+GH/2,w,GH,{style:tot?'btnP':'btnD',onTap:()=>{if(this.modal===c&&this.sameSpot('fish:all'))this.sellFish(ks,q)}});this.payLab(q,'Sell all',null,tot||null,w,tot?'#193d21':'#807765',null,'token');q.enabled=tot>0;c.add(q)}})}
+  /* redraws the panel in place; the same tab keeps its scroll position */
+  monTab(tab,at){if(at==null)at=0;this.closeModal(true);this.still(()=>this.openMonger(tab,at))}
+  monAgain(){this.monTab(this.mTab,this.mL&&this.mL.scene?this.mL.pos():0)}
+  /* a button with a price in tokens */
+  tokBtn(o,x,y,w,word,n,cost,on,key,fn){const q=this.button(x,y,w,o.GH,{style:on?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===o.c&&this.sameSpot(key))fn(q)}});this.payLab(q,word,n,cost,w,on?'#193d21':'#807765',null,'token');q.enabled=on;o.L.add(q);return q}
+  secSell(o,ks){const f=G.st.fish,u=v=>this.u(v),bw=u(126);
+    ks.forEach((k,i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,fd=FISH[k],n=f.bag[k];o.L.add([this.slice(o.mx,cy,o.W,o.RH,'card2'),this.img(o.ic,cy,'fish_'+k,1).setScale(this.crispSc(this.img32()*1.4)),this.fitW(this.txt(o.tx,cy-u(11),fd.name,16,o.N,{ox:0}),o.r1-u(14)-bw-o.tx),this.txt(o.tx,cy+u(12),RAR[fd.r].name,14,RAR_INK[fd.r],{ox:0})]);
+      this.tokBtn(o,o.r1-u(8)-bw/2,cy,bw,'Sell',n,n*fd.tok,true,'fish:'+k,q=>this.sellFish([k],q))})}
+  sellFish(ks,btn){const res=actSellFish(ks);if(!res.ok)return;const n=res.tok,m=btn.getWorldTransformMatrix();save();Snd.buy();haptic(10);this.flyTokens(n,m.tx,m.ty);this.monAgain();this.refresh()}
+  /* chance of each rarity, side by side */
+  oddsRow(o,y,odds){const u=v=>this.u(v),sp=(o.W-u(16))/4;odds.forEach((p,i)=>{const x=o.x0+u(8)+sp*(i+.5);o.L.add([this.fitW(this.txt(x,y-u(9),RAR[i].name,14,RAR_INK[i]),sp-u(4)),this.ntxt(x,y+u(9),p+'%',14,o.N)])})}
+  secRod(o){const f=G.st.fish,u=v=>this.u(v),cur=RODS[f.rod],nx=RODS[f.rod+1],bw=u(92),bx=o.r1-u(8)-bw/2;let cy=o.RH/2;
+    const rod=(i,s)=>o.L.add([this.slice(o.mx,cy,o.W,o.RH,'card2'),this.img(o.ic,cy-u(24),'fitems',0).setFrame([0,0,1,1,2][i]).setScale(this.img32()),this.txt(o.tx,cy-u(s?39:24),RODS[i].name,16,o.N,{ox:0})]);
+    rod(f.rod);const yr=this.txt(o.r1-u(12),cy-u(24),nx?'Your rod':'Best rod',14,o.GR,{ox:1});o.L.add(yr);this.oddsRow(o,cy+u(26),cur.odds);cy+=o.RH+o.G_;
+    if(nx){rod(f.rod+1,1);o.L.add(this.twoLine(o.tx,cy-u(12),nx.perk,14,o.GR,bx-bw/2-u(6)-o.tx));this.tokBtn(o,bx,cy-u(24),bw,'',null,nx.cost,f.tok>=nx.cost,'rod:'+f.rod,()=>this.buyRod());this.oddsRow(o,cy+u(32),nx.odds);cy+=o.RH+o.G_}
+    const h=u(60);cy+=h/2-o.RH/2;o.L.add([this.slice(o.mx,cy,o.W,h,'card2'),this.img(o.ic,cy,'bait',1).setScale(this.img32()),this.txt(o.tx,cy-u(11),'Shiny Bait',16,o.N,{ox:0}),this.ntxt(o.tx,cy+u(12),`Rare or better, have ${f.bait}`,14,o.B,{ox:0})]);this.tokBtn(o,bx,cy,bw,'',null,BAIT_COST,f.tok>=BAIT_COST,'bait',()=>this.buyBait())}
   buyRod(){const f=G.st.fish,res=actBuyRod();if(!res.ok)return;const nx=res.rod;this.tokShown=f.tok;save();Snd.buy();Snd.level();haptic(15);this.toast(`New rod: ${nx.name}! ${nx.perk}.`);this.monTab('rod');this.refresh()}
   buyBait(){const f=G.st.fish;if(f.tok<BAIT_COST)return;f.tok-=BAIT_COST;f.bait++;this.tokShown=f.tok;save();Snd.buy();this.monTab('rod');this.refresh()}
-  secBoost(b,y0,y1){const f=G.st.fish,u=v=>this.u(v),w=this.mW,now_={green:r=>`-${r*4}% grow time`,lucky:r=>`${r*4}% double harvest`,friendly:r=>`+${r*5}% order gold`,quick:r=>`+${r} extra plots`};
-    const step=Math.min(u(66),(y1-y0)/4);
-    Object.entries(BOOSTS).forEach(([k,bd],i)=>{const y=y0+step/2+i*step,rk=f.boost[k];b.add(this.slice(0,y,w-u(24),step-u(6),'chip'));
-      b.add(this.txt(-w/2+u(24),y-u(10),bd.name,14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.ntxt(-w/2+u(24),y+u(10),bd.eff,10,'#e2cb9c',{ox:0}));
-      for(let j=0;j<5;j++)b.add(this.add.rectangle(u(14)+j*u(12),y-u(10),u(9),u(9),j<rk?0xf5c542:0x5b3f33).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e));
-      if(rk<5){const cost=boostCost(k);const bb=this.button(w/2-u(50),y+u(9),u(72),u(30),{label:String(cost),icon:'token',iconScale:.4,style:'btnG',size:13,color:'#24401a',onTap:()=>this.buyBoost(k)});this.setEnabled(bb,f.tok>=cost);b.add(bb);
-        if(f.deal===k)b.add(this.ntxt(w/2-u(50),y-u(16),'Deal -20%',10,'#ffffff',{stroke:'#d9534f',bold:true}))}
-      else b.add(this.txt(w/2-u(50),y+u(6),'MAX',14,'#f5c542',{stroke:'#3d2b2e',bold:true}))})}
-  buyBoost(k){const f=G.st.fish,r=actBuyBoost(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();haptic(12);this.toast(`${BOOSTS[k].name} is now rank ${r.rank}!`);this.monTab('boost');this.refresh()}
-  secLog(b,y0,y1){const f=G.st.fish,u=v=>this.u(v),w=this.mW,L=this.logLoc||fishLoc(),ks=Object.keys(FISH).filter(k=>(FISH[k].loc||'pond')===L),got=ks.filter(k=>f.log[k]>0).length;
-    if(riverOpen()||L!=='pond'){const o=nextLoc(L);if(o!==L)b.add(this.button(w/2-u(56),y0+u(8),u(92),u(24),{label:FLOC[o].name+' >',size:10,onTap:()=>{this.logLoc=o;this.monTab('log')}}));b.add(this.fitW(this.ntxt(-w/2+u(16),y0+u(8),L==='river'&&!lakeOpen()?`River ${got}/${ks.length}, then Lv ${LAKE_UNLOCK}: Misty Lake`:`${FLOC[L].name}: ${got} of ${ks.length}`,11,'#4a2f22',{ox:0,bold:true}),w-u(140)))}
-    else b.add(this.fitW(this.txt(0,y0+u(8),`Caught ${got} of ${ks.length}`,11,'#4a2f22',{bold:true}),w-u(24)));
-    const step=(y1-y0-u(22))/ks.length;
-    ks.forEach((k,i)=>{const y=y0+u(22)+step/2+i*step,has=f.log[k]>0,fd=FISH[k],J=JOURNAL[k],t=jTier(k),n=f.log[k]||0;b.add(this.slice(0,y,w-u(24),step-u(4),'chip'));
-      const im=this.img(-w/2+u(32),y,'fish_'+k,.8);if(!has)im.setTintFill(0x2a1d1a);b.add(im);
-      b.add(this.txt(-w/2+u(54),y-u(9),has?fd.name:'???',12,has?RAR[fd.r].col:'#9a8a80',{ox:0,stroke:'#3d2b2e',bold:true}));
-      b.add(this.ntxt(-w/2+u(54),y+u(9),has?J.eff(jPct(jb(k)||(jCan(k)?jTier(k)*J.per:J.per))):fd.cond==='rain'?'Bites only in the rain':fd.cond==='night'?'Bites only at night':fd.cond==='morn'?'Bites only in the morning':'Catch one to reveal its bonus',10,t?'#bff3ee':'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-      const tc=jCl(k);for(let p=0;p<JT.length;p++)b.add(this.add.rectangle(w/2-u(84)+p*u(11),y-u(9),u(8),u(8),p<tc?0xf5c542:p<t?0xfff3a6:0x5b3f33).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e));
-      if(jCan(k)){/* Rob (Dec 18): Claim covers the 5 tier boxes and the count, flush inside its row */const cb=this.button(w/2-u(53),y,u(74),Math.min(u(40),step-u(12)),{label:'Claim',style:'btnG',size:12,color:'#24401a',onTap:()=>{if(!actClaimJournal(k).ok)return;save();Snd.chime();Snd.level();haptic(15);const m=cb.getWorldTransformMatrix();this.flyStars&&this.flyStars(m.tx,m.ty);this.toast(J.eff(jPct(jb(k))));this.monTab('log');this.refresh()}});b.add(cb);this.tweens.add({targets:cb,scale:1.06,duration:500,yoyo:true,repeat:-1,ease:'Sine.InOut'})}
-      else b.add(this.ntxt(w/2-u(18),y+u(9),t>=JT.length?'MAX':`${n}/${JT[t]}`,10,'#ffffff',{ox:1,stroke:'#3d2b2e'}))})}
+  secBoost(o){const f=G.st.fish,u=v=>this.u(v),bw=u(92),bx=o.r1-u(8)-bw/2,tx=o.x0+u(14),Q=this.q2();
+    Object.entries(BOOSTS).forEach(([k,bd],i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,rk=f.boost[k],cost=boostCost(k);o.L.add([this.slice(o.mx,cy,o.W,o.RH,'card2'),this.txt(tx,cy-u(33),bd.name,16,o.N,{ox:0}),...this.twoLine(tx,cy,bd.eff,14,o.B,bx-bw/2-u(6)-tx)]);
+      for(let j=0;j<5;j++)o.L.add(this.add.rectangle(tx+u(6)+j*u(17),cy+u(35),u(12),u(10),j<rk?0x74a958:0xd9c39a).setStrokeStyle(Math.max(1,Q),0x6e5338));
+      if(cost==null){o.L.add([this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Max',14,o.GR)]);return}
+      if(f.deal===k)o.L.add(this.ntxt(o.r1-u(12),cy-u(33),'20% off today',14,o.GR,{ox:1}));this.tokBtn(o,bx,cy+u(10),bw,'',null,cost,f.tok>=cost,'boost:'+k+rk,()=>this.buyBoost(k))})}
+  buyBoost(k){const f=G.st.fish,r=actBuyBoost(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();haptic(12);this.toast(`${BOOSTS[k].name} is now rank ${r.rank}!`);this.monAgain();this.refresh()}
+  secLog(o){const f=G.st.fish,u=v=>this.u(v),bw=u(92),bx=o.r1-u(8)-bw/2,Q=this.q2(),mw=bx-bw/2-u(8)-o.tx;
+    locKs(this.logLoc||fishLoc()).forEach((k,i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,y2=cy+u(12),n=f.log[k]||0,has=n>0,fd=FISH[k],J=JOURNAL[k],t=jTier(k),tc=jCl(k),im=this.img(o.ic,cy,'fish_'+k,1).setScale(this.crispSc(this.img32()*1.4)),when={rain:'Bites in the rain',night:'Bites at night',morn:'Bites in the morning'}[fd.cond];if(!has)im.setTintFill(0x6e5338);
+      o.L.add([this.slice(o.mx,cy,o.W,o.RH,'card2'),im,this.txt(o.tx,cy-u(24),has?fd.name:'???',16,has?o.N:o.B,{ox:0})]);if(has)o.L.add(this.txt(o.r1-u(12),cy-u(24),RAR[fd.r].name,14,RAR_INK[fd.r],{ox:1}));
+      if(has)o.L.add(this.twoLine(o.tx,y2,J.eff(jPct(jb(k)||(jCan(k)?t*J.per:J.per))),14,tc?o.GR:o.B,mw));else if(when)o.L.add(this.twoLine(o.tx,y2,when,14,o.B,mw));
+      if(jCan(k)){/* Rob (Dec 18): Claim covers the 5 tier boxes and the count, inside its row */const q=this.button(bx,y2,bw,o.GH,{label:'Claim',size:14,style:'btnA',color:'#4a3324',onTap:()=>{if(this.modal!==o.c||!this.sameSpot('log:'+k+tc)||!actClaimJournal(k).ok)return;save();Snd.chime();Snd.level();haptic(15);const m=q.getWorldTransformMatrix();this.flyStars&&this.flyStars(m.tx,m.ty);this.toast(J.eff(jPct(jb(k))));this.monAgain();this.refresh()}});o.L.add(q);return}
+      if(t>=JT.length)o.L.add([this.img(bx,y2-u(8),'recOk',.4),this.txt(bx,y2+u(15),'Max',14,o.GR)]);
+      else{o.L.add(this.ntxt(bx,y2-u(8),`${n}/${JT[t]}`,16,o.N));for(let p=0;p<JT.length;p++)o.L.add(this.add.rectangle(bx+(p-2)*u(17),y2+u(14),u(12),u(10),p<t?0x74a958:0xd9c39a).setStrokeStyle(Math.max(1,Q),0x6e5338))}})}
   // ---------- dev ----------
   devPanel(){const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
     const items=[
