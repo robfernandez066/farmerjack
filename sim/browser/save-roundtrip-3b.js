@@ -35,7 +35,7 @@ const J = (x) => JSON.stringify(x);
 
 function build(seed) {
   let s = null;
-  const r = runPlayer({ seed, profile: loadProfile('optimizer'), days: 3, systems: systemsFor('optimizer', 'approved,fest,pet,comm,ped'), onAction: (rule, res, m, sim) => { s = sim; } });
+  const r = runPlayer({ seed, profile: loadProfile('optimizer'), days: 3, systems: systemsFor('optimizer', 'boosts,journal,board,shop,well,fest,pet,comm,ped'), onAction: (rule, res, m, sim) => { s = sim; } });
   if (!s) throw new Error('runPlayer made no actions');
   const st = s.st, a = s.api, topups = [];
   s.advanceTo(etMidnight(s.now) + seed * DAY + 9 * 3600000);

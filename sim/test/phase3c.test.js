@@ -167,11 +167,11 @@ test('player: each system alone is clean, does only its own thing, and is determ
 });
 
 test('player: all of them with the approved systems reach the greenhouse and the Loom; off = the old shape', () => {
-  const r = play(`approved,${NEW.join(',')}`, 9);
+  const r = play('approved', 9);
   assert.deepStrictEqual(r.violations, []);
   assert.strictEqual(r.economy.unbooked, 0);
   assert.ok(r.metrics.exoticsHarvested > 0 && r.metrics.sheepDay && r.metrics.loomGoods > 0, JSON.stringify(r.metrics));
   assert.ok(r.end.plots > 0 && r.metrics.sprinkledPlots > 0);
-  const off = play('approved', 2);
+  const off = play('boosts,journal,board,shop,well,fest,pet,comm,ped', 2); // Phase 3A + 3B
   for (const k of ['sprinklers', 'honeyCollected', 'loomGoods']) assert.ok(!(k in off.metrics));
 });
