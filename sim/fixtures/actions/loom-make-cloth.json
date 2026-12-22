@@ -1,0 +1,78 @@
+{
+ "case": "loom-make-cloth",
+ "src": "56512549ffd6",
+ "pre": "(s) => { Object.assign(s, { level: 21, xp: 0 }); s.deco.push({ k: 'loom', c: 3, r: 26, q: [] }); s.items.wool = 4; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openLoom(st.deco.find(o=>o.k==='loom'))"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Make",
+   "nth": 0
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "items.wool",
+     "before": 4,
+     "after": 1
+    },
+    {
+     "path": "deco.0.q.0",
+     "after": {
+      "k": "cloth",
+      "s": 1803909600000,
+      "t": 1803910200000
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "items.wool",
+     "before": 4,
+     "after": 1
+    },
+    {
+     "path": "deco.0.q.0",
+     "after": {
+      "k": "cloth",
+      "s": 1803909600000,
+      "t": 1803910200000
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "items.wool",
+     "before": 4,
+     "after": 1
+    },
+    {
+     "path": "deco.0.q.0",
+     "after": {
+      "k": "cloth",
+      "s": 1803909600000,
+      "t": 1803910200000
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

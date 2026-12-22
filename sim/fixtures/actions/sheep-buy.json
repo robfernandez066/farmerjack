@@ -1,0 +1,116 @@
+{
+ "case": "sheep-buy",
+ "src": "56512549ffd6",
+ "pre": "(s) => { Object.assign(s, { level: 21, xp: 0, gold: 1300, nails: 3 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.lum.planks = 7; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openSheepBuy()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Buy"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1300,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 3,
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 7,
+     "after": 1
+    },
+    {
+     "path": "barn.sheep",
+     "after": [
+      0,
+      0
+     ]
+    },
+    {
+     "path": "barn.wool",
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1300,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 3,
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 7,
+     "after": 1
+    },
+    {
+     "path": "barn.sheep",
+     "after": [
+      0,
+      0
+     ]
+    },
+    {
+     "path": "barn.wool",
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1300,
+     "after": 100
+    },
+    {
+     "path": "nails",
+     "before": 3,
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 7,
+     "after": 1
+    },
+    {
+     "path": "barn.sheep",
+     "after": [
+      0,
+      0
+     ]
+    },
+    {
+     "path": "barn.wool",
+     "after": 0
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
