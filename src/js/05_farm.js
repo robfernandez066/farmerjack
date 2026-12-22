@@ -127,7 +127,7 @@ class Farm extends Phaser.Scene{
     c.add(this.add.image(0,0,'ttiles',1).setOrigin(.5,1).setScale(.6));if(!townOk)c.add(this.add.image(0,-9.5,'lock').setScale(.6));
     c.setSize(22,24);/* hit areas on a sized container start at its top-left (-11,-12) */c.setInteractive(new Phaser.Geom.Rectangle(0,-12,22,24),Phaser.Geom.Rectangle.Contains);c.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('town',()=>{Snd.tap(.9);G.ui.goTown()})})}
   /* Rob (Dec 22): the order stand. Villagers appear and wait beside it; tapping it opens the waiting villager's order. */
-  buildStand(){const s=this.add.sprite(STAND_X,STAND_Y,'ostand32',0).setScale(.5).setOrigin(.5,STAND.base/STAND.fh).setDepth(STAND_Y);this.standSpr=s;this.add.ellipse(STAND_X,STAND_Y-1,STAND.cols*T+2,5,0x000000,.2).setDepth(-4000);
+  buildStand(){const s=this.add.sprite(STAND_X,STAND_Y,'ostand32',0).setScale(.5).setOrigin(.5,STAND.base/STAND.fh).setDepth(STAND_Y);this.standSpr=s;/* a rebuilt farm brings a waiting villager back first */this.standLook();this.add.ellipse(STAND_X,STAND_Y-1,STAND.cols*T+2,5,0x000000,.2).setDepth(-4000);
     s.setInteractive();s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('stand',()=>{const v=this.vil;if(!v||!v.ready)return;Snd.tap(.9);haptic();G.ev.emit('villagerTap')})})}
   /* the second frame, if the art has one, shows while someone waits */
   standLook(){const s=this.standSpr;if(s&&s.active)s.setFrame(this.vil&&G.st.tut>=99?STAND.frames-1:0)}
