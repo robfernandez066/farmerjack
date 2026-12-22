@@ -42,6 +42,7 @@ const LEDGER = {
     };
   },
   actSellBin: ({ a, args: [k], res }) => ({ delta: [[`items.${k}`, -res.n], ['gold', res.n * a.binPrice(k)]] }),
+  actBuySeeds: ({ a, args: [k], res }) => ({ delta: [[`seeds.${k}`, res.n], ['gold', -res.n * a.CROPS[k].seedCost]] }),
   actBuyExpansion: ({ a, prev, st, args: [i] }) => {
     const e = a.EXPANSIONS[i];
     const n = (e.c1 - e.c0 + 1) * (e.r1 - e.r0 + 1);
@@ -147,7 +148,7 @@ const LEDGER = {
     let path, T, x0;
     if (k === 'deco') {
       const i = st.deco.findIndex((x) => x.k === o.k && x.c === o.c && x.r === o.r);
-      path = `deco.${i}.lv`; x0 = prev.deco[i]; T = o.k === 'greenhouse' || o.k === 'gh' ? a.GH_UP : a.WS_UP;
+      path = `deco.${i}.lv`; x0 = prev.deco[i]; T = o.k === 'greenhouse' ? a.GH_UP : a.WS_UP;
     } else { path = `${k}.lv`; x0 = prev[k]; T = { mill: a.MILL_UP, coop: a.COOP_UP, barn: a.BARN_UP, kitch: a.KITCH_UP }[k]; }
     const nx = T[(x0.lv || 0) + 1];
     const out = [];

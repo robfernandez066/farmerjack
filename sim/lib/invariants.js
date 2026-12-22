@@ -208,7 +208,7 @@ const STATE = [
         if (d.comp && o.cm != null && !(isInt(o.cm) && o.cm >= 0 && o.cm <= api.COMP_NEED)) out.push(`compost bin holds ${o.cm} (max ${api.COMP_NEED})`);
         if (d.gh && o.s) {
           if (o.s.length > api.GH_SLOTS) out.push(`greenhouse has ${o.s.length} beds (max ${api.GH_SLOTS})`);
-          for (const x of o.s) if (x && !(api.EXO[x.k] || api.CROPS[x.k])) out.push(`greenhouse grows ${x.k}`); // CROPS: beds planted before exotics (Dec 17)
+          for (const x of o.s) if (x && !api.EXO[x.k]) out.push(`greenhouse grows ${x.k}, not an exotic`);
         }
         if (d.k === 'loom' && (o.q || []).length > api.wsUp(o).slots) out.push(`Loom queue ${o.q.length} (max ${api.wsUp(o).slots})`);
       }

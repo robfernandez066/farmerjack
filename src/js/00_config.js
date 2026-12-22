@@ -82,9 +82,9 @@ const FLOUR_WHEAT=6,FLOUR_N=6,FLOUR_MS=300000,FLOUR_FIRST_MS=15000,BAKE_FIRST_MS
 const CARP_UNLOCK=6,MILL_UNLOCK=7,MILL_COST={gold:0}/* Rob (Dec 20): every building is free (was 150) */,BREAD_ORDER_CHANCE=1/3,BREAD_ORDER_MUL=1.5;
 // villagers: who visits, from what level, what they like (3x weight), and their quirks [guess]
 const VILLS=[
-  {id:'granny',key:'vill',name:'Granny Rose',lv:1,likes:['wheat','carrot','egg','custard','stew','soap','sweater'],bye:['No trouble at all, dear!','Another day, sweetie!'],thx:'Bless you, dear!',q:'"Could I get some {pl}? They look wonderful!"'},
+  {id:'granny',key:'vill',name:'Granny Rose',lv:1,likes:['wheat','carrot','egg','custard','stew','soap','sweater'],bye:['No trouble at all, dear!','Another day, sweetie!'],thx:'Bless you, dear!',q:'"Could I get some {pl}? Your farm looks wonderful!"'},
   {id:'kid',key:'v_kid',file:'villager_kid.png',name:'Pip',lv:2,likes:['carrot','strawberry','jam','milk','honey','blueberry','wool'],bye:["Okay! I'll ask Mom!","That's okay! See ya!"],thx:'Yay, thanks!',qty:.6,xp:1.3,q:'"Mom sent me for {pl}! Can I have some, please?"'},
-  {id:'grandpa',key:'v_grandpa',file:'villager_grandpa.png',name:'Old Walt',lv:3,likes:['turnip','wheat','pumpkin','preserve','stew','cheese','corn','rug'],bye:['Fair enough. No rush.','Crops take time. I know.'],thx:'Much obliged.',qty:1.3,gold:1.15,q:'"Back in my day we grew {pl} by the cartload. Spare a few?"'},
+  {id:'grandpa',key:'v_grandpa',file:'villager_grandpa.png',name:'Old Walt',lv:3,likes:['turnip','wheat','pumpkin','preserve','stew','cheese','corn','rug'],bye:['Fair enough. No rush.','Crops take time. I know.'],thx:'Much obliged.',qty:1.3,gold:1.15,q:'"Back in my day we had {pl} by the cartload. Spare some?"'},
   {id:'florist',key:'v_florist',file:'villager_florist.png',name:'Fern the Florist',lv:4,likes:['carrot','strawberry','jam','peach','bpie','sunflower','lavender'],bye:['No worries! Next bloom!',"That's fine, petal!"],thx:'Lovely, thank you!',gold:1.1,q:'"I\'m making a harvest bouquet! I need {pl}."'},
   {id:'baker',key:'v_baker',file:'villager_baker.png',name:'Bruno the Baker',lv:5,likes:['wheat','bread','pumpkin','egg','pie','butter','cornbread','muffin','truffle'],bye:['Pas de problème, mon ami!','Next time, mon ami!'],thx:'Merci, mon ami!',qty:1.2,q:'"Bonjour! The ovens are hungry for {pl}!"'}];
 const vill=id=>VILLS.find(v=>v.id===id)||VILLS[0];
@@ -173,7 +173,7 @@ let MILL_X=25.5*T,MILL_Y=19.6*T;const CARP_X=16*T;
 const AD_ORDER_MAX=10,AD_ORDER_MUL=2;
 const PRODUCTS={
   adSkip:{name:'Ad-skip',price:'$5',ico:'icAdSkip',desc:'Skip every ad for good: rewards are claimed instantly. Daily limits stay the same.'},
-  offline2x:{name:'2x Offline',price:'$5',ico:'icAdSkip',desc:'Goods that finish while you are away (bread, jars, eggs, milk, wool) come out doubled. Forever.'},
+  offline2x:{name:'2x Offline',price:'$5',ico:'ui_bonus_gold',desc:'Goods that finish while you are away (bread, jars, eggs, milk, wool) come out doubled. Forever.'},
   bundle:{name:'Ad-skip + 2x Offline',price:'$7',ico:'icAdSkip',desc:'Both upgrades, for good: no ads, and double goods made while you are away.'},
   autoFish:{name:'Auto-fishing pack',price:'$2.99',ico:'icAuto',desc:'Your farmer casts and reels on their own, landing commons and rares. Epic and legendary bites still need you.'},
   nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5}};

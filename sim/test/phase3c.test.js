@@ -12,6 +12,9 @@ const { runPlayer } = require('../lib/player');
 const { loadProfile } = require('../lib/config');
 const { systemsFor, loadSystems, checkSystems, SYSTEMS } = require('../lib/systems');
 
+const inv = require('../lib/invariants');
+const checkState = (s) => inv.runState({ api: s.api, st: s.st }).map((v) => v.id);
+
 const NEW = ['sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep'];
 const at = (lv, more = {}) => { const s = postTut({ strict: true }); Object.assign(s.st, { level: lv, xp: s.api.xpFor(lv), gold: 5000, ...more }); s.st.lum.planks = 20; s.st.nails = 20; s.st.fish.jc = s.st.fish.jc || {}; return s; };
 function refused(s, why, rule, ...args) {
@@ -93,6 +96,20 @@ test('greenhouse: one paid bed at a time, only exotics, each ripe bed collected 
   assert.ok(r.ok && r.got.length === 2 && r.got.every(([k, n]) => k === 'coffee' && n === a.GH_YIELD));
   refused(s, 'none', 'actGhCollect', o);
   assert.ok(s.do('actUpgrade', 'deco', o).ok);
+});
+
+test('greenhouse: exotics only. An ordinary crop in a bed is an invalid state, and an old save with one gets the crop back', () => {
+  const s = at(18), a = s.api, g = place(s, 'greenhouse');
+  assert.ok(s.do('actGhPlant', g, 'orchid').ok);
+  const save = JSON.parse(s.exportSave()), beds = save.deco.find((o) => o.k === 'greenhouse').s, turnips = save.items.turnip;
+  beds[1] = { k: 'turnip', t: s.now, m: 1 };
+  const b = new Simulation({ seed: 3, start: s.now, save: JSON.stringify(save) }), G = b.st.deco.find((o) => o.k === 'greenhouse');
+  assert.strictEqual(b.st.items.turnip, turnips + a.GH_YIELD);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(G.s)), [beds[0], null, null, null]); // the orchid is untouched
+  assert.strictEqual(b.checkReload(), true); // handed over once
+  assert.deepStrictEqual(checkState(b), []);
+  G.s[1] = { k: 'turnip', t: s.now, m: 1 };
+  assert.deepStrictEqual(checkState(b), ['phase3c-limits']);
 });
 
 test('sheep: L21, a barn, the full price, once; wool feeds the Loom', () => {

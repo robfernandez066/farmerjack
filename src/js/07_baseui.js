@@ -5,12 +5,12 @@ class BaseUI extends Phaser.Scene{
   /* guide box + hand for the current step, in whichever scene the step belongs to */
   gTick(){const st=G.st;if(!st||!this.W)return;const s=gStep(),g=st.gd,key=this.sys.settings.key,u=v=>this.u(v);
     if(!this.gC){this.gC=this.add.container(0,0).setDepth(52).setVisible(false);this.gH=this.img(0,0,'hand',1).setVisible(false).setDepth(96).setOrigin(.4,0);this.gBob=0}
-    let on=!!(s&&(s.sc||'ui')===key&&st.tut>=99&&(!this.modal||s.inm)&&!this.leaving&&Date.now()-(G.gdT||0)>=(s.dl||0));
+    let on=!!(s&&(s.sc||'ui')===key&&st.tut>=99&&(!this.modal||s.inm||(s.deco&&this.modal===this.cat))&&!this.leaving&&Date.now()-(G.gdT||0)>=(s.dl||0));
     if(on&&key==='ui'&&(this.tutBox.visible||this.pointerTarget||(G.deco&&!s.deco)))on=false;
     if(on&&s.ok&&s.ok()){gEv(s.ev,this);return}
     if(!on){this.gC.setVisible(false);this.gH.setVisible(false);return}
     const kk=g.id+':'+g.i;if(this.gK!==kk){this.gK=kk;this.gBuild(s.t);this.gCam(s)}
-    this.gC.setVisible(!!s.t);const tg=this.gPt(s);if(tg&&s.tw&&G.tw&&(tg.x<u(20)||tg.x>this.W-u(20)||tg.y<u(60)||tg.y>this.H-u(20))&&!G.tw.cameras.main.panEffect.isRunning&&Date.now()-(this.gPanAt||0)>1200){this.gPanAt=Date.now();this.gCam(s)}if(tg){this.gH.setVisible(true);this.gBob+=.12;this.gH.setPosition(tg.x,tg.y+u(10)+Math.sin(this.gBob)*u(6))}else this.gH.setVisible(false)}
+    this.gC.setVisible(!!s.t&&!(s.deco&&this.modal));const tg=this.gPt(s);if(tg&&s.tw&&G.tw&&(tg.x<u(20)||tg.x>this.W-u(20)||tg.y<u(60)||tg.y>this.H-u(20))&&!G.tw.cameras.main.panEffect.isRunning&&Date.now()-(this.gPanAt||0)>1200){this.gPanAt=Date.now();this.gCam(s)}if(tg){this.gH.setVisible(true);this.gBob+=.12;this.gH.setPosition(tg.x,tg.y+u(10)+Math.sin(this.gBob)*u(6))}else this.gH.setVisible(false)}
   gBuild(m){const c=this.gC,u=v=>this.u(v),W=this.W;c.removeAll(true);if(!m)return;const w=Math.min(W-u(68),u(340)),t=this.txt(0,0,m,16,'#4a2f22',{wrap:w-u(36)}),h=t.height+u(28);c.add(this.slice(0,0,w,h,'panel'));c.add(t);
     if(this.sys.settings.key==='ui'){const roomy=W/2-w/2>u(190)&&W/2+w/2<W-u(150);c.y=(roomy?u(12):u(134))+h/2;c.x=roomy?W/2:Math.min(W/2,W-u(52)-w/2)}else{c.x=W/2;c.y=u(72)+h/2}
     c.setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
@@ -42,7 +42,7 @@ class BaseUI extends Phaser.Scene{
     if(o.icon){const ic=this.img(o.label?-w/2+h/2:0,0,o.icon,o.iconScale||1);c.add(ic);c.icon=ic}
     if(o.label){const t=this.txt(o.icon?h/2*.6:0,-this.u(1),o.label,o.size||16,o.color||'#4a2f22',{bold:true});if(o.icon&&c.icon){/* Rob: icon + label never overlap (Farm back button): label sits centered in the space right of the icon, shrunk to fit */let l=c.icon.x+c.icon.displayWidth/2+this.u(3);const r=w/2-this.u(6);if(t.width>r-l){c.icon.x=-w/2+this.u(6)+c.icon.displayWidth/2;l=c.icon.x+c.icon.displayWidth/2+this.u(3)}t.x=(l+r)/2;if(t.width>r-l)t.setScale(t.scaleX*(r-l)/t.width)}c.add(t);c.label=t}
     c.setSize(w,h).setInteractive();c.enabled=true;c.onTap=o.onTap;c.pitch=o.pitch||1;
-    c.on('pointerdown',p=>{p.__ui=p.downTime;if(this.modal&&!this.inModal(c))return;/* Rob (Dec 21): a finger that lands on a list item may be scrolling: its sound and bounce wait for a real tap (release) */if(this.inScroll(c)){this.pressed=c;return}this.pressIn(c)});
+    c.on('pointerdown',p=>{p.__ui=p.downTime;if(this.modal&&!this.inModal(c))return;/* a double tap that opened this panel must not also press what now sits under the finger */if(this.reTap(p))return;/* Rob (Dec 21): a finger that lands on a list item may be scrolling: its sound and bounce wait for a real tap (release) */if(this.inScroll(c)){this.pressed=c;return}this.pressIn(c)});
     c.on('pointerout',()=>{if(this.pressed===c)this.release(c,false)});
     c.on('pointerup',()=>{if(this.pressed!==c)return;if(this.inScroll(c)){if(!this.pressIn(c)){this.pressed=null;return}c.setScale(.92*(c.bs||1))}this.release(c,true)});
     return c}
@@ -60,7 +60,7 @@ class BaseUI extends Phaser.Scene{
     if(k==='nail')return st.level>=SMITH_UNLOCK?()=>U().openSmith('nails'):st.carp&&st.carp.req?()=>U().openCarp():null;
     if(k==='mine')return mineOpen()&&this.scene.key!=='mineui'?D(()=>U().goMine(),['mine','mineui']):null;
     if(k&&k.bld)return ()=>U().goBuild(k.bld);return null}
-  goSrc(fn){this.closeModal(true);if(this===G.ui){this.time.delayedCall(0,fn);return}
+  goSrc(fn){this.tapGuard();this.closeModal(true);if(this===G.ui){this.time.delayedCall(0,fn);return}
     /* Rob: from town (or any other spot) go straight to the woods/mine, no stop at the farm */const WK={townui:'town',fishui:'fish',lumui:'lum',mineui:'mine'}[this.scene.key];if(fn.dest&&WK&&!this.leaving){if(this.scene.key===fn.dest[1])return;this.leaving=true;Snd.whoosh(true);this.cameras.main.fadeOut(220,30,20,20);const wc=this.scene.get(WK);wc&&wc.cameras.main.fadeOut(220,30,20,20);this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;/* Rob (Dec 17): mine was black on the next visit: clear the fade before sleeping */this.cameras.main.resetFX();wc&&wc.cameras.main.resetFX();Snd.stopAmb();sm.sleep(WK);sm.sleep(this.scene.key);Snd.weatherAmb('clear');sm.run(fn.dest[0]);sm.run(fn.dest[1])});return}if(this.leave){this.leave();setTimeout(()=>{const u=G.ui;if(u&&u.sys.isActive()&&!u.modal&&!u.leaving)fn()},700)}}
   costList(cost){const st=G.st;return [['iplank','Planks',cost.planks||0,st.lum.planks,this.srcGo('plank')],['inails','Nails',cost.nails||0,st.nails,this.srcGo('nail')],['coin','Gold',cost.gold||0,st.gold,null]].filter(r=>r[2]>0)}
   fitW(t,maxW){if(t.width>maxW)t.setScale(t.scaleX*maxW/t.width);return t}
@@ -99,33 +99,50 @@ class BaseUI extends Phaser.Scene{
     const mv=p=>{if(this.modal!==c){off();return}if(!drag||!p.isDown)return;if(!drag.moved&&Math.abs(p.y-drag.y)>u(8)){drag.moved=true;if(this.pressed)this.release(this.pressed,false)}if(drag.moved)set(drag.s-(p.y-drag.y))};
     const up=()=>{drag=null};const wh=(p,o,dx,dy)=>{if(this.modal!==c){off();return}set(sc+dy*.5)};
     this.input.on('pointerdown',dn);this.input.on('pointermove',mv);this.input.on('pointerup',up);this.input.on('wheel',wh);list.refresh=()=>set(sc);list.pos=()=>sc;list.to=set;/* read and restore the scroll position when a panel redraws itself */list.show=(a,b)=>set(a<sc?a:b>sc+vh?b-vh:sc);/* scroll just enough to show a..b */this.time.delayedCall(0,vis);return list}
+  /* true for a tap on the same spot as the one that just opened the panel */
+  reTap(p){const f=this.modal&&this.modal.fresh;return !!f&&f.t>Date.now()&&Math.abs(p.x-f.x)<this.u(40)&&Math.abs(p.y-f.y)<this.u(24)}
+  /* runs once what was just made has been drawn, so a slow phone gets the same time to see it */
+  /* the second tap of a double tap must not press what was under a panel that just closed: that one spot takes no taps for a moment.
+     An invisible zone on top, so buttons and the world below both stay quiet */
+  tapGuard(){const p=this.input.activePointer;if(!p)return;const z=this.add.zone(p.x,p.y,this.u(80),this.u(56)).setDepth(999).setInteractive();z.on('pointerdown',q=>q.__ui=q.downTime);this.onceShown(()=>setTimeout(()=>{if(z.scene)z.destroy()},600))/* real time from when the panel is gone: a slow phone handles the tap late */}
+  onceShown(fn){const E=this.game.events;E.once('postrender',()=>E.once('postrender',fn))}
   /* Rob (Dec 22): a panel that redraws itself after a tap (bake, sell, next page) swaps in place, with no close/open animation. Call right after closeModal(true) */
   still(fn){(this.lastM||[]).forEach(x=>{if(x&&x.scene){this.tweens.killTweensOf(x);x.destroy()}});this.lastM=null;this.swap=true;try{return fn()}finally{this.swap=false}}
   openModal(w,h,build,o={}){/* Rob (Dec 18): a keep popup (level up) stays until its own button is tapped; popups that arrive meanwhile wait their turn */if(this.modal&&this.modal.keep){(this.modalQ=this.modalQ||[]).push([w,h,build,o]);return null}this.closeModal(true);const W=this.W,H=this.H,u=v=>this.u(v);const dim=this.add.rectangle(0,0,W,H,0x1e1414,.45).setOrigin(0).setDepth(80).setInteractive();dim.on('pointerdown',p=>p.__ui=p.downTime);
     const D=o.dock,cy=D?H-u(8)-h/2:H/2,c=this.add.container(W/2,cy).setDepth(81);c.y0=cy;c.dock=!!D;c.add(this.slice(0,0,w,h,D?'pnl2':'panel'));c.mw=w;c.mh=h;c.keep=!!o.keep;this.modal=c;/* FJ-004: a toast already showing moves clear of the new popup */if(this.toastC&&this.toastC.active&&this.toastC.msg&&this.toastC.alpha>.3){const m0=this.toastC.msg;this.time.delayedCall(0,()=>{if(this.modal===c)this.toast(m0,{sticky:this.toastC&&this.toastC.sticky})})}this.dim=dim;if(!this.fitEv)this.fitEv=this.time.addEvent({delay:120,loop:true,callback:()=>{if(this.modal)this.autoFit(this.modal)}});
     // every closable panel works the same way: X in the top-right corner, or tap outside
-    const lock=!!o.lock;const close=o.onClose||(()=>this.closeModal());
+    const lock=!!o.lock;const close=()=>{this.tapGuard();if(o.onClose)o.onClose();else this.closeModal()};
     build(c,w,h);this.autoFit(c);if(D)this.panelHead(c,w,h,D);
-    if(!lock){const x=D?this.button(w/2-u(31),-h/2+u(HDR_H/2),u(44),u(44),{icon:'icX',style:'btnX2',pitch:.9,onTap:close}):this.button(w/2-u(8),-h/2+u(8),u(34),u(34),{icon:'icX',style:'btnR',iconScale:.7,pitch:.9,onTap:close});x.tutKey='any';c.add(x);c.xBtn=x;dim.on('pointerdown',p=>{if(this.modal!==c)return;if(Math.abs(p.x-W/2)<=w/2&&Math.abs(p.y-cy)<=h/2)return;close()})}if(this.swap)return c;if(D){c.y=cy+u(36);c.setAlpha(0);dim.setAlpha(0);this.tweens.add({targets:c,y:cy,alpha:1,duration:200,ease:'Quad.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}c.setScale(.6).setAlpha(0);dim.setAlpha(0);
+    if(!lock){const x=D?this.button(w/2-u(31),-h/2+u(HDR_H/2),u(44),u(44),{icon:'icX',style:'btnX2',pitch:.9,onTap:close}):this.button(w/2-u(8),-h/2+u(8),u(34),u(34),{icon:'icX',style:'btnR',iconScale:.7,pitch:.9,onTap:close});x.tutKey='any';c.add(x);c.xBtn=x;dim.on('pointerdown',p=>{if(this.modal!==c)return;if(Math.abs(p.x-W/2)<=w/2&&Math.abs(p.y-cy)<=h/2)return;/* double tap on a building: the second tap must not close what the first one opened */if(this.reTap(p))return;close()})}if(this.swap)return c;if(D||o.guard){const p=this.input.activePointer,f=c.fresh={x:p.x,y:p.y,t:Infinity};this.onceShown(()=>{f.t=Date.now()+500})}/* only the spot that was tapped, counted from when the panel is on screen */if(D){c.y=cy+u(36);c.setAlpha(0);dim.setAlpha(0);this.tweens.add({targets:c,y:cy,alpha:1,duration:200,ease:'Quad.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}c.setScale(.6).setAlpha(0);dim.setAlpha(0);
     this.tweens.add({targets:c,scale:1,alpha:1,duration:260,ease:'Back.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}
   /* ---- Menu redesign shell (Rob, Dec 21). A panel docked to the bottom: wood header (icon, title, X), scrolling body, fixed footer. It goes through openModal,
      so lock/keep popups, the popup queue, tap-outside and still() work the same. Text is never shrunk by autoFit: long lists scroll instead.
      o: {title, icon, bodyH, footH=0, body(c,b), foot(c,b), lock, keep, onClose}. bodyH = height the body wants; b = {w, y0, y1} is the box it gets, relative to the panel ---- */
   openPanel(o){const u=v=>this.u(v),fH=o.footH||0,w=Math.min(this.W-u(16),u(380)),h=Math.min(this.H-u(8)-u(72),u(HDR_H)+o.bodyH+fH+u(5));
-    return this.openModal(w,h,c=>{const y0=-h/2+u(HDR_H),y1=h/2-fH-u(5);if(fH){const Q=this.q2();c.add(this.slice(0,h/2-Q*2-fH/2,w-Q*4,fH,'ftr2'))}o.body(c,{w,y0,y1});if(fH&&o.foot)o.foot(c,{w,y0:h/2-fH-this.q2()*2,y1:h/2-this.q2()*2})},{lock:o.lock,keep:o.keep,onClose:o.onClose,dock:{title:o.title,icon:o.icon}})}
-  panelHead(c,w,h,D){const u=v=>this.u(v),Q=this.q2(),hh=u(HDR_H)-Q*2,y=-h/2+Q*2+hh/2;c.add(this.slice(0,y,w-Q*4,hh,'hdr2'));let x=-w/2+u(16);if(D.icon){const ic=this.img(0,y,D.icon,1);ic.x=x+ic.displayWidth/2;c.add(ic);x=ic.x+ic.displayWidth/2+u(9)}
-    const t=this.txt(x,y-u(2),D.title,20,'#ffecc4',{ox:0});t.setShadow(Q,Q,'#40291f',0,false,true);c.add(this.fitW(t,w/2-u(58)-x))}
+    return this.openModal(w,h,c=>{const y0=-h/2+u(HDR_H),y1=h/2-fH-u(5);if(fH){const Q=this.q2();c.add(this.slice(0,h/2-Q*2-fH/2,w-Q*4,fH,'ftr2'))}o.body(c,{w,y0,y1});if(fH&&o.foot)o.foot(c,{w,y0:h/2-fH-this.q2()*2,y1:h/2-this.q2()*2})},{lock:o.lock,keep:o.keep,onClose:o.onClose,dock:{title:o.title,icon:o.icon,rw:o.rw}})}
+  panelHead(c,w,h,D){const u=v=>this.u(v),Q=this.q2(),hh=u(HDR_H)-Q*2,y=-h/2+Q*2+hh/2;c.add(this.slice(0,y,w-Q*4,hh,'hdr2'));let x=-w/2+u(16);if(D.icon||D.pic){const ic=D.pic||this.img(0,y,D.icon,1);ic.y=y;ic.x=x+ic.displayWidth/2;c.add(ic);x=ic.x+ic.displayWidth/2+u(9)}
+    const t=this.txt(x,y-u(2),D.title,20,D.col||'#ffecc4',{ox:0});t.setShadow(Q,Q,'#40291f',0,false,true);c.add(this.fitW(t,w/2-u(58)-x-(D.rw||0)/* room kept on the right, before the X */))}
   /* scrolling part of a panel body: rows hidden above or below the window can't be tapped */
   panelList(c,b,y0,y1,contentH){const L=this.scrollList(c,b.w-this.u(10),y0,y1,contentH),H=c.mh,cover=(t,bt)=>{const z=this.add.zone(0,(t+bt)/2,b.w,bt-t).setInteractive();z.on('pointerdown',p=>p.__ui=p.downTime);c.add(z)};cover(-H/2,y0);cover(y1,H/2+this.u(8));return L}
+  /* one row of cards that scrolls sideways: the window is x0..x1 wide and y..y+h tall; place cards from 0. to(v), pos() and show(a,b) as in scrollList */
+  rowList(c,x0,x1,y,h,contentW){const list=this.add.container(x0,y);list.isScroll=true;c.add(list);const W=this.W/2,H=c.y0,vw=x1-x0,max=Math.max(0,contentW-vw);let sc=0,drag=null;
+    if(max>0){const g=this.make.graphics({add:false});g.fillStyle(0xffffff);g.fillRect(W+x0,H+y,vw,h);list.setMask(g.createGeometryMask());list.once('destroy',()=>g.destroy())}
+    const set=v=>{sc=Phaser.Math.Clamp(v,0,max);list.x=x0-sc;list.list.forEach(b=>{if(b.input)b.input.enabled=b.x-sc>0&&b.x-sc<vw})},inV=p=>p.x>=W+x0&&p.x<=W+x1&&p.y>=H+y&&p.y<=H+y+h;
+    const dn=p=>{drag=this.modal===c&&max>0&&inV(p)?{x:p.x,s:sc,moved:false}:null},mv=p=>{if(!drag||!p.isDown||this.modal!==c)return;if(!drag.moved&&Math.abs(p.x-drag.x)>this.u(8)){drag.moved=true;if(this.pressed)this.release(this.pressed,false)}if(drag.moved)set(drag.s-(p.x-drag.x))},up=()=>{drag=null},wh=(p,o,dx,dy)=>{if(this.modal===c&&inV(p))set(sc+(dx||dy)*.5)};
+    const ev=[['pointerdown',dn],['pointermove',mv],['pointerup',up],['wheel',wh]];ev.forEach(e=>this.input.on(...e));list.once('destroy',()=>ev.forEach(e=>this.input.off(...e)));
+    list.pos=()=>sc;list.to=set;list.show=(a,b)=>set(a<sc?a:b>sc+vw?b-vw:sc);return list}
   /* row of tabs; tabs=[[key,label]], cur = the open one */
   tabRow(c,b,y,tabs,cur,go){const u=v=>this.u(v),g=u(3),tw=(b.w-u(24)-g*(tabs.length-1))/tabs.length;return tabs.map(([k,l],i)=>{const on=k===cur,t=this.button(-b.w/2+u(12)+tw/2+i*(tw+g),y,tw,u(44),{label:l,style:on?'tab2On':'tab2',size:14,color:on?'#36552e':'#755635',onTap:()=>{if(k!==cur)go(k)}});this.fitW(t.label,tw-u(6));t.tabKey=k;t.tutKey='any';c.add(t);return t})}
+  /* button text with numbers in line: word, count, an item name (tail), then a coin and the gold (no coin when gold is null). Redraws on every call */
+  payLab(btn,word,n,gold,w,col,tail){const u=v=>this.u(v);if(btn.pay)btn.pay.destroy();const L=btn.pay=this.add.container(0,-u(1)),a=this.txt(0,0,word,16,col,{ox:0,bold:true}),T=[a];btn.label=a;let x=a.width;const y=()=>this.baseY(a,T[T.length-1]);btn.add(L);
+    if(n!=null){const q=this.txt(x+u(5),0,String(n),16,col,{ox:0,num:true});T.push(q);q.y=y();x=q.x+q.width}if(tail){const e=this.txt(x+u(5),0,tail,16,col,{ox:0,bold:true});T.push(e);x=e.x+e.width}if(gold!=null){const ic=this.img(0,0,'coin',.3);ic.x=x+u(12)+ic.displayWidth/2;const g=this.txt(ic.x+ic.displayWidth/2+u(4),0,String(gold),16,col,{ox:0,num:true});T.push(g);g.y=y();T.push(ic);x=g.x+g.width}
+    T.forEach(t=>t.x-=x/2);L.add(T);L.setScale(Math.min(1,(w-u(20))/x))}
   /* Sell controls (Rob, Dec 21), shared by the Inventory's Sell popup and the shipping bin: Min, slider, Max, then one Sell button. Starts at max.
      y = top; takes SELL_H. sell(n, button) does the sale. Returns the Sell button */
   sellBox(c,b,y,k,have,sell){const u=v=>this.u(v),Q=this.q2(),price=binPrice(k),x0=-b.w/2+u(12),x1=b.w/2-u(12),bw=u(50),y1=y+u(22),y2=y+u(74);let n=have;
     const sx=x0+bw+u(20),sw=x1-x0-bw*2-u(40),kn=this.add.image(0,y1,'knob2').setScale(Q*1),tr=this.slice(sx+sw/2,y1,sw+u(12),u(14),'strip2'),fl=this.add.rectangle(sx-u(4),y1,1,u(6),0x74a958).setOrigin(0,.5);
     const hit=this.add.rectangle(sx+sw/2,y1,sw+u(36),u(44),0xffffff,.001).setInteractive();
-    const btn=this.button(0,y2,x1-x0,u(44),{style:'btnP',pitch:1.2,onTap:()=>{/* one sale per popup: no second one while it fades out */if(this.modal===c)sell(n,btn)}}),lab=this.add.container(0,-u(1));btn.add(lab);
-    const show=()=>{const f=have>1?(n-1)/(have-1):1;kn.x=sx+sw*f;fl.width=Math.max(1,sw*f+u(4));lab.removeAll(true);const a=this.txt(0,0,'Sell',16,'#193d21',{ox:0,bold:true}),q=this.txt(0,0,String(n),16,'#193d21',{ox:0}),ic=this.img(0,0,'coin',.3),g=this.txt(0,0,String(n*price),16,'#193d21',{ox:0}),t=a.width+u(5)+q.width+u(12)+ic.displayWidth+u(4)+g.width;btn.label=a;q.y=g.y=this.baseY(a,q);a.x=-t/2;q.x=a.x+a.width+u(5);ic.x=q.x+q.width+u(12)+ic.displayWidth/2;g.x=ic.x+ic.displayWidth/2+u(4);lab.add([a,q,ic,g]);lab.setScale(Math.min(1,(x1-x0-u(20))/t))};
+    const btn=this.button(0,y2,x1-x0,u(44),{style:'btnP',pitch:1.2,onTap:()=>{/* one sale per popup: no second one while it fades out */if(this.modal===c)sell(n,btn)}}),show=()=>{const f=have>1?(n-1)/(have-1):1;kn.x=sx+sw*f;fl.width=Math.max(1,sw*f+u(4));this.payLab(btn,'Sell',n,n*price,x1-x0,'#193d21')};
     const set=v=>{v=Phaser.Math.Clamp(Math.round(v),1,have);if(v!==n){n=v;show()}},at=p=>{const m=c.getWorldTransformMatrix();set(1+(p.x-m.tx-sx)/sw*(have-1))};let drag=false;const mv=p=>{if(drag&&p.isDown)at(p)},up=()=>{drag=false};
     hit.on('pointerdown',p=>{p.__ui=p.downTime;drag=true;at(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);hit.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});
     const mb=(x,l,v)=>{const q=this.button(x,y1,bw,u(44),{label:l,size:14,style:'btnN',onTap:()=>set(v)});q.tutKey='any';return q};c.add([tr,fl,kn,hit,mb(x0+bw/2,'Min',1),mb(x1-bw/2,'Max',have),btn]);show();return btn}
@@ -155,13 +172,13 @@ class BaseUI extends Phaser.Scene{
     const t=this.txt(W/2,H/2-u(24),'A short rewarded ad would play here.\n(Stub: no real ads in this prototype)',15,'#ffffff',{wrap:W-u(60)}).setDepth(201);const cd=this.txt(W/2,H/2+u(36),'3',26,'#f5c542',{num:true}).setDepth(201);
     let n=3;this.time.addEvent({delay:700,repeat:2,callback:()=>{n--;cd.setText(String(n));if(n===0){[dim,t,cd].forEach(o=>o.destroy());this.blocking=false;give()}}})}
   // stands in for the App Store / Google Play sheet. Test purchases only: nothing is charged
-  buyStub(id,done){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),h=u(310);
+  /* back: where closing it without buying goes (the Shop) */
+  buyStub(id,done,back){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc,12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),h=u(142)+ds.height+u(84);/* as tall as its text needs */
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Test store',13,'#8a6a5a',{bold:true}));
       c.add(this.slice(0,-h/2+u(74),u(64),u(58),'chip'));c.add(this.img(0,-h/2+u(74),P.ico,.9));
       c.add(this.txt(0,-h/2+u(124),P.name,19,'#4a2f22',{bold:true}));
-      c.add(this.txt(0,-h/2+u(166),P.desc,12,'#6a4a3a',{wrap:w-u(40)}));
-      c.add(this.txt(0,h/2-u(76),'',10,'#8a6a5a',{wrap:w-u(40)}));
-      c.add(this.button(0,h/2-u(36),u(150),u(44),{label:'Buy '+P.price,style:'btnG',size:17,color:'#24401a',pitch:1.2,onTap:()=>{this.closeModal(true);grantProduct(id);Snd.buy();Snd.chime();haptic(15);done&&done()}}))})}
+      ds.y=-h/2+u(142);c.add(ds);
+      const bb=this.button(0,h/2-u(36),u(150),u(44),{style:'btnG',pitch:1.2,onTap:()=>{this.closeModal(true);grantProduct(id);Snd.buy();Snd.chime();haptic(15);done&&done()}});this.payLab(bb,'Buy',P.price,null,u(150),'#24401a');c.add(bb)},{onClose:back,guard:true})}
   openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',w=Math.min(this.W-u(24),u(300)),h=(farm?u(428):u(282))+u(40);
     this.openModal(w,h,c=>{{const tt=this.txt(0,-h/2+u(28),'Settings',20,'#4a2f22',{bold:true});c.add(tt);tt.setInteractive();tt.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}
       /* Rob (Dec 17): Master / Music / Sound effects / Ambience sliders (replace the on/off toggles) */

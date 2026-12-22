@@ -123,6 +123,10 @@ const CASES = {
     pre: (s) => { s.items.wheat = 7; },
     steps: [{ eval: `__G.ui.openBin()` }, { wait: 700 }, { click: 'Min' }, { click: 'Sell' }],
   },
+  'seed-buy-one': {
+    pre: (s) => { Object.assign(s, { gold: 50, seed: 'wheat' }); s.seeds.wheat = 3; },
+    steps: [{ eval: `__G.ui.seedN=1;__G.ui.openSeeds('wheat')` }, { wait: 700 }, { click: 'Buy' }],
+  },
   'mill-build': {
     pre: (s) => { Object.assign(s, { level: 7, xp: 0, gold: 400 }); },
     setup: `st.seenB=st.seenB||{}`, // created when Build mode first opens
@@ -518,7 +522,7 @@ Object.assign(CASES, {
   },
   'coop-feed-refused-no-wheat': {
     pre: (s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [0, 0, 0], out: 0, first: false }); s.items.wheat = 0; },
-    steps: [{ eval: `__G.ui.openCoop()` }, { wait: 600 }, { click: 'Feed' }],
+    steps: [{ eval: `__G.ui.openCoop()` }, { wait: 600 }, { eval: `{const L=[],w=o=>(o.list||[]).forEach(c=>{if(c.label)L.push(c.label.text.replace(/\\u200c/g,''));w(c)});w(__G.ui.modal);if(!L.includes('Get')||L.includes('Feed'))throw new Error('expected Get Wheat and no Feed, got '+L)}` }], // with no wheat the panel offers Get Wheat, not Feed; the refusal itself is the Node twin
   },
   'coop-collect-eggs': {
     pre: (s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); },
@@ -543,6 +547,19 @@ Object.assign(CASES, {
   'kitchen-collect': {
     pre: (s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.kitch, { built: true, q: [{ r: 'jam', e: 1 }], first: false }); s.kitch.out.preserve = 2; },
     run: `__G.farm.collectKitch()`,
+  },
+  'mill-grind': {
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 14; },
+    steps: [{ eval: `__G.ui.openMill()` }, { wait: 600 }, { click: 'Grind' }],
+  },
+  'mill-skip-ad': { // ad-skip owned, so the reward comes at once: the running batch finishes and the queue moves up
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.shop = Object.assign({}, s.shop, { own: { adSkip: true } }); },
+    setup: `st.mill.q=[Date.now()+120000,Date.now()+420000]`,
+    steps: [{ eval: `__G.ui.openMill()` }, { wait: 600 }, { click: 'Skip' }],
+  },
+  'bakery-bake-bread': {
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [] }); s.items.flour = 5; },
+    steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='bakery'))` }, { wait: 600 }, { click: 'Bake', nth: 0 }],
   },
   'creamery-make-cheese': {
     pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); Object.assign(s.barn, { built: true }); s.deco.push({ k: 'creamery', c: 3, r: 26 }); s.items.milk = 5; },
@@ -736,6 +753,7 @@ const NODE = {
   'order-decline': (a) => a.actDeclineOrder(),
   'bin-sell-all': (a, st) => a.actSellBin('wheat', st.items.wheat),
   'bin-sell-one': (a) => a.actSellBin('wheat', 1),
+  'seed-buy-one': (a) => a.actBuySeeds('wheat', 1),
   'mill-collect-flour': (a) => [a.actCollectFlour(), a.levelUps()],
   'hazel-fulfil-first': (a) => [a.actHazel(), a.levelUps()],
   'hazel-fulfil-refused-short': (a) => a.actHazel(),
@@ -771,6 +789,9 @@ const NODE = {
   'barn-collect-milk-wool': (a) => [a.actCollectMilk(), a.levelUps()],
   'kitchen-cook-jam': (a) => a.actCook('jam'),
   'kitchen-collect': (a) => [a.actCollectKitchen(), a.levelUps()],
+  'mill-grind': (a) => a.actBake(),
+  'mill-skip-ad': (a) => a.prodSkip('mill'),
+  'bakery-bake-bread': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'bakery'), 'bread'),
   'creamery-make-cheese': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'creamery'), 'cheese'),
   'creamery-collect': (a, st) => [a.actWsCollect(st.deco.find((o) => o.k === 'creamery')), a.levelUps()],
   'upgrade-mill': (a) => a.actUpgrade('mill'),
