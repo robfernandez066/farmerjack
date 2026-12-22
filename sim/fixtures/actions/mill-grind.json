@@ -1,0 +1,92 @@
+{
+ "case": "mill-grind",
+ "src": "b8fe9f4e137e",
+ "pre": "(s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 14; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openMill()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Grind"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "items.wheat",
+     "before": 14,
+     "after": 8
+    },
+    {
+     "path": "mill.q.0",
+     "after": 1803909900000
+    },
+    {
+     "path": "mill.first0",
+     "after": 300000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "items.wheat",
+     "before": 14,
+     "after": 8
+    },
+    {
+     "path": "mill.q.0",
+     "after": 1803909900000
+    },
+    {
+     "path": "mill.first0",
+     "after": 300000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "items.wheat",
+     "before": 14,
+     "after": 8
+    },
+    {
+     "path": "mill.q.0",
+     "after": 1803909900000
+    },
+    {
+     "path": "mill.first0",
+     "after": 300000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

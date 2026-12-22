@@ -126,9 +126,9 @@ class BaseUI extends Phaser.Scene{
     list.pos=()=>sc;list.to=set;list.show=(a,b)=>set(a<sc?a:b>sc+vw?b-vw:sc);return list}
   /* row of tabs; tabs=[[key,label]], cur = the open one */
   tabRow(c,b,y,tabs,cur,go){const u=v=>this.u(v),g=u(3),tw=(b.w-u(24)-g*(tabs.length-1))/tabs.length;return tabs.map(([k,l],i)=>{const on=k===cur,t=this.button(-b.w/2+u(12)+tw/2+i*(tw+g),y,tw,u(44),{label:l,style:on?'tab2On':'tab2',size:14,color:on?'#36552e':'#755635',onTap:()=>{if(k!==cur)go(k)}});this.fitW(t.label,tw-u(6));t.tabKey=k;t.tutKey='any';c.add(t);return t})}
-  /* button text with numbers in line: word, count, then a coin and the gold (no coin when gold is null). Redraws on every call */
-  payLab(btn,word,n,gold,w,col){const u=v=>this.u(v);if(btn.pay)btn.pay.destroy();const L=btn.pay=this.add.container(0,-u(1)),a=this.txt(0,0,word,16,col,{ox:0,bold:true}),T=[a];btn.label=a;let x=a.width;const y=()=>this.baseY(a,T[T.length-1]);btn.add(L);
-    if(n!=null){const q=this.txt(x+u(5),0,String(n),16,col,{ox:0,num:true});T.push(q);q.y=y();x=q.x+q.width}if(gold!=null){const ic=this.img(0,0,'coin',.3);ic.x=x+u(12)+ic.displayWidth/2;const g=this.txt(ic.x+ic.displayWidth/2+u(4),0,String(gold),16,col,{ox:0,num:true});T.push(g);g.y=y();T.push(ic);x=g.x+g.width}
+  /* button text with numbers in line: word, count, an item name (tail), then a coin and the gold (no coin when gold is null). Redraws on every call */
+  payLab(btn,word,n,gold,w,col,tail){const u=v=>this.u(v);if(btn.pay)btn.pay.destroy();const L=btn.pay=this.add.container(0,-u(1)),a=this.txt(0,0,word,16,col,{ox:0,bold:true}),T=[a];btn.label=a;let x=a.width;const y=()=>this.baseY(a,T[T.length-1]);btn.add(L);
+    if(n!=null){const q=this.txt(x+u(5),0,String(n),16,col,{ox:0,num:true});T.push(q);q.y=y();x=q.x+q.width}if(tail){const e=this.txt(x+u(5),0,tail,16,col,{ox:0,bold:true});T.push(e);x=e.x+e.width}if(gold!=null){const ic=this.img(0,0,'coin',.3);ic.x=x+u(12)+ic.displayWidth/2;const g=this.txt(ic.x+ic.displayWidth/2+u(4),0,String(gold),16,col,{ox:0,num:true});T.push(g);g.y=y();T.push(ic);x=g.x+g.width}
     T.forEach(t=>t.x-=x/2);L.add(T);L.setScale(Math.min(1,(w-u(20))/x))}
   /* Sell controls (Rob, Dec 21), shared by the Inventory's Sell popup and the shipping bin: Min, slider, Max, then one Sell button. Starts at max.
      y = top; takes SELL_H. sell(n, button) does the sale. Returns the Sell button */
