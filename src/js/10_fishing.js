@@ -1,3 +1,4 @@
+const autoRunning=()=>!!(G.fw&&G.fw.autoRun&&G.fw.autoRun());
 class FishWorld extends Phaser.Scene{
   constructor(){super('fish')}
   create(){G.fw=this;if(G.pend)G.pend.bite=null;/* a fresh pond has no line in the water */this.time.addEvent({delay:1000,loop:true,callback:()=>seaApply(this,SEA_TEX.fish)});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.fish));this.state='idle';this.hold=false;this.space=false;this.timers=[];this.sag=5;this.bobOut=false;
@@ -68,7 +69,9 @@ class FishWorld extends Phaser.Scene{
     if(!this.flowEv)this.flowEv=this.time.addEvent({delay:50,loop:true,callback:()=>{if(this.riverFlow&&this.water)this.water.tilePositionX-=.5}});
     seaApply(this,SEA_TEX.fish);
   }
-  enter(){if(G.fishDirty){G.fishDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb();if(this.water)this.applyLoc();this.hold=false;this.space=false;if(this.state==='idle')this.setPose('idle')}
+  /* Rob (Dec 21): coming to the water never starts auto-fishing; it runs once the player taps Auto or casts */
+  autoRun(){return !!(this.autoGo&&G.st.fish.autoOn&&ownAuto())}
+  enter(){this.autoGo=false;if(G.fishDirty){G.fishDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb();if(this.water)this.applyLoc();this.hold=false;this.space=false;if(this.state==='idle')this.setPose('idle')}
   fit(){const S=G.S,W=this.scale.width,H=this.scale.height,top=100*S,bot=112*S,ah=Math.max(120,H-top-bot);const z=Math.max(1.2,Math.min(W/160,ah/150));const c=this.cameras.main;c.setZoom(z);c.centerOn(FOCUS_X,FOCUS_Y-(top-bot)/2/z)}
   setPose(k){this.pose=k;this.pl.setFrame(FF[k])}
   holding(){return this.hold||this.space}
@@ -76,7 +79,7 @@ class FishWorld extends Phaser.Scene{
   later(ms,fn){const e=this.time.delayedCall(ms,fn);this.timers.push(e);return e}
   clearTimers(){this.timers.forEach(e=>e.remove(false));this.timers=[]}
   tapMonger(){const fu=G.fui;if(!fu||fu.modal||fu.blocking)return;this.tweens.add({targets:this.mg,scaleY:.43,scaleX:.55,duration:70,yoyo:true});Snd.tap(.9);haptic();if(this.state!=='idle'){fu.toast('Finish this cast first!');return}fu.openMonger()}
-  tryCast(){if(this.state!=='idle')return false;const fu=G.fui,res=actCast();if(!res.ok){Snd.nope();fu.noStamina();return false}
+  tryCast(auto){if(this.state!=='idle')return false;const fu=G.fui,res=actCast();if(!res.ok){Snd.nope();fu.noStamina();return false}if(!auto)this.autoGo=true;
     /* Rob (Dec 16): a fish that got away bites again on the next cast; Rob (Dec 18): the 'Whoa!' moment only the first time (actCast) */this.cur=res.cur;save();fu.refresh();if(res.tut1){save();fu.hint(null)}
     this.state='cast';Snd.cast();haptic(6);this.setPose('cast1');const tx=PLX+36+Math.random()*62,ty=FEET-38+Math.random()*58;
     this.later(170,()=>{this.setPose('cast2');const tp=this.tip(),sx=tp.x,sy=tp.y,o={t:0};this.bob.setFrame(0).setPosition(sx,sy).setVisible(true).setDepth(700);this.bobOut=true;Snd.reelOut();
@@ -111,7 +114,7 @@ class FishWorld extends Phaser.Scene{
     else{this.sag+=(5-this.sag)*Math.min(1,s*3);if(this.state==='wait'&&this.sh.visible){this.sh.x+=(this.bob.x-this.sh.x)*s*.45+Math.sin(t*.002)*.05;this.sh.y+=(this.bob.y+3-this.sh.y)*s*.45}}
     this.drawLine();
     const st=G.st,f=st.fish,fu=G.fui;
-    if(f.autoOn&&ownAuto()&&this.state==='idle'&&fu&&!fu.modal&&!fu.blocking){this.autoT=(this.autoT||0)+dt;if(this.autoT>1200){this.autoT=0;if(fishSta()>=STA_COST)this.tryCast();else{f.autoOn=false;save();fu.toast('Auto-fishing paused: out of stamina.');fu.refresh()}}}else this.autoT=0}
+    if(this.autoRun()&&this.state==='idle'&&fu&&!fu.modal&&!fu.blocking){this.autoT=(this.autoT||0)+dt;if(this.autoT>1200){this.autoT=0;if(fishSta()>=STA_COST)this.tryCast(true);else{f.autoOn=false;save();fu.toast('Auto-fishing paused: out of stamina.');fu.refresh()}}}else this.autoT=0}
   drawLine(){const g=this.g;g.clear();if(!(this.bob.visible&&this.bobOut)||this.pose==='catch')return;const tp=this.tip(),bx=this.bob.x,by=this.bob.y-2;g.lineStyle(.5,0xfffaf0,.85);
     new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(tp.x,tp.y),new Phaser.Math.Vector2((tp.x+bx)/2,Math.max(tp.y,by)+this.sag),new Phaser.Math.Vector2(bx,by)).draw(g,18)}
 }
@@ -169,7 +172,7 @@ class FishUI extends BaseUI{
     this.bagTxt.setText(String(Object.values(f.bag).reduce((a,b)=>a+b,0)));this.baitC.setVisible(f.bait>0);this.baitTxt.setText(String(f.bait));
     this.adBtn.setVisible(sta<STA_COST&&!f.adUsed);
     const s=G.fw?G.fw.state:'idle';this.castBtn.setVisible(s==='idle'||s==='cast'||s==='wait');this.castBtn.label.setText(s==='idle'?'Cast':'Waiting...');this.castBtn.setAlpha(s==='idle'&&sta>=STA_COST?1:.55);
-    this.autoLock.setVisible(!ownAuto());this.autoBtn.bg.setTexture(f.autoOn&&ownAuto()?'btnSel':'btn');this.autoBtn.label.setText(f.autoOn&&ownAuto()?'Auto on':'Auto')}
+    this.autoLock.setVisible(!ownAuto());this.autoBtn.bg.setTexture(autoRunning()?'btnSel':'btn');this.autoBtn.label.setText(autoRunning()?'Auto on':'Auto')}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}
     const tg=this.hintTarget&&!this.modal&&this.hintTarget();if(tg){this.hand.setVisible(true);this.handBob+=.12;this.hand.setPosition(tg.x,tg.y+this.u(10)+Math.sin(this.handBob)*this.u(6))}else this.hand.setVisible(false);
     if(this.reeling)this.stepReel(Math.min(.05,dt/1000),t)}
@@ -197,9 +200,9 @@ class FishUI extends BaseUI{
     const tot=leg?1900:1500;this.time.delayedCall(tot,()=>{this.tweens.add({targets:objs,alpha:0,duration:220,onComplete:()=>objs.forEach(o=>o.destroy())});done()})}
   startReel(cur){const st=G.st,f=st.fish,rod=RODS[f.rod];this.cur=cur;
     if(cur.r>=2&&!cur.big){cur.big=1;this.bigBite(cur,()=>this.startReel(cur));return}
-    if(f.autoOn&&ownAuto()&&cur.r>=2&&!cur.go){/* Rob (Dec 16): auto-fishing stops on a rare bite and waits for the player to tap Reel In */this.reelBtnShow(cur);return}
+    if(autoRunning()&&cur.r>=2&&!cur.go){/* Rob (Dec 16): auto-fishing stops on a rare bite and waits for the player to tap Reel In */this.reelBtnShow(cur);return}
     if(f.tut>=2&&f.log[cur.sp]>0){/* Rob: a fish you've caught before lands without the reel mini-game */this.rs={auto:false,R:RAR[cur.r],known:1};this.reeling=false;Snd.tap&&Snd.tap(1.3);this.time.delayedCall(350,()=>this.reelEnd(true));return}
-    /* Rob (Dec 18): the fish starts inside the green bar and stays calm for a moment */this.rs={z:0,v:0,zs:BASE_ZONE*rod.zone,fp:BASE_ZONE*rod.zone/2,ft:BASE_ZONE*rod.zone/2,calm:1.6,nextT:.6,dash:1,p:.3,clk:0,auto:f.autoWin||(f.autoOn&&ownAuto()&&cur.r<=1),R:RAR[cur.r],pat:cur.r>=2?bigPat(cur.sp):null,pi:0,ph:'hold',pt:1.6};if(this.fishGhost)this.fishGhost.setVisible(false).setAlpha(0);
+    /* Rob (Dec 18): the fish starts inside the green bar and stays calm for a moment */this.rs={z:0,v:0,zs:BASE_ZONE*rod.zone,fp:BASE_ZONE*rod.zone/2,ft:BASE_ZONE*rod.zone/2,calm:1.6,nextT:.6,dash:1,p:.3,clk:0,auto:f.autoWin||(autoRunning()&&cur.r<=1),R:RAR[cur.r],pat:cur.r>=2?bigPat(cur.sp):null,pi:0,ph:'hold',pt:1.6};if(this.fishGhost)this.fishGhost.setVisible(false).setAlpha(0);
     this.zone.setSize(this.u(30),this.rs.zs*this.bh);this.reeling=true;this.reel.setVisible(true).setScale(.6).setAlpha(0);this.tweens.add({targets:this.reel,scale:1,alpha:1,duration:200,ease:'Back.Out'});
     this.reelHint.setText(this.rs.auto?'Auto-reeling...':((navigator.maxTouchPoints>0?'Hold to reel':'Hold mouse or Space')));
     if(f.tut<=1&&!this.rs.auto){this.hint('Hold to raise the bar.\nKeep the fish inside!');/* Rob (Dec 18): the reel panel hid the guide; keep it above the panel */if(this.hintC){const s0=this.reel.scale,h0=this.hintC.scale;this.reel.setScale(1);this.hintC.setScale(1);const rb=this.reel.getBounds(),hb=this.hintC.getBounds();this.reel.setScale(s0);this.hintC.setScale(h0);if(hb.bottom>rb.top-this.u(6))this.hintC.y-=hb.bottom-(rb.top-this.u(6))}if(!f.reelIntro){this.rs.wait=1;this.rs.waitT=now()+1200;this.reelHint.setText('Tap and hold to start')}} /* Rob: first reel waits so the player can read the rules */
@@ -259,8 +262,8 @@ class FishUI extends BaseUI{
     const give=()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 stamina!');this.refresh()};
     this.watchAd(give)}
   autoTap(){const st=G.st,f=st.fish;
-    if(!ownAuto()){this.buyStub('autoFish',()=>{f.autoOn=true;save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
-    f.autoOn=!f.autoOn;save();this.toast(f.autoOn?'Auto-fishing on.':'Auto-fishing off.');this.refresh()}
+    if(!ownAuto()){this.buyStub('autoFish',()=>{f.autoOn=true;if(G.fw)G.fw.autoGo=true;/* bought by tapping Auto: that tap starts it */save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
+    f.autoOn=!autoRunning();if(G.fw)G.fw.autoGo=f.autoOn;save();this.toast(f.autoOn?'Auto-fishing on.':'Auto-fishing off.');this.refresh()}
   // ---------- Fish Monger ----------
   openMonger(tab='sell'){const u=v=>this.u(v),st=G.st,f=st.fish,w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(24),u(500));fishDaily();if(f.tut===2&&f.jHint===1&&tab==='log'){this.hint(null)}else if(f.tut===2&&f.jHint!==1){f.tut=3;save();this.hint(null)}
     const lines=['Fresh catch? I pay in Fishy Tokens!','The pond\'s lively today.','Folks say a Sunscale Koi glows near the reeds...','A better rod makes your green bar bigger!',`Today's deal: ${BOOSTS[f.deal].name} is on sale!`];

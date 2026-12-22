@@ -140,7 +140,8 @@ function actFell(){const st=G.st,l=st.lum;if(!(l.hits>=HITS))return{ok:false,why
   l.hits=0;l.first=false;l.felled++;qProg('fell');l.logs+=res.logs;l.planks+=res.plank;l.tot.logs+=res.logs;l.tot.planks+=res.plank;st.xp+=res.glow?GLOW_XP:FELL_XP;
   l.glow=l.nextGlow||(l.felled>1&&grand()<GLOW_ODDS);l.nextGlow=false;res.ok=true;return res}
 function actTrade(n){const l=G.st.lum,rate=AXES[l.axe].rate;n=Math.min(n,Math.floor(l.logs/rate));if(n<1)return{ok:false,why:'logs'};l.logs-=n*rate;l.planks+=n;return{ok:true,n,logs:n*rate}}
-function actSellWood(k,n){const st=G.st,l=st.lum;n=Math.min(n,l[k]);if(n<1)return{ok:false,why:'none'};l[k]-=n;const g=n*(k==='logs'?LOG_SELL:PLANK_SELL);st.gold+=g;return{ok:true,n,gold:g}}
+/* Only logs sell. Planks and nails are never for sale (Rob, Dec 21). */
+function actSellWood(k,n){const st=G.st,l=st.lum;if(k!=='logs')return{ok:false,why:'keep'};n=Math.min(n,l[k]);if(n<1)return{ok:false,why:'none'};l[k]-=n;const g=n*LOG_SELL;st.gold+=g;return{ok:true,n,gold:g}}
 function actBuyAxe(){const st=G.st,l=st.lum,nx=AXES[l.axe+1];if(!nx||st.gold<nx.cost||l.logs<nx.logs)return{ok:false,why:nx?'cost':'max'};st.gold-=nx.cost;l.logs-=nx.logs;l.axe++;return{ok:true,axe:nx}}
 
 /* ================= Phase 2B (Dec 20): production, upgrades, Blacksmith, claims ================= */
