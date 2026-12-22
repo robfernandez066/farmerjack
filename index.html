@@ -86,7 +86,7 @@ const STA_COST=10, STA_REGEN_MS=288000 /* 1 stamina per 4.8 min = full in 8h */,
 // pond layout in world px (16px tiles; Blender sprites drawn at half scale). Pond = tile cols PC0..PC1, rows PR0..PR1; dock runs right along row DR
 const TS=16,PW=720,PH=400,PC0=10,PC1=40,PR0=10,PR1=21,DR=13,DC0=10,DC1=14,FEET=DR*16+13,PLX=DC1*16+6,FOCUS_X=250,FOCUS_Y=186,SX=192,SY=164;
 /* ---- lumberjacking (numbers from the economy doc; all [guess]) ---- */
-const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100,EN_COST=10,EN_REGEN_MS=288000 /* full in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,PLANK_SELL=40,FELL_XP=3,GLOW_XP=15;
+const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100,EN_COST=10,EN_REGEN_MS=288000 /* full in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,FELL_XP=3,GLOW_XP=15;
 // art: row = axe sprite tier in farmer_chop.png (copper, iron, enchanted); ico = frame in lumber_items.png
 const AXES=[{name:'Copper Axe',cost:0,logs:0,lmin:2,lmax:4,plank:.04,rate:10,perk:'A trusty starter axe',row:0,ico:3},
   {name:'Sharp Copper Axe',cost:500,logs:0,lmin:2,lmax:4,plank:.07,rate:10,perk:'Plank chance 7%',row:0,ico:3},
@@ -555,6 +555,7 @@ function makeArt(sc){
     const tab=(k,bd,fill,hi,base)=>{const s=new PG(16,16);s.rect(0,0,16,16,bd);s.rect(1,1,14,13,fill);s.rect(1,1,14,1,hi);s.rect(0,14,16,2,base);s.set(0,0,null).set(15,0,null);s.tex(sc,k)};
     tab('tab2','#b79b75','#e3cba1','#f1dfbc','#906a48');tab('tab2On','#6a854d','#dbe5b8','#eef2d2','#6a854d');
     fr('btnP','#365c32','#74a958','#b9d38b','#5a8a44');fr('btnA','#5c3b2b','#d7a953','#f0cf8a','#b98a3a');fr('btnAd','#537e75','#a7c8bf','#d3e1ce','#86aca2');fr('btnN','#5c3b2b','#ecd5ac','#fff1ce','#d0b283');fr('btnD','#ab9c82','#d8cfb8','#efe5cf','#c4b99e');fr('btnX2','#3e281f','#be8f5e','#e7bf82','#93683f');
+    {const s=new PG(13,15);s.rect(0,0,13,15,'#5c3b2b');s.rect(1,1,11,13,'#d7a953');s.rect(1,1,11,1,'#f0cf8a');s.rect(1,13,11,1,'#b98a3a');[4,6,8].forEach(x=>s.rect(x,5,1,5,'#8a6428'));[[0,0],[12,0],[0,14],[12,14]].forEach(([x,y])=>s.set(x,y,null));s.tex(sc,'knob2')} /* slider handle */
     new PG(16,16).tex(sc,'btnQ'); /* text-only button: nothing behind it */}
   // particles
   const p=(k,w,h,fn)=>{const s=new PG(w,h);fn(s);s.tex(sc,k)};
@@ -774,7 +775,7 @@ const Snd={ctx:null,
     this.smpLast={};this.smpEnd=[];this.lastA=-9;this.bigT=-9;
     this.init();if(!this.ctx)return;this.ctx.resume().catch(()=>{});if(mus&&G.st&&G.st.music!==false)this.startMusic();if(ak)this.startAmb(ak);if(wk&&wk!=='clear')this.weatherAmb(wk)},
   /* Rob (Dec 17): volume sliders. st.vol {m,mu,sf,am} 0..1; ambience was too loud -> its bus tops out at .55 and defaults to half */
-  vol(){const st=G.st;if(!st)return{m:1,mu:1,sf:1,am:.5};if(!st.vol)st.vol={m:1,mu:st.music===false?0:1,sf:st.sfx===false?0:1,am:.5};return st.vol},
+  vol(){const st=G.st;if(!st)return{m:1,mu:1,sf:1,am:.5};if(!st.vol)st.vol={m:1,mu:st.music===false?0:1,sf:st.sfx===false?0:1,am:st.sfx===false?0:.5/* an old save with sounds off stays quiet: that switch muted the rain too */};return st.vol},
   applyVol(){const v=this.vol(),c=this.ctx;if(!c)return;const set=(n,x)=>{if(!n)return;n.gain.cancelScheduledValues(c.currentTime);n.gain.setTargetAtTime(x,c.currentTime,.03)};set(this.master,.9*v.m);set(this.musV,v.mu);set(this.sfx,.6*v.sf);set(this.ambB,.55*v.am)},
   applySfx(){this.applyVol()},
   /* Rob's UI pack (Dec 18): recorded tap/open/close/select/nope. A dedicated UI sound replaces a button click from the same press (no stacked clicks). */
@@ -821,14 +822,15 @@ const Snd={ctx:null,
   anvil(){if(!this.smp('farm_nail_buy',1,0,.1))this.tone({f:1900,d:.06,v:.05})},
   decoRemove(){this.uiDed();if(this.smp('build_remove_item',1,0,.06))return;this.tone({f:900,f2:420,d:.1,v:.1});this.noise({f:1600,f2:500,q:.9,d:.14,v:.07,t:.02})},
   // rain = soft filtered noise + the odd drip; snow = a hush of wind. Separate from the fishing/woods ambience slot
-  weatherAmb(kind){if(G.st&&(G.st.sfx===false||this.vol().am<=0))kind='clear';if(!this.ctx||kind===this.wxKind)return;this.wxKind=kind;const c=this.ctx;
+  // Loops never stop for a volume slider: at 0 their bus is silent and they carry on, so raising it brings them back (Rob, Dec 22)
+  weatherAmb(kind){if(!this.ctx||kind===this.wxKind)return;this.wxKind=kind;const c=this.ctx;
     if(this.wx&&this.wx.n){this.bedStop(this.wx);this.wx=null}
     if((kind==='rain'||kind==='snow')&&!this.wxSynth){const a=this.bed(kind==='rain'?'amb_rain_loop':'amb_snow_hush_loop',1,()=>{if(this.wx===a){this.wx=null;this.wxSynth=1;const k=this.wxKind;this.wxKind=null;this.weatherAmb(k)}});this.wx=a;return}
     if(this.wx){const a=this.wx;this.wx=null;a.g.gain.cancelScheduledValues(c.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,c.currentTime);a.g.gain.linearRampToValueAtTime(0,c.currentTime+1.2);clearInterval(a.drip);setTimeout(()=>{try{a.s.stop()}catch(e){}},1400)}
     if(kind!=='rain'&&kind!=='snow')return;const s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const f=c.createBiquadFilter(),f2=c.createBiquadFilter(),g=c.createGain();
     if(kind==='rain'){f.type='bandpass';f.frequency.value=1100;f.Q.value=.5;f2.type='lowpass';f2.frequency.value=2200} /* Rob: rain was too loud/hissy */else{f.type='lowpass';f.frequency.value=480;f2.type='highpass';f2.frequency.value=90}
     s.connect(f);f.connect(f2);f2.connect(g);g.connect(this.ambB);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(kind==='rain'?.016:.03,c.currentTime+3);s.start();
-    const drip=kind==='rain'?setInterval(()=>{if(c.state!=='running'||G.st.sfx===false)return;if(Math.random()<.3){const b=1500+Math.random()*900;this.tone({f:b,f2:b*.7,d:.04,v:.006})}},500):0;this.wx={s,g,drip}},
+    const drip=kind==='rain'?setInterval(()=>{if(c.state!=='running')return;if(Math.random()<.3){const b=1500+Math.random()*900;this.tone({f:b,f2:b*.7,d:.04,v:.012,dest:this.ambB})}},500):0;this.wx={s,g,drip}},
   // ---- fishing sfx ----
   cast(){if(this.smp('fish_cast'))return;this.noise({f:450,f2:2400,q:.8,d:.28,v:.1});this.tone({f:1800,f2:2600,d:.05,v:.02,t:.02})},
   reelOut(){if(this.bufs&&this.bufs.fish_cast&&this.ctx&&this.ctx.currentTime-(this.smpLast.fish_cast??-9)<.8)return;/* cast clip already has the line whizz */if(this.smp('fish_line_reel',1,0,.3))return;for(let i=0;i<7;i++)this.tone({f:2100-i*90,type:'triangle',d:.02,v:.03,t:i*.055})},
@@ -859,7 +861,7 @@ const Snd={ctx:null,
   SMP:['building_mill_open','building_creamery_open','building_loom_open','building_coop_open','building_dairy_barn_open','farm_hammer','farm_nail_buy','build_place_item','build_place_flowerbed','build_place_path','build_place_fence','build_remove_item','ui_button_tap','ui_menu_open','ui_menu_close','ui_select_tool','ui_nope','lumber_axe_swing','lumber_chop_1','lumber_chop_2','lumber_chop_3','lumber_tree_creak','lumber_timber_fall','lumber_log_pop','lumber_log_bounce','lumber_log_collect','lumber_sapling_sprout','lumber_plank_found','mine_pickaxe_hit_1','mine_pickaxe_hit_2','mine_pickaxe_hit_3','mine_rock_break','farm_plant_seed','farm_water','farm_harvest','farm_pop','farm_collect_goods','ui_coin','ui_coin_count_up','ui_item_fly_tick','fish_cast','fish_bobber_plop','fish_line_reel','fish_nibble','fish_bite','fish_reel_click','fish_splash_small','fish_splash_big','mine_pickaxe_hit_1_cave','mine_pickaxe_hit_2_cave','mine_pickaxe_hit_3_cave','mine_rock_break_cave','pet_cat','pet_dog','achievement_unlocked','achievement_claimed','treasure_discovered','treasure_chest_open'],
   loadSmp(){const c=this.ctx;if(!c||this.bufs)return;this.bufs={};this.smpLast={};this.smpEnd=[];this.SMP.forEach(n=>{fetch('sprites/sfx/'+(n.startsWith('building_')?'buildings':n.startsWith('farm_')||n.startsWith('build_')?'farm':n.startsWith('ui_')?'ui':n.startsWith('fish_')?'fishing':n.startsWith('pet_')?'characters':n.startsWith('achievement_')||n.startsWith('treasure_')?'rewards':'lumber_mine')+'/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(b=>{this.bufs[n]=b}).catch(()=>{})})},
   smp(n,v=1,off=0,cd=.045){const c=this.ctx,b=this.bufs&&this.bufs[n];if(!c||!b)return false;const t=c.currentTime;this.smpEnd=(this.smpEnd||[]).filter(e=>e>t);if(t-(this.smpLast[n]??-9)<cd||this.smpEnd.length>=4)return true;this.smpLast[n]=t;
-    const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;g.gain.value=v*(.93+Math.random()*.07);s.connect(g);g.connect(this.sfx);this.smpEnd.push(t+Math.max(.05,b.duration-off)/s.playbackRate.value);s.start(t,off);this.lastSrc=s;this.lastG=g;return true},
+    const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;g.gain.value=v*(.93+Math.random()*.07);s.connect(g);g.connect(this.sfx);this.smpEnd.push(t+Math.max(.05,Math.min(b.duration-off,n.endsWith('_cave')?.25:99))/s.playbackRate.value); /* a cave clip's quiet echo doesn't hold a voice: fast pickaxe hits were being dropped */s.start(t,off);this.lastSrc=s;this.lastG=g;return true},
   /* Dec 18 rewards pack: achievements + treasure (synth fallback = old cue) */
   achUnlock(){if(!this.smp('achievement_unlocked',1,0,.5))this.chime()},
   achClaim(){if(!this.smp('achievement_claimed',1,0,.3))this.level()},
@@ -869,7 +871,9 @@ const Snd={ctx:null,
      Drags: 100ms cooldown per clip; a watering pour keeps playing for .45s instead of restarting on every plot. */
   farmAct(fn,i){const n={plant:'farm_plant_seed',water:'farm_water',harvest:'farm_harvest'}[fn];if(!n||!this.smp(n,1,0,fn==='water'?.45:.1))this[fn](i)},
   pickHit(){const o=this.pkOrd&&this.pkOrd.length?this.pkOrd:(this.pkOrd=[1,2,3].sort(()=>Math.random()-.5)),k=o.pop();if(!this.smp('mine_pickaxe_hit_'+k+'_cave')&&!this.smp('mine_pickaxe_hit_'+k))this.thock(1)},
-  rockBreak(){if(!this.smp('mine_rock_break_cave')&&!this.smp('mine_rock_break')){this.thock(2);this.noise({type:'lowpass',f:700,d:.18,v:.25})}},
+  /* Rob (Dec 22): the breaking hit is a normal pickaxe strike, with the rock crumbling quietly under it (the break clip past its own strike):
+     at full level the crumble's hiss covered the pickaxe */
+  rockBreak(){this.pickHit();if(!this.smp('mine_rock_break_cave',.4,.05)&&!this.smp('mine_rock_break',.4,.05))this.noise({type:'lowpass',f:700,d:.18,v:.25})},
   swing(){if(this.smp('lumber_axe_swing'))return;this.noise({f:500,f2:1700,q:.8,d:.08,v:.05})},
   thock(i=0){if(this.smp('lumber_chop_'+(i%3+1)))return;const p=1+i*.08;this.noise({type:'lowpass',f:1100,d:.05,v:.3});this.tone({f:170,f2:85,d:.12,v:.28});this.tone({f:540*p,f2:430*p,type:'triangle',d:.11,v:.12});this.tone({f:1080*p,d:.03,v:.03});this.noise({f:3200,q:2,d:.015,v:.07})},
   creak(){if(this.smp('lumber_tree_creak'))return;this.tone({f:120,f2:72,type:'sawtooth',d:.7,v:.03,a:.08});this.tone({f:176,f2:96,type:'sawtooth',d:.55,v:.018,a:.1,t:.14,detune:15});this.noise({f:900,f2:320,q:3,d:.55,v:.05,a:.1})},
@@ -980,7 +984,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261222024141';
+const FJ_BUILD='20261222034004';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1522,7 +1526,9 @@ function actDeclineOrder(){const st=G.st;if(st.tut<99)return{ok:false,why:'tutor
 
 /* ---- shipping bin (was a closure inside UI.openBin) ---- */
 const binPrice=k=>ITEM(k).sell+Math.round(ITEM(k).sell*(pb('bin')+jb('bluegill')));
-function actSellBin(k,n){const st=G.st;n=Math.min(n,st.items[k]);if(n<=0)return{ok:false,why:'none'};if(CROPS[k])qProg('ship',{n});st.items[k]-=n;const g=n*binPrice(k);st.gold+=g;return{ok:true,n,gold:g}}
+/* Rob (Dec 21): the bin buys every crop and every good at its normal price. Planks and nails can't be sold anywhere: they are not items here, and actSellWood takes only logs */
+const binSells=k=>!!ITEM(k)&&ITEM(k).sell>0;
+function actSellBin(k,n){const st=G.st;if(!binSells(k))return{ok:false,why:'unsellable'};n=Math.min(n,st.items[k]||0);if(n<=0)return{ok:false,why:'none'};if(CROPS[k])qProg('ship',{n});st.items[k]-=n;const g=n*binPrice(k);st.gold+=g;return{ok:true,n,gold:g}}
 
 /* ---- land and buildings (were UI.buyExpansion + Farm.expand, UI.placeBld) ---- */
 /* Only the next piece of land (the farm shows one sign, for st.exp), once its level is reached. */
@@ -1576,7 +1582,8 @@ function actFell(){const st=G.st,l=st.lum;if(!(l.hits>=HITS))return{ok:false,why
   l.hits=0;l.first=false;l.felled++;qProg('fell');l.logs+=res.logs;l.planks+=res.plank;l.tot.logs+=res.logs;l.tot.planks+=res.plank;st.xp+=res.glow?GLOW_XP:FELL_XP;
   l.glow=l.nextGlow||(l.felled>1&&grand()<GLOW_ODDS);l.nextGlow=false;res.ok=true;return res}
 function actTrade(n){const l=G.st.lum,rate=AXES[l.axe].rate;n=Math.min(n,Math.floor(l.logs/rate));if(n<1)return{ok:false,why:'logs'};l.logs-=n*rate;l.planks+=n;return{ok:true,n,logs:n*rate}}
-function actSellWood(k,n){const st=G.st,l=st.lum;n=Math.min(n,l[k]);if(n<1)return{ok:false,why:'none'};l[k]-=n;const g=n*(k==='logs'?LOG_SELL:PLANK_SELL);st.gold+=g;return{ok:true,n,gold:g}}
+/* Only logs sell. Planks and nails are never for sale (Rob, Dec 21). */
+function actSellWood(k,n){const st=G.st,l=st.lum;if(k!=='logs')return{ok:false,why:'keep'};n=Math.min(n,l[k]);if(n<1)return{ok:false,why:'none'};l[k]-=n;const g=n*LOG_SELL;st.gold+=g;return{ok:true,n,gold:g}}
 function actBuyAxe(){const st=G.st,l=st.lum,nx=AXES[l.axe+1];if(!nx||st.gold<nx.cost||l.logs<nx.logs)return{ok:false,why:nx?'cost':'max'};st.gold-=nx.cost;l.logs-=nx.logs;l.axe++;return{ok:true,axe:nx}}
 
 /* ================= Phase 2B (Dec 20): production, upgrades, Blacksmith, claims ================= */
@@ -1886,7 +1893,7 @@ class Farm extends Phaser.Scene{
   constructBarn(){const st=G.st;st.barn.built=true;save();this.buildBarn();const s=this.barnSpr;this.barnBuilding=true;s.setFrame(1).setScale(.5,.1);this.tweens.add({targets:s,scaleY:.5,duration:900,ease:'Back.Out'});this.time.delayedCall(1300,()=>{this.barnBuilding=false;if(s.active)s.setFrame(2)});
     for(let i=0;i<8;i++)this.time.delayedCall(i*150,()=>{Snd.build(i);this.emDirt.explode(5,BARN_X-20+Math.random()*40,BARN_Y-2)});this.time.delayedCall(1200,()=>{this.emSpark.explode(12,BARN_X,BARN_Y-24);Snd.level();Snd.moo()})}
   buildTownSign(){if(this.tSign){this.tSign.destroy();this.tSign=null}const st=G.st;const townOk=townSignOn();if(st.tut<99||!townOk)return;/* Rob (Dec 18): no locked sign on the farm; the side button shows the lock */const c=this.add.container(TSIGN_X,TSIGN_Y).setDepth(TSIGN_Y);this.tSign=c;
-    c.add(this.add.image(0,0,'ttiles',1).setOrigin(.5,1).setScale(.6));if(!townOk)c.add(this.add.image(0,-12,'lock').setScale(.6));
+    c.add(this.add.image(0,0,'ttiles',1).setOrigin(.5,1).setScale(.6));if(!townOk)c.add(this.add.image(0,-9.5,'lock').setScale(.6));
     c.setSize(22,24);/* hit areas on a sized container start at its top-left (-11,-12) */c.setInteractive(new Phaser.Geom.Rectangle(0,-12,22,24),Phaser.Geom.Rectangle.Contains);c.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.tap(.9);G.ui.goTown()})}
   henStep(){this.hens.forEach(h=>{if(!h.active||h.busy)return;const r=Math.random(),F=c=>h.setFrame(h.dir*5+c);
     if(r<.25){h.busy=true;[3,4,3,0].forEach((c,i)=>this.time.delayedCall(i*120,()=>{if(h.active)F(c);if(i===3)h.busy=false}))}
@@ -1997,9 +2004,9 @@ class Farm extends Phaser.Scene{
   buildLate2(){(this.l2Objs||[]).forEach(o=>o.destroy());this.l2Objs=[];this.wagSpr=null;this.digSpr=null;this.l2Key=this.late2Key();const O=o=>{this.l2Objs.push(o);return o},bob=o=>this.tweens.add({targets:o,y:o.y-2,duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});
     const here=wagHere(),ws=here?this.spotFor('wagon',32*T,23.4*T,4):null,WX=ws?ws.x:0,WY=ws?ws.y:0,pop=here&&this.wagOn===false;if(!here)delete this.vSpots.wagon;this.wagOn=!!here;if(here){const w=wagSt(),s=O(this.add.image(WX,WY,'wagon24',w.cr.some(c=>c.done)?1:0).setScale(.5).setOrigin(.5,64/80).setDepth(WY));this.wagSpr=s;if(pop){this.poof(WX,WY,3);s.setScale(.25,.1);this.tweens.add({targets:s,scaleX:.5,scaleY:.5,duration:380,ease:'Back.Out'})}s.setInteractive(new Phaser.Geom.Rectangle(4,8,120,72),Phaser.Geom.Rectangle.Contains);
       s.on('pointerdown',p=>{if(G.ui.modal||G.deco)return;p.__ui=p.downTime;Snd.tap(.9);haptic();this.tweens.add({targets:s,scaleY:.47,duration:70,yoyo:true});G.ui.openWagon()});
-      if(wagCan()){const b=O(this.add.container(WX+14,WY-30).setDepth(9001));b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));b.add(this.add.image(0,-12,'wui24',w.cr.every(c=>c.done)?2:1).setScale(.4));bob(b)}}
+      if(wagCan()){const b=O(this.add.container(WX+14,WY-30).setDepth(9001));b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));b.add(this.add.image(0,-9.5,'wui24',w.cr.every(c=>c.done)?2:1).setScale(.4));bob(b)}}
     const d=digSt();if(d){const s=O(this.add.image(d.x,d.y,'dig24',d.done?1:0).setScale(.75).setOrigin(.5,.75).setDepth(d.y-6));this.digSpr=s;if(!d.done){s.setInteractive(new Phaser.Geom.Rectangle(-4,-4,24,22),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{if(G.ui.modal||G.deco)return;p.__ui=p.downTime;this.tapDig()});this.tweens.add({targets:s,scale:.85,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'})}}
-    (this.decoObjs||[]).forEach(im=>{if(!im.comp||!im.active)return;const o=im.comp;im.setFrame(compReady(o)?2:(o.cm||0)>0?1:0);if(compReady(o)){const b=O(this.add.container(im.x+8,im.y-26).setDepth(9001));b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));b.add(this.add.image(0,-12,'wui24',3).setScale(.4));bob(b)}else if(!((o.cm||0)>0)){/* Rob (Dec 18): an empty bin asks for crops, like hungry animals */const b=O(this.add.image(im.x+3,im.y-8,'bubble').setOrigin(0,1).setDepth(9001));bob(b)}})}
+    (this.decoObjs||[]).forEach(im=>{if(!im.comp||!im.active)return;const o=im.comp;im.setFrame(compReady(o)?2:(o.cm||0)>0?1:0);if(compReady(o)){const b=O(this.add.container(im.x+8,im.y-26).setDepth(9001));b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));b.add(this.add.image(0,-9.5,'wui24',3).setScale(.4));bob(b)}else if(!((o.cm||0)>0)){/* Rob (Dec 18): an empty bin asks for crops, like hungry animals */const b=O(this.add.image(im.x+3,im.y-8,'bubble').setOrigin(0,1).setDepth(9001));bob(b)}})}
   wagLeave(){const s=this.wagSpr;if(!s){this.buildLate2();return}this.wagGo=1;s.disableInteractive();s.setFrame(1);this.time.delayedCall(500,()=>{if(s.scene){this.poof(s.x,s.y,3);this.tweens.add({targets:s,scaleX:.15,scaleY:.05,alpha:0,duration:140,onComplete:()=>{this.wagGo=0;this.buildLate2()}})}else this.wagGo=0})}
   tapDig(){const d=digSt(),s=this.petSpr;if(!d||d.done||this.digging)return;this.digging=1;const fin=()=>{const r=actPetDig();this.digging=0;if(!r.ok)return;save();Snd.collect();haptic(12);this.emDirt&&this.emDirt.explode(10,d.x,d.y);this.emSpark.explode(8,d.x,d.y-6);const q=this.toScreen(d.x,d.y-10);
       if(r.g)G.ui.flyCoins(r.g,q.x,q.y);else if(r.sd)G.ui.toast(`Your pet dug up ${r.n} ${CROPS[r.sd].name} seeds!`);else if(r.it){G.ui.flyItem&&G.ui.flyItem(r.it,q.x,q.y);G.ui.toast('Your pet found a truffle!')}else if(r.xp){G.ui.flyStars(q.x,q.y);G.ui.gainPop&&G.ui.gainPop(q.x,q.y-20,'+'+r.xp+' XP')}
@@ -2013,7 +2020,7 @@ class Farm extends Phaser.Scene{
   tapLoom(o,im){const got=actWsCollect(o).got||[];if(got.length){if(o.k==='bakery')gEv('bakeDone',G.ui);Snd.collect();haptic(10);decoPulse(this,im,1.04,90);this.emSpark.explode(10,im.x,im.y-24);const s=this.toScreen(im.x,im.y-24);got.slice(0,4).forEach((k,i)=>this.time.delayedCall(i*120,()=>G.ui.flyItem(k,s.x,s.y)));im.setFrame((o.q||[]).length?2:1);this.refreshHives();G.ui.refreshHud();G.ui.time.delayedCall(900,()=>{if(!G.ui.modal)G.ui.checkLevel()});return}Snd.bldOpen(o.k==='loom'?'loom':o.k);G.ui.openLoom(o)}
   tapGH(o,im){const got=ghCollect(o);if(got.length){Snd.collect();haptic(10);decoPulse(this,im,1.04,90);this.emSpark.explode(10,im.x,im.y-24);const s=this.toScreen(im.x,im.y-24);let d=0;got.forEach(([k,n])=>{for(let i=0;i<Math.min(n,3);i++){this.time.delayedCall(d*100,()=>G.ui.flyItem(k,s.x,s.y));d++}});this.refreshHives();G.ui.refreshHud();G.ui.time.delayedCall(900,()=>{if(!G.ui.modal)G.ui.checkLevel()});return}
     Snd.tap(.9);G.ui.openGreenhouse(o)}
-  refreshHives(){(this.hiveBubs||[]).forEach(b=>b.destroy());this.hiveBubs=[];(this.decoObjs||[]).forEach(im=>{if(im.loom){im.setFrame((im.loom.q||[]).length?2:1);if(loomSync(im.loom)>0){const k=im.loom.q.find(x=>x.t<=now()).k,b=this.add.container(im.x+12,im.y-46).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));const ic=ICON['item_'+k];if(ic)b.add(this.add.image(0,-12,ic[0],ic[1]).setScale(.32));this.tweens.add({targets:b,y:b.y-2,duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.hiveBubs.push(b)}}if(im.mus&&musReady()>0){const b=this.add.container(im.x+12,im.y-46).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));const tr=TROPHIES.find(t=>!musSt().got[t.id]&&trophyVal(t)>=t.n);b.add(this.add.image(0,-12,'troph21',tr.f).setScale(.32));this.tweens.add({targets:b,y:b.y-2,duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.hiveBubs.push(b)}/* Rob (Dec 21): the fruit in a bubble over a tree that can be picked */if(im.ft&&ftStage(im.ft)===3){const k=decoOf(im.ft.k).fruit,b=this.add.container(im.x+8,im.y-44).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));const ic=ICON['item_'+k];if(ic)b.add(this.add.image(0,-12,ic[0],ic[1]).setScale(.32));this.tweens.add({targets:b,y:b.y-2,duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.hiveBubs.push(b)}if(!im.hive&&!im.gh)return;const o=im.hive||{};if(o.h>0){const b=this.add.image(im.x+8,im.y-22,'items14',0).setScale(.32).setDepth(9001);this.tweens.add({targets:b,y:b.y-2,duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.hiveBubs.push(b)}if(im.gh&&ghReady(im.gh)>0){const x=(im.gh.s||[]).find(ghIsReady),b=this.add.container(im.x+10,im.y-44).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));const ic=ICON['item_'+x.k];if(ic)b.add(this.add.image(0,-12,ic[0],ic[1]).setScale(.32));this.tweens.add({targets:b,y:b.y-2,duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.hiveBubs.push(b)}})}
+  refreshHives(){(this.hiveBubs||[]).forEach(b=>b.destroy());this.hiveBubs=[];(this.decoObjs||[]).forEach(im=>{if(im.loom){im.setFrame((im.loom.q||[]).length?2:1);if(loomSync(im.loom)>0){const k=im.loom.q.find(x=>x.t<=now()).k,b=this.add.container(im.x+12,im.y-46).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));const ic=ICON['item_'+k];if(ic)b.add(this.add.image(0,-9.5,ic[0],ic[1]).setScale(.32));this.tweens.add({targets:b,y:b.y-2,duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.hiveBubs.push(b)}}if(im.mus&&musReady()>0){const b=this.add.container(im.x+12,im.y-46).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));const tr=TROPHIES.find(t=>!musSt().got[t.id]&&trophyVal(t)>=t.n);b.add(this.add.image(0,-9.5,'troph21',tr.f).setScale(.32));this.tweens.add({targets:b,y:b.y-2,duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.hiveBubs.push(b)}/* Rob (Dec 21): the fruit in a bubble over a tree that can be picked */if(im.ft&&ftStage(im.ft)===3){const k=decoOf(im.ft.k).fruit,b=this.add.container(im.x+8,im.y-27).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));const ic=ICON['item_'+k];if(ic)b.add(this.add.image(0,-9.5,ic[0],ic[1]).setScale(.32));this.tweens.add({targets:b,y:b.y-2,duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.hiveBubs.push(b)}if(!im.hive&&!im.gh)return;const o=im.hive||{};if(o.h>0){const b=this.add.image(im.x+8,im.y-22,'items14',0).setScale(.32).setDepth(9001);this.tweens.add({targets:b,y:b.y-2,duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.hiveBubs.push(b)}if(im.gh&&ghReady(im.gh)>0){const x=(im.gh.s||[]).find(ghIsReady),b=this.add.container(im.x+10,im.y-44).setDepth(9001);b.add(this.add.image(0,0,'bubbleB').setOrigin(.5,1));const ic=ICON['item_'+x.k];if(ic)b.add(this.add.image(0,-9.5,ic[0],ic[1]).setScale(.32));this.tweens.add({targets:b,y:b.y-2,duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.hiveBubs.push(b)}})}
   sprinkle(tn){const res=actSprinkle(tn);if(!res.ok)return;res.plots.forEach(p=>{this.refresh(p);this.emDrop&&this.emDrop.explode(4,p.c*T+8,p.r*T+6)});
     save();if(G.ui&&G.ui.refreshQuick)G.ui.refreshQuick();Snd.tone({f:1400,f2:900,d:.12,v:.03});(this.decoObjs||[]).forEach(s=>{if(s.sprk){decoPulse(this,s,1.12,90,2);this.emDrop&&this.emDrop.explode(6,s.x,s.y-10)}})}
   buildHome(){const s=this.houseSpr;if(!s)return;s.setInteractive(new Phaser.Geom.Rectangle(4,4,52,52),Phaser.Geom.Rectangle.Contains);
@@ -2293,7 +2300,7 @@ function gEv(name,sc){const st=G.st,g=st&&st.gd;if(!g)return;const D=gDef(g.id);
   gMark(g.id);st.gd=null;save();if(D.end)(sc&&sc.gNote?sc:G.ui).gNote(D.end);else gNext()}
 function gNext(){const st=G.st;if(gBusy())return;while(st.gq&&st.gq.length){const id=st.gq.shift();if(gStart(id))return}save()}
 /* frames of the redesigned menus (01_art.js) */
-const UI2=new Set(['pnl2','hdr2','ftr2','card2','card2Sel','strip2','tag2','tag2G','tag2R','tab2','tab2On','btnP','btnA','btnAd','btnN','btnD','btnX2','btnQ']),HDR_H=56; /* panel header height, in u() */
+const UI2=new Set(['pnl2','hdr2','ftr2','card2','card2Sel','strip2','tag2','tag2G','tag2R','tab2','tab2On','btnP','btnA','btnAd','btnN','btnD','btnX2','btnQ']),HDR_H=56,SELL_H=98; /* panel header and sell controls height, in u() */
 class BaseUI extends Phaser.Scene{
   init(){this.events.off('update',this.gTick,this);this.events.on('update',this.gTick,this);this.gC=null;this.gH=null;this.gK=null}
   /* guide box + hand for the current step, in whichever scene the step belongs to */
@@ -2382,7 +2389,7 @@ class BaseUI extends Phaser.Scene{
     {/* FJ-004: keep toasts off buttons: above or below an open popup, above the seed tray */const H=this.H,th=t.height+u(20),m=this.modal&&this.modal.active&&this.modal.mh?this.modal:null;/* Rob (Dec 19): toasts sit at the top, just under the HUD bar (season), clear of the seed tray and buttons */c.y=u(64)+th/2;if(m){const my=m.y0??m.y,top=my-m.mh/2,bot=my+m.mh/2;/* full size: the popup may still be mid pop-in */if(m.dock){/* a tall docked panel leaves no room under the HUD bar: the toast goes over the bar, never over the panel's title */if(top<c.y+th/2+u(4))c.y=Math.max(th/2+u(2),top-u(4)-th/2)}else if(top<c.y+th/2+u(4)&&H-bot-th-u(6)>=u(4))c.y=bot+th/2+u(4)}}
     c.setScale(.7).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:180,ease:'Back.Out'});this.tweens.add({targets:c,alpha:0,y:c.y-u(10),delay:c.sticky?3000:2200,duration:400,onComplete:()=>{c.destroy();if(c.sticky&&this.toastQ&&this.toastQ.length){const q=this.toastQ;this.toastQ=[];q.forEach((m,i)=>this.time.delayedCall(i*1300,()=>this.toast(m)))}}})}
   /* Rob: long panels (DEV) scroll by drag or mouse wheel; rows outside the window can't be tapped */
-  scrollList(c,w,y0,y1,contentH){const W=this.W,H=(c.y0??this.H/2)*2,u=v=>this.u(v),list=this.add.container(0,y0);list.isScroll=true;c.add(list);const vh=y1-y0,max=Math.max(0,contentH-vh);
+  scrollList(c,w,y0,y1,contentH){const W=this.W,H=(c.y0??this.H/2)*2,u=v=>this.u(v),list=this.add.container(0,y0);list.isScroll=true;c.add(list);const vh=y1-y0,max=contentH-vh<2?0:contentH-vh;
     const g=this.make.graphics({add:false});g.fillStyle(0xffffff);g.fillRect(W/2-w/2,H/2+y0,w,vh);list.setMask(g.createGeometryMask());
     const bar=max>0?this.add.rectangle(w/2-u(6),y0,u(4),Math.max(u(24),vh*vh/contentH),0x6a4a3a,.55).setOrigin(.5,0):null;if(bar)c.add(bar);
     let drag=null,sc=0;const vis=()=>list.list.forEach(b=>{if(!b.input)return;const yy=b.y-sc;b.input.enabled=yy>=-u(4)&&yy<=vh+u(4)});
@@ -2392,7 +2399,7 @@ class BaseUI extends Phaser.Scene{
     const dn=p=>{if(this.modal!==c){off();return}drag=inV(p)?{y:p.y,s:sc,moved:false}:null};
     const mv=p=>{if(this.modal!==c){off();return}if(!drag||!p.isDown)return;if(!drag.moved&&Math.abs(p.y-drag.y)>u(8)){drag.moved=true;if(this.pressed)this.release(this.pressed,false)}if(drag.moved)set(drag.s-(p.y-drag.y))};
     const up=()=>{drag=null};const wh=(p,o,dx,dy)=>{if(this.modal!==c){off();return}set(sc+dy*.5)};
-    this.input.on('pointerdown',dn);this.input.on('pointermove',mv);this.input.on('pointerup',up);this.input.on('wheel',wh);list.refresh=()=>set(sc);list.show=(a,b)=>set(a<sc?a:b>sc+vh?b-vh:sc);/* scroll just enough to show a..b */this.time.delayedCall(0,vis);return list}
+    this.input.on('pointerdown',dn);this.input.on('pointermove',mv);this.input.on('pointerup',up);this.input.on('wheel',wh);list.refresh=()=>set(sc);list.pos=()=>sc;list.to=set;/* read and restore the scroll position when a panel redraws itself */list.show=(a,b)=>set(a<sc?a:b>sc+vh?b-vh:sc);/* scroll just enough to show a..b */this.time.delayedCall(0,vis);return list}
   /* Rob (Dec 22): a panel that redraws itself after a tap (bake, sell, next page) swaps in place, with no close/open animation. Call right after closeModal(true) */
   still(fn){(this.lastM||[]).forEach(x=>{if(x&&x.scene){this.tweens.killTweensOf(x);x.destroy()}});this.lastM=null;this.swap=true;try{return fn()}finally{this.swap=false}}
   openModal(w,h,build,o={}){/* Rob (Dec 18): a keep popup (level up) stays until its own button is tapped; popups that arrive meanwhile wait their turn */if(this.modal&&this.modal.keep){(this.modalQ=this.modalQ||[]).push([w,h,build,o]);return null}this.closeModal(true);const W=this.W,H=this.H,u=v=>this.u(v);const dim=this.add.rectangle(0,0,W,H,0x1e1414,.45).setOrigin(0).setDepth(80).setInteractive();dim.on('pointerdown',p=>p.__ui=p.downTime);
@@ -2413,6 +2420,18 @@ class BaseUI extends Phaser.Scene{
   panelList(c,b,y0,y1,contentH){const L=this.scrollList(c,b.w-this.u(10),y0,y1,contentH),H=c.mh,cover=(t,bt)=>{const z=this.add.zone(0,(t+bt)/2,b.w,bt-t).setInteractive();z.on('pointerdown',p=>p.__ui=p.downTime);c.add(z)};cover(-H/2,y0);cover(y1,H/2+this.u(8));return L}
   /* row of tabs; tabs=[[key,label]], cur = the open one */
   tabRow(c,b,y,tabs,cur,go){const u=v=>this.u(v),g=u(3),tw=(b.w-u(24)-g*(tabs.length-1))/tabs.length;return tabs.map(([k,l],i)=>{const on=k===cur,t=this.button(-b.w/2+u(12)+tw/2+i*(tw+g),y,tw,u(44),{label:l,style:on?'tab2On':'tab2',size:14,color:on?'#36552e':'#755635',onTap:()=>{if(k!==cur)go(k)}});this.fitW(t.label,tw-u(6));t.tabKey=k;t.tutKey='any';c.add(t);return t})}
+  /* Sell controls (Rob, Dec 21), shared by the Inventory's Sell popup and the shipping bin: Min, slider, Max, then one Sell button. Starts at max.
+     y = top; takes SELL_H. sell(n, button) does the sale. Returns the Sell button */
+  sellBox(c,b,y,k,have,sell){const u=v=>this.u(v),Q=this.q2(),price=binPrice(k),x0=-b.w/2+u(12),x1=b.w/2-u(12),bw=u(50),y1=y+u(22),y2=y+u(74);let n=have;
+    const sx=x0+bw+u(20),sw=x1-x0-bw*2-u(40),kn=this.add.image(0,y1,'knob2').setScale(Q*1),tr=this.slice(sx+sw/2,y1,sw+u(12),u(14),'strip2'),fl=this.add.rectangle(sx-u(4),y1,1,u(6),0x74a958).setOrigin(0,.5);
+    const hit=this.add.rectangle(sx+sw/2,y1,sw+u(36),u(44),0xffffff,.001).setInteractive();
+    const btn=this.button(0,y2,x1-x0,u(44),{style:'btnP',pitch:1.2,onTap:()=>{/* one sale per popup: no second one while it fades out */if(this.modal===c)sell(n,btn)}}),lab=this.add.container(0,-u(1));btn.add(lab);
+    const show=()=>{const f=have>1?(n-1)/(have-1):1;kn.x=sx+sw*f;fl.width=Math.max(1,sw*f+u(4));lab.removeAll(true);const a=this.txt(0,0,'Sell',16,'#193d21',{ox:0,bold:true}),q=this.txt(0,0,String(n),16,'#193d21',{ox:0}),ic=this.img(0,0,'coin',.3),g=this.txt(0,0,String(n*price),16,'#193d21',{ox:0}),t=a.width+u(5)+q.width+u(12)+ic.displayWidth+u(4)+g.width;btn.label=a;q.y=g.y=this.baseY(a,q);a.x=-t/2;q.x=a.x+a.width+u(5);ic.x=q.x+q.width+u(12)+ic.displayWidth/2;g.x=ic.x+ic.displayWidth/2+u(4);lab.add([a,q,ic,g]);lab.setScale(Math.min(1,(x1-x0-u(20))/t))};
+    const set=v=>{v=Phaser.Math.Clamp(Math.round(v),1,have);if(v!==n){n=v;show()}},at=p=>{const m=c.getWorldTransformMatrix();set(1+(p.x-m.tx-sx)/sw*(have-1))};let drag=false;const mv=p=>{if(drag&&p.isDown)at(p)},up=()=>{drag=false};
+    hit.on('pointerdown',p=>{p.__ui=p.downTime;drag=true;at(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);hit.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});
+    const mb=(x,l,v)=>{const q=this.button(x,y1,bw,u(44),{label:l,size:14,style:'btnN',onTap:()=>set(v)});q.tutKey='any';return q};c.add([tr,fl,kn,hit,mb(x0+bw/2,'Min',1),mb(x1-bw/2,'Max',have),btn]);show();return btn}
+  /* price of one item, with the bonus part in green */
+  eachTxt(x,y,k,ox=1){const u=v=>this.u(v),c=this.add.container(x,y),ic=this.img(0,0,'coin',.3),t=this.bonusTxt(0,0,ITEM(k).sell,binPrice(k),14,'#493126',{},'#3d6b32','each'),w=ic.displayWidth+u(5)+t.width;ic.x=-w*ox+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(5);c.add([ic,t]);c.width=w;return c}
   /* small status label: '' neutral, 'G' good, 'R' short */
   tag(x,y,s,kind='',ox=.5){const u=v=>this.u(v),c=this.add.container(x,y),t=this.ntxt(0,0,s,12,kind==='G'?'#365b30':kind==='R'?'#9b432f':'#644b32'),w=t.width+u(14),h=u(24);c.add([this.slice(0,0,w,h,'tag2'+kind),t]);c.x=x+(.5-ox)*w;c.width=w;return c}
   /* Dec 21 (design review): reusable speech bubble over a farm character. pos() returns a world point (or null once its owner is gone); one bubble per key */
@@ -2453,7 +2472,7 @@ class BaseUI extends Phaser.Scene{
         const hit=this.add.rectangle(0,ty,tw+u(24),u(36),0xffffff,0.001).setInteractive();c.add([tr,fl,kn,hit]);
         const show=()=>{const x=v[k];fl.width=Math.max(1,tw*x);kn.x=tx+tw*x;pc.setText(Math.round(x*100)+'%')};
         const setX=p=>{const m=hit.getWorldTransformMatrix(),sc=c.scaleX||1,lx=(p.x-m.tx)/sc;v[k]=Phaser.Math.Clamp(Math.round(((lx+tw/2)/tw)*20)/20,0,1);show();
-          if(k==='mu'){const on=v.mu>0;if(on!==!!st.music){st.music=on;on?Snd.startMusic():Snd.stopMusic()}}if(k==='sf')st.sfx=v.sf>0;Snd.applyVol();if(k==='am'&&Snd.wxKind){const wk=Snd.wxKind;Snd.wxKind=null;Snd.weatherAmb(v.am>0?wk:'clear');if(v.am>0)Snd.wxKind=wk}};
+          if(k==='mu'){const on=v.mu>0;if(on!==!!st.music){st.music=on;on?Snd.startMusic():Snd.stopMusic()}}if(k==='sf')st.sfx=v.sf>0;Snd.applyVol()};
         let drag=false;const mv=p=>{if(drag&&p.isDown)setX(p)},up=()=>{if(drag){drag=false;save();if(k!=='mu')Snd.tap&&Snd.tap(1.1)}};hit.on('pointerdown',p=>{drag=true;setX(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);c.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});hit.tutKey='any';show()});
       if(farm){const lb=this.button(0,-h/2+u(262),w-u(48),u(40),{label:'My farmer',size:15,onTap:()=>{this.closeModal(true);this.openLook(false)}});lb.tutKey='any';c.add(lb);const tb=this.button(0,-h/2+u(310),w-u(48),u(40),{label:'Move my farm',size:15,onTap:()=>this.openTransfer()});tb.tutKey='any';c.add(tb);const rb=this.button(0,-h/2+u(370),w-u(48),u(40),{label:'Start over...',size:15,style:'btnR',onTap:()=>{this.closeModal(true);this.confirmReset()}});rb.tutKey='any';c.add(rb)}
       /* Rob (Dec 18): small Credits button at the very bottom, out of the way */const cb=this.button(0,h/2-u(26),u(96),u(28),{label:'Credits',size:12,onTap:()=>this.openCredits()});cb.tutKey='any';c.add(cb)})}
@@ -2483,6 +2502,7 @@ class BaseUI extends Phaser.Scene{
         this.openModal(Math.min(this.W-u(24),u(300)),u(220),d=>{const hh=u(220);d.add(this.txt(0,-hh/2+u(30),'Replace this farm?',19,'#4a2f22',{bold:true}));d.add(this.ntxt(0,-hh/2+u(76),`Load the level ${o.level} farm with ${o.gold} gold. This farm (level ${st.level}) will be replaced.`,12,'#6a4a3a',{wrap:u(250)}));
           d.add(this.button(-u(66),hh/2-u(36),u(110),u(42),{label:'Cancel',size:15,onTap:()=>this.closeModal()}));d.add(this.button(u(66),hh/2-u(36),u(120),u(42),{label:'Load it',style:'btnG',size:15,color:'#24401a',onTap:()=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}G.loading=true;location.reload()}}))})}}))})}
 }
+const itemName=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k;
 class UI extends BaseUI{
   constructor(){super('ui')}
   init(){super.init();this.cropTL=null;this.prodL=null} /* scene.restart reuses this object: drop labels from the old run */
@@ -2625,23 +2645,46 @@ class UI extends BaseUI{
   /* Every item the player has right now (Rob, Dec 21: nothing at 0): [icon, count, key, tab] */
   invRows(){const st=G.st,FR=new Set(DECO.map(d=>d.fruit).filter(Boolean)),isMat=k=>/^(ore|gem)_/.test(k),n=k=>st.items[k]||0,row=(k,tab)=>[ICON['item_'+k]||this.textures.exists('item_'+k)?'item_'+k:k,n(k),k,tab],G1=Object.keys(GOODS).filter(k=>!EXO[k]);
     return [...Object.keys(CROPS).concat(EXO_K,G1.filter(k=>FR.has(k))).map(k=>row(k,'crop')),...G1.filter(k=>!FR.has(k)&&!isMat(k)).map(k=>row(k,'good')),['iplank',st.lum.planks,'plank','mat'],['inails',st.nails,'nail','mat'],...G1.filter(isMat).map(k=>row(k,'mat'))].filter(r=>r[1]>0)}
+  /* 3-column grid of named item tiles for rows from invRows: h = its height, draw(list, tap) = tiles by key. A row grows by one line when one of its names needs two */
+  itemGrid(rows){const u=v=>this.u(v),W0=Math.min(this.W-u(16),u(380)),cols=3,gap=u(7),cw=Math.floor((W0-u(30)-gap*(cols-1))/cols),H=[];
+    for(let i=0;i<rows.length;i+=cols){let m=0;rows.slice(i,i+cols).forEach(r=>{const t=this.txt(0,0,itemName(r[2]),14,'#493126',{wrap:cw-u(8)});m=Math.max(m,t.height);t.destroy()});H.push(u(64)+m)}
+    return{h:H.reduce((a,b)=>a+b+gap,0),draw:(L,tap)=>{const tiles={};let y=0;rows.forEach((r,i)=>{const ci=i%cols,h=H[Math.floor(i/cols)],t=this.button(-W0/2+u(12)+cw/2+ci*(cw+gap),y+h/2,cw,h,{style:'card2',onTap:()=>tap(r)}),nh=h-u(64);t.itemKey=r[2];
+      t.add([this.img(0,-h/2+u(23),r[0],1),this.fitW(this.txt(0,-h/2+u(41)+nh/2,itemName(r[2]),14,'#493126',{wrap:cw-u(8)}),cw-u(8)),this.ntxt(0,h/2-u(13),String(r[1]),14,'#4a3725')]);t.tutKey='any';t.span=[y,y+h];tiles[r[2]]=t;L.add(t);if(ci===cols-1)y+=h+gap});return tiles}}}
   /* Menu redesign (Rob, Dec 21): named tiles and tabs, scrolls instead of pages. Tab and selection last until the game is closed */
-  openInv(sw){/* sw: redrawn after a tab switch */const u=v=>this.u(v),F=this.invF||(this.invF={tab:'all',sel:null}),all=this.invRows(),TABS=[['all','All'],['crop','Crops'],['good','Goods'],['mat','Materials']];
-    const nm=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k,vis=all.filter(r=>F.tab==='all'||r[3]===F.tab);
-    const W0=Math.min(this.W-u(16),u(380)),cols=3,gap=u(7),cw=Math.floor((W0-u(30)-gap*(cols-1))/cols),top=u(90),foot=u(66);
-    /* a row grows by one line when one of its names needs two lines */
-    const lay=rows=>{const H=[];for(let i=0;i<rows.length;i+=cols){let m=0;rows.slice(i,i+cols).forEach(r=>{const t=this.txt(0,0,nm(r[2]),14,'#493126',{wrap:cw-u(8)});m=Math.max(m,t.height);t.destroy()});H.push(u(64)+m)}return H},sum=H=>H.reduce((a,b)=>a+b+gap,0);
-    const re=()=>{this.closeModal(true);this.still(()=>this.openInv(true))},rh=lay(vis);
+  openInv(sw,at){/* sw: redrawn after a tab switch; at: scroll position to come back to */const u=v=>this.u(v),F=this.invF||(this.invF={tab:'all',sel:null}),all=this.invRows(),TABS=[['all','All'],['crop','Crops'],['good','Goods'],['mat','Materials']];
+    const vis=all.filter(r=>F.tab==='all'||r[3]===F.tab);
+    const top=u(90),foot=u(66),GR=this.itemGrid(vis);
+    const re=()=>{this.closeModal(true);this.still(()=>this.openInv(true))};
     /* sized for the full list, so the tabs stay put when the filter changes */
-    this.openPanel({title:'Inventory',icon:'icSatchel',bodyH:top+Math.max(u(80),sum(lay(all)))+foot,body:(c,b)=>{const y0=b.y0+top,y1=b.y1-foot,L=this.panelList(c,b,y0,y1,sum(rh)),tiles={};
-      const strip=this.add.container(0,b.y1-u(33));if(vis.length)c.add(this.slice(0,b.y1-u(33),b.w-u(24),u(50),'strip2'));c.add(strip);
-      const pick=r=>{if(tiles[F.sel])tiles[F.sel].bg.setTexture('card2');F.sel=r[2];tiles[F.sel].bg.setTexture('card2Sel');strip.removeAll(true);const ic=this.img(-b.w/2+u(38),0,r[0],1);
-        const tg=this.tag(b.w/2-u(20),0,r[1]+' owned','',1);strip.add([ic,this.fitW(this.txt(-b.w/2+u(62),-u(1),nm(r[2]),16,'#493126',{ox:0}),b.w-u(90)-tg.width),tg])};
-      let y=0;vis.forEach((r,i)=>{const ci=i%cols,h=rh[Math.floor(i/cols)],n=r[1],t=this.button(-W0/2+u(12)+cw/2+ci*(cw+gap),y+h/2,cw,h,{style:'card2',onTap:()=>pick(r)});t.itemKey=r[2];
-        const ic=this.img(0,-h/2+u(23),r[0],1),nh=h-u(64),lb=this.txt(0,-h/2+u(41)+nh/2,nm(r[2]),14,'#493126',{wrap:cw-u(8)});
-        t.add([ic,this.fitW(lb,cw-u(8)),this.ntxt(0,h/2-u(13),String(n),14,'#4a3725')]);t.span=[y,y+h];tiles[r[2]]=t;L.add(t);if(ci===cols-1)y+=h+gap});L.refresh();
-      /* a tab without the selected item starts with nothing selected; otherwise the item is scrolled into view */const cur=vis.find(r=>r[2]===F.sel)||(sw?null:vis[0]);if(cur){pick(cur);L.show(...tiles[cur[2]].span)}else F.sel=null;if(!vis.length)c.add(this.txt(0,(y0+y1)/2,'Nothing here yet',14,'#77634e'));
+    this.openPanel({title:'Inventory',icon:'icSatchel',bodyH:top+Math.max(u(80),this.itemGrid(all).h)+foot,body:(c,b)=>{const y0=b.y0+top,y1=b.y1-foot,L=this.panelList(c,b,y0,y1,GR.h);let tiles={};
+      const strip=this.add.container(0,b.y1-u(33));c.add(strip);
+      /* Rob (Dec 21): Info and Sell for the picked item; its name is on the tile already */const hw=(b.w-u(31))/2,acts=k=>{strip.removeAll(true);const can=!!k&&binSells(k),bt=(x,l,on,st,col,fn)=>{const q=this.button(x,0,hw,u(44),{label:l,style:on?st:'btnD',color:on?col:'#807765',size:16,onTap:fn});q.enabled=on;return q};strip.add([bt(-hw/2-u(3.5),'Info',!!k,'btnN','#493126',()=>{F.at=L.pos();F.was=k;this.openInfo(k)}),bt(hw/2+u(3.5),'Sell',can,'btnA','#4a3324',()=>{F.at=L.pos();F.was=k;this.openSell(k)})])};if(vis.length)acts(null);
+      const pick=r=>{if(tiles[F.sel])tiles[F.sel].bg.setTexture('card2');F.sel=r[2];tiles[F.sel].bg.setTexture('card2Sel');acts(r[2])};
+      tiles=GR.draw(L,r=>pick(r));L.refresh();
+      /* a tab without the selected item starts with nothing selected; otherwise the item is scrolled into view */const cur=vis.find(r=>r[2]===F.sel)||(sw?null:vis[0]);if(cur){pick(cur);if(at!=null)L.to(at);if(at==null||F.sel!==F.was)L.show(...tiles[cur[2]].span)}else F.sel=null;if(!vis.length)c.add(this.txt(0,(y0+y1)/2,'Nothing here yet',14,'#77634e'));
       this.tabRow(c,b,b.y0+u(34),TABS,F.tab,k=>{F.tab=k;re()});c.add(this.ntxt(-b.w/2+u(13),b.y0+u(73),`${vis.length} item type${vis.length===1?'':'s'}`,14,'#77634e',{ox:0}));}})}
+  /* where an item comes from: [one short line, what the Go button does (null = no button)] */
+  itemSrc(k){const st=G.st,D=f=>(st.deco||[]).find(f),bld=(o,own,open)=>own?open:()=>this.goBuild(o),ws=n=>{const o=D(x=>x.k===n);return bld(n,!!o,()=>this.openLoom(o))},spot=(n,o)=>bld(n,!!o,()=>G.farm.panTo((o.c+.5)*T,o.r*T,G.farm.cameras.main.zoom,700));
+    if(CROPS[k])return['Grows in your farm plots.',CROPS[k].unlock<=st.level?()=>{this.selectSeed(k);this.bagOpen=true;this.bagHide=false;if(st.moreOpen){st.moreOpen=false;this.refreshHud()}this.refreshTools()}:null];
+    if(EXO[k]){const o=D(x=>x.k==='greenhouse');return['Loves the warm air of the Greenhouse.',bld('greenhouse',!!o,()=>this.openGreenhouse(o))]}
+    const tree=DECO.find(d=>d.fruit===k);if(tree)return[`Picked from your ${tree.name}s.`,spot(tree.k,D(x=>x.k===tree.k))];
+    if(k==='plank')return['Chopped from the trees in the woods.',this.srcGo('plank')];if(k==='nail')return[st.level>=SMITH_UNLOCK?'Forged by Greta, or a thank-you from Hazel.':"A thank-you for Hazel's daily request.",this.srcGo('nail')];
+    if(/^ore_/.test(k))return['Dug up in the mine.',this.srcGo('mine')];if(/^gem_/.test(k))return['A rare sparkle in the mine.',this.srcGo('mine')];
+    if(k==='truffle')return['Sniffed out by the truffle pig in the woods.',this.srcGo('plank')];
+    if(k==='honey')return['Made by the bees in your Beehives.',spot('beehive',D(x=>x.k==='beehive'))];
+    if(k==='flour')return['Ground from wheat at the Mill.',bld('mill',st.mill.built,()=>this.openMill())];
+    if(k==='egg')return['Laid by your hens in the Coop.',bld('coop',st.coop.built,()=>this.openCoop())];
+    if(k==='milk'||k==='wool')return[k==='milk'?'Fresh from the cows in the Barn.':'Sheared from the sheep in the Barn.',bld('barn',st.barn.built,()=>this.openBarn())];
+    if(CREAM_R[k])return['Churned at the Creamery.',ws('creamery')];if(LOOM_R[k])return['Woven at the Loom.',ws('loom')];
+    if(RECIPES[k]&&RECIPES[k].bake)return['Baked fresh at the Bakery.',ws('bakery')];
+    if(RECIPES[k])return['Made with care in the Jam Kitchen.',bld('kitch',st.kitch.built,()=>this.openKitchen())];return['A lucky find.',null]}
+  openInfo(k){const u=v=>this.u(v),[t,go]=this.itemSrc(k),tw=Math.min(this.W-u(16),u(380))-u(40),t0=this.txt(0,0,t,16,'#493126',{wrap:tw}),th=t0.height;t0.destroy();
+    const m=this.openPanel({title:itemName(k),icon:(this.invRows().find(r=>r[2]===k)||['icSatchel'])[0],bodyH:th+u(go?90:40),onClose:()=>{if(this.modal!==m)return;this.closeModal(true);this.still(()=>this.openInv(false,this.invF&&this.invF.at))},body:(c,b)=>{c.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:tw}));
+      if(go)c.add(this.button(0,b.y1-u(32),b.w-u(24),u(44),{label:'Go',style:'btnP',color:'#193d21',onTap:()=>{if(this.modal===m)this.goSrc(go)}}))}})}
+  openSell(k){const u=v=>this.u(v),back=()=>{/* a second tap while this popup fades out does nothing */if(this.modal!==m)return;this.closeModal(true);this.still(()=>this.openInv(false,this.invF&&this.invF.at))},m=this.openPanel({title:'Sell '+itemName(k),icon:'item_'+k,bodyH:u(SELL_H+50),onClose:back,body:(c,b)=>{const n=G.st.items[k]||0;
+      c.add(this.ntxt(-b.w/2+u(14),b.y0+u(24),'Have '+n,14,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));this.sellBox(c,b,b.y0+u(44),k,n,(q,bt)=>{const F=this.invF,rs=this.invRows().filter(r=>!F||F.tab==='all'||r[3]===F.tab),i=rs.findIndex(r=>r[2]===k);this.sellGo(k,q,bt);/* sold out: the next item is picked */if(F&&!(G.st.items[k]>0))F.sel=(rs[i+1]||rs[i-1]||[])[2]||null;back()})}})}
+  /* one sale through the bin's rule, with coins flying from the button */
+  sellGo(k,n,bt){const st=G.st,res=actSellBin(k,n);if(!res.ok){this.toast(`No ${itemName(k)} left to sell.`);return null}const c=this.chipOf(k);if(c)c.shown=st.items[k];save();this.refreshHud();const m=bt.getWorldTransformMatrix();this.flyCoins(res.gold,m.tx,m.ty);return res}
   invFlash(k,n){const u=v=>this.u(v),b=this.invBtn;if(!b||!b.visible)return;const P=this.invPop;P.removeAll(true);P.setPosition(b.x-u(58),b.y).setVisible(true).setAlpha(1);
     P.add(this.slice(0,0,u(66),u(30),'chip'));P.add(this.img(-u(16),0,k==='plank'?'iplank':k==='nail'?'inails':'item_'+k,.45));P.add(this.ntxt(u(10),0,String(n),14,'#ffffff',{stroke:'#3d2b2e'}));
     this.tweens.killTweensOf(P);this.tweens.add({targets:P,alpha:0,delay:1300,duration:400,onComplete:()=>P.setVisible(false)})}
@@ -2733,35 +2776,32 @@ class UI extends BaseUI{
       if(q.chest)c.add(this.txt(w/2-u(50),y+u(4),'Done!',13,'#b5ec8f',{stroke:'#3d2b2e',bold:true}));
       else{const cb=this.button(w/2-u(50),y+u(4),u(70),u(32),{label:'Claim',style:'btnSel',size:13,pitch:1.3,onTap:()=>{if(!actClaimQuestChest().ok)return;save();Snd.chestOpen();haptic(20);const m=cb.getWorldTransformMatrix();this.flyCoins(C.gold,m.tx,m.ty);this.flyStars(m.tx,m.ty);cb.setVisible(false);c.add(this.txt(cb.x,cb.y,'Done!',13,'#b5ec8f',{stroke:'#3d2b2e',bold:true}));this.refreshHud();G.farm.qbFx()}});this.setEnabled(cb,all);c.add(cb);c.chestBtn=cb}
       const upd=()=>{if(this.modal!==c){ev.remove();return}const s=Math.ceil(ms()/60000);sub.setText(`New quests in ${Math.floor(s/60)}h ${String(s%60).padStart(2,'0')}m (midnight ET)`)};const ev=this.time.addEvent({delay:1000,loop:true,callback:upd});upd()},{onClose:()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})}})}
-  onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),adN=st.tut>=99?adsLeft():0,OL=orderLines(o),xr=(OL.length-1)*u(48),w=Math.min(this.W-u(24),u(320)),h=(adN?u(356):u(290))+xr;
-    this.openModal(w,h,(c)=>{const V=vill(o.who),showH=st.tut>=99&&st.level>=FR_UNLOCK;c.add(this.txt(0,-h/2+u(showH?22:26),V.name,20,'#4a2f22',{bold:true}));if(showH)c.add(this.heartRow(0,-h/2+u(44),hearts(o.who),.8));
-      const port=this.portrait(-w/2+u(48),-u(52),V.id,0,u(76));c.add(port);/* Rob (Dec 18): villager order lines stay */
-      {const pls=OL.map(l=>ITEM(l.crop).pl),q=pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0];c.add(this.txt(-w/2+u(96),-u(58)-xr/2,V.q.replace('{pl}',q),14,'#6a4a3a',{ox:0,align:'left',wrap:w-u(116)}))}
-      /* Rob (Dec 20): multi-item orders show one row per item; Give needs every row covered */let ok=true;OL.forEach((l,i)=>{const ry=u(18)+i*u(48)-xr/2,have=st.items[l.crop]||0,lok=have>=l.qty;if(!lok)ok=false;
+  onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),adN=st.tut>=99?adsLeft():0,OL=orderLines(o),V=vill(o.who),showH=st.tut>=99&&st.level>=FR_UNLOCK,w=Math.min(this.W-u(24),u(320)),h0=adN?u(356):u(290);
+    /* the card grows by a row per extra item (and by ex when the request text is long); D = what the parts above and below the rows shift by */
+    const pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]),sayT=()=>this.txt(-w/2+u(96),0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:w-u(116)});
+    const t0=sayT(),qh=t0.height;t0.destroy();const qTop=-h0/2+u(showH?56:42),qBot=-u(8),xi=(OL.length-1)*u(48),ex=Phaser.Math.Clamp(qh-(qBot-qTop),0,Math.max(0,this.H-u(24)-h0-xi))/* never taller than the screen */,xr=xi+ex,D=xr/2,h=h0+xr;
+    this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(showH?22:26),V.name,20,'#4a2f22',{bold:true}));if(showH)c.add(this.heartRow(0,-h/2+u(44),hearts(o.who),.8));
+      const port=this.portrait(-w/2+u(48),-u(52)+ex/2-D,V.id,0,u(76));c.add(port);/* Rob (Dec 18): villager order lines stay */
+      {const q=sayT();q.y=Phaser.Math.Clamp(-u(58),qTop+qh/2,qBot+ex-qh/2)-D;c.add(q)}
+      /* Rob (Dec 20): multi-item orders show one row per item; Give needs every row covered */let ok=true;OL.forEach((l,i)=>{const ry=u(18)+ex+i*u(48)-D,have=st.items[l.crop]||0,lok=have>=l.qty;if(!lok)ok=false;
         c.add(this.slice(0,ry,w-u(32),u(44),'chip'));c.add(this.img(-w/2+u(44),ry,'item_'+l.crop,.75));c.add(this.txt(-w/2+u(66),ry-u(1),`x${l.qty}`,18,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
         c.add(this.txt(w/2-u(26),ry-u(1),`have ${have}`,14,lok?'#b5ec8f':'#f6b0a2',{ox:1,stroke:'#3d2b2e'}))});
-      {const gy=u(65)+xr/2,gt=this.bonusTxt(0,gy,o.g0!=null?o.g0:o.gold,o.gold,17,'#4a2f22',{bold:true}),xt=this.bonusTxt(0,gy,o.x0!=null?o.x0:o.xp,o.xp,17,'#4a2f22',{bold:true},null,'XP'),gw=u(20)+gt.width,xw=u(20)+xt.width,tw=gw+u(22)+xw,x0=-tw/2;c.add(this.img(x0+u(7),gy+u(1),'coin',.6));gt.x=x0+u(20);c.add(gt);c.add(this.img(x0+gw+u(22)+u(7),gy+u(1),'star',.6));xt.x=x0+gw+u(22)+u(20);c.add(xt)}
+      {const gy=u(65)+D,gt=this.bonusTxt(0,gy,o.g0!=null?o.g0:o.gold,o.gold,17,'#4a2f22',{bold:true}),xt=this.bonusTxt(0,gy,o.x0!=null?o.x0:o.xp,o.xp,17,'#4a2f22',{bold:true},null,'XP'),ig=u(24)/* icon + gap */,gw=ig+gt.width,xw=ig+xt.width,tw=gw+u(16)+xw,x0=-tw/2;c.add(this.img(x0+u(7),gy+u(1),'coin',.6));gt.x=x0+ig;c.add(gt);c.add(this.img(x0+gw+u(16)+u(7),gy+u(1),'star',.6));xt.x=x0+gw+u(16)+ig;c.add(xt)}
       const give=this.button(u(56),h/2-u(36),u(110),u(44),{label:'Give',style:'btnG',size:18,pitch:1.2,onTap:()=>this.fulfil()});give.tutKey='give';this.setEnabled(give,ok);this.giveBtn=give;
       // not enough of a farm crop: offer to switch seeds instead of a dead Give button (polish pass)
       if(!ok&&OL.length===1&&st.tut>=99&&CROPS[o.crop]&&CROPS[o.crop].unlock<=st.level){/* Rob (Dec 18): short on the crop = Plant, even if its seeds are already picked */give.setVisible(false);const pb=this.button(u(56),h/2-u(36),u(124),u(44),{label:'Plant '+ITEM(o.crop).pl,style:'btnG',size:14,pitch:1.2,onTap:()=>{this.closeModal();this.selectSeed(o.crop);/* FJ-003: open the seed tray too, so the next drag over empty plots plants */this.bagOpen=true;this.bagHide=false;if(G.st.moreOpen){G.st.moreOpen=false;this.refreshHud()}this.refreshTools();this.toast(`${CROPS[o.crop].name} seeds selected.`)}});this.giveBtn=pb;c.add(pb)}
       const later=this.button(-u(62),h/2-u(36),u(96),u(44),{label:'Decline',style:'btn',size:16,onTap:()=>this.declineOrder()});later.tutKey='decline';c.add([give,later]);
       // opt-in rewarded ad: double the gold, capped per day (same cap with Ad-skip)
-      if(adN){const ab=this.button(0,u(100)+xr/2,u(232),u(34),{label:(ownSkip()?'Give for 2x gold':'Watch ad: 2x gold')+` (${adN} left)`,icon:ownSkip()?'coin':'icPlay',iconScale:.5,style:'btnT',size:13,pitch:1.1,onTap:()=>this.watchAd(()=>this.fulfil(AD_ORDER_MUL))});this.setEnabled(ab,ok);c.add(ab)}
+      if(adN){const ab=this.button(0,u(100)+D,u(232),u(34),{label:(ownSkip()?'Give for 2x gold':'Watch ad: 2x gold')+` (${adN} left)`,icon:ownSkip()?'coin':'icPlay',iconScale:.5,style:'btnT',size:13,pitch:1.1,onTap:()=>this.watchAd(()=>this.fulfil(AD_ORDER_MUL))});this.setEnabled(ab,ok);c.add(ab)}
     },{lock:st.tut<99});
     this.tutEvent('villagerTap')}
-  openBin(pg=0){const st=G.st,u=v=>this.u(v);this.binTut=null;if(st.tut<99&&st.tut!==16){this.toast('The shipping bin opens after the tutorial.');return}
-    const ks=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level||st.items[k]>0).concat(['flour','bread'].filter(k=>(k==='flour'?st.mill.built:hasBakery())||st.items[k]>0)).concat(['apple','peach','egg','milk','honey','jam','preserve','custard','cheese','butter','honeycake','stew','pie'].filter(k=>(k==='apple'?(st.deco||[]).some(o=>o.k==='tree_apple'):k==='peach'?(st.deco||[]).some(o=>o.k==='tree_peach'):k==='egg'?st.coop.built:k==='honey'?(st.deco||[]).some(o=>o.k==='beehive'):k==='honeycake'?st.kitch.built&&(st.deco||[]).some(o=>o.k==='beehive'):k==='milk'?st.barn.built:k==='cheese'||k==='butter'?hasCream():k==='custard'?st.kitch.built&&st.coop.built:RECIPES[k]&&RECIPES[k].learn?st.kitch.built&&learned(k):st.kitch.built)||st.items[k]>0)),w=Math.min(this.W-u(16),u(330));EXO_K.concat(EXO_R).forEach(k=>{if(!ks.includes(k)&&((EXO[k]?hasGH():exoGoods().includes(k))||st.items[k]>0))ks.push(k)});
-    /* Rob (Dec 17): bin lists only what you own; fixed row height, pages when it doesn't fit */
-    const own=ks.filter(k=>(st.items[k]||0)>0),rs=u(58),per=Math.max(3,Math.floor((this.H-u(170))/rs)),pages=Math.max(1,Math.ceil(own.length/per));pg=Math.min(Math.max(0,pg),pages-1);const vis=own.slice(pg*per,pg*per+per),pgH=pages>1?u(46):0,h=own.length?u(80)+vis.length*rs+pgH:u(130);
-    this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(26),'Shipping bin',20,'#4a2f22',{bold:true}));if(!own.length)c.add(this.txt(0,u(10),'Nothing to sell',14,'#6a4a3a',{}));
-      if(pages>1){const ay=h/2-u(30);c.add(this.button(-u(64),ay,u(40),u(32),{label:'<',size:16,onTap:()=>{this.closeModal(true);this.still(()=>this.openBin((pg+pages-1)%pages))}}));c.add(this.ntxt(0,ay,`Page ${pg+1} / ${pages}`,14,'#6a4a3a',{}));c.add(this.button(u(64),ay,u(40),u(32),{label:'>',size:16,onTap:()=>{this.closeModal(true);this.still(()=>this.openBin((pg+1)%pages))}}))}
-      vis.forEach((k,i)=>{const y=-h/2+u(68)+rs/2+i*rs;c.add(this.slice(0,y,w-u(24),rs-u(8),'chip'));c.add(this.img(-w/2+u(34),y,'item_'+k,.6));
-        const cnt=this.txt(-w/2+u(54),y-u(8),'x'+st.items[k],14,'#ffffff',{ox:0,stroke:'#3d2b2e'});c.add(cnt);c.add(this.img(-w/2+u(60),y+u(11),'coin',.35));const bb=pb('bin')+jb('bluegill'),bu=Math.round(ITEM(k).sell*bb);c.add(this.bonusTxt(-w/2+u(70),y+u(11),ITEM(k).sell,ITEM(k).sell+bu,11,'#fff3a6',{stroke:'#3d2b2e'},'#9be08a','each'));
-        const b1=this.button(w/2-u(122),y,u(66),u(36),{label:'Sell 1',style:'btnG',size:14,color:'#24401a',onTap:()=>sell(1)}),b2=this.button(w/2-u(50),y,u(70),u(36),{label:'Sell all',style:'btnSel',size:14,onTap:()=>sell(st.items[k])});
-        const upd=()=>{cnt.setText('x'+st.items[k]);this.setEnabled(b1,st.items[k]>0);this.setEnabled(b2,st.items[k]>0)};
-        const sell=n=>{const res=actSellBin(k,n);if(!res.ok)return;{const c=this.chipOf(k);if(c)c.shown=st.items[k]}const g=res.gold;/* what the row shows (binPrice) is what each one pays */save();upd();this.refreshHud();const m=b2.getWorldTransformMatrix();this.flyCoins(g,m.tx,m.ty);if(st.tut===16&&!(st.items.wheat>0))this.time.delayedCall(700,()=>this.tutCycle2())};
-        c.add([b1,b2]);if(k==='wheat'&&st.tut===16)this.binTut=b2;upd()});
-    })}
+  /* Rob (Dec 21): pick an item, the slider starts at max, hit Sell. After a sale the next item is ready */
+  openBin(sel,at,next){/* at: scroll position to keep on a redraw; next: sel is a new pick after a sale, so bring it into view */const st=G.st,u=v=>this.u(v);let list=null;this.binTut=null;if(st.tut<99&&st.tut!==16){this.toast('The shipping bin opens after the tutorial.');return}
+    const rows=this.invRows().filter(r=>binSells(r[2])),cur=rows.find(r=>r[2]===sel)||rows[0],G0=this.itemGrid(rows),foot=rows.length?u(SELL_H+44):0;
+    this.openPanel({title:'Shipping bin',icon:'crateF',bodyH:u(12)+Math.max(u(80),G0.h),footH:foot,body:(c,b)=>{if(!rows.length){c.add(this.txt(0,(b.y0+b.y1)/2,'Nothing to sell',14,'#77634e'));return}
+      const L=list=this.panelList(c,b,b.y0+u(12),b.y1,G0.h),re=k=>{this.closeModal(true);this.still(()=>this.openBin(k,L.pos()))},tiles=G0.draw(L,r=>{if(r[2]!==cur[2])re(r[2])});tiles[cur[2]].bg.setTexture('card2Sel');L.refresh();if(at!=null)L.to(at);/* a tapped tile stays where it is */if(at==null||cur[2]!==sel||next)L.show(...tiles[cur[2]].span)},
+      foot:(c,b)=>{const k=cur[2],i=rows.indexOf(cur);const ea=this.eachTxt(b.w/2-u(14),b.y0+u(24),k);c.add([this.fitW(this.txt(-b.w/2+u(14),b.y0+u(24),itemName(k),16,'#493126',{ox:0}),b.w-u(38)-ea.width),ea]);
+        const nx=(rows[i+1]||rows[i-1]||[])[2],bt=this.sellBox(c,b,b.y0+u(42),k,cur[1],(q,b2)=>{this.sellGo(k,q,b2);const left=st.items[k]>0;this.closeModal(true);if(st.tut===16&&!(st.items.wheat>0)){this.time.delayedCall(700,()=>this.tutCycle2());return}this.still(()=>this.openBin(left?k:nx,list.pos(),!left))});if(k==='wheat'&&st.tut===16)this.binTut=bt}})}
   /* Rob (Dec 20): no toast on decline; the villager says an accepting line in a bubble while walking away */
   declineOrder(){const st=G.st;if(st.tut<99)return;const who=st.order&&st.order.who;this.closeModal();actDeclineOrder();const v=G.farm.vil;G.farm.villagerLeave(true);save();if(v&&who){const L=vill(who).bye||[];if(L.length)this.say('vil',()=>v.scene?{x:v.x,y:v.y-40}:null,L[Math.floor(Math.random()*L.length)])}}
   fulfil(mul=1){const st=G.st,o=st.order,prevLv=st.level,res=actFulfilOrder(mul);if(!res.ok)return;const fr=res.fr;if(fr){const v=G.farm.vil;if(v){const p=G.farm.toScreen(v.x,v.y-44);this.time.delayedCall(250,()=>this.heartPop(p.x,p.y,fr.add))}}orderLines(o).forEach(l=>{const c=this.chipOf(l.crop);if(c)c.shown=st.items[l.crop]});const g=res.gold;
@@ -2995,12 +3035,12 @@ class UI extends BaseUI{
         if(got)c.add(this.txt(cx,cy+u(40),'+'+Math.round(MUS_GOLD*100)+'% gold',11,'#9be08a',{stroke:'#3d2b2e'}));
         else if(ready)c.add(this.button(cx,cy+u(40),cw-u(12),u(28),{label:'Place',style:'btnG',size:12,onTap:()=>{M.got[t.id]=1;save();Snd.level();haptic(15);this.closeModal(true);if(G.farm.refreshHives)G.farm.refreshHives();this.toast(t.name+' placed! Order gold +'+Math.round(MUS_GOLD*100)+'%.');this.time.delayedCall(350,()=>this.openMuseum())}}));
         else{c.add(this.txt(cx,cy+u(24),t.d,9,'#d8c8a8',{wrap:cw-u(10)}));c.add(this.ntxt(cx,cy+u(46),v+'/'+t.n,11,'#ffffff',{stroke:'#3d2b2e'}))}})})}
-  openGreenhouse(o){gEv('open_greenhouse',this);const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),h=u(366),crops=EXO_K;o.s=o.s||Array(GH_SLOTS).fill(null);
+  openGreenhouse(o){gEv('open_greenhouse',this);const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),h=u(392),crops=EXO_K;o.s=o.s||Array(GH_SLOTS).fill(null);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Greenhouse',18,'#4a2f22',{bold:true}));if(GH_UP[(o.lv||0)+1])c.add(this.upBtn(w,h,()=>this.openWsUp(o)));
-      const sw=u(66),labs=[];o.s.forEach((x,i)=>{const sx=(i-(GH_SLOTS-1)/2)*(sw+u(6)),sy=-h/2+u(112);c.add(this.slice(sx,sy,sw,u(76),'chip'));if(x){const gi=EXO_K.indexOf(x.k),pr=Math.min(1,(now()-x.t)/ghMs(x.k,x.m));if(gi>=0&&this.textures.exists('ghg26'))c.add(this.add.image(sx,sy-u(10),'ghg26',gi*3+(pr>=1?2:pr>=.4?1:0)).setScale(G.P*.6));else c.add(this.img(sx,sy-u(10),'item_'+x.k,.6));const t=this.ntxt(sx,sy+u(24),'',11,'#ffffff',{stroke:'#3d2b2e'});c.add(t);labs.push([t,x])}else c.add(this.txt(sx,sy,'+',24,'#f6e7c8',{stroke:'#3d2b2e'}))});
+      const sw=u(66),labs=[];o.s.forEach((x,i)=>{const sx=(i-(GH_SLOTS-1)/2)*(sw+u(6)),sy=-h/2+u(124);c.add(this.slice(sx,sy,sw,u(102),'chip'));if(x){const gi=EXO_K.indexOf(x.k),pr=Math.min(1,(now()-x.t)/ghMs(x.k,x.m));if(gi>=0&&this.textures.exists('ghg26'))c.add(this.add.image(sx,sy-u(22),'ghg26',gi*3+(pr>=1?2:pr>=.4?1:0)).setScale(G.P*.6));else c.add(this.img(sx,sy-u(22),'item_'+x.k,.6));/* Rob (Dec 21): each growing bed says what it is; a ready plant is tall and shows its own bloom */if(pr<1)c.add(this.img(sx-sw/2+u(14),sy-u(38),'item_'+x.k,.3));c.add(this.fitW(this.txt(sx,sy+u(17),EXO[x.k].name,12,'#f6e7c8',{stroke:'#3d2b2e',bold:true}),sw-u(10)));const t=this.ntxt(sx,sy+u(36),'',11,'#ffffff',{stroke:'#3d2b2e'});c.add(t);labs.push([t,x])}else c.add(this.txt(sx,sy,'+',24,'#f6e7c8',{stroke:'#3d2b2e'}))});
       const upd=()=>labs.forEach(([t,x])=>{const left=x.t+ghMs(x.k,x.m)-now();t.setText(left<=0?'Ready':Math.ceil(left/60000)>=60?`${Math.floor(Math.ceil(left/60000)/60)}h ${Math.ceil(left/60000)%60}m`:left>=60000?`${Math.ceil(left/60000)}m`:`${Math.ceil(left/1000)}s`)});upd();const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(this.modal!==c){ev.remove();return}upd()}});
       const cw=Math.min(u(72),(w-u(24))/crops.length);
-      crops.forEach((k,i)=>{const bx=(i-(crops.length-1)/2)*cw,by=-h/2+u(224),b=this.button(bx,by,cw-u(4),u(84),{label:' ',style:'btnSel',onTap:()=>{if(!o.s.some(x=>!x)){Snd.nope();this.toast('Every bed is busy.');return}const r=ghPlant(o,k,true);if(!r.n){Snd.nope();this.toast('Not enough gold.');return}Snd.plant?Snd.plant():Snd.pop();haptic(8);if(r.spent)this.goldShown=st.gold;this.refreshHud();this.still(()=>this.openGreenhouse(o))}});/* Rob (Dec 21): each seed shows what it grows */b.add(this.img(0,-u(22),'item_'+k,.6));b.add(this.fitW(this.txt(0,u(5),EXO[k].name,12,'#ffffff',{stroke:'#3d2b2e',bold:true}),cw-u(14)));b.add(this.img(-u(13),u(26),'coin',.28));b.add(this.ntxt(u(5),u(26),String(EXO[k].seed),10,'#fff3a6',{stroke:'#3d2b2e'}));c.add(b)});
+      crops.forEach((k,i)=>{const bx=(i-(crops.length-1)/2)*cw,by=-h/2+u(250),b=this.button(bx,by,cw-u(4),u(84),{label:' ',style:'btnSel',onTap:()=>{if(!o.s.some(x=>!x)){Snd.nope();this.toast('Every bed is busy.');return}const r=ghPlant(o,k,true);if(!r.n){Snd.nope();this.toast('Not enough gold.');return}Snd.plant?Snd.plant():Snd.pop();haptic(8);if(r.spent)this.goldShown=st.gold;this.refreshHud();this.still(()=>this.openGreenhouse(o))}});/* Rob (Dec 21): each seed shows what it grows */b.add(this.img(0,-u(22),'item_'+k,.6));b.add(this.fitW(this.txt(0,u(5),EXO[k].name,12,'#ffffff',{stroke:'#3d2b2e',bold:true}),cw-u(14)));b.add(this.img(-u(13),u(26),'coin',.28));b.add(this.ntxt(u(5),u(26),String(EXO[k].seed),10,'#fff3a6',{stroke:'#3d2b2e'}));c.add(b)});
       const rd=ghReady(o),cb=this.button(0,h/2-u(34),u(150),u(44),{label:rd?'Collect':'Growing...',style:'btnG',size:16,color:'#24401a',onTap:()=>{const got=ghCollect(o);if(!got.length)return;Snd.collect();haptic(10);const m=cb.getWorldTransformMatrix();got.forEach(([k])=>this.flyItem(k,m.tx,m.ty));G.farm.refreshHives();this.refreshHud();this.still(()=>this.openGreenhouse(o))}});this.setEnabled(cb,rd>0);c.add(cb)})}
   openClear(d){const st=G.st,u=v=>this.u(v),cost=CLEAR_COST[natKind(d)],nm=natKind(d),w=Math.min(this.W-u(24),u(300)),h=u(170);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(30),`Clear this ${nm}?`,18,'#4a2f22',{bold:true}));c.add(this.txt(0,-h/2+u(62),cost?`It's gone for good. Costs ${cost}g.`:"It's gone for good.",13,'#6a4a3a'));
@@ -3440,7 +3480,7 @@ class UI extends BaseUI{
     if(n===12){st.cam=true;G.tool=null;this.refreshTools();G.farm.panAmt=0;save()}
     if(n===13){G.farm.refreshSign();const e=EXPANSIONS[0];G.farm.panTo((e.c0+e.c1+1)/2*T,(e.r0+e.r1+1)/2*T,G.z0*.85,900);this.pointerTarget=()=>{const s=G.farm.sign;return s?G.farm.toScreen(s.x,s.y-14):null}}
     if(n===14)this.pointerTarget=()=>this.modal?this.ptOf(this.modal.list.find(o=>o.tutKey==='buyExp')):null;
-    if(n===16){const F=G.farm;if(F.binSpr)F.panTo(F.binSpr.x,F.binSpr.y,F.cameras.main.zoom,900);this.pointerTarget=()=>this.modal?(this.binTut?this.ptOf(this.binTut):null):(F.binSpr?F.toScreen(F.binSpr.x,F.binSpr.y-10):null)}
+    if(n===16){const F=G.farm;if(F.binSpr)F.panTo(F.binSpr.x,F.binSpr.y,F.cameras.main.zoom,900);this.pointerTarget=()=>this.modal?(this.binTut&&this.binTut.active?this.ptOf(this.binTut):null):(F.binSpr?F.toScreen(F.binSpr.x,F.binSpr.y-10):null)}
     if(n===15){G.seed='wheat';G.farm.panTo(CAM0.x+8,CAM0.y,G.z0*.72,1200);this.refreshHud()}
     this.refreshTools();this.refreshHud()}
   ptOf(o){if(!o)return null;const m=o.getWorldTransformMatrix();return{x:m.tx,y:m.ty-this.u(4)}}
@@ -3504,7 +3544,7 @@ class UI extends BaseUI{
   seedChipUpd(){const F=G.farm,st=G.st,on=!!(F&&F.sys.isActive()&&F.dragTool&&F.seedChip&&(F.ctxTool||G.tool)==='dibber'&&!this.modal&&F.input.activePointer.isDown);if(!on){if(this.sChip)this.sChip.setVisible(false);return}
     const u=v=>this.u(v),k=G.seed;if(!this.sChip||!this.sChip.active||this.sChipK!==k){if(this.sChip)this.sChip.destroy();const c=this.add.container(0,0).setDepth(60);c.add(this.slice(0,0,u(76),u(36),'chip'));c.add(this.img(-u(18),0,'seed_'+k,.6));c.t=this.txt(u(14),-u(1),'0',18,'#ffffff',{stroke:'#3d2b2e',num:true});c.add(c.t);this.sChip=c;this.sChipK=k}
     const p=F.input.activePointer,n=st.seeds[k]||0,c=this.sChip;c.setPosition(Phaser.Math.Clamp(p.x,u(42),this.W-u(42)),Math.max(u(80),p.y-u(72))).setVisible(true);const s='x'+n;if(c.t.text!==s){c.t.setText(s);c.t.setColor(n>0?'#ffffff':'#ff9a8a');c.setScale(1.12);this.tweens.add({targets:c,scale:1,duration:120})}}
-  modalBlocks(){return this.modal&&G.st.tut!==10&&G.st.tut!==14&&G.st.mill.tut!==3}
+  modalBlocks(){return this.modal&&G.st.tut!==10&&G.st.tut!==14&&G.st.tut!==16&&G.st.mill.tut!==3}
 }
 
 /* ================= FISHING: POND WORLD ================= */
@@ -3634,6 +3674,7 @@ class TownUI extends BaseUI{
     const msg=r.kind==='scale'?'A Glimmer Scale floats up from the well!':r.kind==='gold'?`You found ${r.gold} gold at the bottom of the well!`:r.kind==='seeds'?`The ${fo?'fountain':'well'} gives you ${r.n} ${CROPS[r.k].name||r.k} seeds.`:'You feel inspired. +'+r.xp+' XP';
     save();Snd.chime();Snd.coin();G.tw.emSpark.explode(14,T_WELL[0]*16,T_WELL[1]*16-24);this.toast(msg);this.refresh()}
 }
+const autoRunning=()=>!!(G.fw&&G.fw.autoRun&&G.fw.autoRun());
 class FishWorld extends Phaser.Scene{
   constructor(){super('fish')}
   create(){G.fw=this;if(G.pend)G.pend.bite=null;/* a fresh pond has no line in the water */this.time.addEvent({delay:1000,loop:true,callback:()=>seaApply(this,SEA_TEX.fish)});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.fish));this.state='idle';this.hold=false;this.space=false;this.timers=[];this.sag=5;this.bobOut=false;
@@ -3704,7 +3745,9 @@ class FishWorld extends Phaser.Scene{
     if(!this.flowEv)this.flowEv=this.time.addEvent({delay:50,loop:true,callback:()=>{if(this.riverFlow&&this.water)this.water.tilePositionX-=.5}});
     seaApply(this,SEA_TEX.fish);
   }
-  enter(){if(G.fishDirty){G.fishDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb();if(this.water)this.applyLoc();this.hold=false;this.space=false;if(this.state==='idle')this.setPose('idle')}
+  /* Rob (Dec 21): coming to the water never starts auto-fishing; it runs once the player taps Auto or casts */
+  autoRun(){return !!(this.autoGo&&G.st.fish.autoOn&&ownAuto())}
+  enter(){this.autoGo=false;if(G.fishDirty){G.fishDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb();if(this.water)this.applyLoc();this.hold=false;this.space=false;if(this.state==='idle')this.setPose('idle')}
   fit(){const S=G.S,W=this.scale.width,H=this.scale.height,top=100*S,bot=112*S,ah=Math.max(120,H-top-bot);const z=Math.max(1.2,Math.min(W/160,ah/150));const c=this.cameras.main;c.setZoom(z);c.centerOn(FOCUS_X,FOCUS_Y-(top-bot)/2/z)}
   setPose(k){this.pose=k;this.pl.setFrame(FF[k])}
   holding(){return this.hold||this.space}
@@ -3712,7 +3755,7 @@ class FishWorld extends Phaser.Scene{
   later(ms,fn){const e=this.time.delayedCall(ms,fn);this.timers.push(e);return e}
   clearTimers(){this.timers.forEach(e=>e.remove(false));this.timers=[]}
   tapMonger(){const fu=G.fui;if(!fu||fu.modal||fu.blocking)return;this.tweens.add({targets:this.mg,scaleY:.43,scaleX:.55,duration:70,yoyo:true});Snd.tap(.9);haptic();if(this.state!=='idle'){fu.toast('Finish this cast first!');return}fu.openMonger()}
-  tryCast(){if(this.state!=='idle')return false;const fu=G.fui,res=actCast();if(!res.ok){Snd.nope();fu.noStamina();return false}
+  tryCast(auto){if(this.state!=='idle')return false;const fu=G.fui,res=actCast();if(!res.ok){Snd.nope();fu.noStamina();return false}if(!auto)this.autoGo=true;
     /* Rob (Dec 16): a fish that got away bites again on the next cast; Rob (Dec 18): the 'Whoa!' moment only the first time (actCast) */this.cur=res.cur;save();fu.refresh();if(res.tut1){save();fu.hint(null)}
     this.state='cast';Snd.cast();haptic(6);this.setPose('cast1');const tx=PLX+36+Math.random()*62,ty=FEET-38+Math.random()*58;
     this.later(170,()=>{this.setPose('cast2');const tp=this.tip(),sx=tp.x,sy=tp.y,o={t:0};this.bob.setFrame(0).setPosition(sx,sy).setVisible(true).setDepth(700);this.bobOut=true;Snd.reelOut();
@@ -3747,7 +3790,7 @@ class FishWorld extends Phaser.Scene{
     else{this.sag+=(5-this.sag)*Math.min(1,s*3);if(this.state==='wait'&&this.sh.visible){this.sh.x+=(this.bob.x-this.sh.x)*s*.45+Math.sin(t*.002)*.05;this.sh.y+=(this.bob.y+3-this.sh.y)*s*.45}}
     this.drawLine();
     const st=G.st,f=st.fish,fu=G.fui;
-    if(f.autoOn&&ownAuto()&&this.state==='idle'&&fu&&!fu.modal&&!fu.blocking){this.autoT=(this.autoT||0)+dt;if(this.autoT>1200){this.autoT=0;if(fishSta()>=STA_COST)this.tryCast();else{f.autoOn=false;save();fu.toast('Auto-fishing paused: out of stamina.');fu.refresh()}}}else this.autoT=0}
+    if(this.autoRun()&&this.state==='idle'&&fu&&!fu.modal&&!fu.blocking){this.autoT=(this.autoT||0)+dt;if(this.autoT>1200){this.autoT=0;if(fishSta()>=STA_COST)this.tryCast(true);else{f.autoOn=false;save();fu.toast('Auto-fishing paused: out of stamina.');fu.refresh()}}}else this.autoT=0}
   drawLine(){const g=this.g;g.clear();if(!(this.bob.visible&&this.bobOut)||this.pose==='catch')return;const tp=this.tip(),bx=this.bob.x,by=this.bob.y-2;g.lineStyle(.5,0xfffaf0,.85);
     new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(tp.x,tp.y),new Phaser.Math.Vector2((tp.x+bx)/2,Math.max(tp.y,by)+this.sag),new Phaser.Math.Vector2(bx,by)).draw(g,18)}
 }
@@ -3805,7 +3848,7 @@ class FishUI extends BaseUI{
     this.bagTxt.setText(String(Object.values(f.bag).reduce((a,b)=>a+b,0)));this.baitC.setVisible(f.bait>0);this.baitTxt.setText(String(f.bait));
     this.adBtn.setVisible(sta<STA_COST&&!f.adUsed);
     const s=G.fw?G.fw.state:'idle';this.castBtn.setVisible(s==='idle'||s==='cast'||s==='wait');this.castBtn.label.setText(s==='idle'?'Cast':'Waiting...');this.castBtn.setAlpha(s==='idle'&&sta>=STA_COST?1:.55);
-    this.autoLock.setVisible(!ownAuto());this.autoBtn.bg.setTexture(f.autoOn&&ownAuto()?'btnSel':'btn');this.autoBtn.label.setText(f.autoOn&&ownAuto()?'Auto on':'Auto')}
+    this.autoLock.setVisible(!ownAuto());this.autoBtn.bg.setTexture(autoRunning()?'btnSel':'btn');this.autoBtn.label.setText(autoRunning()?'Auto on':'Auto')}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}
     const tg=this.hintTarget&&!this.modal&&this.hintTarget();if(tg){this.hand.setVisible(true);this.handBob+=.12;this.hand.setPosition(tg.x,tg.y+this.u(10)+Math.sin(this.handBob)*this.u(6))}else this.hand.setVisible(false);
     if(this.reeling)this.stepReel(Math.min(.05,dt/1000),t)}
@@ -3833,9 +3876,9 @@ class FishUI extends BaseUI{
     const tot=leg?1900:1500;this.time.delayedCall(tot,()=>{this.tweens.add({targets:objs,alpha:0,duration:220,onComplete:()=>objs.forEach(o=>o.destroy())});done()})}
   startReel(cur){const st=G.st,f=st.fish,rod=RODS[f.rod];this.cur=cur;
     if(cur.r>=2&&!cur.big){cur.big=1;this.bigBite(cur,()=>this.startReel(cur));return}
-    if(f.autoOn&&ownAuto()&&cur.r>=2&&!cur.go){/* Rob (Dec 16): auto-fishing stops on a rare bite and waits for the player to tap Reel In */this.reelBtnShow(cur);return}
+    if(autoRunning()&&cur.r>=2&&!cur.go){/* Rob (Dec 16): auto-fishing stops on a rare bite and waits for the player to tap Reel In */this.reelBtnShow(cur);return}
     if(f.tut>=2&&f.log[cur.sp]>0){/* Rob: a fish you've caught before lands without the reel mini-game */this.rs={auto:false,R:RAR[cur.r],known:1};this.reeling=false;Snd.tap&&Snd.tap(1.3);this.time.delayedCall(350,()=>this.reelEnd(true));return}
-    /* Rob (Dec 18): the fish starts inside the green bar and stays calm for a moment */this.rs={z:0,v:0,zs:BASE_ZONE*rod.zone,fp:BASE_ZONE*rod.zone/2,ft:BASE_ZONE*rod.zone/2,calm:1.6,nextT:.6,dash:1,p:.3,clk:0,auto:f.autoWin||(f.autoOn&&ownAuto()&&cur.r<=1),R:RAR[cur.r],pat:cur.r>=2?bigPat(cur.sp):null,pi:0,ph:'hold',pt:1.6};if(this.fishGhost)this.fishGhost.setVisible(false).setAlpha(0);
+    /* Rob (Dec 18): the fish starts inside the green bar and stays calm for a moment */this.rs={z:0,v:0,zs:BASE_ZONE*rod.zone,fp:BASE_ZONE*rod.zone/2,ft:BASE_ZONE*rod.zone/2,calm:1.6,nextT:.6,dash:1,p:.3,clk:0,auto:f.autoWin||(autoRunning()&&cur.r<=1),R:RAR[cur.r],pat:cur.r>=2?bigPat(cur.sp):null,pi:0,ph:'hold',pt:1.6};if(this.fishGhost)this.fishGhost.setVisible(false).setAlpha(0);
     this.zone.setSize(this.u(30),this.rs.zs*this.bh);this.reeling=true;this.reel.setVisible(true).setScale(.6).setAlpha(0);this.tweens.add({targets:this.reel,scale:1,alpha:1,duration:200,ease:'Back.Out'});
     this.reelHint.setText(this.rs.auto?'Auto-reeling...':((navigator.maxTouchPoints>0?'Hold to reel':'Hold mouse or Space')));
     if(f.tut<=1&&!this.rs.auto){this.hint('Hold to raise the bar.\nKeep the fish inside!');/* Rob (Dec 18): the reel panel hid the guide; keep it above the panel */if(this.hintC){const s0=this.reel.scale,h0=this.hintC.scale;this.reel.setScale(1);this.hintC.setScale(1);const rb=this.reel.getBounds(),hb=this.hintC.getBounds();this.reel.setScale(s0);this.hintC.setScale(h0);if(hb.bottom>rb.top-this.u(6))this.hintC.y-=hb.bottom-(rb.top-this.u(6))}if(!f.reelIntro){this.rs.wait=1;this.rs.waitT=now()+1200;this.reelHint.setText('Tap and hold to start')}} /* Rob: first reel waits so the player can read the rules */
@@ -3895,8 +3938,8 @@ class FishUI extends BaseUI{
     const give=()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 stamina!');this.refresh()};
     this.watchAd(give)}
   autoTap(){const st=G.st,f=st.fish;
-    if(!ownAuto()){this.buyStub('autoFish',()=>{f.autoOn=true;save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
-    f.autoOn=!f.autoOn;save();this.toast(f.autoOn?'Auto-fishing on.':'Auto-fishing off.');this.refresh()}
+    if(!ownAuto()){this.buyStub('autoFish',()=>{f.autoOn=true;if(G.fw)G.fw.autoGo=true;/* bought by tapping Auto: that tap starts it */save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
+    f.autoOn=!autoRunning();if(G.fw)G.fw.autoGo=f.autoOn;save();this.toast(f.autoOn?'Auto-fishing on.':'Auto-fishing off.');this.refresh()}
   // ---------- Fish Monger ----------
   openMonger(tab='sell'){const u=v=>this.u(v),st=G.st,f=st.fish,w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(24),u(500));fishDaily();if(f.tut===2&&f.jHint===1&&tab==='log'){this.hint(null)}else if(f.tut===2&&f.jHint!==1){f.tut=3;save();this.hint(null)}
     const lines=['Fresh catch? I pay in Fishy Tokens!','The pond\'s lively today.','Folks say a Sunscale Koi glows near the reeds...','A better rod makes your green bar bigger!',`Today's deal: ${BOOSTS[f.deal].name} is on sale!`];
@@ -4253,12 +4296,9 @@ class LumUI extends BaseUI{
     Snd.buy();Snd.plankSting();haptic(12);this.bump(this.plIc);this.toast(n>1?`Traded for ${n} planks!`:'Traded for a plank!');this.shopTab('trade');this.refresh()}
   secSell(b,y0,y1){const st=G.st,l=st.lum,u=v=>this.u(v),w=this.sW;this.invRow(b,y0+u(20));let y=y0+u(80);
     b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(36),y-u(4),'ilog',1));b.add(this.txt(-w/2+u(68),y-u(14),'Logs',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
-    b.add(this.img(-w/2+u(74),y+u(8),'coin',.4));b.add(this.txt(-w/2+u(84),y+u(8),String(LOG_SELL),11,'#fff3a6',{ox:0,stroke:'#3d2b2e',num:true}));b.add(this.txt(-w/2+u(104),y+u(8),'each',11,'#e2cb9c',{ox:0}));
-    const s10=this.nbtn(w/2-u(108),y+u(16),u(76),u(30),'Sell',Math.min(10,l.logs)||10,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',Math.min(10,l.logs))});this.setEnabled(s10,l.logs>0);b.add(s10);
-    const sa=this.nbtn(w/2-u(38),y+u(16),u(60),u(30),'All',null,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',l.logs)});this.setEnabled(sa,l.logs>0);b.add(sa);
-    y+=u(82);b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(36),y-u(4),'iplank',1.1));b.add(this.txt(-w/2+u(68),y-u(14),'Planks',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
-    b.add(this.img(-w/2+u(74),y+u(8),'coin',.4));b.add(this.txt(-w/2+u(84),y+u(8),String(PLANK_SELL),11,'#fff3a6',{ox:0,stroke:'#3d2b2e',num:true}));b.add(this.txt(-w/2+u(114),y+u(8),'each',11,'#e2cb9c',{ox:0}));
-    const sp=this.nbtn(w/2-u(56),y+u(16),u(76),u(30),'Sell',1,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('planks',1)});this.setEnabled(sp,l.planks>0);b.add(sp);
+    b.add(this.img(-w/2+u(74),y+u(8),'coin',.4));b.add(this.txt(-w/2+u(90),y+u(8),String(LOG_SELL),11,'#fff3a6',{ox:0,stroke:'#3d2b2e',num:true}));b.add(this.txt(-w/2+u(106),y+u(8),'each',11,'#e2cb9c',{ox:0}));
+    const s10=this.nbtn(w/2-u(120),y+u(14),u(76),u(30),'Sell',Math.min(10,l.logs)||10,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',Math.min(10,l.logs))});this.setEnabled(s10,l.logs>0);b.add(s10);
+    const sa=this.nbtn(w/2-u(50),y+u(14),u(60),u(30),'All',null,{style:'btnSel',size:12,color:'#4a2f22',onTap:()=>this.sell('logs',l.logs)});this.setEnabled(sa,l.logs>0);b.add(sa);
     b.add(this.txt(0,y+u(52),'',11,'#a84a3a',{wrap:w-u(40)}))}
   sell(k,n){const st=G.st,l=st.lum,res=actSellWood(k,n);if(!res.ok)return;const g=res.gold;this.logShown=l.logs;this.plShown=l.planks;save();
     Snd.buy();this.time.delayedCall(80,()=>g>10?Snd.coinsUp():Snd.coin());haptic(10);this.toast(`+${g} gold`);this.shopTab('sell');this.refresh()}

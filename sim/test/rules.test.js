@@ -25,6 +25,22 @@ test('farming: plant, water, harvest, level up, sell, all balanced', () => {
   clean(sim);
 });
 
+test('the bin buys every crop and good at its own price; planks and nails cannot be sold anywhere (Rob, Dec 21)', () => {
+  const sim = postTut({ strict: true }), { api: a, st } = sim;
+  for (const k of [...Object.keys(a.CROPS), ...Object.keys(a.GOODS)]) {
+    st.items[k] = 2;
+    const gold = st.gold, res = sim.do('actSellBin', k, 2);
+    assert.ok(res.ok, `${k} can be sold`);
+    assert.strictEqual(st.gold - gold, 2 * a.binPrice(k), `${k} pays the bin price`);
+  }
+  Object.assign(st.lum, { planks: 3, logs: 3 }); st.nails = 3;
+  const before = JSON.stringify(st);
+  for (const k of ['plank', 'planks', 'nail', 'nails', 'logs']) assert.strictEqual(a.actSellBin(k, 1).why, 'unsellable', k);
+  for (const k of ['planks', 'nails']) assert.strictEqual(a.actSellWood(k, 1).why, 'keep', k);
+  assert.strictEqual(JSON.stringify(st), before, 'a refused sale changes nothing');
+  assert.ok(a.actSellWood('logs', 3).ok);
+});
+
 test('orders and Hazel pay once: the second hand-over is refused', () => {
   const sim = postTut({ strict: true });
   sim.st.nextOrder = 0;
@@ -62,6 +78,12 @@ test('woods: chop to fell, trade, sell, axe, refused without energy', () => {
   sim.st.lum.logs = 50; sim.st.gold = 600;
   assert.ok(sim.do('actTrade', 2).ok);
   assert.ok(sim.do('actSellWood', 'logs', 5).ok);
+  // Rob, Dec 21: planks are never for sale
+  const wood = [sim.st.gold, sim.st.lum.planks];
+  sim.st.lum.planks += 3;
+  assert.strictEqual(sim.do('actSellWood', 'planks', 1).ok, false);
+  sim.st.lum.planks -= 3;
+  assert.deepStrictEqual([sim.st.gold, sim.st.lum.planks], wood);
   assert.ok(sim.do('actBuyAxe').ok);
   sim.st.lum.en = 0; sim.st.lum.t = sim.now;
   assert.strictEqual(sim.do('actChop').why, 'energy');

@@ -76,7 +76,7 @@ const LEDGER = {
   actChop: ({ a, prev }) => ({ delta: [['lum.en', prev.lum.hits === 0 ? -a.EN_COST : 0], ['lum.hits', 1]] }),
   actFell: ({ a, res }) => ({ delta: [['lum.logs', res.logs], ['lum.planks', res.plank], ['xp', res.glow ? a.GLOW_XP : a.FELL_XP], ['lum.felled', 1]] }),
   actTrade: ({ a, prev, res }) => ({ delta: [['lum.logs', -res.n * a.AXES[prev.lum.axe].rate], ['lum.planks', res.n]] }),
-  actSellWood: ({ a, args: [k], res }) => ({ delta: [[`lum.${k}`, -res.n], ['gold', res.n * (k === 'logs' ? a.LOG_SELL : a.PLANK_SELL)]] }),
+  actSellWood: ({ a, args: [k], res }) => ({ delta: [[`lum.${k}`, -res.n], ['gold', res.n * a.LOG_SELL]] }),
   actBuyAxe: ({ a, prev }) => {
     const nx = a.AXES[prev.lum.axe + 1];
     return { delta: [['gold', -nx.cost], ['lum.logs', -nx.logs], ['lum.axe', 1]] };

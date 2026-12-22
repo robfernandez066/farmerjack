@@ -86,7 +86,9 @@ function actDeclineOrder(){const st=G.st;if(st.tut<99)return{ok:false,why:'tutor
 
 /* ---- shipping bin (was a closure inside UI.openBin) ---- */
 const binPrice=k=>ITEM(k).sell+Math.round(ITEM(k).sell*(pb('bin')+jb('bluegill')));
-function actSellBin(k,n){const st=G.st;n=Math.min(n,st.items[k]);if(n<=0)return{ok:false,why:'none'};if(CROPS[k])qProg('ship',{n});st.items[k]-=n;const g=n*binPrice(k);st.gold+=g;return{ok:true,n,gold:g}}
+/* Rob (Dec 21): the bin buys every crop and every good at its normal price. Planks and nails can't be sold anywhere: they are not items here, and actSellWood takes only logs */
+const binSells=k=>!!ITEM(k)&&ITEM(k).sell>0;
+function actSellBin(k,n){const st=G.st;if(!binSells(k))return{ok:false,why:'unsellable'};n=Math.min(n,st.items[k]||0);if(n<=0)return{ok:false,why:'none'};if(CROPS[k])qProg('ship',{n});st.items[k]-=n;const g=n*binPrice(k);st.gold+=g;return{ok:true,n,gold:g}}
 
 /* ---- land and buildings (were UI.buyExpansion + Farm.expand, UI.placeBld) ---- */
 /* Only the next piece of land (the farm shows one sign, for st.exp), once its level is reached. */
@@ -140,7 +142,8 @@ function actFell(){const st=G.st,l=st.lum;if(!(l.hits>=HITS))return{ok:false,why
   l.hits=0;l.first=false;l.felled++;qProg('fell');l.logs+=res.logs;l.planks+=res.plank;l.tot.logs+=res.logs;l.tot.planks+=res.plank;st.xp+=res.glow?GLOW_XP:FELL_XP;
   l.glow=l.nextGlow||(l.felled>1&&grand()<GLOW_ODDS);l.nextGlow=false;res.ok=true;return res}
 function actTrade(n){const l=G.st.lum,rate=AXES[l.axe].rate;n=Math.min(n,Math.floor(l.logs/rate));if(n<1)return{ok:false,why:'logs'};l.logs-=n*rate;l.planks+=n;return{ok:true,n,logs:n*rate}}
-function actSellWood(k,n){const st=G.st,l=st.lum;n=Math.min(n,l[k]);if(n<1)return{ok:false,why:'none'};l[k]-=n;const g=n*(k==='logs'?LOG_SELL:PLANK_SELL);st.gold+=g;return{ok:true,n,gold:g}}
+/* Only logs sell. Planks and nails are never for sale (Rob, Dec 21). */
+function actSellWood(k,n){const st=G.st,l=st.lum;if(k!=='logs')return{ok:false,why:'keep'};n=Math.min(n,l[k]);if(n<1)return{ok:false,why:'none'};l[k]-=n;const g=n*LOG_SELL;st.gold+=g;return{ok:true,n,gold:g}}
 function actBuyAxe(){const st=G.st,l=st.lum,nx=AXES[l.axe+1];if(!nx||st.gold<nx.cost||l.logs<nx.logs)return{ok:false,why:nx?'cost':'max'};st.gold-=nx.cost;l.logs-=nx.logs;l.axe++;return{ok:true,axe:nx}}
 
 /* ================= Phase 2B (Dec 20): production, upgrades, Blacksmith, claims ================= */
