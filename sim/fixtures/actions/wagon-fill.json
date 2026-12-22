@@ -1,0 +1,135 @@
+{
+ "case": "wagon-fill",
+ "src": "124d934198cb",
+ "pre": "(s) => { Object.assign(s, { level: 19, xp: 0, wagon: { t: 0, cr, n: 2 } }); Object.assign(s.items, items); }",
+ "steps": [
+  {
+   "eval": "__G.ui.openWagon()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Fill",
+   "nth": 0
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 410
+    },
+    {
+     "path": "xp",
+     "before": 26600,
+     "after": 26621
+    },
+    {
+     "path": "items.wheat",
+     "before": 30,
+     "after": 6
+    },
+    {
+     "path": "wagon.cr.0.done",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "wagon": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 2
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 410
+    },
+    {
+     "path": "xp",
+     "before": 26600,
+     "after": 26621
+    },
+    {
+     "path": "items.wheat",
+     "before": 30,
+     "after": 6
+    },
+    {
+     "path": "wagon.cr.0.done",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "wagon": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 2
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 410
+    },
+    {
+     "path": "xp",
+     "before": 26600,
+     "after": 26621
+    },
+    {
+     "path": "items.wheat",
+     "before": 30,
+     "after": 6
+    },
+    {
+     "path": "wagon.cr.0.done",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "wagon": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 2
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

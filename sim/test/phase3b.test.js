@@ -145,7 +145,7 @@ test('Phase 3B systems: off = no 3B rule runs and Phase 3A runs keep their exact
   for (const k of ['actFestGive', 'actPetAdopt', 'actPetDig', 'actPetLevel', 'actPetLock', 'actPetReroll', 'actCommission', 'festState', 'digSt', 'pedTick', 'actPedBuy', 'actPedDone']) assert.ok(!used.has(k), k);
   assert.ok(!('petRerolls' in r.metrics) && !('pedBuys' in r.metrics) && !('pet' in r.time.activeMinByArea) && !('festival' in r.time.activeMinByArea) && !('peddler' in r.time.activeMinByArea));
   assert.deepStrictEqual(r.systems, ['board', 'boosts', 'journal', 'shop', 'well']);
-  assert.deepStrictEqual(APPROVED.slice().sort(), ['board', 'boosts', 'comm', 'comp', 'fest', 'fruit', 'gh', 'hive', 'journal', 'ped', 'pet', 'sheep', 'shop', 'sprk', 'well'], 'Phase 3A + 3B + 3C approved');
+  assert.deepStrictEqual(APPROVED.slice().sort(), ['board', 'boosts', 'comm', 'comp', 'fest', 'fruit', 'gh', 'hive', 'jewel', 'journal', 'mine', 'museum', 'ped', 'pet', 'sheep', 'shop', 'sprk', 'wagon', 'well'], 'Phase 3A + 3B + 3C + 3D approved');
   const sys = systemsFor('optimizer', 'boosts,journal,board,shop,well,fest,pet,comm,ped');
   const a = runPlayer({ seed: 4, profile: P, days: 10, systems: sys });
   const b = runPlayer({ seed: 4, profile: P, days: 10, systems: sys });

@@ -176,11 +176,7 @@ function wagArrive(){const w=wagSt(),cr=[];for(let i=0;i<3;i++)cr.push(wagCrate(
 function wagHere(){const st=G.st;if(!st||st.tut<99||st.level<WAG_UNLOCK)return false;const w=wagSt();if(!w.cr&&now()>=w.t)wagArrive();return !!w.cr}
 const wagPay=c=>Math.round(Math.max(c.n*itemOf(c.k).sell*1.5,200+10*G.st.level)+20);
 function wagBonus(){const w=wagSt();return w.cr?Math.round(w.cr.reduce((a,c)=>a+wagPay(c),0)*.5):0}
-function wagFill(i){const st=G.st,w=wagSt(),c=w.cr&&w.cr[i];if(!c||c.done||(st.items[c.k]||0)<c.n)return 0;st.items[c.k]-=c.n;c.done=1;const g=wagPay(c);st.gold+=g;st.xp+=Math.round(g/20);save();return g}
-function wagSwap(i){const w=wagSt(),c=w.cr&&w.cr[i];if(!c||c.done||c.sw)return;const nc=wagCrate(w.cr.map(x=>x.k));nc.sw=1;w.cr[i]=nc;save()}
 function wagCan(){const st=G.st,w=wagSt();return !!w.cr&&(w.cr.every(c=>c.done)||w.cr.some(c=>!c.done&&(st.items[c.k]||0)>=c.n))}
-function wagSend(){const st=G.st,w=wagSt();if(!w.cr||!w.cr.every(c=>c.done))return null;const g=wagBonus(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),sd=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
-  st.gold+=g;st.xp+=xp;st.seeds[sd]=(st.seeds[sd]||0)+4;w.cr=null;w.t=now()+WAG_AWAY;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;save();return{g,xp,sd}}
 /* the pet digs up one treasure a day near its bed */
 function digSt(){const st=G.st,p=st&&st.pet;if(!p||!p.has||st.tut<99||st.level<DIG_UNLOCK)return null;const dk=dayKey();if(!p.dig||p.dig.day!==dk){let pos=null;const c0=Math.floor(PET_X/T),r0=Math.floor(PET_Y/T);
   for(let t=0;t<40&&!pos;t++){const c=c0+Math.floor(grand()*7)-3,r=r0+Math.floor(grand()*5)-1;if(c<1||r<1||!quietTile(c,r)||(Math.abs(c-c0)<=1&&Math.abs(r-r0)<=1))continue;if(typeof tileFree==='function'&&tileFree(c,r,{k:'_dig'}))pos=[(c+.5)*T,(r+.6)*T]}

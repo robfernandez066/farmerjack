@@ -38,6 +38,7 @@ const DAILY_ROLLOVER = {
   'town.day': ['town.bought', 'town.sold'],
   'town.wish': ['town.wishN'],
   'town.board.day': ['town.board'],
+  'mine.day': ['mine.adUsed'], // mineDaily (Phase 3D)
 };
 /* Lazy initialisation: a missing map/list created empty the first time code reads it (e.g. jb() creating fish.jc).
    It holds nothing yet, so it is not a gameplay change. */
@@ -226,6 +227,36 @@ const STATE = [
     },
   },
   {
+    id: 'phase3d-limits', desc: 'Wagon crates, the mine (pick, swings, rock), worn jewelry and Museum trophies stay within the tables',
+    check: ({ api, st }) => {
+      const out = [], w = st.wagon, m = st.mine;
+      if (w && w.cr) {
+        if (w.cr.length !== 3) out.push(`wagon with ${w.cr.length} crates`);
+        for (const c of w.cr) {
+          if (!(isInt(c.n) && c.n > 0) || !(api.CROPS[c.k] || api.GOODS[c.k])) out.push(`wagon crate wants ${c.n} ${c.k}`);
+          if (![0, 1].includes(c.done) || ![0, 1].includes(c.sw)) out.push(`wagon crate ${c.k} has done ${c.done}, sw ${c.sw}`);
+        }
+      }
+      if (m) {
+        if (!api.PICKS[m.pick]) out.push(`pick ${m.pick}`);
+        // no upper limit: a new pick bought mid-rock, or a save made between the last swing and the break, keeps the swings
+        if (!(isInt(m.hits) && m.hits >= 0)) out.push(`${m.hits} swings on a rock`);
+        if (m.rock != null && !api.MROCKS.some((r) => r.k === m.rock)) out.push(`rock ${m.rock}`);
+        if (!(isInt(m.tot) && m.tot >= 0)) out.push(`${m.tot} rocks broken`);
+      }
+      for (const [t, p] of Object.entries((st.jewel && st.jewel.eq) || {})) {
+        if (!api.JW_T[t]) out.push(`jewelry in unknown place ${t}`);
+        if (p && (!api.JW_G[p.g] || !api.PASSIVES[p.k] || !(isInt(p.t) && p.t >= 0 && p.t < api.PTIERS.length))) out.push(`${t} is ${JSON.stringify(p)}`);
+      }
+      for (const [id, v] of Object.entries((st.museum && st.museum.got) || {})) {
+        const t = api.TROPHIES.find((x) => x.id === id);
+        if (!t || v !== 1) out.push(`trophy ${id} = ${v}`);
+        else if (api.trophyVal(t) < t.n) out.push(`trophy ${id} on show at ${api.trophyVal(t)}/${t.n}`);
+      }
+      return out;
+    },
+  },
+  {
     id: 'nail-cap', desc: "The Blacksmith's gold nails bought today never pass the daily cap",
     check: ({ api, st }) => { const n = st.smith && st.smith.bought; return n == null || (isInt(n) && n >= 0 && n <= api.NAIL_DAY) ? [] : [`${n} gold nails bought today (cap ${api.NAIL_DAY})`]; },
   },
@@ -283,6 +314,8 @@ const STATE = [
       gate(st.fish && Object.values(st.fish.log || {}).some((n) => n > 0), api.FISH_UNLOCK, 'Fish caught');
       gate(st.lum && st.lum.felled > 0, api.LUM_UNLOCK, 'Tree felled');
       gate(st.mine && st.mine.tot > 0, api.MINE_UNLOCK, 'Mine used');
+      gate(st.wagon && st.wagon.cr, api.WAG_UNLOCK, 'Market Wagon here');
+      gate(st.jewel && Object.values(st.jewel.eq).some(Boolean), api.JEWEL_UNLOCK, 'Jewelry worn');
       gate(st.smith && Object.values(st.smith.tools || {}).some((n) => n > 0), api.SMITH_UNLOCK, 'Blacksmith tool upgrade');
       return out;
     },
