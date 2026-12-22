@@ -113,7 +113,7 @@ class BaseUI extends Phaser.Scene{
     // every closable panel works the same way: X in the top-right corner, or tap outside
     const lock=!!o.lock;const close=()=>{this.tapGuard();if(o.onClose)o.onClose();else this.closeModal()};
     build(c,w,h);this.autoFit(c);if(D)this.panelHead(c,w,h,D);
-    if(!lock){const x=D?this.button(w/2-u(31),-h/2+u(HDR_H/2),u(44),u(44),{icon:'icX',style:'btnX2',pitch:.9,onTap:close}):this.button(w/2-u(8),-h/2+u(8),u(34),u(34),{icon:'icX',style:'btnR',iconScale:.7,pitch:.9,onTap:close});x.tutKey='any';c.add(x);c.xBtn=x;dim.on('pointerdown',p=>{if(this.modal!==c)return;if(Math.abs(p.x-W/2)<=w/2&&Math.abs(p.y-cy)<=h/2)return;/* double tap on a building: the second tap must not close what the first one opened */if(this.reTap(p))return;close()})}if(this.swap)return c;if(D){{const p=this.input.activePointer,f=c.fresh={x:p.x,y:p.y,t:Infinity};this.onceShown(()=>{f.t=Date.now()+500})}/* only the spot that was tapped, counted from when the panel is on screen */c.y=cy+u(36);c.setAlpha(0);dim.setAlpha(0);this.tweens.add({targets:c,y:cy,alpha:1,duration:200,ease:'Quad.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}c.setScale(.6).setAlpha(0);dim.setAlpha(0);
+    if(!lock){const x=D?this.button(w/2-u(31),-h/2+u(HDR_H/2),u(44),u(44),{icon:'icX',style:'btnX2',pitch:.9,onTap:close}):this.button(w/2-u(8),-h/2+u(8),u(34),u(34),{icon:'icX',style:'btnR',iconScale:.7,pitch:.9,onTap:close});x.tutKey='any';c.add(x);c.xBtn=x;dim.on('pointerdown',p=>{if(this.modal!==c)return;if(Math.abs(p.x-W/2)<=w/2&&Math.abs(p.y-cy)<=h/2)return;/* double tap on a building: the second tap must not close what the first one opened */if(this.reTap(p))return;close()})}if(this.swap)return c;if(D||o.guard){const p=this.input.activePointer,f=c.fresh={x:p.x,y:p.y,t:Infinity};this.onceShown(()=>{f.t=Date.now()+500})}/* only the spot that was tapped, counted from when the panel is on screen */if(D){c.y=cy+u(36);c.setAlpha(0);dim.setAlpha(0);this.tweens.add({targets:c,y:cy,alpha:1,duration:200,ease:'Quad.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}c.setScale(.6).setAlpha(0);dim.setAlpha(0);
     this.tweens.add({targets:c,scale:1,alpha:1,duration:260,ease:'Back.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}
   /* ---- Menu redesign shell (Rob, Dec 21). A panel docked to the bottom: wood header (icon, title, X), scrolling body, fixed footer. It goes through openModal,
      so lock/keep popups, the popup queue, tap-outside and still() work the same. Text is never shrunk by autoFit: long lists scroll instead.
@@ -172,13 +172,13 @@ class BaseUI extends Phaser.Scene{
     const t=this.txt(W/2,H/2-u(24),'A short rewarded ad would play here.\n(Stub: no real ads in this prototype)',15,'#ffffff',{wrap:W-u(60)}).setDepth(201);const cd=this.txt(W/2,H/2+u(36),'3',26,'#f5c542',{num:true}).setDepth(201);
     let n=3;this.time.addEvent({delay:700,repeat:2,callback:()=>{n--;cd.setText(String(n));if(n===0){[dim,t,cd].forEach(o=>o.destroy());this.blocking=false;give()}}})}
   // stands in for the App Store / Google Play sheet. Test purchases only: nothing is charged
-  buyStub(id,done){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),h=u(310);
+  /* back: where closing it without buying goes (the Shop) */
+  buyStub(id,done,back){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc,12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),h=u(142)+ds.height+u(84);/* as tall as its text needs */
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Test store',13,'#8a6a5a',{bold:true}));
       c.add(this.slice(0,-h/2+u(74),u(64),u(58),'chip'));c.add(this.img(0,-h/2+u(74),P.ico,.9));
       c.add(this.txt(0,-h/2+u(124),P.name,19,'#4a2f22',{bold:true}));
-      c.add(this.txt(0,-h/2+u(166),P.desc,12,'#6a4a3a',{wrap:w-u(40)}));
-      c.add(this.txt(0,h/2-u(76),'',10,'#8a6a5a',{wrap:w-u(40)}));
-      c.add(this.button(0,h/2-u(36),u(150),u(44),{label:'Buy '+P.price,style:'btnG',size:17,color:'#24401a',pitch:1.2,onTap:()=>{this.closeModal(true);grantProduct(id);Snd.buy();Snd.chime();haptic(15);done&&done()}}))})}
+      ds.y=-h/2+u(142);c.add(ds);
+      const bb=this.button(0,h/2-u(36),u(150),u(44),{style:'btnG',pitch:1.2,onTap:()=>{this.closeModal(true);grantProduct(id);Snd.buy();Snd.chime();haptic(15);done&&done()}});this.payLab(bb,'Buy',P.price,null,u(150),'#24401a');c.add(bb)},{onClose:back,guard:true})}
   openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',w=Math.min(this.W-u(24),u(300)),h=(farm?u(428):u(282))+u(40);
     this.openModal(w,h,c=>{{const tt=this.txt(0,-h/2+u(28),'Settings',20,'#4a2f22',{bold:true});c.add(tt);tt.setInteractive();tt.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}
       /* Rob (Dec 17): Master / Music / Sound effects / Ambience sliders (replace the on/off toggles) */
