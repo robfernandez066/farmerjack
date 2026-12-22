@@ -49,11 +49,46 @@ class Farm extends Phaser.Scene{
   openView(){/* frame the farmhouse, the plots and the farmer between the HUD bars */const st=G.st;if(!st.cam){this.fit();return}const W=this.scale.width,H=this.scale.height,S=G.S,P=st.plots||[],late=P.some(p=>p.r>=24),far=!!(st.bpos&&st.bpos.home)||P.some(p=>p.c<14||p.c>22||p.r<17||p.r>25),/* plots or the farmhouse moved: frame wherever they are now */hb=bTiles('home',HOME_X,HOME_Y),mm=(f,a,d)=>far?f(d,...P.map(a)):0,
     x0=far?(mm(Math.min,p=>p.c,hb[0])-.5)*T:9.5*T,x1=far?Math.max(x0+14.5*T,(mm(Math.max,p=>p.c,hb[2])+2.5)*T):24*T /* room for the side buttons */,y0=far?(mm(Math.min,p=>p.r,hb[1])-1)*T:13*T,y1=far?(mm(Math.max,p=>p.r,hb[3])+1.5)*T:(late?26:23.5)*T,top=104*S,bot=124*S;
     const z=Math.max(G.z0*.5,Math.min(G.z0*1.1,(W-16*S)/(x1-x0),(H-top-bot)/(y1-y0)));const hw=(W-16*S)/2/z,hh=(H-top-bot)/2/z,cl=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v)),fx=STOP_X-20,fy=PATH_Y-12;/* the farmer roams now, so the opening view centers on his usual spot */st.zoom=z/G.z0;st.camX=cl(fx,x1-hw,x0+hw);st.camY=cl(fy,y1-hh,y0+hh)+(bot-top)/2/z;this.fit()} /* farmer as close to centre as the framing allows */
-  fit(){const cam=this.cameras.main,st=G.st;cam.setZoom(this.zlim(G.z0*(st.cam?st.zoom:1)));cam.centerOn(st.camX&&st.cam?st.camX:CAM0.x,st.camY&&st.cam?st.camY:CAM0.y)}
-  zlim(z){/* FJ-005: never zoom out past the map edge, so no green gutters on wide screens */const c=this.cameras.main,lo=Math.max(G.z0*.45,c.width/WW,c.height/WH);return Phaser.Math.Clamp(z,lo,Math.max(lo,G.z0*1.6))}
+  fit(){const cam=this.cameras.main,st=G.st;cam.setZoom(this.zlim(G.z0*(st.cam?st.zoom:1)));this.layBounds();cam.centerOn(st.camX&&st.cam?st.camX:CAM0.x,st.camY&&st.cam?st.camY:CAM0.y)}
+  /* ---------- Layout Mode (Rob, Dec 22): a view inside Build mode. Everything that can be moved shows as a box of its exact tiles with
+     its name and size (its icon on a single tile), the rest is faded, and the whole farm can be zoomed into view. Only the drawing
+     changes: placing, moving and removing run the same code as Build mode. ---------- */
+  layoutSet(on){const c=this.cameras.main;if(!!G.layout===on)return;if(on){this.layCam={x:c.midPoint.x,y:c.midPoint.y,z:c.zoom};G.layout=true;this.layoutTick();return}
+    G.layout=false;const b=this.layCam;this.layCam=null;this.layObjs().forEach(o=>o.destroy());this.layG=this.layV=this.layKey=null;this.layT=[];this.children.list.forEach(o=>{o.cameraFilter&=~c.id});c.setBackgroundColor('rgba(0,0,0,0)');
+    c.setBounds(0,0,WW,WH);c.setZoom(this.zlim(b?b.z:c.zoom));if(b)c.centerOn(b.x,b.y);this.camMoved()}
+  layObjs(){return[this.layG,this.layV,...(this.layT||[])].filter(o=>o&&o.scene)}
+  /* the part of the screen between the top bar and the Build panel */
+  layOpen(){const top=62*G.S,bot=G.ui.decoPH||0,c=this.cameras.main;return{top,bot,w:c.width,h:c.height-top-bot}}
+  /* room past the map edge, so every tile can be brought into the open part and a farm smaller than the screen sits in its middle */
+  layBounds(){const c=this.cameras.main;if(!G.layout)return;const v=this.layOpen(),z=c.zoom,px=Math.max(0,(v.w/z-WW)/2),py=Math.max(0,(v.h/z-WH)/2);c.setBounds(-px,-py-v.top/z,WW+px*2,WH+py*2+(v.top+v.bot)/z)}
+  /* the boxes: [color, first column, first row, columns, rows, name, icon key] */
+  layList(){const st=G.st,m=this.moving,pv=G.deco&&G.deco.pv,out=[],B=(k,t,o)=>out.push([BSMALL[k]?0xc79bf0:0xf2b04a,t[0],t[1],t[2]-t[0]+1,t[3]-t[1]+1,LAY_NAME[k]||bItem(k).name,k,o]),
+      D=(k,c,r,o)=>{const d=decoOf(k),h=d.rows||1;out.push([d.g?0xd8c8a4:isBuild(d)?0x74cf8c:0xf4a6c8,c,r-h+1,d.w||1,h,d.name,k,o])};
+    st.plots.forEach(p=>{if(p!==G.movP)out.push([0x9a6844,p.c,p.r,1,1])});const ds=(st.deco||[]).filter(o=>o!==G.movO&&decoOf(o.k));ds.filter(o=>decoOf(o.k).g).forEach(o=>D(o.k,o.c,o.r));ds.filter(o=>!decoOf(o.k).g).forEach(o=>D(o.k,o.c,o.r));
+    bList().forEach(([k,x,y])=>{if(k!==G.movB)B(k,bTiles(k,x,y))});
+    /* what is being carried or previewed: blue where it fits, red where it doesn't */const ok=o=>o.ok?1:2;
+    if(m&&m.gh){if(m.b)B(m.b,bTiles(m.b,...bAt(m.b,m.c,m.r)),ok(m));else if(m.p)out.push([0x9a6844,m.c,m.r,1,1,null,null,ok(m)]);else D(m.o.k,m.c,m.r,ok(m))}
+    else if(pv&&G.deco.k)if(pv.x!=null)B(G.deco.k,bTiles(G.deco.k,pv.x,pv.y),ok(pv));else if(decoOf(G.deco.k))D(G.deco.k,pv.c,pv.r,ok(pv));
+    return out}
+  /* a piece's menu icon, s wide; the farmhouse, bin and others that are not in the Build list have none, so their own picture */
+  layIcon(k,x,y,s){let im;const g=BGHOST[k];if(g&&!bItem(k)){im=this.add.image(x,y,g[0],k==='home'?homeTier():g[1]==='v6'?V6F.idle:g[1]);im.setScale(s/Math.max(im.width,im.height))}
+    else{const i=G.ui.bIcon(k,0,0),q=G.ui.img(0,0,'b_mill',1);im=this.add.image(x,y,i.texture.key,i.frame.name).setOrigin(i.originX,i.originY).setScale(i.scaleX*s/q.displayWidth);i.destroy();q.destroy()}return im}
+  layoutTick(){const cam=this.cameras.main,add=o=>{o.lay=1;return o};
+    if(!this.layG||!this.layG.scene){this.layKey=null;this.layT=[];this.layV=add(this.add.rectangle(-2000,-2000,WW+4000,WH+4000,0xf3efdc,.42).setOrigin(0).setDepth(8800));this.layG=add(this.add.graphics().setDepth(8900));
+      const p=this.textures.getPixel(4,4,'ground');cam.setBackgroundColor(p?p.color:0x7fae5a);DECOR.forEach(d=>{if(d.spr&&d.k!=='house')d.spr.lay=1});this.groundImg.lay=1}
+    /* everything else on the farm goes unseen by the camera. Their own visible and alpha stay untouched, so nothing has to be put back */
+    this.weeds.forEach(w=>{w.lay=1});[this.decoGrid,this.pvF,this.moving&&this.moving.fp].forEach(o=>{if(o)o.lay=1});this.children.list.forEach(o=>{if(!o.lay)o.cameraFilter|=cam.id});
+    if(!this.panning)this.layBounds();const L=this.layList(),z=cam.zoom,key=z.toFixed(3)+JSON.stringify(L);if(key===this.layKey)return;this.layKey=key;this.layT.forEach(t=>t.destroy());this.layT=[];
+    const g=this.layG.clear(),lw=1/z;g.lineStyle(lw,0x4a6b3a,.35);for(let c=0;c<=WW/T;c++)g.lineBetween(c*T,0,c*T,WH);for(let r=0;r<=WH/T;r++)g.lineBetween(0,r*T,WW,r*T);
+    L.forEach(([col,c,r,w,h,name,k,st],i)=>{const x=c*T,y=r*T,bw=w*T,bh=h*T;g.fillStyle(st?st===1?0x8ad0ff:0xff7a6a:col,.92).fillRect(x+.5,y+.5,bw-1,bh-1);g.lineStyle(Math.max(.8,1.5*lw),st?st===1?0x2f7fd0:0xd0402a:0x493126,1).strokeRect(x+.5,y+.5,bw-1,bh-1);if(!k)return;const cx=x+bw/2,cy=y+bh/2;
+      if(w*h===1){this.layT.push(add(this.layIcon(k,cx,cy,13).setDepth(8910+i/1e3)));return}
+      /* text keeps one size on screen. Where the name would not fit, the icon stands in for it */const txt=(s,num)=>{const t=add(this.add.text(cx,cy,s,{fontFamily:num?NUMFONT:FONT,fontSize:Math.round(14*G.S)+'px',color:'#2e1d14',align:'center',lineSpacing:-2*G.S}).setOrigin(.5).setScale(1/z).setDepth(8911+i/1e3));this.layT.push(t);return t},
+        fits=(...a)=>Math.max(...a.map(t=>t.displayWidth))<=bw-2&&a.reduce((n,t)=>n+t.displayHeight,0)<=bh-1,sz=txt(w+'x'+h,1);let nm=txt(name);if(!fits(nm,sz)&&name.includes(' ')){this.layT.pop().destroy();nm=txt(name.replace(' ','\n'))}
+      if(fits(nm,sz)){const H=nm.displayHeight+sz.displayHeight;nm.y=cy-H/2+nm.displayHeight/2;sz.y=cy+H/2-sz.displayHeight/2}else{this.layT.pop().destroy();const s=Math.min(bh-1,18*G.S/z),all=s+sz.displayWidth,both=all<=bw-1,ic=add(this.layIcon(k,both?cx-all/2+s/2:cx,cy,s).setDepth(8911+i/1e3));if(both)sz.x=cx+all/2-sz.displayWidth/2;else this.layT.pop().destroy();this.layT.push(ic)}})}
+  zlim(z){/* FJ-005: never zoom out past the map edge, so no green gutters on wide screens */const c=this.cameras.main,v=G.layout&&this.layOpen(),lo=v?/* the whole farm */Math.min(v.w/WW,v.h/WH):Math.max(G.z0*.45,c.width/WW,c.height/WH);return Phaser.Math.Clamp(z,lo,Math.max(lo,G.z0*1.6))}
   toWorld(sx,sy){const c=this.cameras.main;return{x:c.scrollX+c.width/2+(sx-c.width/2)/c.zoom,y:c.scrollY+c.height/2+(sy-c.height/2)/c.zoom}}
   toScreen(wx,wy){const c=this.cameras.main;return{x:(wx-c.scrollX-c.width/2)*c.zoom+c.width/2,y:(wy-c.scrollY-c.height/2)*c.zoom+c.height/2}}
-  zoomAt(z,sx,sy){const c=this.cameras.main,w=this.toWorld(sx,sy);z=this.zlim(z);c.setZoom(z);c.scrollX=w.x-c.width/2-(sx-c.width/2)/z;c.scrollY=w.y-c.height/2-(sy-c.height/2)/z;this.camMoved()}
+  zoomAt(z,sx,sy){const c=this.cameras.main,w=this.toWorld(sx,sy);z=this.zlim(z);c.setZoom(z);this.layBounds();c.scrollX=w.x-c.width/2-(sx-c.width/2)/z;c.scrollY=w.y-c.height/2-(sy-c.height/2)/z;this.camMoved()}
   camMoved(){const c=this.cameras.main;G.st.zoom=c.zoom/G.z0;G.st.camX=c.scrollX+c.width/2;G.st.camY=c.scrollY+c.height/2;this.panAmt=(this.panAmt||0)+1}
   addPlot(p,anim){const x=p.c*T+8,y=p.r*T+8;const under=this.add.image(x,y,'under').setScale(.5).setDepth(-5600);const soil=this.add.image(x,y+8,'tiles',2).setScale(.5).setOrigin(.5,1).setDepth(-5000+p.r);const crop=this.add.image(x,p.r*T+16,'crops',0).setScale(.5).setOrigin(.5,1).setDepth(p.r*T+15).setVisible(false);
     const v={under,soil,crop,stage:null,drop:null};this.vis.set(p,v);this.pmap.set(p.c+','+p.r,p);this.refresh(p,false);
@@ -197,7 +232,7 @@ class Farm extends Phaser.Scene{
     if(D.erase){g.fillStyle(0xff7a6a,.35);(G.st.deco||[]).forEach(o=>{const d=decoOf(o.k);g.fillRect(o.c*T+1,o.r*T+1,(d.w||1)*T-2,T-2)});g.fillStyle(0xff7a6a,.2);G.st.plots.forEach(p=>{if(!p.crop&&!plotBlocked(p))g.fillRect(p.c*T+1,p.r*T+1,T-2,T-2)});return}
     const d=D.k==='plot'?PLOT_D:decoOf(D.k);if(!d){const it=D.k&&bItem(D.k);if(it&&it.bld)this.freeGrid(g,bPiece(it.k));return}if(d.sprk){g.fillStyle(0x6ec8ff,.18);(G.st.deco||[]).forEach(o=>{if(decoOf(o.k).sprk)g.fillRect((o.c-SPRK_R)*T,(o.r-SPRK_R)*T,(SPRK_R*2+1)*T,(SPRK_R*2+1)*T)})}this.freeGrid(g,d)}
   freeGrid(g,d){/* Rob: on winter snow the white grid vanished, so snow gets a blue grid with an outline */const snow=seasonIdx()===3;g.fillStyle(snow?0x3b7be0:0xffffff,snow?.3:.16);g.lineStyle(1,snow?0x1f4fa8:0xffffff,snow?.6:.32);for(let r=2;r<WH/T-1;r++)for(let c=1;c<WW/T-1;c++)if(tileFree(c,r,d)){g.fillRect(c*T+1,r*T+1,(d.w||1)*T-2,T-2);g.strokeRect(c*T+1.5,r*T+1.5,(d.w||1)*T-3,T-3)}}
-  decoAt(c,r){/* placed piece under a tile (tall pieces also answer for the tiles above them) */const st=G.st,D=G.deco;let best=null;(st.deco||[]).forEach(o=>{const d=decoOf(o.k);if(!d)return;if(d.g&&!D)return;const up=d.fruit?3:d.g?0:d.gh?2:1;if(c>=o.c&&c<o.c+(d.w||1)&&r<=o.r&&r>=o.r-up&&(!best||o.r>best.r||(!d.g&&decoOf(best.k).g)))best=o});return best}
+  decoAt(c,r){/* placed piece under a tile (tall pieces also answer for the tiles above them) */const st=G.st,D=G.deco;let best=null;(st.deco||[]).forEach(o=>{const d=decoOf(o.k);if(!d)return;if(d.g&&!D)return;const up=G.layout?(d.rows||1)-1:d.fruit?3:d.g?0:d.gh?2:1;if(c>=o.c&&c<o.c+(d.w||1)&&r<=o.r&&r>=o.r-up&&(!best||o.r>best.r||(!d.g&&decoOf(best.k).g)))best=o});return best}
   /* Rob: press and hold moves anything, in Build mode or not. A still finger for 450ms runs go(); lifting it sooner runs tap(). */
   holdSet(p,o,tap,go){clearTimeout(this.holdT);const h0=this.hold;if(h0&&h0.p!==p&&h0.p.isDown)this.ptrs.set(h0.p.id,{x:h0.p.x,y:h0.p.y});/* second finger: pd turns it into a pinch */const h={o,p,x:p.x,y:p.y,tap};this.hold=h;this.holdT=setTimeout(()=>{if(this.hold===h&&!this.moving&&p.isDown&&!G.ui.modal)go()},450)}
   holdArm(p,o,tap){const d=decoOf(o.k)||{};this.holdSet(p,o,tap&&(()=>{this.fmWork([o.c,o.r-(d.rows||1)+1,o.c+(d.w||1)-1,o.r]);tap()}),()=>{if(G.st.tut>=99)this.moveStart(o,p)})}
@@ -217,7 +252,7 @@ class Farm extends Phaser.Scene{
     else{const d=it.d;c-=d.w?Math.round((d.w-1)/2):0;ok=tileFree(c,r,d);if(d.sprk){this.pvF=this.add.graphics().setDepth(9400);this.sprkCover(this.pvF,c,r)}const gh=this.decoSprite({k,c,r});if(gh.input)gh.disableInteractive();gh.setDepth(9500).setAlpha(.82);this.pvG=gh;D.pv={c,r,ok,crop:!!(d.sprk&&ok&&plotAt(c,r).crop)}}
     if(!ok)this.pvG.setTint(0xff8a8a);this.tweens.add({targets:this.pvG,alpha:{from:.6,to:.9},duration:600,yoyo:true,repeat:-1});return ok}
   pvAuto(k){const cam=this.cameras.main,it=bItem(k);if(!it)return false;let c0,r0;if(it.bld&&BDEF[k]){const p=(G.st.bpos||{})[k]||BDEF[k];c0=Math.floor(p[0]/T);r0=Math.floor(p[1]/T)}else{c0=Math.floor(cam.midPoint.x/T);r0=Math.floor(cam.midPoint.y/T)}
-    const sp=autoSpot(k,c0,r0);if(sp){const [c,r]=sp;this.pvSet(k,c,r);this.panTo((c+.5)*T,r*T-12,Math.max(cam.zoom,G.z0*.8),600);return true}return false}
+    const sp=autoSpot(k,c0,r0);if(sp){const [c,r]=sp;this.pvSet(k,c,r);this.panTo((c+.5)*T,r*T-12,G.layout?cam.zoom:Math.max(cam.zoom,G.z0*.8),600);return true}return false}
   /* Press and hold in Build mode moves anything: a placed piece (m.o), a building (m.b) or a plot (m.p). It stays in the save
      where it was until it is set down on a free tile; the rules (actMove*) do the moving. */
   moveBegin(m,d,p){this.hold=null;this.pend=null;this.downAt=null;this.bagOut=null;this.moving=m;this.dragTool=false;this.panning=false;this.decoDown=null;m.gh.setDepth(9500).setAlpha(.85);if(!this.decoGrid)this.decoGrid=this.add.graphics().setDepth(9000);this.decoGrid.clear();this.freeGrid(this.decoGrid,d);haptic(15);Snd.select();this.edgeFrom(p);this.moveTo(p)}
@@ -233,7 +268,7 @@ class Farm extends Phaser.Scene{
   /* Rob (Dec 21): while a piece is carried, the camera slides gently once the finger is near an edge of the open view (below the top
      bar, above the Build panel). Only after the finger has moved, so picking something up near an edge doesn't start it. */
   edgeFrom(p){this.edge={p,x:p.x,y:p.y,go:false}}
-  update(t,dt){/* a finger lifted over a button or panel: the UI scene on top keeps that event, so the farm notices it here */const h=this.fmHeld;if(h&&!h.isDown)this.fmLift(h);
+  update(t,dt){if(G.layout){if(G.deco)this.layoutTick();else this.layoutSet(false)}/* a finger lifted over a button or panel: the UI scene on top keeps that event, so the farm notices it here */const h=this.fmHeld;if(h&&!h.isDown)this.fmLift(h);
     const e=this.edge;if(!e)return;const p=e.p;if(!(this.moving||this.pvDrag)){this.edge=null;return}if(!p.isDown){this.edge=null;this.pu(p);return}if(!G.st.cam)return;if(!e.go&&Math.hypot(p.x-e.x,p.y-e.y)<14*G.S)return;e.go=true;
     const S=G.S,W=this.scale.width,H=this.scale.height,z=52*S,push=(v,a,b)=>v<a+z?-Math.min(1,(a+z-v)/z):v>b-z?Math.min(1,(v-b+z)/z):0,vx=push(p.x,0,W),vy=push(p.y,62*S,H-(G.deco?G.ui.decoPH||0:0));if(!vx&&!vy)return;
     const c=this.cameras.main,k=230*S*Math.min(dt,50)/1000/c.zoom,x=c.clampX(c.scrollX+vx*k),y=c.clampY(c.scrollY+vy*k);if(x===c.scrollX&&y===c.scrollY)return;c.scrollX=x;c.scrollY=y;c.preRender();this.camMoved();if(this.moving)this.moveTo(p);else this.pvDragTo(p)}
@@ -279,7 +314,7 @@ class Farm extends Phaser.Scene{
     if(this.textures.exists('farmhouse23')){s.setTexture('farmhouse23',t).setScale(.5).setOrigin(.5,125/144);if(s.input)s.input.hitArea.setTo(12,22,136,116)}else if(this.textures.exists('farmhouse13')){s.setTexture('farmhouse13',t).setScale(.5).setOrigin(.5,[105,105,112,112,104][t]/112); /* Rob: house floated: sit each tier's lowest opaque row on the ground */if(s.input)s.input.hitArea.setTo(8,8,112,104)}else s.setScale(1+.04*t);
     if(!this.textures.exists('farmhouse13')){const add=(x,f,sc=.5)=>{const o=this.add.image(s.x+x,s.y+3,'deco8',f).setOrigin(.5,1).setScale(sc).setDepth(s.y+3);this.homeProps.push(o)};
       if(t>=1){add(-24,3);add(24,4)}if(t>=2){add(-36,6)}if(t>=3){add(36,7)}if(t>=4){add(-12,5);add(12,5)}}if(this.glows)this.buildGlows()}
-  flashTile(c,r,ok){const q=this.add.rectangle(c*T+8,r*T+8,T,T,ok?0xffffff:0xff5a4a,.6).setDepth(9001);this.tweens.add({targets:q,alpha:0,duration:350,onComplete:()=>q.destroy()})}
+  flashTile(c,r,ok){const q=this.add.rectangle(c*T+8,r*T+8,T,T,ok?0xffffff:0xff5a4a,.6).setDepth(9001);q.lay=1;this.tweens.add({targets:q,alpha:0,duration:350,onComplete:()=>q.destroy()})}
   constructCoop(){const st=G.st;st.coop.built=true;save();this.buildCoop();const s=this.coopSpr;this.coopBuilding=true;s.setFrame(1).setScale(.5,.1);this.tweens.add({targets:s,scaleY:.5,duration:900,ease:'Back.Out'});this.time.delayedCall(1300,()=>{this.coopBuilding=false;if(s.active)s.setFrame(2)});
     for(let i=0;i<8;i++)this.time.delayedCall(i*150,()=>{Snd.build(i);this.emDirt.explode(5,COOP_X-18+Math.random()*36,COOP_Y-2)});this.time.delayedCall(1200,()=>{this.emSpark.explode(12,COOP_X,COOP_Y-24);Snd.level()})}
   buildQB(){const st=G.st,show=st.tut>=99&&st.level>=QUEST_UNLOCK;if(!show||this.qb)return;
@@ -415,7 +450,7 @@ class Farm extends Phaser.Scene{
     /* press and hold to move. What stands exactly on the touched tile wins (piece, plot, building footprint), then whatever is drawn
        tall enough to reach it, then scenery, which asks to be cleared. Plots stay put while the seed bag or a tool is out. */
     if(!(G.deco&&G.deco.erase)){const w0=this.toWorld(p.x,p.y),c=Math.floor(w0.x/T),r=Math.floor(w0.y/T),q=plotAt(c,r),ex=(G.st.deco||[]).find(o=>decoOn(o,c,r)&&!decoOf(o.k).g),T9=G.st.tut>=99,bs=T9&&!ex&&!q?bList():[];
-      const bh=bs.find(([k,x,y])=>{const t=bTiles(k,x,y);return c>=t[0]&&c<=t[2]&&r>=t[1]&&r<=t[3]}),o0=ex||(q||bh?null:this.decoAt(c,r)),b2=bh||(o0?null:bs.find(([k,x,y])=>{const b=bBox(k,x,y);return w0.x>b[0]&&w0.x<b[2]&&w0.y>b[1]&&w0.y<b[3]}));
+      const bh=bs.find(([k,x,y])=>{const t=bTiles(k,x,y);return c>=t[0]&&c<=t[2]&&r>=t[1]&&r<=t[3]}),o0=ex||(q||bh?null:this.decoAt(c,r)),b2=bh||(o0||G.layout?null:bs.find(([k,x,y])=>{const b=bBox(k,x,y);return w0.x>b[0]&&w0.x<b[2]&&w0.y>b[1]&&w0.y<b[3]}));
       const arm=(id,go)=>this.holdSet(p,id,null,go),low=T9&&!q&&!o0&&!b2&&(G.st.deco||[]).find(o=>decoOn(o,c,r)),nat=T9&&!G.deco&&!G.tool&&!q&&!o0&&!b2&&!low&&natAt(c,r);
       if(o0)this.holdArm(p,o0,null);else if(q){if(T9&&(G.deco||(G.st.cam&&!G.tool&&!G.ui.bagOpen)))arm('P',()=>this.moveStartP(q,p))}else if(b2&&(b2[0]!=='board'||this.qb))arm('B:'+b2[0],()=>this.moveStartB(b2,p));
       else if(low)this.holdArm(p,low,null);else if(nat)arm('N',()=>{this.hold=null;this.bagOut=null;this.panning=false;this.downAt=null;this.ptrs.delete(p.id);haptic(15);Snd.select();G.ui.openClear(nat)})}
