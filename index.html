@@ -986,7 +986,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261222083957';
+const FJ_BUILD='20261222090544';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2471,7 +2471,7 @@ class BaseUI extends Phaser.Scene{
      so lock/keep popups, the popup queue, tap-outside and still() work the same. Text is never shrunk by autoFit: long lists scroll instead.
      o: {title, icon, bodyH, footH=0, body(c,b), foot(c,b), lock, keep, onClose}. bodyH = height the body wants; b = {w, y0, y1} is the box it gets, relative to the panel ---- */
   openPanel(o){const u=v=>this.u(v),fH=o.footH||0,w=Math.min(this.W-u(16),u(380)),h=Math.min(this.H-u(8)-u(72),u(HDR_H)+o.bodyH+fH+u(5));
-    return this.openModal(w,h,c=>{const y0=-h/2+u(HDR_H),y1=h/2-fH-u(5);if(fH){const Q=this.q2();c.add(this.slice(0,h/2-Q*2-fH/2,w-Q*4,fH,'ftr2'))}o.body(c,{w,y0,y1});if(fH&&o.foot)o.foot(c,{w,y0:h/2-fH-this.q2()*2,y1:h/2-this.q2()*2})},{lock:o.lock,keep:o.keep,onClose:o.onClose,dock:{title:o.title,icon:o.icon}})}
+    return this.openModal(w,h,c=>{const y0=-h/2+u(HDR_H),y1=h/2-fH-u(5);if(fH){const Q=this.q2();c.add(this.slice(0,h/2-Q*2-fH/2,w-Q*4,fH,'ftr2'))}o.body(c,{w,y0,y1});if(fH&&o.foot)o.foot(c,{w,y0:h/2-fH-this.q2()*2,y1:h/2-this.q2()*2})},{lock:o.lock,keep:o.keep,onClose:o.onClose,dock:{title:o.title,icon:o.icon,rw:o.rw}})}
   panelHead(c,w,h,D){const u=v=>this.u(v),Q=this.q2(),hh=u(HDR_H)-Q*2,y=-h/2+Q*2+hh/2;c.add(this.slice(0,y,w-Q*4,hh,'hdr2'));let x=-w/2+u(16);if(D.icon||D.pic){const ic=D.pic||this.img(0,y,D.icon,1);ic.y=y;ic.x=x+ic.displayWidth/2;c.add(ic);x=ic.x+ic.displayWidth/2+u(9)}
     const t=this.txt(x,y-u(2),D.title,20,D.col||'#ffecc4',{ox:0});t.setShadow(Q,Q,'#40291f',0,false,true);c.add(this.fitW(t,w/2-u(58)-x-(D.rw||0)/* room kept on the right, before the X */))}
   /* scrolling part of a panel body: rows hidden above or below the window can't be tapped */
@@ -2851,24 +2851,25 @@ class UI extends BaseUI{
       if(q.chest)c.add(this.txt(w/2-u(50),y+u(4),'Done!',13,'#b5ec8f',{stroke:'#3d2b2e',bold:true}));
       else{const cb=this.button(w/2-u(50),y+u(4),u(70),u(32),{label:'Claim',style:'btnSel',size:13,pitch:1.3,onTap:()=>{if(!actClaimQuestChest().ok)return;save();Snd.chestOpen();haptic(20);const m=cb.getWorldTransformMatrix();this.flyCoins(C.gold,m.tx,m.ty);this.flyStars(m.tx,m.ty);cb.setVisible(false);c.add(this.txt(cb.x,cb.y,'Done!',13,'#b5ec8f',{stroke:'#3d2b2e',bold:true}));this.refreshHud();G.farm.qbFx()}});this.setEnabled(cb,all);c.add(cb);c.chestBtn=cb}
       const upd=()=>{if(this.modal!==c){ev.remove();return}const s=Math.ceil(ms()/60000);sub.setText(`New quests in ${Math.floor(s/60)}h ${String(s%60).padStart(2,'0')}m (midnight ET)`)};const ev=this.time.addEvent({delay:1000,loop:true,callback:upd});upd()},{onClose:()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})}})}
-  onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),adN=st.tut>=99?adsLeft():0,OL=orderLines(o),V=vill(o.who),showH=st.tut>=99&&st.level>=FR_UNLOCK,w=Math.min(this.W-u(24),u(320)),h0=adN?u(356):u(290);
-    /* the card grows by a row per extra item (and by ex when the request text is long); D = what the parts above and below the rows shift by */
-    const pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]),sayT=()=>this.txt(-w/2+u(96),0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:w-u(116)});
-    const t0=sayT(),qh=t0.height;t0.destroy();const qTop=-h0/2+u(showH?56:42),qBot=-u(8),xi=(OL.length-1)*u(48),ex=Phaser.Math.Clamp(qh-(qBot-qTop),0,Math.max(0,this.H-u(24)-h0-xi))/* never taller than the screen */,xr=xi+ex,D=xr/2,h=h0+xr;
-    this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(showH?22:26),V.name,20,'#4a2f22',{bold:true}));if(showH)c.add(this.heartRow(0,-h/2+u(44),hearts(o.who),.8));
-      const port=this.portrait(-w/2+u(48),-u(52)+ex/2-D,V.id,0,u(76));c.add(port);/* Rob (Dec 18): villager order lines stay */
-      {const q=sayT();q.y=Phaser.Math.Clamp(-u(58),qTop+qh/2,qBot+ex-qh/2)-D;c.add(q)}
-      /* Rob (Dec 20): multi-item orders show one row per item; Give needs every row covered */let ok=true;OL.forEach((l,i)=>{const ry=u(18)+ex+i*u(48)-D,have=st.items[l.crop]||0,lok=have>=l.qty;if(!lok)ok=false;
-        c.add(this.slice(0,ry,w-u(32),u(44),'chip'));c.add(this.img(-w/2+u(44),ry,'item_'+l.crop,.75));c.add(this.txt(-w/2+u(66),ry-u(1),`x${l.qty}`,18,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));
-        c.add(this.txt(w/2-u(26),ry-u(1),`have ${have}`,14,lok?'#b5ec8f':'#f6b0a2',{ox:1,stroke:'#3d2b2e'}))});
-      {const gy=u(65)+D,gt=this.bonusTxt(0,gy,o.g0!=null?o.g0:o.gold,o.gold,17,'#4a2f22',{bold:true}),xt=this.bonusTxt(0,gy,o.x0!=null?o.x0:o.xp,o.xp,17,'#4a2f22',{bold:true},null,'XP'),ig=u(24)/* icon + gap */,gw=ig+gt.width,xw=ig+xt.width,tw=gw+u(16)+xw,x0=-tw/2;c.add(this.img(x0+u(7),gy+u(1),'coin',.6));gt.x=x0+ig;c.add(gt);c.add(this.img(x0+gw+u(16)+u(7),gy+u(1),'star',.6));xt.x=x0+gw+u(16)+ig;c.add(xt)}
-      const give=this.button(u(56),h/2-u(36),u(110),u(44),{label:'Give',style:'btnG',size:18,pitch:1.2,onTap:()=>this.fulfil()});give.tutKey='give';this.setEnabled(give,ok);this.giveBtn=give;
-      // not enough of a farm crop: offer to switch seeds instead of a dead Give button (polish pass)
-      if(!ok&&OL.length===1&&st.tut>=99&&CROPS[o.crop]&&CROPS[o.crop].unlock<=st.level){/* Rob (Dec 18): short on the crop = Plant, even if its seeds are already picked */give.setVisible(false);const pb=this.button(u(56),h/2-u(36),u(124),u(44),{label:'Plant '+ITEM(o.crop).pl,style:'btnG',size:14,pitch:1.2,onTap:()=>{this.closeModal();this.selectSeed(o.crop);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode();this.toast(`${CROPS[o.crop].name} seeds selected.`)}});this.giveBtn=pb;c.add(pb)}
-      const later=this.button(-u(62),h/2-u(36),u(96),u(44),{label:'Decline',style:'btn',size:16,onTap:()=>this.declineOrder()});later.tutKey='decline';c.add([give,later]);
-      // opt-in rewarded ad: double the gold, capped per day (same cap with Ad-skip)
-      if(adN){const ab=this.button(0,u(100)+D,u(232),u(34),{label:(ownSkip()?'Give for 2x gold':'Watch ad: 2x gold')+` (${adN} left)`,icon:ownSkip()?'coin':'icPlay',iconScale:.5,style:'btnT',size:13,pitch:1.1,onTap:()=>this.watchAd(()=>this.fulfil(AD_ORDER_MUL))});this.setEnabled(ab,ok);c.add(ab)}
-    },{lock:st.tut<99});
+  /* a villager's order (menu redesign): who and hearts in the header, what they say, one row per item (all rows must be covered to give), what it pays */
+  onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),tut=st.tut<99,OL=orderLines(o),V=vill(o.who),pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]);
+    const pw=Math.min(this.W-u(16),u(380)),short=OL.filter(l=>(st.items[l.crop]||0)<l.qty),ok=!short.length,adN=!tut&&ok?adsLeft():0,G2='#193d21',N='#493126',PW=u(76),sayT=()=>this.txt(0,0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20)),RH=u(56),RG=u(6),GH=u(44);t0.destroy();
+    /* short on something = a button that goes to where it comes from; a farm crop puts its seeds in hand (Rob, Dec 18) */
+    const crop=k=>CROPS[k]&&CROPS[k].unlock<=st.level,get=k=>crop(k)?()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode();this.toast(`${CROPS[k].name} seeds selected.`)}:this.itemSrc(k)[1]?()=>this.goSrc(this.itemSrc(k)[1]):null;
+    let c0=null;const once=fn=>()=>{/* a second tap while the panel fades out does nothing */if(this.modal!==c0)return;this.tapGuard();fn()},one=OL.length===1&&!ok&&!tut?get(OL[0].crop):null;
+    const c=c0=this.openPanel({title:V.name,rw:tut||st.level<FR_UNLOCK?0:u(92),bodyH:u(12)+qh+u(8)+OL.length*(RH+RG)+GH+u(12),footH:u(20)+GH+(adN?GH+u(7):0),lock:tut,
+      body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12);let y=b.y0+u(12)+qh/2;c.add(this.slice(0,y,x1-x0,qh,'strip2'));c.add(this.portrait(x0+u(8)+PW/2,y,V.id,0,PW));/* Rob (Dec 18): villager order lines stay */const q=sayT();q.x=x0+PW+u(20);q.y=y;c.add(q);y+=qh/2+u(8);
+        OL.forEach(l=>{const cy=y+RH/2,k=l.crop,have=st.items[k]||0,lok=have>=l.qty,pl=ITEM(k).pl,tx=x0+u(56),go=!lok&&!one&&!tut?get(k):null;c.add([this.slice(0,cy,x1-x0,RH,'card2'),this.img(x0+u(30),cy,'item_'+k,1)]);
+          const right=go?u(84):u(36);c.add(this.fitW(this.ntxt(tx,cy-u(11),l.qty+' '+(l.qty>1?pl[0].toUpperCase()+pl.slice(1):itemName(k)),16,N,{ox:0}),x1-tx-right-u(6)));c.add(this.ntxt(tx,cy+u(12),'Have '+have,14,lok?'#3d6b32':'#9b432f',{ox:0}));
+          if(lok)c.add(this.img(x1-u(26),cy,'recOk',1));else if(go)c.add(this.button(x1-u(8)-u(38),cy,u(76),u(44),{label:crop(k)?'Plant':'Get',size:16,style:'btnN',color:N,onTap:once(go)}));y+=RH+RG});
+        /* gold and XP: two boxes, each as wide as its numbers need */const pay=[['coin',this.bonusTxt(0,0,o.g0!=null?o.g0:o.gold,o.gold,16,N,{})],['star',this.bonusTxt(0,0,o.x0!=null?o.x0:o.xp,o.xp,16,N,{},null,'XP')]].map(([ic,t])=>{const i=this.img(0,y+GH/2,ic,1);return{i,t,w:i.displayWidth+u(7)+t.width}}),pad=(x1-x0-u(6)-pay[0].w-pay[1].w)/2;let px=x0;
+        pay.forEach(({i,t,w})=>{const bw=w+pad;i.x=px+pad/2+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(7);t.y=y+GH/2;c.add([this.slice(px+bw/2,y+GH/2,bw,GH,'strip2'),i,t]);px+=bw+u(6)})},
+      foot:(c,b)=>{const x0=-b.w/2+u(12),W=b.w-u(24),g=u(6),dw=tut?0:(W-g)*.36,y=b.y0+u(10)+GH/2;
+        if(!tut){const d=this.button(x0+dw/2,y,dw,GH,{label:'Decline',style:'btnN',size:16,color:N,onTap:once(()=>this.declineOrder())});d.tutKey='decline';c.add(d)}
+        const mw=tut?W:W-g-dw,mx=x0+W-mw/2,on=ok||!!one,m=this.button(mx,y,mw,GH,{label:one?(crop(OL[0].crop)?'Plant ':'Get ')+ITEM(OL[0].crop).pl:'Give',size:16,style:on?'btnP':'btnD',color:on?G2:'#807765',pitch:1.2,onTap:once(one||(()=>this.fulfil()))});this.fitW(m.label,mw-u(16));m.enabled=on;if(!one)m.tutKey='give';this.giveBtn=m;c.add(m);
+        /* opt-in rewarded ad: double the gold, capped per day (same cap with Ad-skip). Only there when the order can be given */
+        if(adN){const ab=this.button(0,y+GH+u(7),W,GH,{style:'btnAd',pitch:1.1,onTap:once(()=>{if(this.blocking)return;this.watchAd(()=>{if(this.modal===c)this.fulfil(AD_ORDER_MUL)})})}),C='#214b48',ic=this.img(0,0,ownSkip()?'coin':'tv',.32),t=this.ntxt(0,-u(1),`${ownSkip()?'Give for':'Watch ad:'} 2x gold`,16,C,{ox:0}),n=this.ntxt(W/2-u(12),-u(1),adN+' left',14,C,{ox:1}),r=W-u(24)-n.width,w=ic.displayWidth+u(8)+t.width;ic.x=-W/2+u(12)+Math.max(0,(r-w)/2)+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(8);ab.add([ic,t,n]);c.add(ab)}}});
+    if(c&&!tut&&st.level>=FR_UNLOCK)c.add(this.heartRow(c.mw/2-u(102),-c.mh/2+u(HDR_H/2),hearts(o.who),.8));
     this.tutEvent('villagerTap')}
   /* Rob (Dec 21): pick an item, the slider starts at max, hit Sell. After a sale the next item is ready */
   openBin(sel,at,next){/* at: scroll position to keep on a redraw; next: sel is a new pick after a sale, so bring it into view */const st=G.st,u=v=>this.u(v);let list=null;this.binTut=null;if(st.tut<99&&st.tut!==16){this.toast('The shipping bin opens after the tutorial.');return}
