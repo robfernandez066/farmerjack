@@ -1074,6 +1074,15 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
   }
 
+  /* ---------- the Blacksmith's daily ad nail and the paid pouch (Dec 22) ----------
+     Before the gold is spent, so the nails count for this session's purchases. pouch: buys what is left of the week's pouches. */
+  function freeNails() {
+    if (st().level < a.SMITH_UNLOCK) return;
+    area = 'blacksmith';
+    if (sys.nailAd && a.nailAdLeft() && tryOnce('nailAd') && go('actNailAd', menu('smith') + cost.tapSeconds + sys.nailAd.adSeconds).ok) add(tally, 'nailAds', 1);
+    if (sys.pouch && a.pouchesLeft() > 0 && tryOnce('pouch')) while (has() && a.pouchesLeft() > 0 && go('actBuyPouch', menu('smith') + cost.tapSeconds * 2).ok) add(tally, 'pouches', 1);
+  }
+
   /* ---------- Phase 3D: the Museum (a free Build-mode piece, L13) ----------
      Placed the first session the player feels like it (visitChance); on later visits every earned trophy goes on show. */
   function museum() {
@@ -1179,7 +1188,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) spendGold(); if (has()) buyProducers(); if (has()) museum(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler();
+      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) buyProducers(); if (has()) museum(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
@@ -1320,6 +1329,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       trophiesPlaced: tally.trophies || 0,
     });
   }
+  if (sys.nailAd) metrics.nailAds = tally.nailAds || 0;
+  if (sys.pouch) metrics.nailPouches = tally.pouches || 0;
   // the proposed Grange Hall: only with the sim-only system on. Days are calendar days since the start (0 = midnight of day 1)
   if (hall) {
     const at = (i) => (hall.rooms[i] && hall.rooms[i].doneDay <= hallDay(s.now) ? hall.rooms[i].doneDay : null);
