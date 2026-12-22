@@ -42,11 +42,14 @@ class BaseUI extends Phaser.Scene{
     if(o.icon){const ic=this.img(o.label?-w/2+h/2:0,0,o.icon,o.iconScale||1);c.add(ic);c.icon=ic}
     if(o.label){const t=this.txt(o.icon?h/2*.6:0,-this.u(1),o.label,o.size||16,o.color||'#4a2f22',{bold:true});if(o.icon&&c.icon){/* Rob: icon + label never overlap (Farm back button): label sits centered in the space right of the icon, shrunk to fit */let l=c.icon.x+c.icon.displayWidth/2+this.u(3);const r=w/2-this.u(6);if(t.width>r-l){c.icon.x=-w/2+this.u(6)+c.icon.displayWidth/2;l=c.icon.x+c.icon.displayWidth/2+this.u(3)}t.x=(l+r)/2;if(t.width>r-l)t.setScale(t.scaleX*(r-l)/t.width)}c.add(t);c.label=t}
     c.setSize(w,h).setInteractive();c.enabled=true;c.onTap=o.onTap;c.pitch=o.pitch||1;
-    c.on('pointerdown',p=>{p.__ui=p.downTime;if(this.modal&&!this.inModal(c))return;if(!c.enabled||!this.allowed(c)){Snd.nope();this.tweens.add({targets:c,x:c.x+this.u(4),duration:40,yoyo:true,repeat:2});return}
-      this.pressed=c;this.tweens.killTweensOf(c);this.tweens.add({targets:c,scale:.88*(c.bs||1),duration:55,ease:'Quad.Out'});c.bg.setTint(0xe0d0c0);if(c.pressSnd)c.pressSnd();else Snd.tap(c.pitch);haptic(5)});
+    c.on('pointerdown',p=>{p.__ui=p.downTime;if(this.modal&&!this.inModal(c))return;/* Rob (Dec 21): a finger that lands on a list item may be scrolling: its sound and bounce wait for a real tap (release) */if(this.inScroll(c)){this.pressed=c;return}this.pressIn(c)});
     c.on('pointerout',()=>{if(this.pressed===c)this.release(c,false)});
-    c.on('pointerup',()=>{if(this.pressed===c)this.release(c,true)});
+    c.on('pointerup',()=>{if(this.pressed!==c)return;if(this.inScroll(c)){if(!this.pressIn(c)){this.pressed=null;return}c.setScale(.92*(c.bs||1))}this.release(c,true)});
     return c}
+  /* sound + bounce of a press; false when the button can't be used right now */
+  pressIn(c){if(!c.enabled||!this.allowed(c)){Snd.nope();this.tweens.add({targets:c,x:c.x+this.u(4),duration:40,yoyo:true,repeat:2});return false}
+      this.pressed=c;this.tweens.killTweensOf(c);this.tweens.add({targets:c,scale:.88*(c.bs||1),duration:55,ease:'Quad.Out'});c.bg.setTint(0xe0d0c0);if(c.pressSnd)c.pressSnd();else Snd.tap(c.pitch);haptic(5);return true}
+  inScroll(c){let p=c.parentContainer;while(p){if(p.isScroll)return true;p=p.parentContainer}return false}
   release(c,fire){this.pressed=null;c.bg.clearTint();this.tweens.killTweensOf(c);this.tweens.add({targets:c,scale:c.bs||1,duration:260,ease:'Back.Out'});if(fire&&c.onTap){/* Rob (Dec 18): one sound per press, on press. UI sounds the tap handler plays (tap/select/menu whoosh) are held back and remembered, and the next press of this button plays that sound instead of the plain click */Snd.btnRec=[];this.inBtn=c;try{c.onTap()}finally{this.inBtn=null;const r=Snd.btnRec;Snd.btnRec=null;if(r&&r.length)c.pressSnd=r[0]}}}
   setEnabled(c,on){c.enabled=on;c.setAlpha(on?1:.45)}
   inModal(c){let p=c;while(p){if(p===this.modal)return true;p=p.parentContainer}return false}
@@ -85,7 +88,7 @@ class BaseUI extends Phaser.Scene{
     {/* FJ-004: keep toasts off buttons: above or below an open popup, above the seed tray */const H=this.H,th=t.height+u(20),m=this.modal&&this.modal.active&&this.modal.mh?this.modal:null;/* Rob (Dec 19): toasts sit at the top, just under the HUD bar (season), clear of the seed tray and buttons */c.y=u(64)+th/2;if(m){const my=m.y0??m.y,top=my-m.mh/2,bot=my+m.mh/2;/* full size: the popup may still be mid pop-in */if(m.dock){/* a tall docked panel leaves no room under the HUD bar: the toast goes over the bar, never over the panel's title */if(top<c.y+th/2+u(4))c.y=Math.max(th/2+u(2),top-u(4)-th/2)}else if(top<c.y+th/2+u(4)&&H-bot-th-u(6)>=u(4))c.y=bot+th/2+u(4)}}
     c.setScale(.7).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:180,ease:'Back.Out'});this.tweens.add({targets:c,alpha:0,y:c.y-u(10),delay:c.sticky?3000:2200,duration:400,onComplete:()=>{c.destroy();if(c.sticky&&this.toastQ&&this.toastQ.length){const q=this.toastQ;this.toastQ=[];q.forEach((m,i)=>this.time.delayedCall(i*1300,()=>this.toast(m)))}}})}
   /* Rob: long panels (DEV) scroll by drag or mouse wheel; rows outside the window can't be tapped */
-  scrollList(c,w,y0,y1,contentH){const W=this.W,H=(c.y0??this.H/2)*2,u=v=>this.u(v),list=this.add.container(0,y0);c.add(list);const vh=y1-y0,max=Math.max(0,contentH-vh);
+  scrollList(c,w,y0,y1,contentH){const W=this.W,H=(c.y0??this.H/2)*2,u=v=>this.u(v),list=this.add.container(0,y0);list.isScroll=true;c.add(list);const vh=y1-y0,max=Math.max(0,contentH-vh);
     const g=this.make.graphics({add:false});g.fillStyle(0xffffff);g.fillRect(W/2-w/2,H/2+y0,w,vh);list.setMask(g.createGeometryMask());
     const bar=max>0?this.add.rectangle(w/2-u(6),y0,u(4),Math.max(u(24),vh*vh/contentH),0x6a4a3a,.55).setOrigin(.5,0):null;if(bar)c.add(bar);
     let drag=null,sc=0;const vis=()=>list.list.forEach(b=>{if(!b.input)return;const yy=b.y-sc;b.input.enabled=yy>=-u(4)&&yy<=vh+u(4)});
