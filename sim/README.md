@@ -30,6 +30,7 @@ npm run browser:capture              # re-capture fixtures/actions/*.json (only 
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
 npm run browser:saves-roundtrip      # headless saves after 3 days of play load in the real game unchanged, and back
 npm run browser:saves-roundtrip-3a   # saves with Phase 3A progress (boosts, journal claims, half-done board, shop buys/sales, today's wish) load both ways, repeats stay refused, next day rolls over the same
+npm run browser:saves-roundtrip-3d   # the same for Phase 3D progress (wagon, mine, pick, jewelry, Museum)
 npm run browser:saves-roundtrip-3c   # saves with Phase 3C progress (hive, fruit tree, compost, greenhouse beds, sheep, Loom) load both ways and pay the same, once
 npm run browser:play-existing        # plays an existing save through the real scenes (farm, order, Mill, real fishing, woods)
 npm run browser:playlog              # the opt-in playtest log: off by default, records, exports (uses the disk index.html: run build.py)
@@ -220,11 +221,11 @@ Browser cases `monger-*`, `journal-claim` and `town-*` were captured on the game
 
 The profile files themselves are unchanged. All values are uncalibrated guesses. The Idle Checker doesn't fish (`doesFishing: false`), so boosts and the journal never apply to it.
 
-**Switching systems on:** `node tools/batch.js --config standard --systems none|all|approved|boosts,journal,board,shop,well` (`all` and `approved` can be mixed into a list, e.g. `approved,mine`). The default is `none`: the historical player, with no extra time, rules or random draws. The report records the systems and their settings.
+**Switching systems on:** `node tools/batch.js --config standard --systems none|all|approved|boosts,journal,board,shop,well` (`all` and `approved` can be mixed into a list, e.g. `approved,<new id>`). The default is `none`: the historical player, with no extra time, rules or random draws. The report records the systems and their settings.
 
 Runs now also book XP, planks and nails by the rule that moved them (`resources`, and `xpEarned` / `planksEarned` / `nailsEarned` in metrics). This changes results hashes even with no system on. `tools/legacy-check.js` proves the historical runs are otherwise identical: every value a previous report recorded must be unchanged.
 
-**Baselines:** `none` stays the historical baseline forever (legacy-check against the PR 7 report). Later phases compare against the systems Rob already approved: `--systems approved` (the `APPROVED` list in `lib/systems.js`) as the before, `--systems approved,<new>` as the after. A system joins `APPROVED` only after its phase is approved. Since Dec 22 `APPROVED` holds Phase 3A, 3B and 3C (`boosts, journal, board, shop, well, fest, pet, comm, ped, sprk, comp, hive, fruit, gh, sheep`); Phase 3D compares `approved` against `approved,<3D ids>`. The 3A + 3B baseline that Phase 3C was measured against is that list without the last six.
+**Baselines:** `none` stays the historical baseline forever (legacy-check against the PR 7 report). Later phases compare against the systems Rob already approved: `--systems approved` (the `APPROVED` list in `lib/systems.js`) as the before, `--systems approved,<new>` as the after. A system joins `APPROVED` only after its phase is approved. Since Dec 22 `APPROVED` holds Phase 3A, 3B, 3C and 3D (`boosts, journal, board, shop, well, fest, pet, comm, ped, sprk, comp, hive, fruit, gh, sheep, wagon, mine, jewel, museum`). The baseline Phase 3D was measured against is that list without the last four; Phase 3C's is without the last ten.
 
 **Impact report:** `node tools/systems-impact.js none.json boosts.json ... all.json` compares the historical player with each system alone and all together, on the same seeds. It covers milestones, gold, XP, planks, nails, shortages, and planks/nails/XP/gold by source.
 
@@ -265,6 +266,36 @@ The Greenhouse grows exotics only (Rob, Dec 22): the rules, ledger and `phase3c-
 
 Purchases come after the main spending list, never while gold is short for something on it, keep `goldReserve` gold (and `planksReserve` planks), and are tried once a session at most (`visitChance`). Greenhouse and Loom upgrades also wait until nothing on the main list lacks planks or nails.
 Phase 3C metrics (`sprinklers`, `compostSpreads`, `honeyCollected`, `fruitPicked`, `exoticsHarvested`, `loomGoods`, ...) and the split bin lines (`bin: honey and fruit`, `bin: exotics`, `bin: wool goods`) only appear when a 3C system is on, so the Phase 3A + 3B list (without the 3C ids) reproduces Phase 3B exactly.
+
+## Phase 3D: the Market Wagon, the mine, the Jeweler and the Museum
+
+Fourth step of the coverage plan.
+
+**Shared rules** (`src/js/04b_rules.js`, moved from `wagFill` / `wagSwap` / `wagSend` and `UI.openWagon`, `MineWorld.hit` / `breakRock`, `MineUI.openGemma` / `openPick` / `adRefill`, `TownUI.openJeweler` and `UI.openMuseum`, behaviour unchanged):
+`actWagFill(i)`, `actWagSwap(i)`, `actWagSend()`, `mineNextRock()`, `actMineHit()`, `actMineBreak()`, `actSellOre(kinds)`, `actBuyPick()`, `actMineRefill()`, `actJewelMake(t, g)`, `actJewelReroll(t)`, `actPlaceTrophy(id)`.
+None of them knows where the wagon, the mine, the Jeweler or the Museum stand, so moving a stall changes no rule.
+Browser cases `wagon-*`, `mine-*`, `jewel-*` and `museum-place` were captured on the game before the move. A captured break leaves no next rock: it rolls after a fade the frozen capture clock never finishes (`mine-next-rock` covers that roll).
+
+**Per-profile settings** (`config/systems/<profile>.json`; every value is an uncalibrated guess, profiles are unchanged):
+- `wagon`: looks after the wagon (`visitChance` per session); `plansFor` = its crates are planted and made for after orders, Hazel, the board and the commission; `swaps` = swaps crates it cannot make. Sent as soon as it is full.
+- `mine`: one trip a session once `minEnergy` is stored; `rockSeconds` = the wait per broken rock; buys picks, keeps the ore a pick or the Jeweler still needs and sells the rest. The daily ad refill is a shared rule but no player uses it (nor the pond's or the woods').
+- `jewel`: makes each missing piece from its best gem, then rerolls pieces below `targetTier` with gems of their own kind. Making a new piece over a worn one is not modelled. Needs `mine`, the only source of gems and ore.
+- `museum`: places the free Museum and puts earned trophies on show.
+
+Phase 3D metrics (`wagonsSent`, `rocksBroken`, `pickAtEnd`, `jewelryWorn`, `trophiesPlaced`, ...), booking lines (`Market Wagon`, `mine: ore and gems`, `picks`, `jewelry`) and time areas only appear when a 3D system is on, so the list without the 3D ids keeps Phase 3C's results.
+
+## Shortages: what the report means
+
+A shortage is what the first purchase the player could not afford lacked. The report used to give one number, the active minutes of every session that met one, which read like waiting time. It never was: the player keeps farming meanwhile. Reports now show, kept apart:
+- **sessions** that met a shortage and their whole length (`shortages.sessions`, `shortages.minutes`, `short*Min`; the historical numbers, same values, new label);
+- **play with the shortage open** (`shortages.playMinutes`): from the spending pass that found it to the next pass;
+- **real delay per purchase** (`upgrades.<id>.delay`, "Real delay by resource"): how long a purchase stood unlocked but short of that resource. Use this one to say what a shortage costs.
+
+Two resources can hold up one purchase at the same time, so delays of different resources do not add up.
+
+## Proposed Grange Hall (sim only, not in the game)
+
+`config/proposals/grange-hall.json` holds the proposed rooms (gold, goods, build wait, thank-you). `--systems approved,hall` lets the players use them, to test pacing before the feature is built. It is never part of `all` or `approved`; its settings sit under `proposed` in the systems files. The model reuses the game's own perk code (old restoration flags, cafe special). It has no rule, ledger entry or browser case because the game has none yet: when the hall ships, delete the proposal file and call the shared rules instead (`test/hall-proposal.test.js` fails as a reminder once the game defines `HALL`).
 
 ## Calibration: recording a playtest
 
@@ -316,11 +347,12 @@ runs only as-is vs calibrated on 6 seeds.
 - `.github/workflows/sim-batch.yml` (started by hand: Actions > "sim batch" > Run workflow, choose `smoke` or `standard`, optional seeds/days): runs the batch, puts the Markdown report in the run summary and uploads `sim/out/` as the `sim-batch-report` artifact. Fails only on invalid states, deadlocks or save reload failures.
 - The browser checks (`browser:*`) need a server and Chromium; they stay a manual gate before refactors.
 
-## Limitations (after Phase 3C)
+## Limitations (after Phase 3D)
 
-- **Still scene-only (not callable headless):** mine (`MineWorld` hits/breaks, `MineUI`), wagon, town restoration, the wishing fountain's build, jeweler, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
+- **Still scene-only (not callable headless):** town restoration, the wishing fountain's build, the cafe, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; Phase 3C and 3D the Build-mode producers, the Market Wagon, the mine, the Jeweler and the Museum; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
 - **Callable, but not used by the simulated players:** moving or removing decor, moving buildings (the farmhouse, pet bed, town sign and order stand included), and moving or putting away plots (`actMoveDeco`, `actRemoveDeco`, `actRestoreDeco`, `actMoveBuilding`, `actMovePlot`, `actStorePlot`, `actPlacePlot`). Covered by `test/placement.test.js`.
-- **Not modelled by the player yet** (rules exist or are scene-only): Market Wagon, mine, Jeweler, Museum (3D); shooting stars; decor.
+- **Not modelled by the player:** shooting stars, decor, the mine's ad refill, replacing a worn piece of jewelry.
+- **Hazel and the Idle Checker (Dec 22):** Engaged Casual and the Optimizer finish every daily request (14 of 14, usually within one visit). The Idle Checker finishes about 9 in 14 days. Cause: with two short visits a day a request often lasts until the next day, and finishing it then uses up that day's request; its player also grinds wheat into flour before keeping Hazel's share (keeping it gives about 0.7 more requests). A player-model habit plus the one-a-day rule, not a game bug. Unchanged, because the fix would move every baseline.
 - **Gameplay rolls still on `Math.random` in scenes:** fishing bite delay and reel fish movement (`10_fishing.js`; they shape the minigame, which profiles model as a success chance), shooting-star timing (`08_ui.js` `starTick`). Everything else left on `Math.random` in scenes is visual.
 - **Guides and tutorials** (Mill guide steps, woods/fishing intro flags, hint queue) are scene state; headless runs set the end-of-guide flags directly.
 - `questDaily` still shuffles with `sort(() => grand() - .5)`; the number of rolls depends on the JS engine's sort (V8 vs Safari). Tracked as a separate gameplay fix, unchanged on purpose.
@@ -344,3 +376,7 @@ runs only as-is vs calibrated on 6 seeds.
 - **Phase 3C (Dec 22, 20 seeds, uncalibrated, on the game with gold nails):** with all six systems on, gold earned over 14 days rises about 20% for Engaged Casual, 30% for the Optimizer and 14% for the Idle Checker (mean of the paired seeds). Spending rises less, so unspent gold grows for the two active profiles (medians: 150,000 to 196,000 and 522,000 to 689,000). The median farmhouse tier 2 day slips from 5 to 7 for Engaged Casual and from 4 to 5 for the Optimizer. Single systems that show day 6 for Engaged Casual are within noise: reshuffling only the player's own dice on the approved systems moves that median between day 5 and 6, and Town Board requests done between 5.1 and 6.2 a run. Alone, the greenhouse adds about 8 to 9% gold for the two active profiles, fruit trees 4 to 7% and beehives 4 to 11%. Not acted on.
 
 - **Rising hive and tree prices (Dec 22, 20 seeds, approved systems before and after, same seeds):** hives and fruit trees on their own 1,500 / 3,000 / 6,000 / 12,000 / 20,000 ladders, compost bins 1,500 gold, no planks for hives and bins. The simulated players still buy as many as before, so unspent gold at day 14 falls (means: Engaged Casual 194,000 to 166,000, Optimizer 690,000 to 581,000, Idle Checker 33,000 to 29,000). Level timing, building days and gold earned stay within the noise above. Gold still never blocks a purchase; planks and nails still do. The profiles stop at 1 to 4 hives and 2 to 7 trees, so only the Optimizer's trees reach the 20,000 gold step. New approved baseline: results `2b138f8d4e4a4968`.
+
+- **Phase 3D (Dec 22, 20 seeds, uncalibrated, on the game with the price ladders):** with the wagon, mine, Jeweler and Museum on, gold earned over 14 days rises by 15,000 ± 3,000 (4%) for Engaged Casual and 104,000 ± 8,000 (11%) for the Optimizer; nearly all of it stays unspent. The Market Wagon is almost the whole effect (about 23,000 and 110,000 gold; part of it replaces bin sales). The mine pays about 3,300 and 18,900. The Idle Checker ends near level 16 and never reaches the wagon (L19), the mine (L22) or the Jeweler (L23). No milestone, plank or nail change beyond noise. Not acted on. New approved baseline (20 seeds): results `36285f8b`.
+
+- **Proposed Grange Hall (Dec 22, 42 days, 5 seeds, uncalibrated):** median day each room was done, counting its build wait: Engaged Casual 7, 13, 21, 30 and about 47 (3 of 5 runs had funded room 5 by day 42); Optimizer 4, 9, 14, 21, 32; Idle Checker 28 and 42 for the first two (3 of 5 runs), later rooms not reached. After room 1 the gold is given within a day or two for the two active profiles, so goods and build waits set the pace: pumpkins, strawberry jam and bread for Engaged Casual, wheat then strawberries for the Idle Checker. Levels do not move.

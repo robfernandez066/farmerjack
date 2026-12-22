@@ -19,6 +19,12 @@ const growing = (s) => JSON.stringify(s.plots.filter((p) => p.crop).map((p) => [
 /* index of placed piece o (args are JSON copies, so by kind and tile) */
 const at = (s, o) => s.deco.findIndex((x) => x.k === o.k && x.c === o.c && x.r === o.r);
 
+/* The game's own drop table for rock k with every extra-ore roll failing (grand() held at 0.99 for the read, so no
+   gameplay roll is used up): the least it can give, and its XP. */
+const dropOf = (a, k) => { const r = a.G.rng; a.G.rng = () => 0.99; try { return a.mineDrop(k); } finally { a.G.rng = r; } };
+/* a jewelry piece the Jeweler can roll from gem g */
+const badPiece = (a, p, g) => !p || p.g !== g || p.k === 'mat' || !a.PASSIVES[p.k] || !(Number.isInteger(p.t) && p.t >= 0 && p.t < a.PTIERS.length);
+
 /* Each entry: (ctx) => list of expected [path, delta] pairs and extra problem strings.
    ctx = {a: game api, prev: state before, st: state after, args, res} */
 const LEDGER = {
@@ -334,6 +340,61 @@ const LEDGER = {
     delta: [['gold', -a.SHEEP_COST.gold], ['lum.planks', -a.SHEEP_COST.planks], ['nails', -a.SHEEP_COST.nails]],
     out: !prev.barn.sheep && st.barn.sheep.length === a.SHEEP_N ? [] : ['sheep bought twice, or the wrong number moved in'],
   }),
+  /* Phase 3D: the Market Wagon, the mine and its picks, the Jeweler, the Museum */
+  actWagFill: ({ a, prev, st, args: [i], res }) => {
+    const c = prev.wagon.cr[i], pay = a.wagPay(c), out = [];
+    if (res.gold !== pay) out.push(`crate paid ${res.gold}, price ${pay}`);
+    if (c.done || !st.wagon.cr[i].done) out.push('crate not marked packed (could be paid twice)');
+    return { delta: [[`items.${c.k}`, -c.n], ['gold', pay], ['xp', res.xp]], out: out.concat(res.xp === Math.round(pay / 20) ? [] : [`crate gave ${res.xp} XP`]) };
+  },
+  actWagSwap: ({ prev, st, args: [i] }) => {
+    const c0 = prev.wagon.cr, c1 = st.wagon.cr, out = [];
+    if (c0[i].done || c0[i].sw || !c1[i].sw || c1[i].done) out.push('a packed or already swapped crate was swapped');
+    if (c0.some((c, j) => j !== i && JSON.stringify(c) !== JSON.stringify(c1[j]))) out.push('swapping one crate changed another');
+    return { delta: [['gold', 0], ['xp', 0]], out };
+  },
+  actWagSend: ({ a, prev, st, res }) => {
+    const w = prev.wagon, bonus = Math.round(w.cr.reduce((n, c) => n + a.wagPay(c), 0) * 0.5), out = [];
+    if (!w.cr.every((c) => c.done)) out.push('wagon sent with an unpacked crate');
+    if (st.wagon.cr) out.push('wagon still here after it was sent (could be paid twice)');
+    if (st.wagon.t !== a.now() + a.WAG_AWAY) out.push(`wagon back in ${st.wagon.t - a.now()} ms, table says ${a.WAG_AWAY}`);
+    if (!a.CROPS[res.seed] || a.CROPS[res.seed].unlock > st.level) out.push(`wagon brought ${res.seed} seeds`);
+    if (res.xp !== 40 + 5 * prev.level) out.push(`wagon gave ${res.xp} XP`);
+    return { delta: [['gold', bonus], ['xp', res.xp], [`seeds.${res.seed}`, a.WAG_SEEDS], ['wagon.n', 1]], out };
+  },
+  actMineHit: ({ a, prev, res }) => {
+    const first = !(prev.mine.hits > 0);
+    return { delta: [['mine.en', first ? -a.MEN_COST : 0], ['mine.hits', 1], ['gold', 0], ['xp', 0]], out: res.broke === (prev.mine.hits + 1 >= a.PICKS[prev.mine.pick].hits) ? [] : ['rock broke on the wrong swing'] };
+  },
+  actMineBreak: ({ a, prev, st, res }) => {
+    const k = prev.mine.rock, d = dropOf(a, k), out = [];
+    if (st.mine.rock || st.mine.hits) out.push('rock still there after it broke (could be broken twice)');
+    if (prev.mine.hits < a.PICKS[prev.mine.pick].hits) out.push('rock broke before enough swings');
+    if (res.xp !== d.xp || (res.gold || 0) !== (d.gold || 0)) out.push(`${k} rock gave ${res.gold || 0} gold ${res.xp} XP, table says ${d.gold || 0} / ${d.xp}`);
+    if (k === 'gem' ? !a.GEMS.some(([g_]) => g_ === res.item) || res.n !== 1 : res.item !== d.item || (d.item && res.n !== d.n && res.n !== d.n + 1)) out.push(`${k} rock gave ${res.n} ${res.item}`);
+    return { delta: [['gold', d.gold || 0], ['xp', d.xp], ['mine.tot', 1], ['mine.en', 0], ...a.ORES.map((o) => [`items.${o}`, o === res.item ? res.n : 0])], out };
+  },
+  actSellOre: ({ a, prev, args: [ks], res }) => {
+    const gold = ks.reduce((n, k) => n + num(prev, `items.${k}`) * a.GOODS[k].sell, 0);
+    return { delta: [['gold', gold], ['xp', 0], ...a.ORES.map((k) => [`items.${k}`, ks.includes(k) ? -num(prev, `items.${k}`) : 0])], out: res.gold === gold ? [] : [`Gemma paid ${res.gold}, table says ${gold}`] };
+  },
+  actBuyPick: ({ a, prev }) => ({ delta: [...Object.entries(a.PICKS[((prev.mine && prev.mine.pick) || 0) + 1].cost).map(([k, n]) => [k === 'gold' ? 'gold' : `items.${k}`, -n]), ['mine.pick', 1]] }),
+  actMineRefill: ({ a, prev, st }) => {
+    const e0 = prev.mine ? prev.mine.en : a.MEN_MAX, out = st.mine.adUsed && st.mine.day === a.dayKey() ? [] : ['mine refill not marked used today (could be taken twice)'];
+    if (Math.abs(st.mine.en - Math.min(a.MEN_MAX, e0 + a.MAD_EN)) > EPS) out.push(`mine refill took energy ${e0} -> ${st.mine.en}`);
+    return { delta: [['gold', 0], ['xp', 0]], out };
+  },
+  actJewelMake: ({ a, prev, st, args: [t, g_], res }) => {
+    const T = a.JW_T[t], out = badPiece(a, res.piece, g_) ? [`Jeweler made ${JSON.stringify(res.piece)}`] : [], e0 = (prev.jewel && prev.jewel.eq) || {};
+    for (const k of Object.keys(e0)) if (k !== t && JSON.stringify(e0[k]) !== JSON.stringify(st.jewel.eq[k])) out.push(`making a ${t} changed the ${k}`);
+    return { delta: [[`items.${a.JW_G[g_]}`, -T.gems], ['items.ore_gold', -T.ore], ['gold', -T.gold], ['xp', 0]], out };
+  },
+  actJewelReroll: ({ a, prev, args: [t], res }) => {
+    const p = prev.jewel.eq[t], out = badPiece(a, res.piece, p.g) ? [`Jeweler rolled ${JSON.stringify(res.piece)}`] : [];
+    if (res.piece && res.piece.k === p.k) out.push('a reroll kept the same bonus');
+    return { delta: [[`items.${a.JW_G[p.g]}`, -1], ['gold', 0], ['xp', 0]], out };
+  },
+  actPlaceTrophy: ({ prev, st, args: [id] }) => ({ delta: [['gold', 0], ['xp', 0], [`museum.got.${id}`, 1]], out: !num(prev, `museum.got.${id}`) && st.museum.got[id] === 1 ? [] : ['trophy placed twice'] }),
   actClaimLogin: ({ a, prev, res }) => {
     const n0 = (prev.login && prev.login.n) || 0, gift = a.loginGift(n0 % 7), r = res.gift || {};
     const out = JSON.stringify(gift) === JSON.stringify(r) ? [] : [`daily gift ${JSON.stringify(r)}, table says ${JSON.stringify(gift)}`];

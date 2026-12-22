@@ -41,9 +41,9 @@ const METRICS = [
   { id: 'goldEarned', label: 'Gold earned', unit: 'gold', higher: true },
   { id: 'goldSpent', label: 'Gold spent', unit: 'gold', higher: true },
   { id: 'goldAtEnd', label: 'Gold at the end', unit: 'gold', higher: true },
-  { id: 'shortGoldMin', label: 'Active min with gold blocking the next purchase', unit: 'min' },
-  { id: 'shortPlanksMin', label: 'Active min with planks blocking the next purchase', unit: 'min' },
-  { id: 'shortNailsMin', label: 'Active min with nails blocking the next purchase', unit: 'min' },
+  { id: 'shortGoldMin', label: 'Length of the sessions that ran short of gold (whole sessions, not waiting time)', unit: 'min' },
+  { id: 'shortPlanksMin', label: 'Length of the sessions that ran short of planks (whole sessions, not waiting time)', unit: 'min' },
+  { id: 'shortNailsMin', label: 'Length of the sessions that ran short of nails (whole sessions, not waiting time)', unit: 'min' },
   { id: 'sessionOverrunMaxSec', label: 'Longest session overrun (finishing a reel or tree)', unit: 's' },
 ];
 
@@ -70,6 +70,19 @@ function upgradeSummary(runs) {
     };
   }
   return Object.fromEntries(Object.entries(out).sort(([, x], [, y]) => (x.medianDay ?? 99) - (y.medianDay ?? 99) || 0));
+}
+
+/* Per resource: how many purchases it held up (unlocked, but short of it), and for how long (calendar hours, active
+   minutes from one look to the next). One purchase can be held up by two resources at once. */
+function delaySummary(runs) {
+  const by = {};
+  for (const r of runs) for (const [id, u] of Object.entries(r.upgrades || {})) for (const [k, d] of Object.entries(u.delay || {})) {
+    const b = (by[k] = by[k] || { h: [], m: [], ids: {} });
+    b.h.push(d.hours); b.m.push(d.activeMin); b.ids[id] = (b.ids[id] || 0) + 1;
+  }
+  const med = (v) => fin(quantile(v.slice().sort((x, y) => x - y), 0.5));
+  return Object.fromEntries(Object.keys(by).sort().map((k) => [k, { purchasesPerRun: +(by[k].h.length / runs.length).toFixed(1), medianHours: med(by[k].h), medianActiveMin: med(by[k].m),
+    top: Object.entries(by[k].ids).sort(([x, m], [y, n]) => n - m || (x < y ? -1 : 1)).slice(0, 4).map(([id]) => id) }]));
 }
 
 function seedList(cfg) {
@@ -147,7 +160,7 @@ function summarize(runs, targets) {
       invalid: rs.filter((r) => r.violations.length).map((r) => ({ seed: r.seed, count: r.violations.length, first: r.violations.slice(0, 3) })),
       reloadFailed: rs.filter((r) => r.reload === false).map((r) => r.seed),
       economy: rs[0].economy ? { medianEarned: medianMap(rs, (r) => r.economy.earned), medianSpent: medianMap(rs, (r) => r.economy.spent), unbookedRuns: rs.filter((r) => r.economy.unbooked).map((r) => r.seed) } : null,
-      shortages: rs[0].shortages ? { medianMinutes: medianMap(rs, (r) => r.shortages.minutes), medianSessions: medianMap(rs, (r) => r.shortages.sessions) } : null,
+      shortages: rs[0].shortages ? { medianMinutes: medianMap(rs, (r) => r.shortages.minutes), medianSessions: medianMap(rs, (r) => r.shortages.sessions), ...(rs[0].shortages.playMinutes ? { medianPlayMinutes: medianMap(rs, (r) => r.shortages.playMinutes), delays: delaySummary(rs) } : {}) } : null,
       upgrades: rs[0].upgrades ? upgradeSummary(rs) : null,
       time: rs[0].time ? { medianActiveMinByArea: medianMap(rs, (r) => r.time.activeMinByArea), medianSessions: fin(quantile(rs.map((r) => r.sessions.count).sort((x, y) => x - y), 0.5)), medianBudgetUsedShare: fin(quantile(rs.map((r) => r.sessions.usedMin / r.sessions.budgetMin).sort((x, y) => x - y), 0.5)) } : null,
     };
@@ -191,7 +204,7 @@ function buildReport({ cfg, runs, runtime, safety = null }) {
     caveats: [
       'Pacing targets are PROVISIONAL and the profiles are UNCALIBRATED (Rob, Dec 19). Do not change the economy from these numbers.',
       'The tutorial is scene code and is not simulated: tutorialActiveMin is the profile\'s assumed value, shown as "assumed".',
-      'Phase 2B models production (coop, barn, Mill, Jam Kitchen, Creamery), building and farmhouse upgrades, the Blacksmith (nails, tools) and quest/achievement/daily-gift claims. Phase 3A adds, only when the batch lists them (batch.systems), Fish Monger boosts, journal claims, the Town Board, the town shop and the wishing well. Not modelled yet: mine, town restoration, Commissions, festivals, pet, Peddler, greenhouse, Loom/sheep, hives and fruit trees. Orders for goods the player cannot make are declined.',
+      'Phase 2B models production (coop, barn, Mill, Jam Kitchen, Creamery), building and farmhouse upgrades, the Blacksmith (nails, tools) and quest/achievement/daily-gift claims. Phases 3A to 3D add, only when the batch lists them (batch.systems), Fish Monger boosts, journal claims, the Town Board, the town shop, the wishing well, festival giving, the pet, commissions, the Peddler, sprinklers, compost, beehives, fruit trees, the greenhouse, sheep and the Loom, the Market Wagon, the mine, the Jeweler and the Museum. Not modelled: town restoration, shooting stars, decor. Orders for goods the player cannot make are declined.',
       'Deadlocks: "detected" = a simulated run got stuck. Safety probes (lib/safety.js) start from chosen broke states; they are evidence, not a proof that progression can never deadlock.',
       'Runs that never reach a milestone stay in every statistic (counted as later than any value) and are listed by seed.',
     ],
@@ -243,7 +256,11 @@ function markdown(rep) {
       if (s.economy.unbookedRuns.length) L.push('', `Gold changes not booked to a source: seeds ${seedsText(s.economy.unbookedRuns)}.`);
     }
     if (s.time) L.push('', `**Active minutes by activity (median per run):** ${kv(s.time.medianActiveMinByArea)}. Sessions per run ${s.time.medianSessions}, budget used ${Math.round((s.time.medianBudgetUsedShare || 0) * 100)}% (median).`);
-    if (s.shortages) L.push('', `**What blocked the next purchase (median active min per run):** ${kv(s.shortages.medianMinutes)}; sessions: ${kv(s.shortages.medianSessions)}.`);
+    if (s.shortages) L.push('', `**Shortages of the next purchase (median per run).** Sessions that met one: ${kv(s.shortages.medianSessions)} (their whole length: ${kv(s.shortages.medianMinutes)} min). None of this is waiting time: the player keeps playing while a purchase is out of reach.${s.shortages.medianPlayMinutes ? ` Active min played with the shortage open: ${kv(s.shortages.medianPlayMinutes)}.` : ''}`);
+    if (s.shortages && s.shortages.delays) {
+      L.push('', '| Real delay by resource | Purchases it held up per run | Median delay of those (hours) | Median delay (active min) | Held up most often |', '|---|---|---|---|---|');
+      for (const [k, d] of Object.entries(s.shortages.delays)) L.push(`| ${k} | ${d.purchasesPerRun} | ${d.medianHours} | ${d.medianActiveMin} | ${d.top.join(', ')} |`);
+    }
     if (s.upgrades) {
       L.push('', '| Purchase | Unlocked (runs) | Affordable | Bought | Median day unlocked | Wait to afford (active min) | Wait to afford (hours) | Afford to buy (active min) |', '|---|---|---|---|---|---|---|---|');
       for (const [id, u] of Object.entries(s.upgrades)) L.push(`| ${id} | ${u.eligible} | ${u.affordable} | ${u.bought} | ${fmt(u.medianDay)} | ${fmt(u.waitToAffordActiveMin)} | ${fmt(u.waitToAffordHours)} | ${fmt(u.affordToBuyActiveMin)} |`);
@@ -259,4 +276,4 @@ function markdown(rep) {
   return L.join('\n');
 }
 
-module.exports = { jobs, seedList, summarize, evaluate, dist, quantile, buildReport, markdown, provenance, METRICS };
+module.exports = { delaySummary, jobs, seedList, summarize, evaluate, dist, quantile, buildReport, markdown, provenance, METRICS };
