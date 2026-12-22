@@ -757,9 +757,9 @@ class UI extends BaseUI{
         else b.add(this.txt(w/2-u(56),y,'MAX',14,'#f5c542',{stroke:'#3d2b2e',bold:true}))})}
     else{let y=y0+u(62);const left=nailsLeft(),price=nailPrice();b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(38),y,'inails',.75));
       b.add(this.txt(-w/2+u(62),y-u(14),'Forged nail',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.ntxt(-w/2+u(62),y+u(8),`${left} of ${NAIL_DAY} left today`,10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
-      const nb=this.button(w/2-u(54),y,u(84),u(34),{label:String(price),icon:'coin',iconScale:.4,style:'btnG',size:13,color:'#24401a',pitch:1.15,onTap:()=>this.buyNailGold()});this.setEnabled(nb,left>0&&st.gold>=price);b.add(nb);
+      const nb=this.button(w/2-u(54),y,u(84),u(34),{...(left?{label:String(price),icon:'coin',iconScale:.4}:{label:'Sold out'}),style:'btnG',size:13,color:'#24401a',pitch:1.15,onTap:()=>this.buyNailGold()});this.setEnabled(nb,left>0&&st.gold>=price);b.add(nb);
       y+=u(84);b.add(this.slice(0,y,w-u(24),u(70),'chip'));b.add(this.img(-w/2+u(38),y,'nails_bundle',.75));
-      b.add(this.txt(-w/2+u(62),y-u(14),'Pouch of 5 nails',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.txt(-w/2+u(62),y+u(8),'Optional real-money pack',10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}));
+      b.add(this.txt(-w/2+u(62),y-u(14),'Pouch of 5 nails',14,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true}));b.add(this.fitW(this.txt(-w/2+u(62),y+u(8),'Optional real-money pack',10,'#f6e7c8',{ox:0,stroke:'#3d2b2e'}),w-u(164)));
       b.add(this.button(w/2-u(54),y,u(84),u(34),{label:PRODUCTS.nails.price,style:'btnO',size:13,pitch:1.15,onTap:()=>this.buyStub('nails',()=>{this.refreshHud();this.toast(`+${PRODUCTS.nails.n} nails!`);this.openSmith('nails')})}));
       b.add(this.txt(0,y+u(70),'',11,'#6a4a3a',{wrap:w-u(40)}))}}
   buyNailGold(){const st=G.st;if(!actBuyNail().ok)return;this.goldShown=st.gold;save();Snd.buy();Snd.anvil();haptic(10);this.refreshHud();
