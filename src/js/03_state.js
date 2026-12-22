@@ -228,7 +228,7 @@ const GEMS=[['gem_amethyst',60],['gem_emerald',30],['gem_ruby',10]],ORES=['ore_c
 const PICKS=[{name:'Copper Pick',hits:4},{name:'Iron Pick',hits:3,cost:{ore_copper:12,gold:600}},{name:'Gold Pick',hits:2,cost:{ore_iron:12,ore_gold:4,gold:2000}}];
 /* What Gemma upgrades (Rob, Dec 22: ore is for upgrades, so she buys none). Lantern: LAMP_EN more energy a level. Sifter: gem rocks turn up more often, +1 to
    their weight a level. cost(l) = what level l takes, undefined past the last one; numbers are the Balance Reviewer's */
-const LAMP_EN=10,LAMPS=[0,{ore_copper:15,gold:500},{ore_copper:30,gold:1000},{ore_copper:60,gold:2000},{ore_copper:100,gold:4000}],SIFTS=[0,{ore_iron:30,ore_gold:3},{ore_iron:75,ore_gold:6}];
+const LAMP_EN=10,LAMPS=[0,{ore_copper:15,gold:500},{ore_copper:30,gold:1000},{ore_copper:60,gold:2000},{ore_copper:100,gold:4000}],SIFTS=[0,{ore_iron:30},{ore_iron:75,ore_gold:6}];
 const MINE_UP={pick:{icon:'hudPick',name:l=>PICKS[l].name,next:l=>`${PICKS[l].name}: ${PICKS[l].hits} hits per rock`,eff:l=>`${PICKS[l].hits} hits per rock`,cost:l=>PICKS[l]&&PICKS[l].cost},
   lamp:{icon:'icLantern',name:l=>l?'Lantern '+l:'Lantern',next:l=>`Level ${l}: ${MEN_MAX+LAMP_EN*l} energy`,eff:l=>`${MEN_MAX+LAMP_EN*l} energy`,cost:l=>LAMPS[l]},
   sift:{icon:'icSifter',name:l=>l?'Sifter '+l:'Sifter',next:l=>`Level ${l}: more gems`,eff:()=>'More gems',cost:l=>SIFTS[l]}};

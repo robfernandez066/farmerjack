@@ -166,8 +166,8 @@ class MineUI extends BaseUI{
   /* Gemma's upgrades, paid in ore (Rob, Dec 22: no selling here, the shipping bin takes spare ore) */
   openGemma(at){const st=G.st,u=v=>this.u(v),N='#493126',B='#77634e',GR='#3d6b32',RD='#9b432f',GH=u(44),G_=u(6),RH=u(108),ks=Object.keys(MINE_UP),H=ks.length*(RH+G_)-G_;let L=null;
     this.openPanel({title:"Gemma's Shop",icon:'hudPick',bodyH:u(12+WHO_H)+G_+H+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(12+WHO_H)+G_,fits=y0+H<=b.y1-u(7),r1=fits?x1:x1-u(8),bw=u(92),bx=r1-u(8)-bw/2,tx=x0+u(56);L=this.panelList(c,b,y0,b.y1-u(8),H);
-        const hx=this.whoStrip(c,x0,x1,b.y0+u(12),'gemma'),row=this.add.container(hx,b.y0+u(12+WHO_H/2));let x=0;c.add(row);
-        [['coin',st.gold],...['ore_copper','ore_iron','ore_gold'].map(k=>[k,st.items[k]||0])].forEach(([k,n])=>{const i=this.img(0,0,k,1),t=this.txt(0,0,String(n),16,N,{ox:0,num:true});i.x=x+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(3);x=t.x+t.width+u(9);row.add([i,t])});row.setScale(Math.min(1,(x1-u(8)-hx)/(x-u(9))));
+        /* two rows, so the icons keep their one size with any numbers */const hx=this.whoStrip(c,x0,x1,b.y0+u(12),'gemma'),cw=(x1-u(8)-hx)/2;
+        [['coin',st.gold],...['ore_copper','ore_iron','ore_gold'].map(k=>[k,st.items[k]||0])].forEach(([k,n],i)=>{const x=hx+(i%2)*cw,y=b.y0+u(12+WHO_H/2)+(i<2?-1:1)*u(14),ic=this.img(0,y,k,1),t=this.txt(0,y,String(n),16,N,{ox:0,num:true});ic.x=x+u(14);t.x=x+u(32);c.add([ic,t])});
         ks.forEach((k,i)=>{const cy=i*(RH+G_)+RH/2,U=MINE_UP[k],lv=mineLv(k),cost=U.cost(lv+1);L.add([this.slice((x0+r1)/2,cy,r1-x0,RH,'card2'),this.img(x0+u(30),cy,U.icon,1),this.txt(tx,cy-u(cost?37:12),U.name(lv),16,N,{ox:0})]);
           if(!cost){L.add([this.ntxt(tx,cy+u(12),U.eff(lv),14,GR,{ox:0}),this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Max',14,GR)]);return}
           L.add(this.fitW(this.ntxt(tx,cy-u(14),U.next(lv+1),14,B,{ox:0}),r1-u(8)-tx));const cs=Object.entries(cost).map(([q,n])=>[q==='gold'?'coin':q,n,q==='gold'?st.gold:st.items[q]||0]),ok=cs.every(x=>x[2]>=x[1]),/* short of ore: back to the rocks */get=cs.some(x=>x[0]!=='coin'&&x[2]<x[1]);let cx=tx;
