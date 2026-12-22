@@ -978,7 +978,7 @@ class UI extends BaseUI{
     if(n===3||n===5||n===8)this.startGhost();
     if(n===4)this.pointerTarget=()=>this.ptOf(tb.can);
     if(n===7)this.pointerTarget=()=>this.ptOf(tb.scythe);
-    if(n===9){if(!st.order){st.order={crop:'wheat',qty:6,gold:50,xp:40,who:'granny'};save()}if(!G.farm.vil)G.farm.spawnVillager(st.order);{const F=G.farm;F.panTo(STOP_X-10,PATH_Y-18,F.cameras.main.zoom,900)}this.pointerTarget=()=>{const v=G.farm.vil;return v&&v.ready?G.farm.toScreen(v.x,v.y-12):null}}
+    if(n===9){if(!st.order){st.order={crop:'wheat',qty:6,gold:50,xp:40,who:'granny'};save()}if(!G.farm.vil)G.farm.spawnVillager(st.order);{const F=G.farm,v=F.vil;F.panTo((v?v.x:STOP_X)-10,(v?v.y:PATH_Y)-18,F.cameras.main.zoom,900)}this.pointerTarget=()=>{const v=G.farm.vil;return v&&v.ready?G.farm.toScreen(v.x,v.y-12):null}}
     if(n===10)this.pointerTarget=()=>this.giveBtn&&this.modal?this.ptOf(this.giveBtn):null;
     if(n===12){st.cam=true;G.tool=null;this.refreshTools();G.farm.panAmt=0;save()}
     if(n===13){G.farm.refreshSign();const e=EXPANSIONS[0];G.farm.panTo((e.c0+e.c1+1)/2*T,(e.r0+e.r1+1)/2*T,G.z0*.85,900);this.pointerTarget=()=>{const s=G.farm.sign;return s?G.farm.toScreen(s.x,s.y-14):null}}
