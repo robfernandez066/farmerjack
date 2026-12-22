@@ -34,6 +34,8 @@ const METRICS = [
   ['mineTrips', 'Mine trips', 'info'], ['rocksBroken', 'Rocks broken', 'info'], ['oreMined', 'Ore mined', 'info'], ['gemsMined', 'Gems mined', 'info'], ['pickAtEnd', 'Pick at the end (0 = Copper, 2 = Gold)', 'info'],
   ['jewelryWorn', 'Jewelry worn at the end', 'info'], ['jewelryBestTier', 'Best jewelry tier (0 = F, 9 = SSS+)', 'info'], ['jewelRerolls', 'Jewelry rerolls', 'info'],
   ['museumDay', 'Museum placed (day)', 'info'], ['trophiesPlaced', 'Trophies placed', 'info'],
+  ['hallRevealedDay', 'Grange Hall revealed (day)', 'info'], ['hallRoseDay', 'Room 1, Rose, done (day)', 'info'], ['hallPipDay', 'Room 2, Pip, done (day)', 'info'], ['hallWaltDay', 'Room 3, Walt, done (day)', 'info'],
+  ['hallFernDay', 'Room 4, Fern, done (day)', 'info'], ['hallBrunoDay', 'Room 5, Bruno, done (day)', 'info'], ['hallTotalDays', 'Whole restoration (days from reveal)', 'info'], ['hallGoldGiven', 'Gold given to the hall', 'info'],
   ['deadlocks', 'Runs with a deadlock', 'sum'], ['invalidStates', 'Invalid states', 'sum'],
 ];
 const { APPROVED } = require('../lib/systems');

@@ -40,12 +40,13 @@
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
 const { startSave, etMidnight } = require('./starts');
+const HALL = require('../config/proposals/grange-hall.json'); // PROPOSAL, read only by the optional system 'hall'
 
 const SEC = 1000;
 const AREAS = ['farm', 'orders', 'production', 'selling', 'building', 'blacksmith', 'claims', 'fishing', 'woods', 'town', 'waiting'];
 /* Phase 3B areas, listed in a run's time only once used (so runs without Phase 3B systems keep their exact shape). */
 const AREAS_3B = ['festival', 'pet', 'peddler'];
-const AREAS_3D = ['wagon', 'mine', 'jeweler', 'museum']; // Phase 3D, the same way
+const AREAS_3D = ['wagon', 'mine', 'jeweler', 'museum', 'hall']; // Phase 3D, the same way
 
 /* Gold booking: rule -> category. A few rules are split by what they were called with (see book()). */
 const EARN = {
@@ -55,14 +56,14 @@ const EARN = {
   levelUps: 'level-up rewards', actFell: 'woods', actHarvest: 'golden harvests',
   actBoardGive: 'Town Board', actTownSell: 'town shop: wanted item', actWish: 'wishing well',
   actFestGive: 'festival prizes', actPetDig: 'pet dig', actCommission: 'commissions',
-  actWagFill: 'Market Wagon', actWagSend: 'Market Wagon', actMineBreak: 'mine: stone', actSellOre: 'mine: ore and gems',
+  actWagFill: 'Market Wagon', actWagSend: 'Market Wagon', actMineBreak: 'mine: stone', actSellOre: 'mine: ore and gems', hallCafe: 'cafe special (Grange Hall)',
 };
 const SPEND = {
   actPlant: 'seeds', actBuyExpansion: 'land', actPlaceBuilding: 'buildings', actPlaceDeco: 'buildings', actUpgrade: 'building upgrades',
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
   actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls', actPedBuy: 'Produce Peddler',
   actGhPlant: 'exotic seeds', actBuySheep: 'sheep',
-  actBuyPick: 'picks', actJewelMake: 'jewelry',
+  actBuyPick: 'picks', actJewelMake: 'jewelry', hallGold: 'Grange Hall',
 };
 /* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
 const SRC = (rule) => rule.replace(/^act/, '');
@@ -166,7 +167,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const piece = (id, k) => pieces(id, k)[0];
   const sprinklers = () => pieces('sprk', 'sprinkler');
   const inReach = (o, p) => Math.abs(o.c - p.c) <= a.SPRK_R && Math.abs(o.r - p.r) <= a.SPRK_R;
-  const uses = { coop: dec.usesCoop, barn: dec.usesBarn, kitch: dec.usesKitchen, creamery: dec.usesCreamery };
+  // the hall asks for jam, cheese and butter: a player who wants it (buildsForGoods) also runs the buildings that make them
+  const forHall = !!(sys.hall && sys.hall.buildsForGoods);
+  const uses = { coop: dec.usesCoop || forHall, barn: dec.usesBarn || forHall, kitch: dec.usesKitchen || forHall, creamery: dec.usesCreamery || forHall };
   /* Which producer makes k: 'crop' | 'mill' | 'bake' | 'coop' | 'barn' | 'kitch' | 'cream' | null (cannot make it).
      Dec 21 design build: the Mill grinds flour; bread and the other bake recipes come from the Bakery. */
   function maker(k) {
@@ -208,7 +211,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   }
   /* What the open order, Hazel and the producers still need, expanded down to crops (bread -> wheat, egg -> wheat for a
      hen, milk -> wheat for a cow, a recipe -> its ingredients). need = gross per item (kept back from the bin). */
-  function needs(noBoard = false) {
+  function needs(noBoard = false, withHall = false) {
     const S = st(), need = {};
     const want = (k, n, depth = 0) => {
       if (n <= 0 || depth > 4) return;
@@ -233,12 +236,13 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (sys.comm && sys.comm.plansFor && commSeen === a.dayKey() && S.town && S.town.comm !== commSeen) for (const l of a.commList()) if (canMake(l.k)) want(l.k, l.n);
     // Phase 3D wagon.plansFor: the parked wagon's crates, once seen, come after everything above
     if (sys.wagon && sys.wagon.plansFor && S.wagon && S.wagon.cr && wagSeen === S.wagon.n) for (const c of S.wagon.cr) if (!c.done && canMake(c.k)) want(c.k, c.n);
+    if (withHall) for (const [k, n] of Object.entries(hallWants())) if (canMake(k)) want(k, n); // last of all
     return need;
   }
   /* Items kept back from the bin: the needs, plus feed for idle hens/cows and wheat for empty Mill slots.
      noBoard leaves out a planned Town Board request; noTargets leaves out the soft stock targets (stockForOrders). */
-  function reserve(noBoard = false, noTargets = false) {
-    const keep = { ...needs(noBoard) }, S = st();
+  function reserve(noBoard = false, noTargets = false, withHall = false) {
+    const keep = { ...needs(noBoard, withHall) }, S = st();
     const w = (n) => { keep.wheat = (keep.wheat || 0) + n; };
     if (S.mill.built && dec.bakesBread) w(a.FLOUR_WHEAT * Math.max(0, a.millSlots() - S.mill.q.length));
     if (maker('egg')) w(S.coop.hens.filter((t) => t === 0).length);
@@ -269,6 +273,19 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       outl.sort((x, y) => gap(y) - gap(x));
     }
     return outl;
+  }
+  /* Proposed Grange Hall: what the open room still lacks (before it is revealed: the one jam that reveals it), and the
+     crops to grow for it, directly or as ingredients. Planted on a share of the plots nothing else needs (plotShare). */
+  const hall = sys.hall ? { cur: 0, gold: 0, given: {}, ready: 0, revealed: false, rooms: [] } : null;
+  function hallWants() {
+    if (!hall || !sys.hall.plansGoods || hall.ready || hall.cur >= HALL.rooms.length) return {};
+    if (!hall.revealed) return a.madeOnce(HALL.reveal) ? {} : { [HALL.reveal]: 1 };
+    return Object.fromEntries(Object.entries(HALL.rooms[hall.cur].goods).map(([k, n]) => [k, n - (hall.given[k] || 0)]).filter(([, n]) => n > 0));
+  }
+  function hallCrops() {
+    if (!hall) return [];
+    const all = needs(false, true), base = needs();
+    return Object.keys(all).filter((k) => maker(k) === 'crop').map((k) => [k, all[k] - (st().items[k] || 0) - growing(k), all[k] - (base[k] || 0)]).filter(([, n, h]) => n > 0 && h > 0);
   }
   /* Filler crop when nothing is needed: best gold per minute that ripens before the player is likely back. */
   function filler() {
@@ -301,13 +318,14 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (sys.sprk) { buySprinkler(); if (!has()) return; }
     const spk = sprinklers();
     const want = shortfalls();
-    const touched = new Set();
+    const touched = new Set(), hallList = hallCrops();
     for (const p of S.plots) {
       if (!has()) return;
       if (spk.length && a.plotBlocked(p)) continue; // a sprinkler stands here
       if (!p.crop) {
         let k;
         if (want.length && !chance(dec.mistakeRate)) { k = want[0][0]; if (--want[0][1] <= 0) want.shift(); }
+        else if (hallList.length && chance(sys.hall.plotShare)) { k = hallList[0][0]; const h = hallList.shift(); if (--h[1] > 0) hallList.push(h); } // turn about, so every crop moves
         else k = filler();
         if (!go('actPlant', plotSecs(`plant:${k}`), p, k).ok) continue;
       }
@@ -361,6 +379,15 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       let short = need[k] - (S.items[k] || 0) - coming(k);
       while (short-- > 0 && has() && cookFor(k, 0, {})) { /* one jar per cook */ }
     }
+    // then what the hall still lacks, without the stock anything above needs
+    if (hall) {
+      const all = needs(false, true), base = needs();
+      const order = Object.keys(hallWants()).filter((k) => ['kitch', 'cream', 'bake'].includes(maker(k)));
+      for (let on = true; on && has();) { // one of each in turn, so one good does not take every slot
+        on = false;
+        for (const k of order) if (has() && all[k] - (S.items[k] || 0) - coming(k) > 0 && cookFor(k, 0, base)) on = true;
+      }
+    }
     // (bakesBread) keep the Bakery's free slots busy with bread, after what the order and Hazel need
     if (bakery() && maker('bread') && dec.bakesBread) {
       let guard = a.bakeSlots();
@@ -369,7 +396,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       }
     }
     if (!dec.cooksForSale || !has()) return;
-    const keep = reserve();
+    const keep = reserve(false, false, true);
     for (const m of piece('sheep', 'loom') ? ['kitch', 'cream', 'bake', 'loom'] : ['kitch', 'cream', 'bake']) {
       const cands = [...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R), ...Object.keys(a.LOOM_R)].filter((k, i, l) => l.indexOf(k) === i && maker(k) === m);
       cands.sort((x, y) => a.GOODS[y].sell - a.GOODS[x].sell);
@@ -427,7 +454,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (fresh && !mile.hazelAvailable) mark('hazelAvailable', { t: s.now });
     if (S.carp.req && S.carp.req.lines.every((l) => a.lineHave(l) >= l.n)) {
       const r = go('actHazel', cost.menuOpenSeconds + cost.menuReadSeconds);
-      if (r.ok) { lvUp(); if (mile.hazelAvailable) mark('hazelDone', { waitHours: +((s.now - mile.hazelAvailable.t) / HOUR).toFixed(2) }); }
+      if (r.ok) { if (hall && hall.hazelNail) { s.act('hallNail', (_, S1) => { S1.nails += hall.hazelNail; return true; }); add(res.nails, 'GrangeHall', hall.hazelNail); } lvUp(); if (mile.hazelAvailable) mark('hazelDone', { waitHours: +((s.now - mile.hazelAvailable.t) / HOUR).toFixed(2) }); }
     }
   }
 
@@ -459,7 +486,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
 
   function sell() {
     area = 'selling';
-    const keep = reserve();
+    const keep = reserve(false, false, true);
     const made3c = [...(sys.hive ? ['honey'] : []), ...(sys.fruit ? ['apple', 'peach'] : []), ...(sys.gh ? a.EXO_K : []), ...(sys.sheep ? ['wool', ...Object.keys(a.LOOM_R)] : [])];
     // the Loom's own ingredients stay for it: all the wool, and the cloth a sweater or rug still takes
     if (maker('cloth') && dec.cooksForSale) { keep.wool = Infinity; keep.cloth = (keep.cloth || 0) + Math.max(...Object.values(a.LOOM_R).map((x) => x.need.cloth || 0)); }
@@ -500,7 +527,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     const S = st(), list = [];
     const nextHome = a.homeNext();
     const homeWants = new Set(nextHome ? nextHome.goals.filter((g) => g.k && g.v() < g.n).map((g) => g.k) : []);
-    for (const kind of dec.spendPriority) {
+    for (const kind of forHall ? [...new Set([...dec.spendPriority, 'kitch', 'creamery'])] : dec.spendPriority) {
       if (kind === 'expansion') {
         const e = a.EXPANSIONS[S.exp];
         if (e) list.push({ id: `expansion${S.exp + 1}`, kind, eligible: S.level >= e.lvl, cost: { gold: e.cost, planks: e.pl || 0, nails: 0 },
@@ -551,12 +578,14 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   };
   let blockedBy = null; // what the first eligible but unaffordable target lacked in this session
   let matShort = false; // Phase 3C: something on the main list lacked planks or nails in the last spending pass
+  let nextGold = 0; // gold price of the first purchase that was out of reach in the last spending pass (kept from the hall)
   let goldShort = 0; // gold the first gold-blocked target lacked in the last spending pass (binOnlyToBuy)
 
   function spendGold() {
     area = 'building';
     const S = st();
     goldShort = 0;
+    nextGold = 0;
     matShort = false;
     closeShort();
     for (const t of targets()) {
@@ -591,6 +620,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       }
       if (miss.planks || miss.nails) matShort = true;
       if (!blockedBy) blockedBy = { id: t.id, miss };
+      if (!nextGold) nextGold = t.cost.gold;
       if (!shortNow) shortNow = { since: played, miss };
       if (!goldShort && miss.gold > 0 && !miss.planks && !miss.nails) goldShort = miss.gold;
       // saving: gold is what lacks for a target the player saves for, so nothing further down the list is bought
@@ -892,7 +922,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
         const slow = S.plots.filter((p) => p.crop && !p.f && (p.w ? ripeAt(p) - s.now : Infinity) >= c.minMinutesLeft * MIN).length;
         if (slow >= c.minPlots && go('actCompostSpread', cost.tapSeconds, o).ok) { add(tally, 'spreads', 1); mark('firstSpread'); }
       }
-      const keep = reserve();
+      const keep = reserve(false, false, true);
       const spare = () => unlocked().filter((k) => (S.items[k] || 0) - (keep[k] || 0) >= a.COMP_TAP).sort((x, y) => a.CROPS[x].sell - a.CROPS[y].sell)[0];
       while (has() && (o.cm || 0) < a.COMP_NEED) {
         const k = spare();
@@ -1061,6 +1091,65 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
   }
 
+  /* ---------- PROPOSED Grange Hall (sim-only until the game has it; config/proposals/grange-hall.json) ----------
+     Revealed by the first jam. One room open at a time: gold and goods, partial gifts kept, then a real-time build wait;
+     the next room opens when the wait ends. The player looks in once a session (visitChance): gives goods nothing else
+     needs and gold above goldReserve plus the price of the next purchase it is saving for, in gifts of at least
+     minGiftShare of a line. Changes go through Simulation#act, so every general invariant still checks them. Room perks
+     use the game's own code: the old restoration flags (restPerk) and the cafe special (cafeSpec). */
+  const hallDay = (t) => +((t - dayStart) / DAY).toFixed(2);
+  function grangeHall() {
+    if (!hall || st().tut < 99) return;
+    const S = st(), H = sys.hall;
+    if (!hall.revealed) { if (!a.madeOnce(HALL.reveal)) return; hall.revealed = true; mark('hallRevealed'); hall.opened = s.now; }
+    if (hall.ready && s.now >= hall.ready) { // the build is over: perk, thank-you, next room
+      const R = HALL.rooms[hall.cur], T = HALL.thanks;
+      s.act('hallRoom', (api, S1) => { S1.lum.planks += T.planks; S1.nails += T.nails; if (R.perk) { const t = api.townSt(); (t.rest = t.rest || {})[R.perk] = 1; } return true; });
+      add(res.planks, 'GrangeHall', T.planks); add(res.nails, 'GrangeHall', T.nails);
+      if (R.hazelNail) hall.hazelNail = R.hazelNail;
+      if (R.cafe) hall.cafe = true;
+      mark(`hall${R.id}`);
+      Object.assign(hall, { cur: hall.cur + 1, gold: 0, given: {}, opened: hall.ready, ready: 0 });
+    }
+    if (!once.has('hall')) { once.add('hall'); hall.on = chance(H.visitChance); }
+    if (!hall.on || budget < (cost.menuOpenSeconds + cost.tapSeconds) * SEC) return;
+    area = 'hall';
+    if (hall.cafe) {
+      const k = a.cafeSpec(), t = a.townSt(), n = Math.min(a.CAFE_SPEC_MAX - (t.cafeN && t.cafeDay === a.dayKey() ? t.cafeN : 0), (S.items[k] || 0) - (reserve()[k] || 0));
+      if (n > 0) {
+        spend(menu('hall') + cost.tapSeconds);
+        const g = n * Math.round(a.GOODS[k].sell * a.CAFE_SPEC);
+        s.act('hallCafe', (_, S1) => { const t1 = S1.town; if (t1.cafeDay !== a.dayKey()) { t1.cafeDay = a.dayKey(); t1.cafeN = 0; } t1.cafeN += n; S1.items[k] -= n; S1.gold += g; return true; });
+        book('hallCafe', [], null, g); add(tally, 'cafeSold', n);
+      }
+    }
+    if (hall.ready || hall.cur >= HALL.rooms.length) return;
+    const R = HALL.rooms[hall.cur], room = (hall.rooms[hall.cur] = hall.rooms[hall.cur] || { id: R.id, openedDay: hallDay(hall.opened), lineDays: {} });
+    const worth = (n, left, all) => n > 0 && (n >= left || n >= Math.ceil(all * H.minGiftShare));
+    const keep = reserve();
+    for (const [k, all] of Object.entries(R.goods)) {
+      const left = all - (hall.given[k] || 0), n = Math.min(left, (S.items[k] || 0) - (keep[k] || 0));
+      if (!worth(n, left, all) || !has()) continue;
+      spend(menu('hall') + cost.tapSeconds);
+      s.act('hallGoods', (_, S1) => { S1.items[k] -= n; return true; });
+      hall.given[k] = (hall.given[k] || 0) + n;
+      if (hall.given[k] >= all) room.lineDays[k] = hallDay(s.now);
+    }
+    const left = R.gold - hall.gold, n = goldShort > 0 ? 0 : Math.min(left, S.gold - H.goldReserve - nextGold);
+    if (worth(n, left, R.gold) && has()) {
+      spend(menu('hall') + cost.tapSeconds);
+      s.act('hallGold', (_, S1) => { S1.gold -= n; return true; });
+      book('hallGold', [], null, -n);
+      hall.gold += n;
+      if (hall.gold >= R.gold) room.lineDays.gold = hallDay(s.now);
+    }
+    if (hall.gold >= R.gold && Object.entries(R.goods).every(([k, all]) => (hall.given[k] || 0) >= all)) {
+      hall.ready = s.now + R.buildDays * DAY;
+      const last = Object.entries(room.lineDays).sort(([, x], [, y]) => y - x)[0];
+      Object.assign(room, { fundedDay: hallDay(s.now), doneDay: hallDay(hall.ready), last: last[0] });
+    }
+  }
+
   /* ---------- session calendar (ET): first session at the save's start time, then check-ins over the active hours ---------- */
   const slots = [];
   for (let d = 0; d < days; d++) {
@@ -1091,7 +1180,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) sell(); if (has()) spendGold(); if (has()) buyProducers(); if (has()) museum(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler();
+      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) spendGold(); if (has()) buyProducers(); if (has()) museum(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
@@ -1230,6 +1319,14 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       trophiesPlaced: tally.trophies || 0,
     });
   }
+  // the proposed Grange Hall: only with the sim-only system on. Days are calendar days since the start (0 = midnight of day 1)
+  if (hall) {
+    const at = (i) => (hall.rooms[i] && hall.rooms[i].doneDay <= hallDay(s.now) ? hall.rooms[i].doneDay : null);
+    metrics.hallRevealedDay = m('hallRevealed', 'day');
+    HALL.rooms.forEach((R, i) => { metrics[`hall${R.id}Day`] = at(i); });
+    metrics.hallTotalDays = at(HALL.rooms.length - 1) == null ? null : +(at(HALL.rooms.length - 1) - hall.rooms[0].openedDay).toFixed(2);
+    metrics.hallGoldGiven = spent['Grange Hall'] || 0;
+  }
   for (const v of Object.values(mile)) delete v.t;
   const round = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +(v / MIN).toFixed(2)]));
   return {
@@ -1239,6 +1336,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     economy: { earned: sorted(earned), spent: sorted(spent), earnedTotal: earnedT, spentTotal: spentT, unbooked: S.gold - gold0 - (earnedT - spentT) },
     resources: Object.fromEntries(Object.entries(res).map(([k, v]) => [k, sorted(v)])),
     systems: Object.keys(sys).sort(),
+    ...(hall ? { hall: { rooms: hall.rooms, open: hall.cur < HALL.rooms.length ? { id: HALL.rooms[hall.cur].id, gold: hall.gold, given: hall.given } : null } } : {}),
     shortages: { minutes: sorted(Object.fromEntries(Object.entries(shortMin).map(([k, v]) => [k, +v.toFixed(2)]))), sessions: sorted(shortSessions), playMinutes: sorted(Object.fromEntries(Object.entries(shortPlay).map(([k, v]) => [k, +(v / MIN).toFixed(2)]))) },
     upgrades: upg,
     time: { activeMinByArea: round(timeBy) },
