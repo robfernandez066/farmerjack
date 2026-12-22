@@ -330,7 +330,7 @@ function actCommission(){const st=G.st;if(!townOpen()||st.level<COMM_UNLOCK)retu
   return{ok:true,list:l,gold:rw.gold,xp:rw.xp,scale}}
 
 /* ---- Phase 3D (simulator, Dec 22): the Market Wagon, the mine and its picks, the Jeweler and the Museum ----
-   Moved from wagFill / wagSwap / wagSend and UI.openWagon, MineWorld.hit / breakRock, MineUI.openGemma / openPick / adRefill,
+   Moved from wagFill / wagSwap / wagSend and UI.openWagon, MineWorld.hit / breakRock, MineUI.openGemma / adRefill,
    TownUI.openJeweler and UI.openMuseum with behaviour unchanged. Nothing here knows where the wagon, the mine, the Jeweler's
    stall or the Museum stand. The market's crates come through wagHere(), the next rock through mineNextRock(). */
 /* Load crate i of the parked wagon: its goods for wagPay gold and a little XP. Each crate pays once. */
@@ -353,13 +353,11 @@ function actMineHit(){const m=G.st.mine;if(!mineOpen())return{ok:false,why:'lock
 /* Break the rock once the swings are in: ore, a gem, or gold from plain stone, plus XP. */
 function actMineBreak(){const st=G.st,m=st.mine;if(!m||!m.rock)return{ok:false,why:'norock'};if(m.hits<PICKS[m.pick].hits)return{ok:false,why:'hits'};
   const rock=m.rock,d=mineDrop(rock);m.hits=0;m.rock=null;m.tot++;st.xp+=d.xp;if(d.gold)st.gold+=d.gold;if(d.item)st.items[d.item]=(st.items[d.item]||0)+d.n;return{ok:true,rock,...d}}
-/* Sell everything held of the listed ores and gems to Gemma. */
-function actSellOre(ks){const st=G.st;if(!ks.every(k=>ORES.includes(k)))return{ok:false,why:'unknown'};const n=ks.reduce((a,k)=>a+(st.items[k]||0),0);if(!n)return{ok:false,why:'none'};
-  let gold=0;ks.forEach(k=>{gold+=(st.items[k]||0)*GOODS[k].sell;st.items[k]=0});st.gold+=gold;return{ok:true,n,gold}}
-function actBuyPick(){const st=G.st;if(!mineOpen())return{ok:false,why:'locked'};const nx=PICKS[((st.mine&&st.mine.pick)||0)+1];if(!nx)return{ok:false,why:'max'};
-  const ks=Object.entries(nx.cost);if(!ks.every(([k,q])=>(k==='gold'?st.gold:(st.items[k]||0))>=q))return{ok:false,why:'cost'};ks.forEach(([k,q])=>{if(k==='gold')st.gold-=q;else st.items[k]-=q});mineSt().pick++;return{ok:true,pick:nx}}
+/* The next level of one of Gemma's upgrades (MINE_UP: pick | lamp | sift) for its ore and gold. */
+function actBuyMineUp(k){const st=G.st,U=MINE_UP[k];if(!mineOpen())return{ok:false,why:'locked'};if(!U)return{ok:false,why:'unknown'};const lv=mineLv(k)+1,cost=U.cost(lv);if(!cost)return{ok:false,why:'max'};
+  const ks=Object.entries(cost);if(!ks.every(([i,q])=>(i==='gold'?st.gold:(st.items[i]||0))>=q))return{ok:false,why:'cost'};ks.forEach(([i,q])=>{if(i==='gold')st.gold-=q;else st.items[i]-=q});mineEn();/* energy so far counts up to the old maximum */mineSt()[k]=lv;return{ok:true,k,lv}}
 /* The mine's rewarded energy refill, once a day. */
-function actMineRefill(){const s=G.st.mine;if(!mineOpen())return{ok:false,why:'locked'};if(s&&s.day===dayKey()&&s.adUsed)return{ok:false,why:'today'};const m=mineSt();mineDaily();mineEn();m.en=Math.min(MEN_MAX,m.en+MAD_EN);m.adUsed=true;return{ok:true}}
+function actMineRefill(){const s=G.st.mine;if(!mineOpen())return{ok:false,why:'locked'};if(s&&s.day===dayKey()&&s.adUsed)return{ok:false,why:'today'};const m=mineSt();mineDaily();mineEn();m.en=Math.min(menMax(),m.en+MAD_EN);m.adUsed=true;return{ok:true}}
 
 /* Craft piece t (ring | neck | brooch) from gem g (an index of JW_G), gold ore and gold. Replaces the one worn. */
 function actJewelMake(t,g){const st=G.st,T=JW_T[t],gem=JW_G[g];if(st.tut<99||st.level<JEWEL_UNLOCK)return{ok:false,why:'locked'};if(!T||!gem)return{ok:false,why:'unknown'};

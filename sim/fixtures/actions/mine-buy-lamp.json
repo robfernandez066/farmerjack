@@ -1,6 +1,6 @@
 {
- "case": "mine-sell-one-kind",
- "src": "124d934198cb",
+ "case": "mine-buy-lamp",
+ "src": "884b87d1c90a",
  "pre": "(s) => { Object.assign(s, { level: 22, xp: 0, mine: { en: 50, t: START, day: DAY, adUsed: false, pick: 0, hits: 0, rock: 'copper', tot: 4, met: 1, ...m } }, more); Object.assign(s.items, items); }",
  "steps": [
   {
@@ -10,8 +10,7 @@
    "wait": 600
   },
   {
-   "click": "Sell",
-   "nth": 1
+   "click": "Upgrade"
   }
  ],
  "scene": "mine",
@@ -23,13 +22,17 @@
    "diff": [
     {
      "path": "gold",
-     "before": 0,
-     "after": 180
+     "before": 700,
+     "after": 200
     },
     {
-     "path": "items.ore_iron",
-     "before": 3,
-     "after": 0
+     "path": "items.ore_copper",
+     "before": 16,
+     "after": 1
+    },
+    {
+     "path": "mine.lamp",
+     "after": 1
     }
    ],
    "errors": []
@@ -39,13 +42,17 @@
    "diff": [
     {
      "path": "gold",
-     "before": 0,
-     "after": 180
+     "before": 700,
+     "after": 200
     },
     {
-     "path": "items.ore_iron",
-     "before": 3,
-     "after": 0
+     "path": "items.ore_copper",
+     "before": 16,
+     "after": 1
+    },
+    {
+     "path": "mine.lamp",
+     "after": 1
     }
    ],
    "errors": []
@@ -55,13 +62,17 @@
    "diff": [
     {
      "path": "gold",
-     "before": 0,
-     "after": 180
+     "before": 700,
+     "after": 200
     },
     {
-     "path": "items.ore_iron",
-     "before": 3,
-     "after": 0
+     "path": "items.ore_copper",
+     "before": 16,
+     "after": 1
+    },
+    {
+     "path": "mine.lamp",
+     "after": 1
     }
    ],
    "errors": []

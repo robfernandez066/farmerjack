@@ -273,18 +273,18 @@ Since Dec 22 the Market Wagon is the Market tab on the quest board (Rob: nothing
 
 Fourth step of the coverage plan.
 
-**Shared rules** (`src/js/04b_rules.js`, moved from `wagFill` / `wagSwap` / `wagSend` and `UI.openWagon`, `MineWorld.hit` / `breakRock`, `MineUI.openGemma` / `openPick` / `adRefill`, `TownUI.openJeweler` and `UI.openMuseum`, behaviour unchanged):
-`actWagFill(i)`, `actWagSwap(i)`, `actWagSend()`, `mineNextRock()`, `actMineHit()`, `actMineBreak()`, `actSellOre(kinds)`, `actBuyPick()`, `actMineRefill()`, `actJewelMake(t, g)`, `actJewelReroll(t)`, `actPlaceTrophy(id)`.
+**Shared rules** (`src/js/04b_rules.js`, moved from `wagFill` / `wagSwap` / `wagSend` and `UI.openWagon`, `MineWorld.hit` / `breakRock`, `MineUI.openGemma` / `adRefill`, `TownUI.openJeweler` and `UI.openMuseum`, behaviour unchanged):
+`actWagFill(i)`, `actWagSwap(i)`, `actWagSend()`, `mineNextRock()`, `actMineHit()`, `actMineBreak()`, `actBuyMineUp(k)`, `actMineRefill()`, `actJewelMake(t, g)`, `actJewelReroll(t)`, `actPlaceTrophy(id)`.
 None of them knows where the wagon, the mine, the Jeweler or the Museum stand, so moving a stall changes no rule.
 Browser cases `wagon-*`, `mine-*`, `jewel-*` and `museum-place` were captured on the game before the move. A captured break leaves no next rock: it rolls after a fade the frozen capture clock never finishes (`mine-next-rock` covers that roll).
 
 **Per-profile settings** (`config/systems/<profile>.json`; every value is an uncalibrated guess, profiles are unchanged):
 - `wagon`: looks after the wagon (`visitChance` per session); `plansFor` = its crates are planted and made for after orders, Hazel, the board and the commission; `swaps` = swaps crates it cannot make. Sent as soon as it is full.
-- `mine`: one trip a session once `minEnergy` is stored; `rockSeconds` = the wait per broken rock; buys picks, keeps the ore a pick or the Jeweler still needs and sells the rest. The daily ad refill is a shared rule but no player uses it (nor the pond's or the woods').
+- `mine`: one trip a session once `minEnergy` is stored; `rockSeconds` = the wait per broken rock; buys Gemma's upgrades (picks first, then the Lantern and the Sifter), keeps the ore an upgrade or the Jeweler still needs and puts the rest in the bin. The daily ad refill is a shared rule but no player uses it (nor the pond's or the woods').
 - `jewel`: makes each missing piece from its best gem, then rerolls pieces below `targetTier` with gems of their own kind. Making a new piece over a worn one is not modelled. Needs `mine`, the only source of gems and ore.
 - `museum`: places the free Museum and puts earned trophies on show.
 
-Phase 3D metrics (`wagonsSent`, `rocksBroken`, `pickAtEnd`, `jewelryWorn`, `trophiesPlaced`, ...), booking lines (`Market Wagon`, `mine: ore and gems`, `picks`, `jewelry`) and time areas only appear when a 3D system is on, so the list without the 3D ids keeps Phase 3C's results.
+Phase 3D metrics (`wagonsSent`, `rocksBroken`, `pickAtEnd`, `lanternAtEnd`, `sifterAtEnd`, `jewelryWorn`, `trophiesPlaced`, ...), booking lines (`Market Wagon`, `mine upgrades`, `jewelry`) and time areas only appear when a 3D system is on, so the list without the 3D ids keeps Phase 3C's results.
 
 ## Shortages: what the report means
 
@@ -381,6 +381,7 @@ runs only as-is vs calibrated on 6 seeds.
 
 - **Phase 3D (Dec 22, 20 seeds, uncalibrated, on the game with the price ladders):** with the wagon, mine, Jeweler and Museum on, gold earned over 14 days rises by 15,000 ± 3,000 (4%) for Engaged Casual and 104,000 ± 8,000 (11%) for the Optimizer; nearly all of it stays unspent. The Market Wagon is almost the whole effect (about 23,000 and 110,000 gold; part of it replaces bin sales). The mine pays about 3,300 and 18,900. The Idle Checker ends near level 16 and never reaches the wagon (L19), the mine (L22) or the Jeweler (L23). No milestone, plank or nail change beyond noise. Not acted on. New approved baseline (20 seeds): results `36285f8b`.
 
+- **Gemma's upgrades (Dec 22, 20 seeds, uncalibrated, approved systems before and after, same seeds):** ore now buys the Lantern (more energy) and the Sifter (more gems) as well as picks, and spare ore goes in the bin. The Optimizer ends with Lantern 2 to 3 and Sifter 2, mines 2.9 ± 1.2 more gems in 14 days and earns 12,000 ± 7,000 (1%) more gold. Engaged Casual buys few of them in 14 days; its gold and level do not move, and its best jewelry tier ends 1.6 ± 0.6 lower, probably because gold ore is few and shared with the Sifter. The Idle Checker is unchanged. New approved baseline (20 seeds): results `fe5842e8`. Reports: `farmerjack-sim/mine-shop-dec22/`.
 - **Market once a day (Dec 22, 20 seeds, uncalibrated, approved systems before and after, same seeds):** trips in 14 days fall from 8 to 6 for Engaged Casual and from 39 to 12 for the Optimizer; the Idle Checker is unchanged. Gold earned does not move beyond noise for Engaged Casual (+600 ± 2,400) and falls by 55,000 ± 6,000 (5%) for the Optimizer, who also ends 0.7 levels lower. Planks, nails and milestones do not move. New approved baseline (20 seeds): results `c06c94b6`. Reports: `farmerjack-sim/market-tab-dec22/`.
 
 - **Proposed Grange Hall (Dec 22, 42 days, 5 seeds, uncalibrated; run at the first amounts, 300,000 gold and 150 bread, before Rob's 450,000 gold and 100 bread):** median day each room was done, counting its build wait: Engaged Casual 7, 13, 21, 30 and about 47 (3 of 5 runs had funded room 5 by day 42); Optimizer 4, 9, 14, 21, 32; Idle Checker 28 and 42 for the first two (3 of 5 runs), later rooms not reached. After room 1 the gold is given within a day or two for the two active profiles, so goods and build waits set the pace: pumpkins, strawberry jam and bread for Engaged Casual, wheat then strawberries for the Idle Checker. Levels do not move.
