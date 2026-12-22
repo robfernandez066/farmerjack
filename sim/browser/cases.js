@@ -268,7 +268,7 @@ const CASES = {
   },
   'building-move': {
     setup: `${BUILD_READY}st.mill.built=true;st.mill.v2=1;__G.farm.buildMill()`,
-    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['mill',25.5*16,19.6*16],at(25,19));F.moveTo(at(24,17));F.moveEnd()`,
+    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['mill',25.5*16,19.6*16],at(25,19));F.moveTo(at(24,17));F.moveEnd()`,
     node: (a) => { a.planDecor(); return a.actMoveBuilding('mill', 24, 17); }, // the trees and rocks under it are cleared too
   },
   'sprinkler-tick': {
@@ -305,17 +305,17 @@ const CASES = {
   },
   'home-move': {
     setup: `${BUILD_READY}__G.farm.buildDeco()`,
-    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['home',200,240],at(12,14));F.moveTo(at(11,21));F.moveEnd()`,
+    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['home',200,240],at(12,14));F.moveTo(at(11,21));F.moveEnd()`,
     node: (a, st) => { a.planDecor(); return a.actMoveBuilding('home', 11, 21); },
   },
   'pet-bed-move': {
     setup: `${BUILD_READY}__G.farm.buildDeco()`,
-    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['pet',102,330],at(6,20));F.moveTo(at(9,22));F.moveEnd()`,
+    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['pet',102,330],at(6,20));F.moveTo(at(9,22));F.moveEnd()`,
     node: (a) => { a.planDecor(); return a.actMoveBuilding('pet', 9, 22); },
   },
   'town-sign-move': {
     setup: `${BUILD_READY}__G.farm.buildDeco()`,
-    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['town',35.2,331.2],at(2,20));F.moveTo(at(5,22));F.moveEnd()`,
+    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['town',35.2,331.2],at(2,20));F.moveTo(at(5,22));F.moveEnd()`,
     node: (a) => { a.planDecor(); return a.actMoveBuilding('town', 5, 22); },
   },
   /* QA, Dec 21: Pete could not leave after someone built on his spot (a step that throws fails the case) */
