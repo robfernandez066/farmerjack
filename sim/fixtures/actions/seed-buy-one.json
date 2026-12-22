@@ -1,0 +1,77 @@
+{
+ "case": "seed-buy-one",
+ "src": "60802284369c",
+ "pre": "(s) => { Object.assign(s, { gold: 50, seed: 'wheat' }); s.seeds.wheat = 3; }",
+ "steps": [
+  {
+   "eval": "__G.ui.buySeed('wheat')"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 50,
+     "after": 48
+    },
+    {
+     "path": "seeds.wheat",
+     "before": 3,
+     "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 50,
+     "after": 48
+    },
+    {
+     "path": "seeds.wheat",
+     "before": 3,
+     "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 50,
+     "after": 48
+    },
+    {
+     "path": "seeds.wheat",
+     "before": 3,
+     "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

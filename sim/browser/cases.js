@@ -119,6 +119,10 @@ const CASES = {
     pre: (s) => { s.items.wheat = 7; },
     steps: [{ eval: `__G.ui.openBin()` }, { wait: 700 }, { click: 'Min' }, { click: 'Sell' }],
   },
+  'seed-buy-one': {
+    pre: (s) => { Object.assign(s, { gold: 50, seed: 'wheat' }); s.seeds.wheat = 3; },
+    steps: [{ eval: `__G.ui.seedN=1;__G.ui.openSeeds('wheat')` }, { wait: 700 }, { click: 'Buy' }],
+  },
   'mill-build': {
     pre: (s) => { Object.assign(s, { level: 7, xp: 0, gold: 400 }); },
     setup: `st.seenB=st.seenB||{}`, // created when Build mode first opens
@@ -659,6 +663,7 @@ const NODE = {
   'order-decline': (a) => a.actDeclineOrder(),
   'bin-sell-all': (a, st) => a.actSellBin('wheat', st.items.wheat),
   'bin-sell-one': (a) => a.actSellBin('wheat', 1),
+  'seed-buy-one': (a) => a.actBuySeeds('wheat', 1),
   'mill-collect-flour': (a) => [a.actCollectFlour(), a.levelUps()],
   'hazel-fulfil-first': (a) => [a.actHazel(), a.levelUps()],
   'hazel-fulfil-refused-short': (a) => a.actHazel(),

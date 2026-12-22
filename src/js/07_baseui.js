@@ -117,15 +117,25 @@ class BaseUI extends Phaser.Scene{
     const t=this.txt(x,y-u(2),D.title,20,'#ffecc4',{ox:0});t.setShadow(Q,Q,'#40291f',0,false,true);c.add(this.fitW(t,w/2-u(58)-x))}
   /* scrolling part of a panel body: rows hidden above or below the window can't be tapped */
   panelList(c,b,y0,y1,contentH){const L=this.scrollList(c,b.w-this.u(10),y0,y1,contentH),H=c.mh,cover=(t,bt)=>{const z=this.add.zone(0,(t+bt)/2,b.w,bt-t).setInteractive();z.on('pointerdown',p=>p.__ui=p.downTime);c.add(z)};cover(-H/2,y0);cover(y1,H/2+this.u(8));return L}
+  /* one row of cards that scrolls sideways: the window is x0..x1 wide and y..y+h tall; place cards from 0. to(v), pos() and show(a,b) as in scrollList */
+  rowList(c,x0,x1,y,h,contentW){const list=this.add.container(x0,y);list.isScroll=true;c.add(list);const W=this.W/2,H=c.y0,vw=x1-x0,max=Math.max(0,contentW-vw);let sc=0,drag=null;
+    if(max>0){const g=this.make.graphics({add:false});g.fillStyle(0xffffff);g.fillRect(W+x0,H+y,vw,h);list.setMask(g.createGeometryMask());list.once('destroy',()=>g.destroy())}
+    const set=v=>{sc=Phaser.Math.Clamp(v,0,max);list.x=x0-sc;list.list.forEach(b=>{if(b.input)b.input.enabled=b.x-sc>0&&b.x-sc<vw})},inV=p=>p.x>=W+x0&&p.x<=W+x1&&p.y>=H+y&&p.y<=H+y+h;
+    const dn=p=>{drag=this.modal===c&&max>0&&inV(p)?{x:p.x,s:sc,moved:false}:null},mv=p=>{if(!drag||!p.isDown||this.modal!==c)return;if(!drag.moved&&Math.abs(p.x-drag.x)>this.u(8)){drag.moved=true;if(this.pressed)this.release(this.pressed,false)}if(drag.moved)set(drag.s-(p.x-drag.x))},up=()=>{drag=null},wh=(p,o,dx,dy)=>{if(this.modal===c&&inV(p))set(sc+(dx||dy)*.5)};
+    const ev=[['pointerdown',dn],['pointermove',mv],['pointerup',up],['wheel',wh]];ev.forEach(e=>this.input.on(...e));list.once('destroy',()=>ev.forEach(e=>this.input.off(...e)));
+    list.pos=()=>sc;list.to=set;list.show=(a,b)=>set(a<sc?a:b>sc+vw?b-vw:sc);return list}
   /* row of tabs; tabs=[[key,label]], cur = the open one */
   tabRow(c,b,y,tabs,cur,go){const u=v=>this.u(v),g=u(3),tw=(b.w-u(24)-g*(tabs.length-1))/tabs.length;return tabs.map(([k,l],i)=>{const on=k===cur,t=this.button(-b.w/2+u(12)+tw/2+i*(tw+g),y,tw,u(44),{label:l,style:on?'tab2On':'tab2',size:14,color:on?'#36552e':'#755635',onTap:()=>{if(k!==cur)go(k)}});this.fitW(t.label,tw-u(6));t.tabKey=k;t.tutKey='any';c.add(t);return t})}
+  /* button text with numbers in line: word, count, then a coin and the gold (no coin when gold is null). Redraws on every call */
+  payLab(btn,word,n,gold,w,col){const u=v=>this.u(v);if(btn.pay)btn.pay.destroy();const L=btn.pay=this.add.container(0,-u(1)),a=this.txt(0,0,word,16,col,{ox:0,bold:true}),T=[a];btn.label=a;let x=a.width;const y=()=>this.baseY(a,T[T.length-1]);btn.add(L);
+    if(n!=null){const q=this.txt(x+u(5),0,String(n),16,col,{ox:0,num:true});T.push(q);q.y=y();x=q.x+q.width}if(gold!=null){const ic=this.img(0,0,'coin',.3);ic.x=x+u(12)+ic.displayWidth/2;const g=this.txt(ic.x+ic.displayWidth/2+u(4),0,String(gold),16,col,{ox:0,num:true});T.push(g);g.y=y();T.push(ic);x=g.x+g.width}
+    T.forEach(t=>t.x-=x/2);L.add(T);L.setScale(Math.min(1,(w-u(20))/x))}
   /* Sell controls (Rob, Dec 21), shared by the Inventory's Sell popup and the shipping bin: Min, slider, Max, then one Sell button. Starts at max.
      y = top; takes SELL_H. sell(n, button) does the sale. Returns the Sell button */
   sellBox(c,b,y,k,have,sell){const u=v=>this.u(v),Q=this.q2(),price=binPrice(k),x0=-b.w/2+u(12),x1=b.w/2-u(12),bw=u(50),y1=y+u(22),y2=y+u(74);let n=have;
     const sx=x0+bw+u(20),sw=x1-x0-bw*2-u(40),kn=this.add.image(0,y1,'knob2').setScale(Q*1),tr=this.slice(sx+sw/2,y1,sw+u(12),u(14),'strip2'),fl=this.add.rectangle(sx-u(4),y1,1,u(6),0x74a958).setOrigin(0,.5);
     const hit=this.add.rectangle(sx+sw/2,y1,sw+u(36),u(44),0xffffff,.001).setInteractive();
-    const btn=this.button(0,y2,x1-x0,u(44),{style:'btnP',pitch:1.2,onTap:()=>{/* one sale per popup: no second one while it fades out */if(this.modal===c)sell(n,btn)}}),lab=this.add.container(0,-u(1));btn.add(lab);
-    const show=()=>{const f=have>1?(n-1)/(have-1):1;kn.x=sx+sw*f;fl.width=Math.max(1,sw*f+u(4));lab.removeAll(true);const a=this.txt(0,0,'Sell',16,'#193d21',{ox:0,bold:true}),q=this.txt(0,0,String(n),16,'#193d21',{ox:0}),ic=this.img(0,0,'coin',.3),g=this.txt(0,0,String(n*price),16,'#193d21',{ox:0}),t=a.width+u(5)+q.width+u(12)+ic.displayWidth+u(4)+g.width;btn.label=a;q.y=g.y=this.baseY(a,q);a.x=-t/2;q.x=a.x+a.width+u(5);ic.x=q.x+q.width+u(12)+ic.displayWidth/2;g.x=ic.x+ic.displayWidth/2+u(4);lab.add([a,q,ic,g]);lab.setScale(Math.min(1,(x1-x0-u(20))/t))};
+    const btn=this.button(0,y2,x1-x0,u(44),{style:'btnP',pitch:1.2,onTap:()=>{/* one sale per popup: no second one while it fades out */if(this.modal===c)sell(n,btn)}}),show=()=>{const f=have>1?(n-1)/(have-1):1;kn.x=sx+sw*f;fl.width=Math.max(1,sw*f+u(4));this.payLab(btn,'Sell',n,n*price,x1-x0,'#193d21')};
     const set=v=>{v=Phaser.Math.Clamp(Math.round(v),1,have);if(v!==n){n=v;show()}},at=p=>{const m=c.getWorldTransformMatrix();set(1+(p.x-m.tx-sx)/sw*(have-1))};let drag=false;const mv=p=>{if(drag&&p.isDown)at(p)},up=()=>{drag=false};
     hit.on('pointerdown',p=>{p.__ui=p.downTime;drag=true;at(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);hit.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});
     const mb=(x,l,v)=>{const q=this.button(x,y1,bw,u(44),{label:l,size:14,style:'btnN',onTap:()=>set(v)});q.tutKey='any';return q};c.add([tr,fl,kn,hit,mb(x0+bw/2,'Min',1),mb(x1-bw/2,'Max',have),btn]);show();return btn}

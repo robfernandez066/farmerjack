@@ -23,6 +23,8 @@ function actPlant(p,sd){const st=G.st;if(p.crop||plotBlocked(p))return{ok:false,
   if((st.seeds[sd]||0)<=0)return{ok:false,why:'noSeed',bought};
   const keep=st.tut>=99&&grand()<toolV('dibber')+pb('seed');if(!keep)st.seeds[sd]--;p.crop=sd;p.last=null;p.w=false;p.t=0;p.f=st.tut<99;p.g=st.tut>=99&&grand()<GOLDEN_P?1:0;
   return{ok:true,crop:sd,bought,keep,golden:!!p.g}}
+/* Buy n seeds of an unlocked crop at the table price. All or nothing. */
+function actBuySeeds(k,n){const st=G.st,c=CROPS[k];n=Math.floor(n);if(!c||c.unlock>st.level)return{ok:false,why:'locked'};if(!(n>=1))return{ok:false,why:'none'};const cost=n*c.seedCost;if(st.gold<cost)return{ok:false,why:'cost'};st.gold-=cost;st.seeds[k]=(st.seeds[k]||0)+n;return{ok:true,n,cost}}
 /* Water plot p. The Quick boost also waters the nearest dry plots that this same drag has not touched yet. */
 function actWater(p,touched){const st=G.st;if(!p.crop||p.w)return{ok:false,why:'busy'};p.w=true;p.t=now();if(touched)touched.add(p);const extra=[];
   const qh=fb('quick');if(qh){const dd=q=>Math.abs(q.c-p.c)+Math.abs(q.r-p.r);st.plots.filter(q=>q.crop&&!q.w&&!(touched&&touched.has(q))&&dd(q)<=2).sort((a,b)=>dd(a)-dd(b)).slice(0,qh).forEach(q=>{q.w=true;q.t=now();if(touched)touched.add(q);extra.push(q)})}
