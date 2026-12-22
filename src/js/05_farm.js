@@ -10,11 +10,11 @@ function soilFallback(sc){if(sc.textures.exists('tiles'))return;const t=sc.textu
 function decoPulse(sc,s,k,duration,repeat=0){if(s.pulse)s.pulse.stop();s.scaleX=.5;s.pulse=sc.tweens.add({targets:s,scaleX:.5*k,duration,yoyo:true,repeat})}
 
 /* Rob (Dec 22): timer bars and bubbles sit just above the drawn sprite, not its frame or footprint. artTop = world y of the highest visible pixel of image im
-   under a w px wide span centred on x (whole sprite when x is null). fr = frame to measure when the current one has smoke or is mid-build; sc = resting scale, since im may be mid-tween */
+   under a w px wide span centred on x (whole sprite when x is null). fr = frame to measure when the current one has smoke or is mid-build; sc = resting scale, .5 for nearly all art. Not im.scaleY: bubbles are often placed while im is popping in from 0 or squashed by a tap */
 const ART_TOP={};
-function artCols(im,fr){const f=im.scene.textures.getFrame(im.texture.key,fr),k=im.texture.key+'|'+f.name;if(ART_TOP[k])return ART_TOP[k];const w=f.cutWidth,h=f.cutHeight,cols=new Array(w).fill(h);let bot=h-1;
-  try{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(f.source.image,f.cutX,f.cutY,w,h,0,0,w,h);const d=x.getImageData(0,0,w,h).data;for(let i=0;i<w;i++)for(let j=0;j<h;j++)if(d[(j*w+i)*4+3]>100){cols[i]=j;break}for(let i=3;i<d.length;i+=4)if(d[i]>100)bot=(i>>2)/w|0}catch(e){cols.fill(0)}
-  return ART_TOP[k]={cols,h,pad:h-1-bot}}
+function artCols(im,fr){const f=im.scene.textures.getFrame(im.texture.key,fr)||im.frame,src=f.source.image,k=im.texture.key+'|'+f.name,was=ART_TOP[k];if(was&&was.src===src)return was;/* a re-added texture has a new image: measure again */const w=f.cutWidth,h=f.cutHeight,cols=new Array(w).fill(h);let bot=h-1;
+  try{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(src,f.cutX,f.cutY,w,h,0,0,w,h);const d=x.getImageData(0,0,w,h).data;for(let i=0;i<w;i++)for(let j=0;j<h;j++)if(d[(j*w+i)*4+3]>100){cols[i]=j;break}for(let i=3;i<d.length;i+=4)if(d[i]>100)bot=(i>>2)/w|0}catch(e){cols.fill(0)}
+  return ART_TOP[k]={src,cols,h,pad:h-1-bot}}
 function artTop(im,x=null,w=19,fr=im.frame.name,sc=.5){const {cols,h}=artCols(im,fr),n=cols.length,at=v=>(v-im.x)/sc+im.originX*n;let c=x==null?cols:cols.slice(Math.max(0,Math.floor(at(x-w/2))),Math.max(0,Math.ceil(at(x+w/2))));if(!c.some(v=>v<h))c=cols;return im.y+(Math.min(...c)-im.originY*h)*sc}
 /* origin-bottom icon: drop it by the empty rows under its art */
 function artFoot(im){im.y+=artCols(im,im.frame.name).pad*im.scaleY;return im}
