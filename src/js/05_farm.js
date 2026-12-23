@@ -32,7 +32,7 @@ class Farm extends Phaser.Scene{
   create(){
     G.farm=this;const st=G.st;G.movO=G.movB=G.movP=G.movN=null;applyBpos();spotsSettle();dropCleared();{const h=DECOR.find(d=>d.k==='house');if(h){h.x=HOME_X;h.y=HOME_Y}}if(bakeryMigrate())save();
     // scene.restart (Start over) reuses this object: drop references to objects destroyed by the old run
-    this.hallTill=0;this.vil=null;this.carp=null;this.ped=null;this.mayor=null;this.moving=null;this.vSpots={};this.edge=null;this.fmHeld=null;this.fmTill=0;this.fmJob=null;this.fmJobT=null;this.fmPath=null;this.fmTw=null;this.fmFt=null;this.fmBusy=0;this.binBub=null;this.qb=null;this.qbBub=null;this.coopObjs=[];this.coopBub=null;this.coopSpr=null;this.hens=[];this.coopAnim=null;this.millAnim=null;this.millObjs=[];this.millBub=null;this.millBar=null;this.millSpr=null;this.millBody=null;this.millSite=null;this.millBuilding=false;this.sign=null;this.lateObjs=[];this.kitchBub=null;this.lateAnim=null;this.kitchBuilding=false;this.dragTool=false;this.ctxTool=null;
+    this.marks=new Map();this.hallTill=0;this.vil=null;this.carp=null;this.ped=null;this.mayor=null;this.moving=null;this.vSpots={};this.edge=null;this.fmHeld=null;this.fmTill=0;this.fmJob=null;this.fmJobT=null;this.fmPath=null;this.fmTw=null;this.fmFt=null;this.fmBusy=0;this.binBub=null;this.qb=null;this.qbBub=null;this.coopObjs=[];this.coopBub=null;this.coopSpr=null;this.hens=[];this.coopAnim=null;this.millAnim=null;this.millObjs=[];this.millBub=null;this.millBar=null;this.millSpr=null;this.millBody=null;this.millSite=null;this.millBuilding=false;this.sign=null;this.lateObjs=[];this.kitchBub=null;this.lateAnim=null;this.kitchBuilding=false;this.dragTool=false;this.ctxTool=null;
     this.groundImg=this.layShow(this.add.image(WORLD.c0*T,WORLD.r0*T,seasonGround(this,seasonIdx())).setOrigin(0).setDepth(-10000));this.decorImgs=[];this.wxKey=null;
     this.roadImg=this.roadOn=null;this.pondObjs=[];this.woodObjs=[];this.landSigns={};DECOR.forEach(d=>this.natSpr(d));this.applySeason();this.nightRect=this.add.rectangle(WORLD.c0*T,WORLD.r0*T,(WORLD.c1-WORLD.c0+1)*T,(WORLD.r1-WORLD.r0+1)*T,0x1a2550,0).setOrigin(0).setDepth(8500);this.glows=[];this.glowA=0;
     // fireflies / magic motes
@@ -306,7 +306,7 @@ class Farm extends Phaser.Scene{
     const sp=autoSpot(k,c0,r0);if(sp){const [c,r]=sp;this.pvSet(k,c,r);this.panTo((c+.5)*T,r*T-12,G.layout?cam.zoom:Math.max(cam.zoom,G.z0*.8),600);return true}return false}
   /* Press and hold in Build mode moves anything: a placed piece (m.o), a building (m.b) or a plot (m.p). It stays in the save
      where it was until it is set down on a free tile; the rules (actMove*) do the moving. */
-  moveBegin(m,d,p){this.hold=null;this.pend=null;this.downAt=null;this.bagOut=null;this.moving=m;this.dragTool=false;this.panning=false;this.decoDown=null;m.gh.setDepth(9500).setAlpha(.85);if(!this.decoGrid)this.decoGrid=this.layShow(this.add.graphics().setDepth(9000));this.decoGrid.clear();this.freeGrid(this.decoGrid,d);haptic(15);Snd.select();this.edgeFrom(p);this.moveTo(p)}
+  moveBegin(m,d,p){this.bldMarks();this.hold=null;this.pend=null;this.downAt=null;this.bagOut=null;this.moving=m;this.dragTool=false;this.panning=false;this.decoDown=null;m.gh.setDepth(9500).setAlpha(.85);if(!this.decoGrid)this.decoGrid=this.layShow(this.add.graphics().setDepth(9000));this.decoGrid.clear();this.freeGrid(this.decoGrid,d);haptic(15);Snd.select();this.edgeFrom(p);this.moveTo(p)}
   moveStart(o,p){const st=G.st,d=decoOf(o.k);if(!st.deco.includes(o))return;this.moving={};G.movO=o;this.buildDeco();const gh=this.decoSprite({k:o.k,c:o.c,r:o.r,p:o.p,f:o.f});if(gh.input)gh.disableInteractive();const w=this.toWorld(p.x,p.y);this.moveBegin({o,d,gh,/* a big piece stays under the finger where it was grabbed */dc:d.rows>2?Math.floor(w.x/T)-o.c:d.w?Math.round((d.w-1)/2):0,dr:d.rows>2?Math.floor(w.y/T)-o.r:0},d,p)}
   moveStartB([k,x,y],p){G.movB=k;const g=bGhost(k),f=bGF(k),w=this.toWorld(p.x,p.y),[c,r]=bCell(k,x,y);
     const gh=(this.textures.exists(g[0])?this.add.image(x,y,g[0],f).setOrigin(.5,g[2]).setScale(g[3]||.5):this.add.image(x,y,'house').setOrigin(.5,1));const keep=!G.deco;/* Rob: trees and rocks block until cleared; only Build mode clears them under a building */this.moveBegin({b:k,keep,dc:Math.floor(w.x/T)-c,dr:Math.floor(w.y/T)-r,gh,fp:this.layShow(this.add.graphics().setDepth(9400))},bPiece(k,keep),p)}
@@ -415,7 +415,18 @@ class Farm extends Phaser.Scene{
     {const ph=pedTick();if(ph&&!this.ped)this.spawnPed(false);else if(!ph&&this.ped&&this.ped.ready)this.pedLeave()}
     if(this.carp&&!(this.carp.scene&&this.carp.spr.scene))this.carp=null;if(this.vil&&!(this.vil.scene&&this.vil.spr.scene))this.vil=null;
     if(this.carp&&!carpDue()&&this.carp.ready)this.carpLeave();
+    this.bldMarks();
   }
+  /* Rob (Dec 23): quiet marks over buildings. A red dot = it takes something the player has; "zzz" = a production building with nothing being made and nothing to
+     collect. They stand still and only fade in, take no taps, and give way to a ready bubble or timer bar. Kept by building, so redrawing the farm doesn't blink them */
+  bldMarks(){const st=G.st,M=this.marks,want=new Map(),add=(id,k,s,fr,x)=>{if(s&&s.active)want.set(id,[k,x==null?artMid(s,fr):x,s,fr])};
+    if(st.tut>=99&&!G.deco&&!this.moving){const S=this.townSpr||{},B=this.townBub||{};
+      if(st.mill.built&&!this.millBuilding&&!st.mill.q.length&&!(st.mill.out>0))add('mill','zzz',this.millSpr,MF.idle,MILL_X);
+      if(st.kitch.built&&!this.kitchBuilding&&!st.kitch.q.length&&!kitchOut())add('kitch','zzz',this.kitchSpr,V6F.idle,KITCH_X);
+      (this.decoObjs||[]).forEach(im=>{if(im.loom&&!(im.loom.q||[]).length)add(im.loom,'zzz',im,1);else if(im.gh&&!(im.gh.s||[]).some(x=>x))add(im.gh,'zzz',im);else if(im.mus&&!musReady()&&!wingNews()&&WINGS.some(wingGives))add(im.mus,'dot',im)});
+      if(!B.hall&&hallTakes())add('hall','dot',S.hall);if(!this.qbBub&&townOpen()&&boardGives())add('board','dot',this.qb)}
+    M.forEach((o,id)=>{const w=want.get(id);if(!w||o.kind!==w[0]){o.destroy();M.delete(id)}});
+    want.forEach(([k,x,s,fr],id)=>{let o=M.get(id);const y=artTop(s,x,19,fr)-2;if(!o){const I=k==='dot'&&ICON.dot||[k];o=this.add.image(x,y,...I.slice(0,2)).setOrigin(.5,1).setScale(.5).setDepth(9000).setAlpha(0);o.kind=k;M.set(id,o);this.tweens.add({targets:o,alpha:k==='dot'?1:.85,duration:700})}o.setPosition(x,y+artCols(o,o.frame.name).pad*.5)})}
   // ---------- mill (Blender v4 sprites: 96x128 frames at half scale, origin = front-centre of footprint) ----------
   buildMill(){(this.millObjs||[]).forEach(o=>o.destroy());this.millObjs=[];this.millBub=null;this.millBar=null;this.millWork=false;const st=G.st,O=o=>{this.millObjs.push(o);return o};
     const tapZone=(o,fn)=>{o.setInteractive(new Phaser.Geom.Rectangle(16,24,64,100),Phaser.Geom.Rectangle.Contains);o.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('mill',()=>{this.tweens.add({targets:o,scaleY:.46,scaleX:.53,duration:70,yoyo:true});Snd.tap(.8);haptic();fn()})})};
