@@ -510,9 +510,9 @@ Object.assign(CASES, {
     steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: TAP('/^100000$/') }, { wait: 300 }],
     node: (x) => x.actDriveExtra(),
   },
-  'drive-buy-decor': { // decor-only tokens go first
+  'drive-buy-decor': { // decor-only tokens go first: the price reads 2 of those and 2 tier tokens
     pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, claimed: 1, drive: { wk: 1, n: 3, tok: 5, dtok: 2 } }),
-    steps: [{ eval: `__G.ui.openHall(0,'rew')` }, { wait: 300 }, { eval: TAP('/^4$/') }, { wait: 300 }],
+    steps: [{ eval: `__G.ui.openHall(0,'rew')` }, { wait: 300 }, { eval: TAP('/^22$/') }, { wait: 300 }],
     node: (x) => x.actDriveBuy('drive_sundial'),
   },
   'town-board-second': { // today's first request is done and the hall is whole: a second one, for something else
