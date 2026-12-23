@@ -6,9 +6,7 @@ class LumWorld extends Phaser.Scene{
     LDECOR.forEach(d=>{const [sh,fr,oy]=LPROP[d.k],s=this.add.image(d.x,d.y,sh,fr).setOrigin(.5,oy).setScale(.5).setDepth(d.y);if(sh==='lbg')this.tweens.add({targets:s,scaleX:{from:.5,to:.515},duration:2400+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})});
     for(let i=0;i<12;i++){const m=this.add.image(Math.random()*LW,30+Math.random()*(LH-40),'px').setDepth(9000).setTint(0xfff3a6).setAlpha(0);this.tweens.add({targets:m,alpha:{from:0,to:.8},y:'-=10',x:'+='+(Math.random()*10-5),duration:2800,yoyo:true,repeat:-1,delay:Math.random()*4000})}
     // Oakley's stall: back, Oakley, front, log pile, speech bubble
-    this.add.image(LSX,LSY,'lstall',0).setOrigin(.5,1).setScale(.5).setDepth(LSY-2);
-    this.npc=this.add.image(LSX,LSY-8.5,'ljk',0).setOrigin(.5,1).setScale(.5).setDepth(LSY-1);this.tweens.add({targets:this.npc,scaleY:.515,duration:1100,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    this.add.image(LSX,LSY,'lstall',1).setOrigin(.5,1).setScale(.5).setDepth(LSY);
+    this.npc=traderStand(this,'oakley',LSX,LSY).npc;
     this.add.image(LSX+28,LSY+6,'lprops',6).setOrigin(.5,.84).setScale(.5).setDepth(LSY+6);
     this.sBub=this.add.container(LSX+16,LSY-44).setDepth(LSY+1);this.sBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.sBub.add(this.add.image(0,-7.5,'litems',1).setScale(.32));
     this.tweens.add({targets:this.sBub,y:LSY-46,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'});
@@ -105,9 +103,7 @@ class MineWorld extends Phaser.Scene{
     // lanterns along the wall
     [30,100,170].forEach(x=>{const l=this.add.image(x,48,'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(.5).setAlpha(.55).setTint(0xffc070).setDepth(-998);this.tweens.add({targets:l,alpha:{from:.45,to:.65},duration:900+x*3,yoyo:true,repeat:-1})});
     // Gemma's stall
-    const hs=this.textures.exists('mstall22');if(hs)this.add.image(MSX,MSY,'mstall22',0).setOrigin(.5,1).setScale(.5).setDepth(MSY-2);else{const g=this.add.graphics().setDepth(MSY-2);g.fillStyle(0x6b4a2e).fillRect(MSX-26,MSY-30,52,30);g.fillStyle(0x8a3b3b).fillRect(MSX-28,MSY-44,56,10)}
-    this.npc=this.add.image(MSX,MSY-8,this.textures.exists('miner22')?'miner22':'villager',0).setOrigin(.5,1).setScale(.5).setDepth(MSY-1);this.tweens.add({targets:this.npc,scaleY:.515,duration:1100,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    if(hs)this.add.image(MSX,MSY,'mstall22',1).setOrigin(.5,1).setScale(.5).setDepth(MSY);
+    this.npc=traderStand(this,'gemma',MSX,MSY).npc;
     this.shopZone=this.add.zone(MSX,MSY-22,48,46).setInteractive();this.shopZone.on('pointerdown',p=>{p.__ui=p.downTime;const mu=G.mui;if(!mu||mu.modal)return;this.tweens.add({targets:this.npc,scaleY:.44,scaleX:.56,duration:70,yoyo:true});Snd.tap(.9);haptic();mu.openGemma()});
     // the rock + farmer
     [[26,190,.32],[170,122,.28],[158,214,.34],[60,232,.26],[196,176,.3],[10,140,.28],[110,250,.3],[100,112,.24]].forEach(([x,y,s])=>{if(this.textures.exists('orerock22'))this.add.image(x,y,'orerock22',3).setOrigin(.5,.9).setScale(s).setDepth(y-10).setAlpha(.9)}); /* Rob: the mine looked empty, so rubble piles fill it */
