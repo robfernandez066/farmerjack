@@ -9,7 +9,7 @@ Object.assign(Farm.prototype,{
       sh=(x,y,w)=>O(this.add.ellipse(x,y-1,w,5,0x000000,.18).setDepth(-4000));
     if(townPieceOn('mayor')){const [x,y]=TPOS.mayor;sh(x,y,44);const s=this.townSpr.mayor=O(this.add.image(x,y,'mayorH31',mayorHome()?1:0).setScale(.5).setOrigin(.5,BGHOST.mayor[2]).setDepth(y));s.setInteractive(new Phaser.Geom.Rectangle(4,33,88,60),Phaser.Geom.Rectangle.Contains);tap(s,'mayor',()=>G.ui.openMayor())}
     if(townPieceOn('stall')){const [x,y]=TPOS.stall,s=this.townSpr.stall=traderStand(this,'mabel',x,y,O).front;sh(x,y,34);tap(s.setInteractive(new Phaser.Geom.Rectangle(0,0,64,64),Phaser.Geom.Rectangle.Contains),'stall',()=>G.ui.openMarket())}
-    if(townPieceOn('well')){const [x,y]=TPOS.well,fo=!!(st.town&&st.town.fount),s=this.townSpr.well=O(this.add.image(x,y,...(fo?['fount21',0]:['tprops',1])).setScale(.5).setOrigin(.5,1).setDepth(y));sh(x,y,26);
+    if(townPieceOn('well')){const [x,y]=TPOS.well,fo=!!(st.town&&st.town.fount),s=this.townSpr.well=O(this.add.image(x,y,...(fo?['fount21',0]:['tprops',1])).setScale(.5).setOrigin(.5,1).setDepth(y));/* round stone foot: its shadow follows the curve. A flat oval under the lowest point made it float (Rob, Dec 23) */O(this.add.ellipse(x,fo?y-8.5:y-4.5,fo?33:16,fo?20:12,0x000000,.2).setDepth(-4000));
       if(fo)this.fountEv=this.time.addEvent({delay:400,loop:true,callback:()=>s.setFrame(s.frame.name===0?1:0)});tap(s.setInteractive(new Phaser.Geom.Rectangle(8,8,48,56),Phaser.Geom.Rectangle.Contains),'well',()=>G.ui.wish())}
     if(townPieceOn('jewel')){const [x,y]=TPOS.jewel,s=this.townSpr.jewel=traderStand(this,'opal',x,y,O).front;sh(x,y,34);tap(s.setInteractive(new Phaser.Geom.Rectangle(0,0,64,72),Phaser.Geom.Rectangle.Contains),'jewel',()=>G.ui.openJeweler())}
     if(townPieceOn('hall')){const [x,y]=TPOS.hall;sh(x,y,58);const s=this.townSpr.hall=O(this.add.image(x,y,'hall31',hallLook()).setScale(.5).setOrigin(.5,BGHOST.hall[2]).setDepth(y));tap(s.setInteractive(new Phaser.Geom.Rectangle(4,30,120,96),Phaser.Geom.Rectangle.Contains),'hall',()=>G.ui.openHall())}
@@ -36,11 +36,11 @@ Object.assign(Farm.prototype,{
   mayorSpot(){return this.spotFor('mayor',TPOS.mayor[0],TPOS.mayor[1]+T,1)},
   spawnMayor(instant){if(this.mayor)this.mayor.destroy();const at=this.mayorSpot(),v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;const spr=this.add.image(0,1,'mayor31',0).setScale(.5).setOrigin(.5,1);v.add([this.add.ellipse(0,0,10,3,0x000000,.22),spr]);v.spr=spr;this.mayor=v;this.visitorsCheck();
     const arrive=()=>{this.idle(v,6);const by=artTop(spr)-BUB_GAP,b=this.add.image(0,by,'bubble').setOrigin(.5,1);v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:by-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
-      spr.setInteractive(new Phaser.Geom.Rectangle(-6,-4,44,56),Phaser.Geom.Rectangle.Contains);spr.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.tap(.9);haptic();G.ui.openMayor()});v.ready=true};
+      this.tapVisitor(v,()=>{Snd.tap(.9);haptic();G.ui.openMayor()},[this.tapBox(spr,.5,3,2),this.tapBox(b,1,4)]);v.ready=true};
     if(instant)arrive();else this.poofIn(v,arrive)},
   mayorTick(){const s=this.townSpr&&this.townSpr.mayor;if(s&&s.frame.name===0&&G.st.level>TOWN_UNLOCK)s.setFrame(1);if(this.mayor&&!(this.mayor.scene&&this.mayor.spr.scene))this.mayor=null;if(!this.mayor&&this.townSpr&&this.townSpr.mayor&&!mayorMet())this.spawnMayor(false)},
   /* greeted: she goes in, and on a new farm the house goes up first */
-  mayorIn(first){const v=this.mayor;this.mayor=null;delete this.vSpots.mayor;if(v&&v.scene){v.ready=false;if(v.bub)v.bub.destroy();v.spr.disableInteractive();this.emHeart.explode(4,v.x,v.y-24);this.poofOut(v,first?1900:900)}
+  mayorIn(first){const v=this.mayor;this.mayor=null;delete this.vSpots.mayor;if(v&&v.scene){v.ready=false;if(v.bub)v.bub.destroy();this.emHeart.explode(4,v.x,v.y-24);this.poofOut(v,first?1900:900)}
     const s=this.townSpr.mayor;if(!first||!s)return;const [x,y]=TPOS.mayor;for(let i=0;i<8;i++)this.time.delayedCall(i*150,()=>{Snd.build(i);this.emDirt.explode(5,x-18+Math.random()*36,y-2)});
     this.time.delayedCall(700,()=>{if(!s.scene)return;s.setFrame(1).setScale(.5,.1);this.tweens.add({targets:s,scaleY:.5,duration:600,ease:'Back.Out'})});this.time.delayedCall(1200,()=>{this.emSpark.explode(12,x,y-24);Snd.level();this.buildGlows()})}
 });
