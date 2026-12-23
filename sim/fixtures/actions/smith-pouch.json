@@ -1,0 +1,95 @@
+{
+ "case": "smith-pouch",
+ "src": "98f40ffc9a5c",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openSmith('nails')"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "clickChild": "$0.99"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "clickChild": "Buy$0.99"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "nails",
+     "before": 0,
+     "after": 5
+    },
+    {
+     "path": "shop.pw",
+     "after": {
+      "wk": 2983,
+      "n": 1
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "nails",
+     "before": 0,
+     "after": 5
+    },
+    {
+     "path": "shop.pw",
+     "after": {
+      "wk": 2983,
+      "n": 1
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "nails",
+     "before": 0,
+     "after": 5
+    },
+    {
+     "path": "shop.pw",
+     "after": {
+      "wk": 2983,
+      "n": 1
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

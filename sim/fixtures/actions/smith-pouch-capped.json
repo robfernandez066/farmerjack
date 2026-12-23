@@ -1,0 +1,59 @@
+{
+ "case": "smith-pouch-capped",
+ "src": "98f40ffc9a5c",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.shop.pw = { wk: WEEK, n: 2 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openSmith('nails')"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "click": "Sold out"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "clickChild": "Buy$0.99"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
