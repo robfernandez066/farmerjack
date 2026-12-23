@@ -11,9 +11,12 @@ Object.assign(UI.prototype,{
   bookName:k=>k==='fruit'?'Fruit Trees':k==='beehive'?'Beehives':k==='compost'?'Compost':bItem(k).name,
   bookPic(k,x,y){return this.bIcon(k==='fruit'?((prodObjs(k)[0]||{k:'tree_apple'}).k):k,x,y)},
   bookIcon(k){return k==='compost'?this.bIcon(k,0,0):this.img(0,0,'item_'+k,1)},
-  /* goods in one centred line: an icon and a count for each kind. When not all kinds fit in w, the first ones and "+3" for the rest. last = parts that always follow */
-  bookGoods(c,y,w,list,col,last=[]){const u=v=>this.u(v),g=u(3),G_=u(7),parts=[],end=last.reduce((a,o)=>a+(o.__nt?o.width:o.displayWidth)+G_,0),sum=list.reduce((a,d)=>a+d[1],0);let x=0,n=0;
-    for(let i=0;i<list.length;i++){const[k,q]=list[i],ic=this.bookIcon(k),t=this.ntxt(0,0,'x'+q,14,col,{ox:0}),pw=ic.displayWidth+g+t.width,more=i<list.length-1?u(24):0;if(i&&x+G_+pw+more+end>w){ic.destroy();t.destroy();parts.push([this.ntxt(0,0,'+'+(sum-n),14,col,{ox:0})]);break}parts.push([ic,t]);x+=(i?G_:0)+pw;n+=q}
+  /* goods in one centred line. One kind: icon and count. Several kinds: the icons that fit ("..." when there are more), then the total when tot is set.
+     last = parts that always follow */
+  bookGoods(c,y,w,list,col,last=[],tot=true){const u=v=>this.u(v),g=u(3),G_=u(7),parts=[],sum=list.reduce((a,d)=>a+d[1],0),num=s=>this.ntxt(0,0,s,14,col,{ox:0}),wd=o=>o.__nt?o.width:o.displayWidth;
+    if(list.length===1)parts.push([this.bookIcon(list[0][0]),num('x'+sum)]);
+    else{const ics=list.map(d=>this.bookIcon(d[0])),dots=num('...');if(tot)last=[num('x'+sum),...last];const room=w-last.reduce((a,o)=>a+wd(o)+G_,0),W=n=>ics.slice(0,n).reduce((a,o)=>a+wd(o)+g,-g)+(n<ics.length?g+dots.width:0);let n=ics.length;while(n>1&&W(n)>room)n--;
+      const more=n<ics.length;ics.splice(n).forEach(o=>o.destroy());if(more)ics.push(dots);else dots.destroy();parts.push(ics)}
     last.forEach(o=>parts.push([o]));let X=0;const all=[];parts.forEach((p,i)=>{if(i)X+=G_;p.forEach((o,j)=>{if(j)X+=g;const W=o.__nt?o.width:o.displayWidth;o.x=o.__nt?X:X+W*(o.originX||0);o.y=o.__nt?y:y+((o.originY||.5)-.5)*o.displayHeight;X+=W;all.push(o)})});
     const L=this.add.container(0,0,all);all.forEach(o=>o.x-=X/2);if(X>w){L.setScale(w/X);L.y=y*(1-w/X)}c.add(L);return L},
   buildBook(){const B=this.book,u=v=>this.u(v),list=this.bookList(),ready=list.reduce((a,s)=>a+(s.k==='compost'||s.away?0:s.done.reduce((p,d)=>p+d[1],0)),0),
@@ -31,7 +34,7 @@ Object.assign(UI.prototype,{
     list.forEach((s,i)=>{const k=s.k,x=off+i*(cw+g)+cw/2,bw=cw-u(14),c=this.button(x,CH/2,cw,CH,{style:'card2',pitch:1.15,onTap:on('go'+k,()=>this.bookGo(k))}),top=-CH/2;c.itemKey=k;c.tutKey='any';
       c.add([this.txt(0,top+u(17),this.bookName(k),14,N),this.bookPic(k,0,top+u(45))]);L.add(c);const ly=top+u(80),by=CH/2-u(7)-S/2,job=kinds(s);
       if(s.away)c.add(this.txt(0,ly,'Stored',14,'#77634e'));
-      else if(job.length){const t=this.ntxt(0,0,this.bookTime(s.jobs[0][1]),14,'#8a5a0c',{ox:0}),l=this.bookGoods(c,ly,cw-u(10),job,N,[t]);this.bookLive.push({t,e:s.jobs[0][1],l})}
+      else if(job.length){const t=this.ntxt(0,0,this.bookTime(s.jobs[0][1]),14,'#8a5a0c',{ox:0}),l=this.bookGoods(c,ly,cw-u(10),job,N,[t],false);this.bookLive.push({t,e:s.jobs[0][1],l})}
       else if(k==='compost'&&!s.done.length)c.add(this.ntxt(0,ly,this.compFill()+'/'+COMP_NEED,14,'#77634e'));
       else if(!s.done.length)c.add(this.add.image(0,ly,'zzz').setScale(this.img32()*.75));
       const item=s.again?s.again.k:{beehive:'honey',fruit:(decoOf((prodObjs('fruit')[0]||{}).k)||{}).fruit,compost:null}[k],red=!s.away&&!s.done.length&&s.again&&s.again.ok,col=!s.away&&s.done.length>0,q=this.button(x,CH/2+by,bw,S,{style:col||red?'btnP':s.away?'btnN':item?'btnD':'btnN',pitch:col?1.1:1.2,onTap:col?on('col'+k,()=>k==='compost'?this.bookSpread():this.bookCollect([k],q)):red?on('redo'+k,()=>this.bookRedo(k)):on('open'+k,()=>this.bookOpen(k))});
