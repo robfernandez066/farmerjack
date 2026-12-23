@@ -273,6 +273,11 @@ const CASES = {
     run: `__G.ui.placeDecoAt(9,10)`,
     node: (a) => a.actPlaceDeco('koi_pond', 9, 10),
   },
+  'decor-place-set-static-piece': {
+    setup: `${BUILD_READY}st.deco=[];st.shop.own.cottage=true;__G.farm.buildDeco();${CARD('wisteria_arch')}`,
+    run: `__G.ui.placeDecoAt(9,10)`,
+    node: (a) => a.actPlaceDeco('wisteria_arch', 9, 10),
+  },
   /* the grass field (Dec 22): road, pond and scenery are pieces */
   'road-place': {
     setup: `${BUILD_READY}st.deco=[];__G.farm.buildDeco();${CARD('path_dirt')}`,

@@ -215,9 +215,10 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     if(energy())swing();else{world.auto=false;this.toast(PRODUCTS[id].name+' paused: out of energy.');this.refresh()}}
   // stands in for the App Store / Google Play sheet. Test purchases only: nothing is charged
   /* back: where closing it without buying goes (the Shop) */
-  buyStub(id,done,back){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc||'',12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),set=P.set?DECO.filter(d=>d.set===id):null,ph=set?u(172):u(58),h=ph+u(84)+(set?u(62):ds.height+u(84));/* as tall as its text needs */
+  buyStub(id,done,back){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc||'',12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),set=P.set,ph=set?u(184):u(58),h=ph+u(84)+(set?u(62):ds.height+u(84));/* as tall as its text needs */
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Test store',13,'#8a6a5a',{bold:true}));
-      if(set){/* a set shows its own pieces */const s=Math.floor(Math.min(ph/112,(w-u(20))/112/set.length)*2)/2||1;set.forEach((d,i)=>c.add(setAnim(this,d,(i-(set.length-1)/2)*112*s,-h/2+u(40)+ph/2).setScale(s)))}
+      if(set){/* a set shows its own pieces */const G8=8,rows=set.map(r=>r.map(k=>{const d=decoOf(k),t=this.textures.getFrame(d.sh,d.f);return{d,w:t.width,h:t.height}})),rw=r=>r.reduce((a,p)=>a+p.w+G8,-G8),rh=r=>Math.max(...r.map(p=>p.h)),H=rows.reduce((a,r)=>a+rh(r)+G8,-G8),s=Math.floor(Math.min(ph/H,(w-u(20))/Math.max(...rows.map(rw)))*2)/2||.5;
+        let y=-h/2+u(40)+(ph-H*s)/2;rows.forEach(r=>{let x=-rw(r)*s/2;y+=rh(r)*s;r.forEach(p=>{const X=x+p.w*s/2;c.add((p.d.an?setAnim(this,p.d,X,y):this.add.image(X,y,p.d.sh,p.d.f)).setOrigin(.5,1).setScale(s));x+=(p.w+G8)*s});y+=G8*s})}
       else{c.add(this.slice(0,-h/2+u(74),u(64),u(58),'chip'));c.add(this.img(0,-h/2+u(74),P.ico,.9))}
       c.add(this.txt(0,-h/2+u(66)+ph,P.name,19,'#4a2f22',{bold:true}));
       ds.y=-h/2+u(84)+ph;c.add(ds);

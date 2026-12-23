@@ -192,8 +192,9 @@ const PRODUCTS={
   autoChop:{name:'Auto-chopping',price:'$3.99',ico:'icAuto',desc:'Your farmer chops on their own while you are in the woods. Same energy, same logs and planks.'},
   autoMine:{name:'Auto-mining',price:'$3.99',ico:'icAuto',desc:'Your farmer mines on their own while you are in the mine. Same energy, same ore and gems.'},
   nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5},
-  /* cosmetic sets: every DECO piece with set:<this id>, for good, free to place, no function. Offered in the Build list only */
-  cottage:{name:'Cottage Garden',price:'$2.99',set:1}};
+  /* cosmetic sets: every DECO piece with set:<this id>, for good, free to place, no function. Offered in the Build list only, always whole: no piece is ever
+     sold by itself (Rob, Dec 23). set = its pieces as the store shows them, row by row. The id stays 'cottage': farms that own the set have it saved */
+  cottage:{name:'Moonlit Garden',price:'$4.99',set:[['wisteria_arch','koi_pond','moonlit_bench'],['lantern_pillar','flower_bowl','moonstone_path','miniature_tree']]}};
 const POUCH_WEEK=2,NAIL_AD=1;/* Greta sells at most this many pouches a week (from Monday midnight ET); one ad a day gives NAIL_AD nails. Both from her unlock */
 /* ---- Blacksmith (L12): nails for gold + tool upgrades, a planks/nails sink [all guesses] ---- */
 let FORGE_X=30.5*T,FORGE_Y=19.8*T;const SMITH_UNLOCK=12,NAIL_PRICES=[250,250,250,500,1000,2000],NAIL_DAY=NAIL_PRICES.length/* Rob (Dec 21): 6 gold nails a day, each priced by how many were bought today (was 3 at 250) */,SMITH_NAME='Greta the Blacksmith';
