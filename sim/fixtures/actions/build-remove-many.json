@@ -1,6 +1,6 @@
 {
  "case": "build-remove-many",
- "src": "e00a7139a50d",
+ "src": "325d3f286ff7",
  "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};st.deco=[{k:'fence_h',c:3,r:18},{k:'bench',c:8,r:18},{k:'fence_h',c:4,r:18}];__G.farm.buildDeco();if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:null,erase:true,b:1,tab:'deco',pv:null};__G.ui.enterDeco(true)}",
  "run": "__G.ui.rmGroup(st.deco.filter(o=>o.k==='fence_h'))",
  "start": "2027-03-01T14:00:00.000Z",
@@ -10,11 +10,6 @@
    "rand": 0.001,
    "diff": [
     {
-     "path": "gold",
-     "before": 1000,
-     "after": 1040
-    },
-    {
      "path": "deco.0.k",
      "before": "fence_h",
      "after": "bench"
@@ -39,6 +34,26 @@
       "c": 4,
       "r": 18
      }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "store",
+     "after": [
+      {
+       "k": "fence_h",
+       "c": 3,
+       "r": 18
+      },
+      {
+       "k": "fence_h",
+       "c": 4,
+       "r": 18
+      }
+     ]
     }
    ],
    "errors": []
@@ -47,11 +62,6 @@
    "rand": 0.5,
    "diff": [
     {
-     "path": "gold",
-     "before": 1000,
-     "after": 1040
-    },
-    {
      "path": "deco.0.k",
      "before": "fence_h",
      "after": "bench"
@@ -76,6 +86,26 @@
       "c": 4,
       "r": 18
      }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "store",
+     "after": [
+      {
+       "k": "fence_h",
+       "c": 3,
+       "r": 18
+      },
+      {
+       "k": "fence_h",
+       "c": 4,
+       "r": 18
+      }
+     ]
     }
    ],
    "errors": []
@@ -84,11 +114,6 @@
    "rand": 0.999,
    "diff": [
     {
-     "path": "gold",
-     "before": 1000,
-     "after": 1040
-    },
-    {
      "path": "deco.0.k",
      "before": "fence_h",
      "after": "bench"
@@ -113,6 +138,26 @@
       "c": 4,
       "r": 18
      }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "store",
+     "after": [
+      {
+       "k": "fence_h",
+       "c": 3,
+       "r": 18
+      },
+      {
+       "k": "fence_h",
+       "c": 4,
+       "r": 18
+      }
+     ]
     }
    ],
    "errors": []
