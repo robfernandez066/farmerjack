@@ -196,7 +196,7 @@ function actMoveNat(d,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locke
    lost with no refund, and the game asks first (Rob, Dec 21).
    The result is the receipt actRestoreDeco needs to undo it. */
 function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const i=(st.deco||[]).indexOf(o);if(i<0)return{ok:false,why:'unbuilt'};const d=decoOf(o.k),gold=d.fest?0:decoRefund(d),planks=d.fest?0:(d.pl||0),old=oldPaid(d).length>0;
-  st.deco.splice(i,1);if(d.gh&&o.s){ghCollect(o);o.s=null}
+  if(bigPiece(d)){st.bTop=st.bTop||{};st.bTop[o.k]=bBest(o.k)}/* the Blue Ribbon Book keeps what it reached */st.deco.splice(i,1);if(d.gh&&o.s){ghCollect(o);o.s=null}
   if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1}else{st.gold+=gold;st.lum.planks+=planks;if(old)st.oldPaid[d.lad].pop()}
   return{ok:true,o,d,gold,planks,old,lad:ladAt(d),at:now()}}
 /* Undo a removal: rc is the result actRemoveDeco gave. Pays back exactly what that removal refunded, so it is refused
@@ -428,6 +428,10 @@ function actJewelReroll(t){const st=G.st,p=st.jewel&&st.jewel.eq[t];if(!p)return
 /* Put an earned trophy on show in the Museum: more order gold for each (MUS_GOLD). */
 function actPlaceTrophy(id){const st=G.st,t=TROPHIES.find(x=>x.id===id);if(!hasMuseum())return{ok:false,why:'unbuilt'};if(!t)return{ok:false,why:'unknown'};if(st.museum&&st.museum.got[id])return{ok:false,why:'placed'};if(trophyVal(t)<t.n)return{ok:false,why:'unearned'};
   musSt().got[id]=1;return{ok:true,id}}
+
+/* A Blue Ribbon Book prize (i = its place in RIB_PRIZES), once the Book is that full: decor, looks only. Claimed stays claimed, also when new content lowers the percent. */
+function actRibClaim(i){const st=G.st,p=RIB_PRIZES[i];if(!ribOpen())return{ok:false,why:'locked'};if(!p)return{ok:false,why:'unknown'};if(ribGot(i))return{ok:false,why:'claimed'};if(ribPct()<p.at)return{ok:false,why:'percent'};
+  st.rib=st.rib||{got:{}};st.rib.got[i]=1;st.festOwn=st.festOwn||{};st.festOwn[p.k]=(st.festOwn[p.k]||0)+1;return{ok:true,k:p.k}}
 
 /* Nearest tile to (c0,r0) that passes test, searched in growing rings. */
 function nearTile(c0,r0,test,max=40){for(let rad=0;rad<max;rad++)for(let dr=-rad;dr<=rad;dr++)for(let dc=-rad;dc<=rad;dc++){if(Math.max(Math.abs(dr),Math.abs(dc))!==rad)continue;if(test(c0+dc,r0+dr))return[c0+dc,r0+dr]}return null}
