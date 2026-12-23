@@ -65,3 +65,14 @@ test('a full wing gives its keepsake once, joins the Blue Ribbon Book, and survi
   assert.ok(line(t.api)); assert.strictEqual(t.do('actWingClaim', 'mine').why, 'claimed');
   s.st.museum.w.jam = 2; s.sync(); assert.ok(s.violations.some((v) => v.id === 'museum-wings') || (s.advance(1000), s.violations.some((v) => v.id === 'museum-wings')), 'a bad slot is caught');
 });
+
+test('Get on a recipe not learned yet: the Recipe Book page that says how', () => {
+  const s = farm(28), a = s.api, page = (k) => Math.floor(a.BOOK.findIndex((e) => e.r === k) / 4);
+  s.st.friend = {}; s.st.made = {}; s.st.kitch.built = false; s.st.mill.built = true;
+  for (const k of ['stew', 'pie', 'honeycake']) assert.strictEqual(a.bookPage(k), -1, `${k}: its building comes first`);
+  s.st.kitch.built = true; s.st.deco.push({ k: 'bakery', c: 0, r: 40, q: [] });
+  for (const k of ['stew', 'pie', 'honeycake']) assert.strictEqual(a.bookPage(k), page(k), k);
+  for (const k of ['jam', 'bread', 'cheese', 'cloth', 'ore_iron', 'wheat']) assert.strictEqual(a.bookPage(k), -1, `${k}: nothing to learn`);
+  s.st.friend = { granny: 9999, baker: 9999 }; s.st.made = { honey: 1 };
+  for (const k of ['stew', 'pie', 'honeycake']) assert.strictEqual(a.bookPage(k), -1, `${k}: learned`);
+});
