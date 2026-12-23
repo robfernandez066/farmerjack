@@ -260,9 +260,11 @@ function makeRecap(seen,pre){const st=G.st,tn=now(),away=tn-seen;if(!seen||away<
   const ripe={};st.plots.forEach(p=>{if(plotStage(p,tn)===3)ripe[p.crop]=(ripe[p.crop]||0)+1});const nR=Object.values(ripe).reduce((a,b)=>a+b,0);
   if(nR){const top=Object.keys(ripe).sort((a,b)=>ripe[b]-ripe[a])[0];rows.push({ico:'item_'+top,n:nR,t:pl(nR,'crop is','crops are')+' ripe'})}
   if(st.coop&&st.coop.built){const n=st.coop.out+st.coop.hens.filter(t=>t>0&&t<=tn).length*PEN_YIELD;if(n)rows.push({ico:'item_egg',n,t:pl(n,'egg','eggs')+' in the coop'})}
-  if(st.barn&&st.barn.built){const n=st.barn.out+st.barn.cows.filter(t=>t>0&&t<=tn).length*PEN_YIELD;if(n)rows.push({ico:'item_milk',n,t:pl(n,'bottle of milk','bottles of milk')+' in the barn'})}
+  if(st.barn&&st.barn.built){const n=st.barn.out+st.barn.cows.filter(t=>t>0&&t<=tn).length*PEN_YIELD;if(n)rows.push({ico:'item_milk',n,t:pl(n,'bottle of milk','bottles of milk')+' in the barn'});const w=(st.barn.wool||0)+(st.barn.sheep||[]).filter(t=>t>0&&t<=tn).length;if(w)rows.push({ico:'item_wool',n:w,t:w+' wool in the barn'})}
   if(st.mill.built){const n=st.mill.out+st.mill.q.filter(e=>e<=tn).length*FLOUR_N;if(n)rows.push({ico:'item_flour',n,t:pl(n,'bag of flour','bags of flour')+' ready at the Mill'})}
   if(st.kitch.built){const k=st.kitch,o={...k.out};k.q.forEach(e=>{if(e.e<=tn)o[e.r]=(o[e.r]||0)+1});RK().forEach(r=>{if(o[r])rows.push({ico:'item_'+r,n:o[r],t:pl(o[r],'jar','jars')+' of '+GOODS[r].pl+' ready'})})}
+  /* what waits in the Bakery, Creamery and Loom */
+  {const o={};(st.deco||[]).forEach(d=>{if(['bakery','creamery','loom'].includes(d.k))(d.q||[]).forEach(x=>{if(x.t<=tn)o[x.k]=(o[x.k]||0)+1})});Object.keys(o).forEach(k=>{const r=rows.find(x=>x.ico==='item_'+k);if(r)r.n+=o[k];else rows.push({ico:'item_'+k,n:o[k],t:o[k]+' '+GOODS[k].pl+' ready'})})}
   if(st.level>=FISH_UNLOCK){const f=pre?{sta:pre.fs,t:pre.ft}:st.fish,mx=fishMax(),cur=Math.min(mx,f.sta+(tn-f.t)/staMs()),g=Math.floor(cur)-Math.floor(f.sta);if(g>=10)rows.push({ico:'fish',n:cur>=mx?'Full':'+'+g,t:cur>=mx?'Fishing stamina is full':`+${g} fishing stamina`})}
   if(st.level>=LUM_UNLOCK){const l=pre?{en:pre.le,t:pre.lt}:st.lum,cur=Math.min(EN_MAX,l.en+(tn-l.t)/enMs()),g=Math.floor(cur)-Math.floor(l.en);if(g>=10)rows.push({ico:'iaxe',n:cur>=EN_MAX?'Full':'+'+g,t:cur>=EN_MAX?'Chopping energy is full':`+${g} chopping energy`})}
   /* Rob (Dec 18): no Hazel nails or daily gift tiles on Welcome back */return rows.length?{away,rows,ripe:nR}:null}
