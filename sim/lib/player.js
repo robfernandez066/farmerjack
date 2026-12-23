@@ -654,7 +654,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       lvUp();
       if (budget < cost.fishingCastSeconds + cost.screenChangeSeconds) break;
     }
-    const bag = Object.keys(S.fish.bag).filter((k) => S.fish.bag[k] > 0);
+    const bag = Object.keys(S.fish.bag).filter((k) => S.fish.bag[k] > 0 && !wingLacks('fish', k)); // the Museum's Fish wing first
     if (bag.length) must('actSellFish', cost.menuOpenSeconds, bag);
     // the next rod when the shop has it and gold allows (the rule refuses otherwise), unless saving for the Mill
     if (!(dec.savesForMill && !S.mill.built && S.level >= a.MILL_UNLOCK) && budget > cost.menuOpenSeconds * SEC && S.gold >= dec.goldBuffer) {
@@ -1109,6 +1109,21 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
   }
 
+  /* ---------- the Museum's wings (from L26) ----------
+     A visit when an open wing lacks something the player can spare, or a keepsake is ready: one of each, then the keepsakes. */
+  const wingLacks = (id, k) => !!sys.wings && a.hasMuseum() && a.wingOpen(a.wingOf(id)) && !a.wingHas(a.wingOf(id), k);
+  function wings() {
+    if (!sys.wings || !a.hasMuseum() || !a.wingOpen(a.WINGS[0]) || once.has('wings')) return;
+    const keep = reserve(), open = a.WINGS.filter((w) => a.wingOpen(w) && !a.wingGot(w));
+    const spare = (w) => (w.auto ? [] : w.l().filter((k) => !a.wingHas(w, k) && a.wingHeld(w, k) - (w.id === 'fish' ? 0 : keep[k] || 0) > 0));
+    if (!open.some((w) => spare(w).length || a.wingFull(w)) || !tryOnce('wings')) return;
+    area = 'museum';
+    for (const w of open) {
+      for (const k of spare(w)) if (has() && go('actWingGive', menu('museum') + cost.tapSeconds, w.id, k).ok) { add(tally, 'wingGiven', 1); mark('firstWingItem'); }
+      if (a.wingFull(w) && has() && go('actWingClaim', menu('museum') + cost.tapSeconds, w.id).ok) { add(tally, 'wingsFull', 1); mark(`wing_${w.id}`); }
+    }
+  }
+
   /* ---------- the Grange Hall ----------
      Turns up with the first jam. One room at a time: gold and goods, partial gifts kept, then days of building; the player
      opens the finished room, which starts the next one. Looked at once a session (visitChance): gives goods nothing else
@@ -1213,7 +1228,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand();
+      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) wings(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
@@ -1354,6 +1369,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       trophiesPlaced: tally.trophies || 0,
     });
   }
+  if (sys.wings) Object.assign(metrics, { wingItems: tally.wingGiven || 0, wingsFull: tally.wingsFull || 0, wingPantryDay: m('wing_pantry', 'day'), wingFishDay: m('wing_fish', 'day'), wingMineDay: m('wing_mine', 'day'), wingGreenhouseDay: m('wing_greenhouse', 'day'), wingGoldenDay: m('wing_golden', 'day') });
   if (sys.nailAd) metrics.nailAds = tally.nailAds || 0;
   if (sys.pouch) metrics.nailPouches = tally.pouches || 0;
   // the Grange Hall. Days are calendar days since the start (0 = midnight of day 1)

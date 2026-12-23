@@ -827,7 +827,7 @@ Object.assign(CASES, {
   },
   // the Blue Ribbon Book: a prize it has reached goes to the free decor stock
   'ribbon-claim': {
-    pre: (s) => { Object.assign(s, { level: 24, xp: 0 }); s.made = {}; for (const k of 'wheat carrot turnip pumpkin strawberry corn blueberry sunflower lavender bread flour egg milk honey jam pie cheese butter'.split(' ')) s.made[k] = 1; for (const k of ['minnow', 'perch', 'carp', 'trout', 'koi', 'moonfin', 'crystal_pike', 'sun_koi']) s.fish.log[k] = 1; s.rib = { got: {}, seen: 1 }; s.gdone = { ribbon: 1 }; },
+    pre: (s) => { Object.assign(s, { level: 24, xp: 0 }); s.made = {}; for (const k of 'wheat carrot turnip pumpkin strawberry corn blueberry sunflower lavender bread flour egg milk honey jam pie cheese butter apple peach wool cloth'.split(' ')) s.made[k] = 1; for (const k of ['minnow', 'perch', 'carp', 'trout', 'koi', 'moonfin', 'crystal_pike', 'sun_koi']) s.fish.log[k] = 1; s.rib = { got: {}, seen: 1 }; s.gdone = { ribbon: 1 }; },
     steps: [{ eval: `__G.ui.openAch(0,'rib')` }, { wait: 600 }, { click: 'Claim' }, { wait: 300 }],
     node: (x) => x.actRibClaim(0),
   },
@@ -985,6 +985,29 @@ Object.assign(CASES, {
   'jewel-reroll-refused-gem': {
     pre: JEWEL({ ring: { g: 1, k: 'grow', t: 1 } }, 0, { gem_ruby: 1 }),
     run: `actJewelReroll('ring')`, // the menu shows Get while the gem is short
+  },
+  // placing the last ready trophy with a new wing unseen stays on Trophies (QA, Dec 23)
+  'museum-place-new-wing': {
+    pre: (s) => { Object.assign(s, { level: 26, xp: 0, museum: { got: { golden: 1 } } }); s.stats = { golden: 10, harvest: 1500 }; s.achSeen = { golden: 2, harvest: 2, level: 9 }; s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { ribbon: 1, wings: 1 }; },
+    steps: [{ eval: `__G.ui.openMuseum()` }, { wait: 600 }, { click: 'Place' }, { wait: 600 }, { eval: `if(__G.st.museum.ws)throw new Error('the panel moved on to the Wings tab')` }],
+    node: (x) => x.actPlaceTrophy('harvest'),
+  },
+  // Get on a recipe not learned yet opens the Recipe Book on its page (QA, Dec 23)
+  'wing-get-unlearned': {
+    pre: (s) => { Object.assign(s, { level: 26, xp: 0, museum: { got: {}, ws: 1, w: { bread: 1, honeycake: 1, jam: 1, preserve: 1, custard: 1, cheese: 1, butter: 1 } } }); s.kitch.built = true; s.friend = {}; s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { ribbon: 1, wings: 1 }; },
+    steps: [{ eval: `__G.ui.openWings(0,'pantry')` }, { wait: 600 }, { click: 'Get' }, { wait: 900 }, { eval: `{const L=[],w=o=>(o.list||[]).forEach(c=>{if(c.text)L.push(c.text.replace(/\\u200c/g,''));w(c)});w(__G.ui.modal);if(!L.includes('Recipe Book')||!L.includes('Veggie Stew')||!L.some(t=>/teaches this/.test(t)))throw new Error('expected Veggie Stew in the Recipe Book, got '+L)}` }],
+    node: (x) => x.bookPage('stew'),
+  },
+  // the Museum's wings: a fish from the bag, then the keepsake of a full wing
+  'wing-give-fish': {
+    pre: (s) => { Object.assign(s, { level: 28, xp: 0, museum: { got: {}, ws: 2 } }); s.fish.log = { minnow: 3, koi: 1 }; s.fish.bag = { koi: 2 }; s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { ribbon: 1, wings: 1 }; },
+    steps: [{ eval: `__G.ui.openWings(0,'fish')` }, { wait: 600 }, { click: 'Give' }, { wait: 300 }],
+    node: (x) => x.actWingGive('fish', 'koi'),
+  },
+  'wing-claim': {
+    pre: (s) => { Object.assign(s, { level: 32, xp: 0, museum: { got: {}, ws: 3, w: { ore_copper: 1, ore_iron: 1, ore_gold: 1, gem_amethyst: 1, gem_emerald: 1, gem_ruby: 1 } } }); s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { ribbon: 1, wings: 1 }; },
+    steps: [{ eval: `__G.ui.openWings()` }, { wait: 600 }, { click: 'Claim' }, { wait: 300 }],
+    node: (x) => x.actWingClaim('mine'),
   },
   'museum-place': {
     pre: (s) => { Object.assign(s, { level: 13, xp: 0, museum: { got: { golden: 1 } } }); s.stats = { golden: 10, harvest: 1500 }; s.achSeen = { golden: 2, harvest: 2 }; s.deco.push({ k: 'museum', c: 3, r: 26 }); },

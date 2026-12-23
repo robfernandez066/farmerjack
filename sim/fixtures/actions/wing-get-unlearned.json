@@ -1,0 +1,59 @@
+{
+ "case": "wing-get-unlearned",
+ "src": "3fe2d3e7a540",
+ "pre": "(s) => { Object.assign(s, { level: 26, xp: 0, museum: { got: {}, ws: 1, w: { bread: 1, honeycake: 1, jam: 1, preserve: 1, custard: 1, cheese: 1, butter: 1 } } }); s.kitch.built = true; s.friend = {}; s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { ribbon: 1, wings: 1 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openWings(0,'pantry')"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Get"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "eval": "{const L=[],w=o=>(o.list||[]).forEach(c=>{if(c.text)L.push(c.text.replace(/\\u200c/g,''));w(c)});w(__G.ui.modal);if(!L.includes('Recipe Book')||!L.includes('Veggie Stew')||!L.some(t=>/teaches this/.test(t)))throw new Error('expected Veggie Stew in the Recipe Book, got '+L)}"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
