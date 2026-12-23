@@ -43,7 +43,7 @@
     "claimsDailyGift": true,
     "claimsQuests": false,
     "claimsAchievements": true,
-    "buysNails": false,
+    "buysNails": true,
     "buysAxes": false,
     "goldBuffer": 0,
     "upgradesBuildings": true,
