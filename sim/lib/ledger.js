@@ -102,15 +102,17 @@ const LEDGER = {
   },
 
   /* ---- Phase 2B ---- */
-  actFeedCoop: ({ prev, st, res }) => {
+  actFeedCoop: ({ a, prev, st, res }) => {
     const fed = st.coop.hens.filter((t, i) => t > 0 && !(prev.coop.hens[i] > 0)).length;
-    return { delta: [['items.wheat', -fed]], out: fed === res.n ? [] : [`coop: ${fed} hens started, rule says ${res.n}`] };
+    return { delta: [['items.wheat', -fed * a.henFeed()]], out: fed === res.n ? [] : [`coop: ${fed} hens started, rule says ${res.n}`] };
   },
   actFeedBarn: ({ a, prev, st, res }) => {
     const cows = st.barn.cows.filter((t, i) => t > 0 && !(prev.barn.cows[i] > 0)).length;
     const sheep = (st.barn.sheep || []).filter((t, i) => t > 0 && !((prev.barn.sheep || [])[i] > 0)).length;
-    return { delta: [['items.wheat', -(cows * a.BARN_FEED + sheep * a.SHEEP_FEED)]], out: cows + sheep === res.n ? [] : [`barn: ${cows + sheep} animals started, rule says ${res.n}`] };
+    return { delta: [['items.wheat', -(cows * a.cowFeed() + sheep * a.SHEEP_FEED)]], out: cows + sheep === res.n ? [] : [`barn: ${cows + sheep} animals started, rule says ${res.n}`] };
   },
+  // Dev menu: the calmer-timers test switch moves nothing
+  actCalm: ({ st, args: [on] }) => ({ delta: [['gold', 0], ['items.wheat', 0], ['items.egg', 0], ['items.milk', 0]], out: !!st.calm === !!on ? [] : ['calmer timers: not switched'] }),
   actBake: ({ a }) => ({ delta: [['items.wheat', -a.FLOUR_WHEAT], ['mill.q.length', 1]] }),
   actCook: ({ a, args: [r] }) => ({ delta: [...Object.entries(a.RECIPES[r].need).map(([k, n]) => [`items.${k}`, -n]), ['kitch.q.length', 1]] }),
   actWsMake: ({ a, st, args: [o, k] }) => {

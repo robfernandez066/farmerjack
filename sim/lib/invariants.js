@@ -264,6 +264,11 @@ const STATE = [
     check: ({ api, st }) => { const n = st.smith && st.smith.bought; return n == null || (isInt(n) && n >= 0 && n <= api.NAIL_DAY) ? [] : [`${n} gold nails bought today (cap ${api.NAIL_DAY})`]; },
   },
   {
+    id: 'calm-marks', desc: 'Calmer timers: only an animal that is eating is marked as fed for two',
+    check: ({ st }) => [['coop', 'hens'], ['barn', 'cows']].flatMap(([b, l]) => Object.entries((st[b] || {}).x2 || {})
+      .filter(([i, v]) => v !== 1 || !(st[b][l][i] > 0)).map(([i]) => `${b} ${l} ${i} marked for two while hungry`)),
+  },
+  {
     id: 'pouch-cap', desc: 'Paid nail pouches bought in one week never pass the weekly cap',
     check: ({ api, st }) => { const p = st.shop && st.shop.pw; return !p || (isInt(p.wk) && isInt(p.n) && p.n >= 1 && p.n <= api.POUCH_WEEK) ? [] : [`pouches ${JSON.stringify(p)} (cap ${api.POUCH_WEEK} a week)`]; },
   },

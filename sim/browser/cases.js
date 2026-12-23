@@ -676,6 +676,15 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); },
     run: `__G.farm.collectEggs()`,
   },
+  // the Dev menu's calmer timers: double wheat, a mark for two, a longer wait
+  'coop-feed-calm': {
+    pre: (s) => { Object.assign(s, { level: 9, xp: 0, calm: 1 }); Object.assign(s.coop, { built: true, hens: [0, 0, 0], out: 0, first: false }); s.items.wheat = 5; },
+    steps: [{ eval: `__G.ui.openCoop()` }, { wait: 600 }, { click: 'Feed' }],
+  },
+  'barn-feed-calm': {
+    pre: (s) => { Object.assign(s, { level: 11, xp: 0, calm: 1 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.items.wheat = 9; },
+    steps: [{ eval: `__G.ui.openBarn()` }, { wait: 600 }, { click: 'Feed' }],
+  },
   'barn-feed': {
     pre: (s) => { Object.assign(s, { level: 11, xp: 0 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.items.wheat = 9; },
     steps: [{ eval: `__G.ui.openBarn()` }, { wait: 600 }, { click: 'Feed' }],
@@ -1052,6 +1061,8 @@ const NODE = {
   'coop-feed-refused-no-wheat': (a) => a.actFeedCoop(),
   'coop-collect-eggs': (a) => [a.actCollectEggs(), a.levelUps()],
   'barn-feed': (a) => a.actFeedBarn(),
+  'coop-feed-calm': (a) => a.actFeedCoop(),
+  'barn-feed-calm': (a) => a.actFeedBarn(),
   'barn-collect-milk': (a) => [a.actCollectMilk(), a.levelUps()],
   'barn-collect-milk-wool': (a) => [a.actCollectMilk(), a.levelUps()],
   'kitchen-cook-jam': (a) => a.actCook('jam'),

@@ -106,6 +106,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   let commSeen = ''; // Phase 3B: the day the player last saw Mabel's commission
   let wagSeen = -1; // Phase 3D: the wagon visit (wagon.n) whose crates the player has looked at
   const tally = {}; // Phase 3A counts (boost ranks bought, journal claims, boards done, wishes, shop buys/sales)
+  if (sys.calm) s.do('actCalm', true); // the calmer-timers test version, from the first minute
   const gold0 = s.st.gold;
   let played = tutMin * MIN; // active play including the (assumed) tutorial
   let budget = 0, overrun = 0, out = false, area = 'farm';
@@ -197,8 +198,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     switch (maker(k)) {
       case 'mill': return (S.mill.out || 0) + S.mill.q.length * a.FLOUR_N;
       case 'bake': return ((bakery().q) || []).filter((q) => q.k === k).length;
-      case 'coop': return (S.coop.out || 0) + S.coop.hens.filter((t) => t > 0).length;
-      case 'barn': return (S.barn.out || 0) + S.barn.cows.filter((t) => t > 0).length;
+      case 'coop': return (S.coop.out || 0) + S.coop.hens.reduce((n, t, i) => n + (t > 0 ? a.penYield(S.coop, i) : 0), 0);
+      case 'barn': return (S.barn.out || 0) + S.barn.cows.reduce((n, t, i) => n + (t > 0 ? a.penYield(S.barn, i) : 0), 0);
       case 'kitch': return (S.kitch.out[k] || 0) + S.kitch.q.filter((q) => q.r === k).length;
       case 'cream': return ((cream().q) || []).filter((q) => q.k === k).length;
       case 'hive': return pieces('hive', 'beehive').reduce((n, o) => n + (o.h || 0), 0);
@@ -220,8 +221,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       const short = Math.max(0, need[k] - (S.items[k] || 0) - coming(k));
       if (!short) return;
       if (m === 'mill') want('wheat', Math.ceil(short / a.FLOUR_N) * a.FLOUR_WHEAT, depth + 1);
-      else if (m === 'coop') want('wheat', short, depth + 1);
-      else if (m === 'barn') want('wheat', short * a.BARN_FEED, depth + 1);
+      else if (m === 'coop') want('wheat', short, depth + 1) /* one wheat an egg, calmer timers or not */;
+      else if (m === 'barn') want('wheat', Math.ceil(short / a.henFeed()) * a.cowFeed(), depth + 1);
       else if (m === 'sheep') want('wheat', short * a.SHEEP_FEED, depth + 1);
       else if (m === 'hive' || m === 'tree' || m === 'gh') return; // nothing to grow on the plots for these
       else for (const [i, q] of Object.entries(recipeOf(k).need)) want(i, short * q, depth + 1);
@@ -244,8 +245,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     const keep = { ...needs(noBoard, withHall) }, S = st();
     const w = (n) => { keep.wheat = (keep.wheat || 0) + n; };
     if (S.mill.built && dec.bakesBread) w(a.FLOUR_WHEAT * Math.max(0, a.millSlots() - S.mill.q.length));
-    if (maker('egg')) w(S.coop.hens.filter((t) => t === 0).length);
-    if (maker('milk')) w(a.BARN_FEED * S.barn.cows.filter((t) => t === 0).length);
+    if (maker('egg')) w(a.henFeed() * S.coop.hens.filter((t) => t === 0).length);
+    if (maker('milk')) w(a.cowFeed() * S.barn.cows.filter((t) => t === 0).length);
     if (maker('wool')) w(a.SHEEP_FEED * S.barn.sheep.filter((t) => t === 0).length);
     if (maker('coffee') && sys.gh.keepStock && !noTargets) for (const k of a.EXO_K) keep[k] = Math.max(keep[k] || 0, sys.gh.keepStock);
     if (dec.stockForOrders && !noTargets) for (const k of unlocked()) keep[k] = Math.max(keep[k] || 0, stockTarget(k));
@@ -350,9 +351,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     gatherProducers();
     if (!has()) return;
     // feed: hens and cows eat wheat (kept back in reserve())
-    if (maker('egg') && S.coop.hens.some((t) => t === 0) && (S.items.wheat || 0) >= 1) go('actFeedCoop', menu('coop') + cost.tapSeconds);
+    if (maker('egg') && S.coop.hens.some((t) => t === 0) && (S.items.wheat || 0) >= a.henFeed()) go('actFeedCoop', menu('coop') + cost.tapSeconds);
     const hungrySheep = maker('wool') && S.barn.sheep.some((t) => t === 0) && (S.items.wheat || 0) >= a.SHEEP_FEED;
-    if ((maker('milk') && S.barn.cows.some((t) => t === 0) && (S.items.wheat || 0) >= a.BARN_FEED) || hungrySheep) go('actFeedBarn', menu('barn') + cost.tapSeconds);
+    if ((maker('milk') && S.barn.cows.some((t) => t === 0) && (S.items.wheat || 0) >= a.cowFeed()) || hungrySheep) go('actFeedBarn', menu('barn') + cost.tapSeconds);
     // grind: the Mill turns wheat into flour (rule still named actBake)
     if (S.mill.built && (dec.bakesBread || needs().flour || needs().bread)) {
       while (has() && S.mill.q.length < a.millSlots() && (S.items.wheat || 0) >= a.FLOUR_WHEAT) { if (!go('actBake', menu('mill') + cost.tapSeconds).ok) break; }

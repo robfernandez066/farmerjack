@@ -128,6 +128,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `claims-within-earned` | Achievement and fish journal rewards never claimed beyond what was earned |
 | `valid-save` | Save version 2, plain JSON, no NaN/Infinity |
 | `nail-cap` | Gold nails bought today never pass the Blacksmith's daily cap |
+| `calm-marks` | Calmer timers: only an animal that is eating is marked as fed for two |
 | `pouch-cap` | Paid nail pouches bought in one week (from Monday midnight ET) never pass the cap of 2; the rule itself refuses them until the day's forged nails are bought (`sim/test/nail-offers.test.js`) |
 | `free-placement` | No two plots, buildings or pieces on one tile, nothing planted under a sprinkler, one road piece per tile (road may lie under anything but the pond), sane counts of put-away plots, and no more old-price pieces listed (`oldPaid`) than stand on the farm |
 | `hall` | Grange Hall rooms finished in order, nothing given beyond what the open room takes, building only once it has everything |
@@ -311,6 +312,10 @@ The `hall` system lets the players restore the hall with the game's own rules (`
 ## The weekly Harvest Drive (Dec 23)
 
 The `drive` system lets the players use the Harvest Drive with the game's own rules (`actDriveGive`, `actDriveExtra`, `actDriveBuy`; tiers, step and prices in `DRIVE`, `DRIVE_EXTRA`, `DRIVE_MAT`, `DRIVE_DECO`, `03_state.js`). It needs `hall`, and nothing happens before the Grand Reopening is over, so runs shorter than that are identical with and without it. On a visit to the hall (`visitChance`) the player pays the week's tiers in order from gold above `goldReserve` plus the price of the next purchase, then up to `extraPerWeek` of the repeating step while a Drive piece is still missing. Tier tokens buy nails or planks while the purchase that is waiting lacks them; everything else goes on the cheapest Drive piece not owned yet. Part of `approved` since Dec 23.
+
+## Calmer timers, a test version (Dec 23)
+
+`--systems approved,calm` plays the whole run with the Dev menu's "Calmer timers" switch on (`st.calm`, `actCalm`; `CALM_X`, `CALM_N`, `03_state.js`): variant C2 of the timer study (`farmerjack-sim/timers-dec23/`). Eggs, milk, flour, the Jam Kitchen, Bakery and Creamery take 2.5 times longer; a hen or cow eats double and gives 2, with XP per item. The Loom, wool, honey, the exotic recipes and the first short batches keep their times. It is a version of the game to compare, not a habit, so it is in neither `all` nor `approved`. Not approved: Rob playtests it first.
 
 ## Calibration: recording a playtest
 

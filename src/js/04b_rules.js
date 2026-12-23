@@ -156,8 +156,10 @@ function actBuyAxe(){const st=G.st,l=st.lum,nx=AXES[l.axe+1];if(!nx||st.gold<nx.
 /* ---- production buildings (were the Feed / Cook / Make buttons and Farm.collectEggs / collectMilk / collectKitch,
    Farm.tapLoom). Feeding and cooking already lived in 03_state (coopFeed, barnFeed, kitchAdd, wsAdd, millAdd); these
    wrap them with the rule contract so a refusal says why. ---- */
-function actFeedCoop(){const st=G.st;if(!st.coop||!st.coop.built)return{ok:false,why:'unbuilt'};const n=coopFeed();return n?{ok:true,n}:{ok:false,why:(st.items.wheat||0)<1?'wheat':'full'}}
-function actFeedBarn(){const st=G.st;if(!st.barn||!st.barn.built)return{ok:false,why:'unbuilt'};const n=barnFeed();return n?{ok:true,n}:{ok:false,why:(st.items.wheat||0)<BARN_FEED?'wheat':'full'}}
+function actFeedCoop(){const st=G.st;if(!st.coop||!st.coop.built)return{ok:false,why:'unbuilt'};const n=coopFeed();return n?{ok:true,n}:{ok:false,why:(st.items.wheat||0)<henFeed()?'wheat':'full'}}
+function actFeedBarn(){const st=G.st;if(!st.barn||!st.barn.built)return{ok:false,why:'unbuilt'};const n=barnFeed();return n?{ok:true,n}:{ok:false,why:(st.items.wheat||0)<cowFeed()?'wheat':'full'}}
+/* Dev menu only: the calmer-timers test switch (calmOn, 03_state.js). Touches nothing that is already running. */
+function actCalm(on){const st=G.st;if(!!on===calmOn())return{ok:false,why:'same'};if(on)st.calm=1;else delete st.calm;return{ok:true,on:!!on}}
 /* Mill: grind FLOUR_WHEAT wheat into FLOUR_N flour (Dec 20; was 3 wheat into 1 bread) */
 function actBake(){const st=G.st;if(!st.mill.built)return{ok:false,why:'unbuilt'};return millAdd()?{ok:true}:{ok:false,why:(st.items.wheat||0)<FLOUR_WHEAT?'wheat':'full'}}
 /* Recipes the Jam Kitchen menu offers (was the filter in UI.openKitchen): learned ones, exotic ones once there is a
