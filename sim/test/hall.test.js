@@ -154,8 +154,8 @@ test('a hall that was whole before the weathervane existed gets it once, on load
   assert.ok(!(load(s.st).st.festOwn || {}).vane);
 });
 
-test('settings: bad ones are refused, and the hall is not in the approved baseline yet', () => {
-  assert.ok(parseSystems('all').includes('hall') && !APPROVED.includes('hall'));
+test('settings: bad ones are refused, and the hall is in the approved baseline', () => {
+  assert.ok(parseSystems('all').includes('hall') && APPROVED.includes('hall'));
   for (const [f, v] of [['plotShare', 2], ['plansGoods', 1], ['goldReserve', -1], ['minGiftShare', null]]) {
     const c = JSON.parse(JSON.stringify(loadSystems('optimizer')));
     c.systems.hall[f] = v;
@@ -164,7 +164,7 @@ test('settings: bad ones are refused, and the hall is not in the approved baseli
 });
 
 test('player: rooms finish in order after their wait, books balance, each room pays once', () => {
-  const r = runPlayer({ seed: 1, profile: loadProfile('optimizer'), days: 10, systems: systemsFor('optimizer', 'approved,hall') }), { HALL, HALL_THANKS } = postTut().api;
+  const r = runPlayer({ seed: 1, profile: loadProfile('optimizer'), days: 10, systems: systemsFor('optimizer', 'approved') }), { HALL, HALL_THANKS } = postTut().api;
   assert.deepStrictEqual(r.violations, []);
   assert.strictEqual(r.economy.unbooked, 0);
   assert.strictEqual(r.reload, true);

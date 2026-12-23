@@ -44,7 +44,7 @@ function build(seed) {
   must(s.do('actWagFill', 0), 'crate');
   s.advance(5 * MIN);
   // visitors and daily rolls the farm makes on its first tick, so they are in the save already
-  ['orderTick', 'carpTick', 'questDaily', 'wagHere', 'digSt', 'pedTick'].forEach((k) => s.do(k));
+  ['orderTick', 'carpTick', 'questDaily', 'wagHere', 'digSt', 'pedTick', 'actHallReveal'].forEach((k) => s.do(k));
   return { s, save: s.exportSave(), now: s.now };
 }
 
