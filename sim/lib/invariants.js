@@ -311,6 +311,16 @@ const STATE = [
     },
   },
   {
+    id: 'ribbon-book', desc: 'Blue Ribbon Book: prizes only from its level, each a known one; remembered building levels are whole and within their tables',
+    check: ({ api, st }) => {
+      const out = [], got = Object.keys((st.rib && st.rib.got) || {});
+      if (got.length && st.level < api.RIB_LV) out.push(`a Book prize at level ${st.level}`);
+      for (const i of got) if (!api.RIB_PRIZES[i]) out.push(`unknown Book prize ${i}`);
+      for (const [k, n] of Object.entries(st.bTop || {})) if (!isInt(n) || n < 1 || n > api.bTopLv(k)) out.push(`${k} remembered at level ${n}`);
+      return out;
+    },
+  },
+  {
     id: 'gold-nonneg', desc: 'Gold is a whole number and never negative',
     check: ({ st }) => (!Number.isFinite(st.gold) || st.gold < 0 || !isInt(st.gold) ? [`gold is ${st.gold}`] : []),
   },

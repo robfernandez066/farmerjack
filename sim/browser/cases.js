@@ -825,6 +825,12 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); s.stats = { harvest: 600, order: 12 }; s.achSeen = { harvest: 2, order: 1 }; s.achC = { harvest: 1 }; },
     steps: [{ eval: `__G.ui.openAch()` }, { wait: 600 }, { click: 'Claim all' }],
   },
+  // the Blue Ribbon Book: a prize it has reached goes to the free decor stock
+  'ribbon-claim': {
+    pre: (s) => { Object.assign(s, { level: 24, xp: 0 }); s.made = {}; for (const k of 'wheat carrot turnip pumpkin strawberry corn blueberry sunflower lavender bread flour egg milk honey jam pie cheese butter'.split(' ')) s.made[k] = 1; for (const k of ['minnow', 'perch', 'carp', 'trout', 'koi', 'moonfin', 'crystal_pike', 'sun_koi']) s.fish.log[k] = 1; s.rib = { got: {}, seen: 1 }; s.gdone = { ribbon: 1 }; },
+    steps: [{ eval: `__G.ui.openAch(0,'rib')` }, { wait: 600 }, { click: 'Claim' }, { wait: 300 }],
+    node: (x) => x.actRibClaim(0),
+  },
   'login-claim': {
     pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); s.login = { last: '', n: 2 }; },
     steps: [{ eval: `__G.ui.openLogin()` }, { wait: 600 }, { click: 'Open gift' }],

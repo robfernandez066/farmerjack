@@ -48,6 +48,8 @@ const LEDGER = {
       out: st.order ? ['order still open after it was paid (could be paid twice)'] : [],
     };
   },
+  // a Blue Ribbon Book prize: one decor piece, nothing else
+  actRibClaim: ({ a, args: [i] }) => ({ delta: [[`festOwn.${a.RIB_PRIZES[i].k}`, 1], ['gold', 0], ['xp', 0], ['nails', 0], ['lum.planks', 0]] }),
   // a full stamp card for its piece: the next of the six, then the player's pick
   actStampCard: ({ a, prev, args: [k] }) => ({ delta: [['shop.stamps', -a.STAMP_CARD], ['shop.stampGot', 1], [`festOwn.${a.STAMP_DECO[prev.shop.stampGot || 0] || k}`, 1], ['gold', 0], ['xp', 0]], out: [] }),
   actSellBin: ({ a, args: [k], res }) => ({ delta: [[`items.${k}`, -res.n], ['gold', res.n * a.binPrice(k)]] }),
