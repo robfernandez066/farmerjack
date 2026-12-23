@@ -328,6 +328,16 @@ function actHallGive(k,n){const st=G.st,h=st.hall,R=hallRoom();if(!R)return{ok:f
 /* The building is over: the room opens with its perk and thank-you, and the next one can be restored. */
 function actHallOpen(){const st=G.st,h=st.hall,R=hallRoom();if(!R)return{ok:false,why:h?'done':'locked'};if(!hallReady())return{ok:false,why:'wait'};h.done[R.id]=1;Object.assign(h,{cur:h.cur+1,g:0,it:{},end:0});st.lum.planks+=HALL_THANKS.planks;st.nails+=HALL_THANKS.nails;
   const whole=hallWhole();if(whole){h.fest=now()+HALL_FEST;h.claimed=1;st.festOwn=st.festOwn||{};st.festOwn[HALL_GIFT]=(st.festOwn[HALL_GIFT]||0)+1}return{ok:true,room:R.id,whole}}
+/* ---- the weekly Harvest Drive (DRIVE in 03_state.js) ---- */
+/* Pay tier i, which must be this week's next one. */
+function actDriveGive(i){const st=G.st;if(!driveOpen())return{ok:false,why:'locked'};const d=driveSt(),R=DRIVE[i];if(!R||i!==d.n)return{ok:false,why:'order'};if(st.gold<R.gold)return{ok:false,why:'gold'};
+  st.gold-=R.gold;st.hall.drive={wk:weekKey(),n:i+1,tok:d.tok+R.tok,dtok:d.dtok};return{ok:true,tok:R.tok,full:i+1===DRIVE.length}}
+/* One decor-only token, once all of this week's tiers are paid. */
+function actDriveExtra(){const st=G.st;if(!driveOpen())return{ok:false,why:'locked'};if(driveSt().n<DRIVE.length)return{ok:false,why:'order'};if(st.gold<DRIVE_EXTRA)return{ok:false,why:'gold'};st.gold-=DRIVE_EXTRA;st.hall.drive.dtok++;return{ok:true}}
+/* Spend tokens: 'nails' or 'planks' for a tier token, or a Drive decor piece, which takes the decor-only tokens first. */
+function actDriveBuy(k){const st=G.st;if(!driveOpen())return{ok:false,why:'locked'};const mat=Object.hasOwn(DRIVE_MAT,k),cost=mat?1:Object.hasOwn(DRIVE_DECO,k)?DRIVE_DECO[k]:0;if(!cost)return{ok:false,why:'unknown'};
+  const d=driveSt();if(d.tok+(mat?0:d.dtok)<cost)return{ok:false,why:'tokens'};const dt=mat?0:Math.min(cost,d.dtok),D=st.hall.drive;D.dtok-=dt;D.tok-=cost-dt;
+  if(k==='nails')st.nails+=DRIVE_MAT.nails;else if(k==='planks')st.lum.planks+=DRIVE_MAT.planks;else{st.festOwn=st.festOwn||{};st.festOwn[k]=(st.festOwn[k]||0)+1}return{ok:true,k,cost,dtok:dt}}
 /* Bruno's cafe buys up to CAFE_SPEC_MAX of one cooked good a day at double price. */
 function actCafeSell(){const st=G.st;if(!st.hall||!st.hall.done.bruno)return{ok:false,why:'locked'};const k=cafeSpec(),left=cafeLeft(),n=Math.min(left,st.items[k]||0);if(left<=0)return{ok:false,why:'today'};if(n<1)return{ok:false,why:'none'};
   const t=townSt(),gold=n*Math.round(GOODS[k].sell*CAFE_SPEC);t.cafeN=CAFE_SPEC_MAX-left+n;t.cafeDay=dayKey();st.items[k]-=n;st.gold+=gold;return{ok:true,k,n,gold}}

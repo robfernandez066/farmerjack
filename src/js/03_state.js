@@ -180,6 +180,13 @@ const hallRoom=()=>{const h=G.st.hall;return h?HALL[h.cur]||null:null},hallStage
   hazelNails=rq=>rq.nails+(G.st.hall&&G.st.hall.done.walt?HALL_NAIL:0)/* what Hazel's request pays, Walt's extra nail included */;
 const HALL_PERK={rose:['gold',.05],pip:['xp',.05],fern:['fr',.1]},CAFE_SPEC=2,CAFE_SPEC_MAX=5;
 function hallPerk(k){const d=G&&G.st&&G.st.hall&&G.st.hall.done;if(!d)return 0;let v=0;Object.entries(HALL_PERK).forEach(([r,p])=>{if(p[0]===k&&d[r])v+=p[1]});return v}
+/* The weekly Harvest Drive (Rob, Dec 23): once the Grand Reopening is over, the town takes gold in tiers, in order, each once a week (weekKey), for tokens. After
+   the last tier DRIVE_EXTRA buys decor-only tokens, as often as the player likes. One tier token buys one of DRIVE_MAT; DRIVE_DECO = Drive decor and its price in
+   tokens of either kind. st.hall.drive = {wk, n: tiers given in week wk, tok: tier tokens, dtok: decor-only tokens}. Tokens never expire. */
+const DRIVE=[{gold:10000,tok:1},{gold:25000,tok:2},{gold:50000,tok:3}],DRIVE_EXTRA=100000,DRIVE_MAT={nails:2,planks:2},DRIVE_DECO={drive_table:3,drive_sundial:4,drive_picnic:5,drive_can:6,drive_cart:8,drive_arch:10};
+/* ms until the week ends, Monday midnight ET */
+function driveLeft(){const et=new Date(new Date(now()).toLocaleString('en-US',{timeZone:'America/New_York'}));return(7-(dayIdx()+3)%7)*864e5-((et.getHours()*60+et.getMinutes())*60+et.getSeconds())*1e3}
+const driveOpen=()=>hallWhole()&&!hallFest(),driveSt=()=>{const d=(G.st.hall||{}).drive||{};return{n:d.wk===weekKey()?d.n:0,tok:d.tok||0,dtok:d.dtok||0}};
 const cafeGoods=()=>['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].filter(k=>GOODS[k]);
 function cafeSpec(){const R=tRng('cafe'),a=cafeGoods();return a[Math.floor(R()*a.length)]}
 const cafeLeft=()=>{const t=G.st.town||{};return CAFE_SPEC_MAX-(t.cafeDay===dayKey()?t.cafeN||0:0)};

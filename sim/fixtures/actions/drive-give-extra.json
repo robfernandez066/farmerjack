@@ -1,0 +1,87 @@
+{
+ "case": "drive-give-extra",
+ "src": "04732aee485a",
+ "pre": "(s) => { TOWN_PRE(s); s.made = { ...(s.made || {}), jam: 1 }; s.hall = hall; }",
+ "setup": "st.gold=185000;[0,1,2].forEach(i=>actDriveGive(i))",
+ "steps": [
+  {
+   "eval": "__G.ui.openHall()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "{const T=o=>typeof o.text==='string'?o.text.replace(/\\u200c/g,''):o.list?o.list.map(T).join(''):'';let h;const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(!h&&typeof c.onTap==='function'&&c.visible!==false&&/^100000$/.test(T(c).trim()))h=c;w(c)})};w(__G.ui.modal);if(!h)throw new Error('no button /^100000$/');h.onTap()}"
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 100000,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "hall.drive.dtok",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 100000,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "hall.drive.dtok",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 100000,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "hall.drive.dtok",
+     "before": 0,
+     "after": 1
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

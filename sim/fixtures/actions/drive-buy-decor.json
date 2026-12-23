@@ -1,0 +1,104 @@
+{
+ "case": "drive-buy-decor",
+ "src": "04732aee485a",
+ "pre": "(s) => { TOWN_PRE(s); s.made = { ...(s.made || {}), jam: 1 }; s.hall = hall; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openHall(0,'rew')"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "{const T=o=>typeof o.text==='string'?o.text.replace(/\\u200c/g,''):o.list?o.list.map(T).join(''):'';let h;const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(!h&&typeof c.onTap==='function'&&c.visible!==false&&/^4$/.test(T(c).trim()))h=c;w(c)})};w(__G.ui.modal);if(!h)throw new Error('no button /^4$/');h.onTap()}"
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "hall.drive.tok",
+     "before": 5,
+     "after": 3
+    },
+    {
+     "path": "hall.drive.dtok",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "festOwn",
+     "after": {
+      "drive_sundial": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "hall.drive.tok",
+     "before": 5,
+     "after": 3
+    },
+    {
+     "path": "hall.drive.dtok",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "festOwn",
+     "after": {
+      "drive_sundial": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "hall.drive.tok",
+     "before": 5,
+     "after": 3
+    },
+    {
+     "path": "hall.drive.dtok",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "festOwn",
+     "after": {
+      "drive_sundial": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
