@@ -111,7 +111,7 @@ function actPlaceBuilding(k,x,y){const st=G.st,it=bItem(k);
   /* one from storage: it only needs room */if(it&&it.bld&&bAway(k)){if(!bFree(k,x,y))return{ok:false,why:'blocked'};const from=st.away[k];delete st.away[k];st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);return{ok:true,cost:0,k,from}}
   if(it&&it.svc)return{ok:false,why:'built'};
   if(!it||!it.bld||!st[k])return{ok:false,why:'unknown'};if(st[k].built)return{ok:false,why:'built'};if(st.level<it.lv||st.gold<it.cost||!bFree(k,x,y))return{ok:false,why:st.level<it.lv?'level':st.gold<it.cost?'gold':'blocked'};
-  st.gold-=it.cost;st.bpos=st.bpos||{};st.bpos[k]=[x,y];bClearNat(k,x,y);(st.seenB=st.seenB||{})[k]=1;st[k].built=true;return{ok:true,cost:it.cost}}
+  st.gold-=it.cost;st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);(st.seenB=st.seenB||{})[k]=1;st[k].built=true;return{ok:true,cost:it.cost}}
 
 /* ---- Mill (was Farm.collectBread). Since Dec 20 the Mill makes flour; bread is baked in the Bakery (actWsMake / actWsCollect) ---- */
 function actCollectFlour(){const st=G.st,m=st.mill,n=m.out;if(n<=0)return{ok:false,why:'none'};m.out=0;st.items.flour=(st.items.flour||0)+n;noteMade('flour',n);st.xp+=GOODS.flour.xp*n;return{ok:true,n,xp:GOODS.flour.xp*n}}
@@ -280,11 +280,12 @@ const footOf=d=>{const L=[];for(let i=0;i<(d.rows||1);i++)for(let j=0;j<(d.w||1)
    only decoration makes way, and at the very last everything goes back to where it stood when the first piece was lifted (layMark). So nothing is ever left over.
    snap = the undo (actLayBack). */
 function actPutBack(){const st=G.st,n=mustN();if(!n)return{ok:false,why:'none'};const snap=laySnap();let how='own';
+  /* the nearest free tile; once a size finds none, the next of the same size doesn't look again in this round */let full={};const near=(z,c,r,ok)=>{if(full[z])return null;const at=manyTiles(()=>nearTile(c,r,ok));if(!at)full[z]=1;return at};
   const bld=(k,way)=>{const [x,y]=st.away[k],own=bCell(k,x,y);if(way){const t=bTiles(k,x,y),L=[];for(let c=t[0];c<=t[2];c++)for(let r=t[1];r<=t[3];r++)L.push([c,r]);clearWay(L,0,0)}
-      const at=bFree(k,x,y)?[x,y]:way?null:(q=>q&&bAt(k,...q))(nearTile(...own,(c,r)=>bFree(k,...bAt(k,c,r))));return!!at&&actPlaceBuilding(k,...at).ok},
-    piece=(o,way)=>{const d=decoOf(o.k);if(way)clearWay(footOf(d),o.c,o.r);/* a sprinkler never lands on a crop here: there is always an empty plot for each */const ok=(c,r)=>tileFree(c,r,d)&&!(d.sprk&&(plotAt(c,r)||{}).crop),at=ok(o.c,o.r)?[o.c,o.r]:way?null:nearTile(o.c,o.r,ok);if(!at)return false;st.store.splice(st.store.indexOf(o),1);[o.c,o.r]=at;st.deco.push(o);return true},
-    plot=(p,way)=>{if(way)clearWay([[0,0]],p.c,p.r);const at=tileFree(p.c,p.r,PLOT_D)?[p.c,p.r]:way?null:nearTile(p.c,p.r,(c,r)=>tileFree(c,r,PLOT_D));return!!at&&actPlacePlot(...at,p).ok},
-    size=o=>(decoOf(o.k).w||1)*(decoOf(o.k).rows||1),all=(own,way)=>{const D=(st.store||[]).filter(mustDeco).sort((a,b)=>size(b)-size(a)),dry=D.filter(o=>o.k!=='sprinkler'),can=(L,f,at)=>L.filter(x=>!own||at(x)).forEach(x=>f(x,way));
+      const at=bFree(k,x,y)?[x,y]:way?null:(q=>q&&bAt(k,...q))(near(k,...own,(c,r)=>bFree(k,...bAt(k,c,r))));return!!at&&actPlaceBuilding(k,...at).ok},
+    piece=(o,way)=>{const d=decoOf(o.k);if(way)clearWay(footOf(d),o.c,o.r);/* a sprinkler never lands on a crop here: there is always an empty plot for each */const ok=(c,r)=>tileFree(c,r,d)&&!(d.sprk&&(plotAt(c,r)||{}).crop),at=ok(o.c,o.r)?[o.c,o.r]:way?null:near(o.k,o.c,o.r,ok);if(!at)return false;st.store.splice(st.store.indexOf(o),1);[o.c,o.r]=at;st.deco.push(o);return true},
+    plot=(p,way)=>{if(way)clearWay([[0,0]],p.c,p.r);const at=tileFree(p.c,p.r,PLOT_D)?[p.c,p.r]:way?null:near('plot',p.c,p.r,(c,r)=>tileFree(c,r,PLOT_D));return!!at&&actPlacePlot(...at,p).ok},
+    size=o=>(decoOf(o.k).w||1)*(decoOf(o.k).rows||1),all=(own,way)=>{full={};const D=(st.store||[]).filter(mustDeco).sort((a,b)=>size(b)-size(a)),dry=D.filter(o=>o.k!=='sprinkler'),can=(L,f,at)=>L.filter(x=>!own||at(x)).forEach(x=>f(x,way));
       /* the big ones first; those whose own tile is free before the others look for one, so nobody takes a place another piece still has */
       can(Object.keys(st.away||{}),bld,k=>bFree(k,...st.away[k]));can(dry,piece,o=>tileFree(o.c,o.r,decoOf(o.k)));can([...(st.bag||[])],plot,p=>tileFree(p.c,p.r,PLOT_D));can(D.filter(o=>o.k==='sprinkler'),piece,o=>tileFree(o.c,o.r,decoOf(o.k)))};
   all(1);if(mustN()){how='near';all()}if(mustN()){how='way';all(0,1);if(mustN())all()}

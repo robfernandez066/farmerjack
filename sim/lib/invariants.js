@@ -201,11 +201,8 @@ const STATE = [
         else if (!isInt(o.c) || !isInt(o.r)) out.push(`stored ${o.k} forgot its tile`);
         if ((st.deco || []).includes(o)) out.push(`${o.k} is on the farm and in storage`);
       }
-      for (const [lad, l] of Object.entries(st.oldPaid || {})) {
-        const ds = (st.deco || []).map((o) => api.decoOf(o.k)).filter((d) => d && d.lad === lad);
-        if (l.length > ds.length) out.push(`${l.length} old-price pieces listed on the ${lad} ladder, ${ds.length} on the farm`);
-        if (!l.every((g) => api.DECO.some((d) => d.lad === lad && d.was === g))) out.push(`${lad} ladder lists old prices ${l}`);
-      }
+      for (const p of st.bag || []) if (!p || !isInt(p.c) || !isInt(p.r) || (st.plots || []).includes(p)) out.push('a stored plot forgot its tile, or is also on the farm');
+      for (const [k, at] of Object.entries(st.away || {})) if (!api.BDEF[k] || !Array.isArray(at) || at.length !== 2) out.push(`${k} is stored without the place it came from`);
       return out;
     },
   },
@@ -420,7 +417,7 @@ const TRANSITION = [
   {
     id: 'plots-kept', desc: 'Plots only come from land: farm plots + put-away plots change by exactly the land bought',
     check: ({ api, st, prev }) => {
-      const n = (s) => (s.plots || []).length + (s.plotStock || 0);
+      const n = (s) => (s.plots || []).length + (s.bag || []).length + (s.plotStock || 0);
       let want = n(prev);
       for (let i = prev.exp || 0; i < (st.exp || 0); i++) { const e = api.EXPANSIONS[i]; want += (e.c1 - e.c0 + 1) * (e.r1 - e.r0 + 1); }
       return n(st) === want ? [] : [`plots went ${n(prev)} -> ${n(st)}, expected ${want}`];

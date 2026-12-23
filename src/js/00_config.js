@@ -242,7 +242,9 @@ function bTiles(k,x,y){const [c,r]=bCell(k,x,y),f=BFOOT[k]||BFOOT0;return[c+f[0]
 /* what a building needs from each tile: big ones clear trees and rocks under them, small ones wait for a cleared tile */
 /* keep = a hold-move outside Build mode: nothing is cleared, so scenery blocks the big ones too */
 const bPiece=(k,keep)=>({k:'_b',nonat:!BSMALL[k]&&!keep});
-function bFree(k,x,y,keep){if(keep&&bNatUnder(k,x,y).length)return false;const t=bTiles(k,x,y),d=bPiece(k,keep);for(let r=t[1];r<=t[3];r++)for(let c=t[0];c<=t[2];c++){if(!tileFree(c,r,d))return false}return true}
+/* A building from storage also fits where it was lifted from when only scenery that stood there all along is in the way (the first quest board stands under a tree). */
+const bOwnSpot=(k,x,y)=>{const st=G.st,a=(st.away||{})[k];return !!(a&&a[0]===x&&a[1]===y&&st.lay0&&JSON.stringify(st.lay0.moved)===JSON.stringify(st.moved||{}))};
+function bFree(k,x,y,keep){if(keep&&bNatUnder(k,x,y).length)return false;const t=bTiles(k,x,y),d=bOwnSpot(k,x,y)?{k:'_b',nonat:true}:bPiece(k,keep);for(let r=t[1];r<=t[3];r++)for(let c=t[0];c<=t[2];c++){if(!tileFree(c,r,d))return false}return true}
 function bFoot(g,k,x,y,ok,a){const t=bTiles(k,x,y);g.fillStyle(ok?0x8ad0ff:0xff7a6a,a).fillRect(t[0]*T,t[1]*T,(t[2]-t[0]+1)*T,(t[3]-t[1]+1)*T);g.lineStyle(1,ok?0x2f7fd0:0xd0402a,.8).strokeRect(t[0]*T+.5,t[1]*T+.5,(t[2]-t[0]+1)*T-1,(t[3]-t[1]+1)*T-1)}
 /* buildings clear the trees, bushes and rocks under them (no cost) */
 function bNatUnder(k,x,y){const cl=G.st.cleared||[],b=bBox(k,x,y),out=[];DECOR.forEach(o=>{if(o.k==='house'||!o.id||cl.includes(o.id)||out.includes(o.id))return;if(o.k==='fence'){const t=bTiles(k,x,y),c=Math.floor(o.x/T),r=Math.floor(o.y/T);if(c<t[0]||c>t[2]||r<t[1]||r>t[3])return}else if(BSMALL[k]||!(o.x>b[0]-6&&o.x<b[2]+6&&o.y>b[1]&&o.y<b[3]+14))return;out.push(o.id)});return out}
