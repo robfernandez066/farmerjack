@@ -355,7 +355,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if ((maker('milk') && S.barn.cows.some((t) => t === 0) && (S.items.wheat || 0) >= a.BARN_FEED) || hungrySheep) go('actFeedBarn', menu('barn') + cost.tapSeconds);
     // grind: the Mill turns wheat into flour (rule still named actBake)
     if (S.mill.built && (dec.bakesBread || needs().flour || needs().bread)) {
-      while (has() && S.mill.q.length < a.millSlots() && (S.items.wheat || 0) >= a.FLOUR_WHEAT) { if (!go('actBake', menu('mill') + cost.tapSeconds).ok) break; }
+      const kept = hallWants().wheat || 0; // what the open hall room still takes stays out of the Mill
+      while (has() && S.mill.q.length < a.millSlots() && (S.items.wheat || 0) - kept >= a.FLOUR_WHEAT) { if (!go('actBake', menu('mill') + cost.tapSeconds).ok) break; }
     }
     // the Bakery is free and the game's guide has the player place it once the Mill has made flour
     if (!bakery() && S.mill.built && a.madeOnce('flour') && S.tut >= 99) {
@@ -441,6 +442,17 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     return Object.entries(need).every(([k, n]) => (S.items[k] || 0) + soon(k) >= n);
   }
 
+  /* Hazel's request goes in as soon as everything is there: with the orders, and right after harvesting, before the
+     animals and the Mill take its wheat (Rob, Dec 23). */
+  function handHazel() {
+    area = 'orders';
+    const S = st();
+    if (S.carp.req && S.carp.req.lines.every((l) => a.lineHave(l) >= l.n)) {
+      const r = go('actHazel', cost.menuOpenSeconds + cost.menuReadSeconds);
+      if (r.ok) { lvUp(); if (mile.hazelAvailable) mark('hazelDone', { waitHours: +((s.now - mile.hazelAvailable.t) / HOUR).toFixed(2) }); }
+    }
+  }
+
   function orders() {
     area = 'orders';
     const S = st();
@@ -452,10 +464,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     } else if (S.order && (!lines(S.order).every((l) => canMake(l.k)) || !fillsSoon(S.order) || !exoticsSoon(S.order))) go('actDeclineOrder', cost.menuOpenSeconds + cost.tapSeconds);
     const fresh = s.do('carpTick');
     if (fresh && !mile.hazelAvailable) mark('hazelAvailable', { t: s.now });
-    if (S.carp.req && S.carp.req.lines.every((l) => a.lineHave(l) >= l.n)) {
-      const r = go('actHazel', cost.menuOpenSeconds + cost.menuReadSeconds);
-      if (r.ok) { lvUp(); if (mile.hazelAvailable) mark('hazelDone', { waitHours: +((s.now - mile.hazelAvailable.t) / HOUR).toFixed(2) }); }
-    }
+    handHazel();
   }
 
   function claims() {
@@ -1228,7 +1237,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) wings(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand();
+      farm(); if (has()) handHazel(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) wings(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
