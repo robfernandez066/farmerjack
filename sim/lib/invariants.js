@@ -38,6 +38,7 @@ const DAILY_ROLLOVER = {
   'town.day': ['town.bought', 'town.sold'],
   'town.wish': ['town.wishN'],
   'town.board.day': ['town.board'],
+  'town.board.no': ['town.board'], // the next request of the day (after the Grand Reopening) is written when the board is read
   'mine.day': ['mine.adUsed'], // mineDaily (Phase 3D)
 };
 /* Lazy initialisation: a missing map/list created empty the first time code reads it (e.g. jb() creating fish.jc).
@@ -45,7 +46,7 @@ const DAILY_ROLLOVER = {
 const isLazyInit = (d) => d.before === undefined && d.after !== null && typeof d.after === 'object' && Object.keys(d.after).length === 0;
 /* Drop metadata, lazy-init and daily-rollover changes from a diff, leaving the gameplay changes. */
 function gameplayChanges(diff) {
-  const days = diff.filter((d) => DAILY_ROLLOVER[d.path] && typeof d.after === 'string').map((d) => d.path);
+  const days = diff.filter((d) => DAILY_ROLLOVER[d.path] && (typeof d.after === 'string' || (d.path === 'town.board.no' && d.after >= 1))).map((d) => d.path);
   const allowed = new Set(days.flatMap((k) => [k, ...DAILY_ROLLOVER[k]]));
   return diff.filter((d) => !isMetadata(d.path) && !isLazyInit(d) && ![...allowed].some((k) => d.path === k || d.path.startsWith(k + '.')));
 }
@@ -275,6 +276,7 @@ const STATE = [
       api.HALL.forEach((R, i) => { if (!!h.done[R.id] !== i < h.cur) out.push(`${R.id} ${h.done[R.id] ? 'done' : 'not done'} at room ${h.cur}`); });
       const R = api.HALL[h.cur], need = R ? { gold: R.gold, ...R.goods } : {}, got = { gold: h.g, ...h.it };
       for (const [k, n] of Object.entries(got)) if (!isInt(n) || n < 0 || n > (need[k] || 0)) out.push(`${n} ${k} given, the room takes ${need[k] || 0}`);
+      if ((h.fest || 0) && R) out.push('Grand Reopening before the last room');
       if (h.end && !(R && Object.entries(need).every(([k, n]) => got[k] === n))) out.push('building with things missing');
       return out;
     },

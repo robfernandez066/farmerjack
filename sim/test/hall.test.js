@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { postTut } = require('./helpers');
+const { Simulation } = require('../lib/sim');
 const { runPlayer } = require('../lib/player');
 const { loadProfile } = require('../lib/config');
 const { systemsFor, loadSystems, checkSystems, parseSystems, APPROVED } = require('../lib/systems');
@@ -61,6 +62,14 @@ test('all five rooms: partial gifts, the build wait, one payment each, perks, th
   }
   assert.ok(Math.abs(a.hallPerk('gold') - 0.05) < 1e-9 && Math.abs(a.hallPerk('xp') - 0.05) < 1e-9 && Math.abs(a.hallPerk('fr') - 0.1) < 1e-9);
   assert.strictEqual(a.hazelNails({ nails: 2 }), 3);
+  // the Grand Reopening: a day of festival, one weathervane to place, two Town Board requests a day
+  assert.ok(a.hallWhole() && a.hallFest() && a.hallLook() === 6);
+  assert.strictEqual(s.st.festOwn.vane, 1);
+  const spot = a.autoSpot('vane', 12, 20);
+  assert.ok(s.do('actPlaceDeco', 'vane', ...spot).ok);
+  refused(s, 'none', 'actPlaceDeco', 'vane', ...a.autoSpot('vane', 14, 20));
+  s.advance(a.HALL_FEST + 1000);
+  assert.ok(!a.hallFest() && a.hallLook() === 5);
   const k = a.cafeSpec();
   s.st.items[k] = 3; s.sync();
   const g = s.st.gold;
@@ -70,6 +79,23 @@ test('all five rooms: partial gifts, the build wait, one payment each, perks, th
   s.st.items[k] = 9; s.sync();
   assert.strictEqual(s.do('actCafeSell').n, 2);
   refused(s, 'today', 'actCafeSell');
+});
+
+test('Town Board: one request a day, two different ones after the Grand Reopening', () => {
+  for (const whole of [false, true]) {
+    const s = farm(), a = s.api;
+    s.st.made = { ...s.st.made, jam: 1, wheat: 1, carrot: 1, egg: 1, bread: 1 };
+    s.sync(); s.do('actHallReveal');
+    if (whole) { s.st.hall = { cur: a.HALL.length, g: 0, it: {}, end: 0, done: Object.fromEntries(a.HALL.map((r) => [r.id, 1])), fest: a.now() - 1 }; s.sync(); }
+    for (let day = 0; day < 3; day++) {
+      const seen = [];
+      for (let i = 0; i < (whole ? 2 : 1); i++) { const b = s.do('boardSt'); seen.push(b.k); s.st.items[b.k] = b.n; s.sync(); assert.ok(s.do('actBoardGive').done); }
+      assert.strictEqual(new Set(seen).size, seen.length);
+      s.st.items[s.do('boardSt').k] = 99; s.sync();
+      refused(s, 'done', 'actBoardGive');
+      s.advance(DAY);
+    }
+  }
 });
 
 test('sweep: hall rules with random arguments: no refused call changes the state', () => {
@@ -90,6 +116,42 @@ test('sweep: hall rules with random arguments: no refused call changes the state
     }
   }
   assert.ok(no > 800 && yes > 100, `${no} refusals, ${yes} accepted`);
+});
+
+test('Town Board after the reopening: two requests a day, and one left over from an earlier day is extra', () => {
+  const s = farm(), done = Object.fromEntries(s.api.HALL.map((R) => [R.id, 1]));
+  s.st.hall = { cur: 5, g: 0, it: {}, end: 0, done, claimed: 1, fest: 1 };
+  s.st.mayor = { met: 1 };
+  Object.assign(s.st.made, { wheat: 1, carrot: 1, egg: 1, jam: 1 });
+  s.sync();
+  const give = () => { const b = s.do('boardSt'), was = { no: s.api.boardNo(b), day: b.day, k: b.k }; s.st.items[b.k] = b.n; s.sync(); const r = s.do('actBoardGive'); assert.ok(r.ok && r.done); return was; };
+  const day = () => { const l = []; while (!s.do('boardSt').done) l.push(give()); refused(s, 'done', 'actBoardGive'); return l; };
+  assert.deepStrictEqual(day().map((x) => x.no), [1, 2]);
+  s.advance(DAY);
+  give();
+  s.do('boardSt'); // today's second one is out, and stays until tomorrow
+  s.advance(DAY);
+  const l = day();
+  assert.deepStrictEqual(l.map((x) => x.no), [2, 1, 2]);
+  assert.ok(l[0].day !== l[1].day && l[1].k !== l[2].k);
+  s.advance(DAY);
+  s.do('boardSt'); // an untouched first one, left over
+  s.advance(DAY);
+  assert.deepStrictEqual(day().map((x) => x.no), [1, 1, 2]);
+  assert.deepStrictEqual(s.violations, []);
+});
+
+test('a hall that was whole before the weathervane existed gets it once, on load', () => {
+  const s = farm(), done = Object.fromEntries(s.api.HALL.map((R) => [R.id, 1]));
+  const load = (st) => new Simulation({ seed: 7, start: s.now, save: JSON.stringify(st), strict: true });
+  s.st.hall = { cur: 5, g: 0, it: {}, end: 0, done };
+  const a = load(s.st);
+  assert.strictEqual(a.st.festOwn.vane, 1);
+  assert.ok(!a.api.hallFest());
+  assert.ok(a.do('actPlaceDeco', 'vane', ...a.api.autoSpot('vane', 12, 20)).ok);
+  assert.strictEqual(load(a.st).st.festOwn.vane, 0, 'not a second one on the next load');
+  s.st.hall = { cur: 4, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1 } };
+  assert.ok(!(load(s.st).st.festOwn || {}).vane);
 });
 
 test('settings: bad ones are refused, and the hall is not in the approved baseline yet', () => {

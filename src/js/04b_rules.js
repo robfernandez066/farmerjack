@@ -297,14 +297,15 @@ function actHallGive(k,n){const st=G.st,h=st.hall,R=hallRoom();if(!R)return{ok:f
   if(!Number.isInteger(n)||n<1||n>left||n>(gold?st.gold:st.items[k]||0))return{ok:false,why:'short'};if(gold){st.gold-=n;h.g+=n}else{st.items[k]-=n;h.it[k]=(h.it[k]||0)+n}
   const full=['gold',...Object.keys(R.goods)].every(x=>hallGot(x)>=hallNeed(x));if(full)h.end=now()+R.days*864e5;return{ok:true,k,n,full}}
 /* The building is over: the room opens with its perk and thank-you, and the next one can be restored. */
-function actHallOpen(){const st=G.st,h=st.hall,R=hallRoom();if(!R)return{ok:false,why:h?'done':'locked'};if(!hallReady())return{ok:false,why:'wait'};h.done[R.id]=1;Object.assign(h,{cur:h.cur+1,g:0,it:{},end:0});st.lum.planks+=HALL_THANKS.planks;st.nails+=HALL_THANKS.nails;return{ok:true,room:R.id}}
+function actHallOpen(){const st=G.st,h=st.hall,R=hallRoom();if(!R)return{ok:false,why:h?'done':'locked'};if(!hallReady())return{ok:false,why:'wait'};h.done[R.id]=1;Object.assign(h,{cur:h.cur+1,g:0,it:{},end:0});st.lum.planks+=HALL_THANKS.planks;st.nails+=HALL_THANKS.nails;
+  const whole=hallWhole();if(whole){h.fest=now()+HALL_FEST;h.claimed=1;st.festOwn=st.festOwn||{};st.festOwn[HALL_GIFT]=(st.festOwn[HALL_GIFT]||0)+1}return{ok:true,room:R.id,whole}}
 /* Bruno's cafe buys up to CAFE_SPEC_MAX of one cooked good a day at double price. */
 function actCafeSell(){const st=G.st;if(!st.hall||!st.hall.done.bruno)return{ok:false,why:'locked'};const k=cafeSpec(),left=cafeLeft(),n=Math.min(left,st.items[k]||0);if(left<=0)return{ok:false,why:'today'};if(n<1)return{ok:false,why:'none'};
   const t=townSt(),gold=n*Math.round(GOODS[k].sell*CAFE_SPEC);t.cafeN=CAFE_SPEC_MAX-left+n;t.cafeDay=dayKey();st.items[k]-=n;st.gold+=gold;return{ok:true,k,n,gold}}
 function actMeetMayor(){if(!townOpen())return{ok:false,why:'locked'};if(mayorMet())return{ok:false,why:'done'};const first=!mayorHome();G.st.mayor={met:1};return{ok:true,first}}
-/* Give what you have toward today's Town Board request; finishing it pays gold, XP and planks (one request a day). */
+/* Give what you have toward today's Town Board request; finishing it pays gold, XP and planks (one request a day, two once the Grange Hall is whole). */
 function actBoardGive(){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,b=boardSt();if(b.done)return{ok:false,why:'done'};const n=Math.min(st.items[b.k]||0,b.n-b.got);if(!n)return{ok:false,why:'none'};
-  const R=boardPay(b);st.items[b.k]-=n;b.got+=n;if(b.got<b.n)return{ok:true,k:b.k,n,done:false};b.done=1;b.day=dayKey();st.gold+=R.gold;st.xp+=R.xp;st.lum.planks+=R.planks;return{ok:true,k:b.k,n,done:true,gold:R.gold,xp:R.xp,planks:R.planks}}
+  const R=boardPay(b);st.items[b.k]-=n;b.got+=n;if(b.got<b.n)return{ok:true,k:b.k,n,done:false};b.done=1;if(hallWhole()&&b.day!==dayKey())b.no=0;b.day=dayKey();st.gold+=R.gold;st.xp+=R.xp;st.lum.planks+=R.planks;return{ok:true,k:b.k,n,done:true,gold:R.gold,xp:R.xp,planks:R.planks}}
 /* Buy one of today's shop offers (townStock ids: seed_<crop>, bait, scale), once a day each. */
 function actTownBuy(id){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,t=townSt(),o=townStock().find(x=>x.id===id);if(!o)return{ok:false,why:'unknown'};if(t.bought[id])return{ok:false,why:'sold'};if(st.gold<o.cost)return{ok:false,why:'gold'};
   st.gold-=o.cost;o.give();t.bought[id]=1;return{ok:true,id,gold:o.cost}}

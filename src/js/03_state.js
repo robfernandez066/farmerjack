@@ -58,6 +58,8 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
      already stands there. */
   if(!s.grass){s.grass=1;const L=DEFAULT_LAYOUT,put=(k,c,r)=>s.deco.push({k,c,r}),block=([c0,r0,c1,r1])=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)put('path_dirt',c,r)};
     L.road.forEach(block);if(!(s.bpos&&s.bpos.home))block(L.walk);L.pieces.forEach(p=>put(...p));if(s.seenB)s.seenB.path_dirt=s.seenB.farm_pond=1}
+  /* A hall that was whole before it came with the Golden Weathervane: the gift is waiting in the Build list, once */
+  if(s.hall&&s.hall.cur>=HALL.length&&!s.hall.claimed){s.hall.claimed=1;s.festOwn=s.festOwn||{};s.festOwn[HALL_GIFT]=(s.festOwn[HALL_GIFT]||0)+1}
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
   return s}
 /* Design review (Rob, Dec 20): lifetime "made" count per item (harvested, collected or picked; never bought or gifted).
@@ -165,8 +167,10 @@ const HALL=[{id:'rose',who:'granny',name:"Rose's Kitchen",gold:20000,goods:{whea
   {id:'fern',who:'florist',name:"Fern's Flower Room",gold:130000,goods:{sunflower:200,lavender:100,jam:80,bpie:50},days:4,perk:'10% more friendship',say:'Flowers in every window!'},
   {id:'bruno',who:'baker',name:"Bruno's Cafe",gold:180000,goods:{bread:100,butter:80,cornbread:60,muffin:50},days:5,perk:'Pays double for a daily special',say:'Magnifique! Now, we bake!'}],
   HALL_THANKS={planks:5,nails:3},HALL_NAIL=1;
+/* the last room starts the Grand Reopening: the hall is dressed up for a day, a golden weathervane is the gift, and from then on the Town Board has 2 requests a day */
+const HALL_FEST=864e5,HALL_GIFT='vane',BOARD_MAX=2;
 const hallRoom=()=>{const h=G.st.hall;return h?HALL[h.cur]||null:null},hallStage=()=>Math.min(HALL.length,(G.st.hall||{cur:0}).cur),
-  hallNeed=k=>{const R=hallRoom();return R?k==='gold'?R.gold:R.goods[k]||0:0},hallGot=k=>{const h=G.st.hall;return k==='gold'?h.g:h.it[k]||0},
+  hallWhole=()=>{const h=G.st.hall;return !!h&&h.cur>=HALL.length},hallFest=()=>{const h=G.st.hall;return !!h&&(h.fest||0)>now()},hallLook=()=>hallFest()?6:hallStage()/* the hall's picture: rooms done, or 6 while the festival runs */,hallNeed=k=>{const R=hallRoom();return R?k==='gold'?R.gold:R.goods[k]||0:0},hallGot=k=>{const h=G.st.hall;return k==='gold'?h.g:h.it[k]||0},
   hallReady=()=>{const h=G.st.hall;return !!(h&&h.end&&now()>=h.end)},
   hazelNails=rq=>rq.nails+(G.st.hall&&G.st.hall.done.walt?HALL_NAIL:0)/* what Hazel's request pays, Walt's extra nail included */;
 const HALL_PERK={rose:['gold',.05],pip:['xp',.05],fern:['fr',.1]},CAFE_SPEC=2,CAFE_SPEC_MAX=5;
@@ -174,7 +178,9 @@ function hallPerk(k){const d=G&&G.st&&G.st.hall&&G.st.hall.done;if(!d)return 0;l
 const cafeGoods=()=>['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].filter(k=>GOODS[k]);
 function cafeSpec(){const R=tRng('cafe'),a=cafeGoods();return a[Math.floor(R()*a.length)]}
 const cafeLeft=()=>{const t=G.st.town||{};return CAFE_SPEC_MAX-(t.cafeDay===dayKey()?t.cafeN||0:0)};
-function boardSt(){const st=G.st,t=townSt();if(!t.board||(t.board.done&&t.board.day!==dayKey())){/* Dec 20: only items the player has made at least once */const R=tRng('board'),c=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level&&madeOnce(k)).map(k=>[k,30]);if(madeOnce('bread'))c.push(['bread',8]);if(madeOnce('egg'))c.push(['egg',12]);if(madeOnce('milk'))c.push(['milk',10]);if(madeOnce('jam'))c.push(['jam',6]);if(!c.length)c.push(['wheat',30]);const p=c[Math.floor(R()*c.length)];t.board={k:p[0],n:p[1],got:0,done:0,day:dayKey()}}return t.board}
+/* no = which of today's requests it is (2 only after the Grand Reopening; 0 = one left over from an earlier day, which then does not count for today) */
+const boardNo=b=>b.no==null?1:b.no;
+function boardSt(){const st=G.st,t=townSt(),o=t.board,more=!!o&&!!o.done&&o.day===dayKey()&&boardNo(o)<(hallWhole()?BOARD_MAX:1),no=more?boardNo(o)+1:1;if(!o||more||(o.done&&o.day!==dayKey())){/* Dec 20: only items the player has made at least once */const R=tRng(no>1?'board2':'board');let c=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level&&madeOnce(k)).map(k=>[k,30]);if(madeOnce('bread'))c.push(['bread',8]);if(madeOnce('egg'))c.push(['egg',12]);if(madeOnce('milk'))c.push(['milk',10]);if(madeOnce('jam'))c.push(['jam',6]);if(!c.length)c.push(['wheat',30]);if(no>1&&c.length>1)c=c.filter(x=>x[0]!==o.k);const p=c[Math.floor(R()*c.length)];t.board={k:p[0],n:p[1],got:0,done:0,day:dayKey(),...(no>1?{no}:{})}}return t.board}
 const boardPay=b=>{const v=ITEM(b.k).sell*b.n;return{gold:Math.round(v*1.5/10)*10,xp:Math.round(20+v/20),planks:3}};
 function tRng(salt){let h=0;const s=dayKey()+salt;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return()=>{h=(h*1103515245+12345)|0;return((h>>>8)&0xffff)/0x10000}}
 function townStock(){const st=G.st,R=tRng('stock'),crops=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),out=[];
