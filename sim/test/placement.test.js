@@ -430,6 +430,22 @@ test('paid set pieces: refused until the set is owned, then free, 3x3 and only o
   assert.strictEqual(s.st.gold, 50);
 });
 
+test('the Moonlit Garden is sold whole (Rob, Dec 23): every piece is refused until the set is owned, then all are free, and all but the pond repeat', () => {
+  const s = farm({ gold: 50 }), a = s.api, id = 'cottage', P = a.PRODUCTS[id], set = a.DECO.filter((d) => d.set === id);
+  assert.deepStrictEqual([...P.set.flat()].sort(), [...set.map((d) => d.k)].sort(), 'the store shows every piece of the set, once');
+  assert.strictEqual(set.length, 7);
+  for (const d of set) assert.ok(!a.PRODUCTS[d.k], d.k + ' has a price of its own');
+  const put = (k) => ['actPlaceDeco', k, ...a.nearTile(18, 26, (c, r) => a.tileFree(c, r, a.decoOf(k)))];
+  for (const d of set) refused(s, 'set', ...put(d.k));
+  assert.ok(a.grantProduct(id));
+  s.sync();
+  for (const d of set) assert.strictEqual(s.do(...put(d.k)).cost, 0, d.k);
+  for (const d of set) if (d.max) refused(s, 'max', ...put(d.k)); else assert.ok(s.do(...put(d.k)).ok, d.k + ' again');
+  assert.strictEqual(a.achVal('deco'), s.st.deco.filter((x) => !a.decoOf(x.k).set && !a.decoOf(x.k).own).length, 'paid pieces earn no Decorator reward');
+  for (const o of s.st.deco.filter((x) => a.decoOf(x.k).set === id)) assert.ok(s.do('actRemoveDeco', o).ok);
+  assert.strictEqual(s.st.gold, 50, 'nothing in the set gives gold back');
+});
+
 test('the Bakery needs a built Mill', () => {
   const s = farm();
   s.st.mill.built = false;

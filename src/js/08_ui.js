@@ -401,7 +401,7 @@ class UI extends BaseUI{
   /* FJ-005: remember the view so leaving Build mode puts the farm back where it was */
   camKeep(){const fc=G.farm&&G.farm.cameras.main;this.camSave=fc?{x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom}:null}
   /* everything the Build list can show, by tab. Built buildings are left out (Rob); chain buildings stay hidden until their item is made */
-  catKeys(){const st=G.st,own=st.festOwn||{};return BLDS.map(x=>x.k).concat(DECO.filter(d=>!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k)).map(d=>d.k),st.plotStock>0?['plot']:[]).filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))})}
+  catKeys(){const st=G.st,own=st.festOwn||{};return BLDS.map(x=>x.k).concat(DECO.filter(d=>setOwned(d)?!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k):/* a set not owned yet is one card, its first piece */DECO.find(x=>x.set===d.set)===d).map(d=>d.k),st.plotStock>0?['plot']:[]).filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))})}
   bNew(k){const it=bItem(k);/* paid pieces never ask for attention */return !(it.d&&it.d.set)&&it.lv<=G.st.level&&!G.st.seenB[k]&&!bOwned(it)}
   /* price of a Build item in one line: FREE, how many are left, or gold (and planks). A cost that can't be paid is red. Read .width; left end at x */
   bPrice(it,x,y,col,bad){const st=G.st,u=v=>this.u(v),d=it.d,c=this.add.container(x,y),n=d&&d.fest?(st.festOwn||{})[it.k]||0:d&&d.plot?st.plotStock:null;let w=0;const add=(o,g)=>{const q=o.__nt?o.width:o.displayWidth;o.x=w+(o.__nt?0:q/2);w+=q+g;c.add(o)};
@@ -419,7 +419,7 @@ class UI extends BaseUI{
   /* the tray's cards, cards CW wide: picture, name, price. A tap picks the piece */
   trayCards(pc,x0,x1,y,h){const st=G.st,D=G.deco,u=v=>this.u(v),keys=this.catKeys(),list=keys.filter(k=>bTab(k)===D.tab).sort((x,y)=>{const A=bItem(x),B=bItem(y);return((A.lv>st.level)-(B.lv>st.level))||((A.d&&A.d.set?1:0)-(B.d&&B.d.set?1:0))||((A.d&&A.d.fest?1:0)-(B.d&&B.d.fest?1:0))||(bOwned(A)-bOwned(B))||(A.lv-B.lv)}),g=u(6),at=this.trayAt||(this.trayAt={});this.decoCells={};
     if(!list.length){this.tray=null;pc.add(this.txt(0,y+h/2,'Nothing to build right now',14,'#77634e'));return}
-    /* cards are as wide as their name, so no name is shrunk */const nw=list.map(k=>{const t=this.txt(0,0,bItem(k).name,14,'#493126'),w=t.width;t.destroy();return w}),ws=nw.map(w=>Math.max(u(84),w+u(18)));
+    /* cards are as wide as their name, so no name is shrunk */const cardName=k=>{const it=bItem(k);return it.d&&!setOwned(it.d)?PRODUCTS[it.d.set].name:it.name},nw=list.map(k=>{const t=this.txt(0,0,cardName(k),14,'#493126'),w=t.width;t.destroy();return w}),ws=nw.map(w=>Math.max(u(84),w+u(18)));
     /* a row that ends right at a card's edge looks complete: the cards in view get a little narrower so the next one shows, or, when their names leave no room, wider so the last one is cut */
     {const V=x1-x0;let e=0;for(let i=0;i<ws.length-1;i++){e+=ws[i];const need=e+g+u(14)-V;if(need>0){if(e>V+u(20))break;const sl=ws.slice(0,i+1).map((w,j)=>Math.max(0,w-Math.max(u(72),nw[j]+u(8)))),S=sl.reduce((a,b)=>a+b,0);for(let j=0;j<=i;j++)ws[j]+=need<=S?-need*sl[j]/S:(V+u(20)-e)/(i+1);break}e+=g}}
     const L=this.tray=this.rowList(pc,x0,x1,y,h,ws.reduce((a,b)=>a+b+g,-g));let x=0;
@@ -427,7 +427,7 @@ class UI extends BaseUI{
           if(lk){/* the card already shows the lock and the level: shake it */Snd.nope();if(!b.shake){b.shake=1;this.tweens.add({targets:b.lockC,x:u(4),duration:50,yoyo:true,repeat:2,onComplete:()=>{b.shake=0;b.lockC.x=0}})}return}if(D.k===k){this.decoIdle();return}
           if(set){const P=PRODUCTS[it.d.set];this.buyStub(it.d.set,()=>{this.closeModal(true);this.refreshHud();this.decoIdle();this.toast(P.name+' is yours!')},()=>{this.closeModal(true);this.decoIdle()});return}
           if(none){Snd.nope();this.toast('None left.');return}if(st.gold<it.cost){Snd.nope();this.toast('Not enough gold.');return}this.decoPick(k)}}),ic=this.bIcon(k,0,-u(19));
-      b.itemKey=k;b.tutKey='any';b.span=[x,x+w];b.ok=!lk&&!set&&!none&&st.gold>=it.cost;b.add(ic);b.add(this.txt(0,u(6),it.name,14,lk?'#77634e':N));if(lk)ic.setAlpha(.45);
+      b.itemKey=k;b.tutKey='any';b.span=[x,x+w];b.ok=!lk&&!set&&!none&&st.gold>=it.cost;b.add(ic);b.add(this.txt(0,u(6),cardName(k),14,lk?'#77634e':N));if(lk)ic.setAlpha(.45);
       if(lk){const t=this.ntxt(0,u(24),'Lv '+it.lv,14,'#644b32',{ox:0}),li=this.img(0,u(24),'lock',.3),tw=li.displayWidth+u(5)+t.width;li.x=-tw/2+li.displayWidth/2;t.x=tw/2-t.width;b.lockC=this.add.container(0,0,[li,t]);b.add(b.lockC)}
       else if(set)b.add(this.txt(0,u(24),PRODUCTS[it.d.set].price,14,N,{num:true}));else{const p=this.bPrice(it,0,u(24),'#4a3725','#9b432f');p.x=-p.width/2;b.add(p)}
       if(this.bNew(k))b.add(this.add.circle(w/2-u(10),-h/2+u(10),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));
