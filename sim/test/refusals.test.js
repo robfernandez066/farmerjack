@@ -155,7 +155,7 @@ test('sweep: every Phase 2B rule, random arguments, random farms: no refused cal
       () => ['actWsMake', placed(), pick(['cheese', 'butter', 'cloth', 'nope'])], () => ['actWsCollect', placed()],
       () => ['actCollectEggs'], () => ['actCollectMilk'], () => ['actCollectKitchen'],
       () => ['actUpgrade', pick(['mill', 'coop', 'barn', 'kitch', 'nope'])], () => ['actUpgrade', 'deco', placed()], () => ['actUpgradeHome'],
-      () => ['actBuyNail'], () => ['actBuyPouch'], () => ['actNailAd'], () => ['actUpgradeTool', pick(['can', 'scythe', 'dibber', 'nope'])],
+      () => ['actStampCard', pick([undefined, 'stamp_cat', 'nope'])], () => ['actBuyNail'], () => ['actBuyPouch'], () => ['actNailAd'], () => ['actUpgradeTool', pick(['can', 'scythe', 'dibber', 'nope'])],
       () => ['actOpenQuests'], () => ['actClaimQuest', Math.floor(R() * 4)], () => ['actClaimQuestChest'],
       () => ['actClaimAch', pick(a.ACH.map((x) => x.id).concat('nope'))], () => ['actClaimAllAch'], () => ['actClaimLogin'],
     ];

@@ -1,5 +1,5 @@
 'use strict';
-/* The Blacksmith's paid pouch (2 a week) and daily ad nail (monetization plan, Dec 22). */
+/* The Blacksmith's paid pouch (2 a week, once the day's forged nails are bought) and daily ad nail (monetization plan, Dec 22). */
 const test = require('node:test');
 const assert = require('node:assert');
 const { Simulation } = require('../lib/sim');
@@ -13,7 +13,9 @@ const refused = (s, why, k) => { const b = JSON.stringify(s.st), r = s.do(k); as
 
 test('pouch: from the Blacksmith level, 2 a week, new ones on Monday midnight ET', () => {
   refused(at('2027-03-03T17:00:00Z', 11), 'level', 'actBuyPouch');
-  const s = at('2027-03-07T17:00:00Z'), n = s.st.nails; // a Sunday
+  const s = at('2027-03-07T17:00:00Z'), forge = () => { s.st.gold = 1e5; while (s.api.nailsLeft()) assert.ok(s.do('actBuyNail').ok); }; // a Sunday
+  s.st.gold = 1e5; for (let i = 0; i < 6; i++) { refused(s, 'forged', 'actBuyPouch'); assert.ok(s.do('actBuyNail').ok); }
+  const n = s.st.nails;
   assert.ok(s.do('actBuyPouch').ok && s.do('actBuyPouch').ok);
   assert.strictEqual(s.st.nails, n + 10);
   refused(s, 'week', 'actBuyPouch');
@@ -21,9 +23,11 @@ test('pouch: from the Blacksmith level, 2 a week, new ones on Monday midnight ET
   refused(s, 'week', 'actBuyPouch');
   s.advance(2 * 60000);
   assert.strictEqual(s.api.pouchesLeft(), 2);
+  refused(s, 'forged', 'actBuyPouch'); // a new day, new forged nails
+  forge();
   for (let i = 0; i < 2; i++) assert.ok(s.do('actBuyPouch').ok);
   for (let d = 1; d < 7; d++) { s.advance(DAY); refused(s, 'week', 'actBuyPouch'); } // Tuesday to Sunday
-  s.advance(DAY);
+  s.advance(DAY); forge();
   assert.ok(s.do('actBuyPouch').ok);
 });
 

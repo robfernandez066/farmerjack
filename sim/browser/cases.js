@@ -720,14 +720,27 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.smith.bought = 6; },
     steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 600 }, { eval: `__G.ui.buyNailGold()` }],
   },
+  // a full stamp card: its next piece, then (all six earned) the player's pick; both wait in the Build list
+  'stamp-card-next': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.seenB = {}; s.shop.stamps = 21; s.shop.stampGot = 2; },
+    steps: [{ eval: `__G.ui.openStamps()` }, { wait: 900 }, { click: 'Place' }, { wait: 300 }],
+  },
+  'stamp-card-pick': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.seenB = {}; s.shop.stamps = 20; s.shop.stampGot = 6; s.festOwn = { stamp_cat: 1 }; },
+    steps: [{ eval: `__G.ui.openStamps('stamp_cat')` }, { wait: 900 }, { click: 'Place' }, { wait: 300 }],
+  },
   // the paid pouch (test store, no charge) and the daily ad nail
   'smith-pouch': {
-    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; },
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.smith.bought = 6; },
     steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 900 }, { clickChild: '$0.99' }, { wait: 900 }, { clickChild: 'Buy$0.99' }],
   },
   'smith-pouch-capped': {
-    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.shop.pw = { wk: WEEK, n: 2 }; },
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.smith.bought = 6; s.shop.pw = { wk: WEEK, n: 2 }; },
     steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 900 }, { click: 'Sold out' }, { wait: 900 }, { clickChild: 'Buy$0.99' }],
+  },
+  'smith-pouch-refused-forged-left': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.smith.bought = 5; },
+    steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 900 }, { clickChild: '$0.99' }, { wait: 900 }],
   },
   'smith-nail-ad': {
     pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.shop.own = { adSkip: true }; },
@@ -1004,8 +1017,11 @@ const NODE = {
   'smith-buy-nail': (a) => a.actBuyNail(),
   'smith-buy-nail-fourth': (a) => a.actBuyNail(),
   'smith-buy-nail-refused-daily-cap': (a) => a.actBuyNail(),
+  'stamp-card-next': (a) => a.actStampCard(),
+  'stamp-card-pick': (a) => a.actStampCard('stamp_cat'),
   'smith-pouch': (a) => a.actBuyPouch(),
   'smith-pouch-capped': (a) => a.actBuyPouch(),
+  'smith-pouch-refused-forged-left': (a) => a.actBuyPouch(),
   'smith-nail-ad': (a) => a.actNailAd(),
   'smith-nail-ad-used': (a) => a.actNailAd(),
   'smith-upgrade-tool': (a) => a.actUpgradeTool('can'),

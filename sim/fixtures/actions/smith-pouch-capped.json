@@ -1,7 +1,7 @@
 {
  "case": "smith-pouch-capped",
- "src": "98f40ffc9a5c",
- "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.shop.pw = { wk: WEEK, n: 2 }; }",
+ "src": "ff69b786cf73",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.smith.bought = 6; s.shop.pw = { wk: WEEK, n: 2 }; }",
  "steps": [
   {
    "eval": "__G.ui.openSmith('nails')"

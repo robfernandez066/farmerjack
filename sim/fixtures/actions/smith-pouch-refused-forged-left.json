@@ -1,0 +1,38 @@
+{
+ "case": "smith-pouch-refused-forged-left",
+ "src": "ff69b786cf73",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.smith.bought = 5; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openSmith('nails')"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "clickChild": "$0.99"
+  },
+  {
+   "wait": 900
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [],
+   "errors": []
+  }
+ ]
+}

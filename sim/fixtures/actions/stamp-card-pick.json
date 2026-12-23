@@ -1,0 +1,101 @@
+{
+ "case": "stamp-card-pick",
+ "src": "530a53c2e2b2",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.seenB = {}; s.shop.stamps = 20; s.shop.stampGot = 6; s.festOwn = { stamp_cat: 1 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openStamps('stamp_cat')"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "click": "Place"
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "shop.stamps",
+     "before": 20,
+     "after": 0
+    },
+    {
+     "path": "shop.stampGot",
+     "before": 6,
+     "after": 7
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "festOwn.stamp_cat",
+     "before": 1,
+     "after": 2
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "shop.stamps",
+     "before": 20,
+     "after": 0
+    },
+    {
+     "path": "shop.stampGot",
+     "before": 6,
+     "after": 7
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "festOwn.stamp_cat",
+     "before": 1,
+     "after": 2
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "shop.stamps",
+     "before": 20,
+     "after": 0
+    },
+    {
+     "path": "shop.stampGot",
+     "before": 6,
+     "after": 7
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "festOwn.stamp_cat",
+     "before": 1,
+     "after": 2
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

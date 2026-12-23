@@ -1078,12 +1078,19 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   }
 
   /* ---------- the Blacksmith's daily ad nail and the paid pouch (Dec 22) ----------
-     Before the gold is spent, so the nails count for this session's purchases. pouch: buys what is left of the week's pouches. */
+     The ad nail comes before the gold is spent, so it counts for this session's purchases. pouch: buys what is left of the week's pouches; the
+     game offers them only once the day's forged nails are bought, so it comes after the gold, which is then spent again with the new nails. */
   function freeNails() {
     if (st().level < a.SMITH_UNLOCK) return;
     area = 'blacksmith';
     if (sys.nailAd && a.nailAdLeft() && tryOnce('nailAd') && go('actNailAd', menu('smith') + cost.tapSeconds + sys.nailAd.adSeconds).ok) add(tally, 'nailAds', 1);
-    if (sys.pouch && a.pouchesLeft() > 0 && tryOnce('pouch')) while (has() && a.pouchesLeft() > 0 && go('actBuyPouch', menu('smith') + cost.tapSeconds * 2).ok) add(tally, 'pouches', 1);
+  }
+  function pouches() {
+    if (!sys.pouch || st().level < a.SMITH_UNLOCK || a.nailsLeft() > 0 || a.pouchesLeft() <= 0 || !tryOnce('pouch')) return;
+    area = 'blacksmith';
+    let got = false;
+    while (has() && a.pouchesLeft() > 0 && go('actBuyPouch', menu('smith') + cost.tapSeconds * 2).ok) { add(tally, 'pouches', 1); got = true; }
+    if (got) spendGold();
   }
 
   /* ---------- Phase 3D: the Museum (a free Build-mode piece, L13) ----------
@@ -1182,7 +1189,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) buyProducers(); if (has()) museum(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand();
+      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
