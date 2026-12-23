@@ -1,7 +1,8 @@
 {
  "case": "book-collect-all",
  "src": "2d3df91410ca",
- "pre": "(s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 6, first: false }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false });\n      s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: 2, t: 9e15 }] }); }",
+ "pre": "(s) => { Object.assign(s, { level: 13, xp: 0, made: { ...s.made, flour: 1 } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false });\n      s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: 2, t: 9e15 }] }); }",
+ "setup": "st.mill.out=6",
  "steps": [
   {
    "eval": "__G.ui.enterBook()"
@@ -22,12 +23,12 @@
     {
      "path": "xp",
      "before": 7400,
-     "after": 7446
+     "after": 7452
     },
     {
      "path": "items.bread",
-     "before": 6,
-     "after": 7
+     "before": 0,
+     "after": 1
     },
     {
      "path": "items.egg",
@@ -38,6 +39,10 @@
      "path": "items.milk",
      "before": 0,
      "after": 2
+    },
+    {
+     "path": "items.flour",
+     "after": 6
     },
     {
      "path": "deco.0.q.0.k",
@@ -68,6 +73,11 @@
      "after": 0
     },
     {
+     "path": "mill.out",
+     "before": 6,
+     "after": 0
+    },
+    {
      "path": "seen",
      "before": 0,
      "after": 1803909600000
@@ -78,18 +88,21 @@
      "after": 0
     },
     {
-     "path": "made.bread",
-     "before": 7,
-     "after": 8
+     "path": "made.flour",
+     "before": 1,
+     "after": 7
     },
     {
      "path": "made.egg",
-     "before": 1,
-     "after": 4
+     "after": 3
     },
     {
      "path": "made.milk",
      "after": 2
+    },
+    {
+     "path": "made.bread",
+     "after": 1
     },
     {
      "path": "stats",
@@ -114,12 +127,12 @@
     {
      "path": "xp",
      "before": 7400,
-     "after": 7446
+     "after": 7452
     },
     {
      "path": "items.bread",
-     "before": 6,
-     "after": 7
+     "before": 0,
+     "after": 1
     },
     {
      "path": "items.egg",
@@ -130,6 +143,10 @@
      "path": "items.milk",
      "before": 0,
      "after": 2
+    },
+    {
+     "path": "items.flour",
+     "after": 6
     },
     {
      "path": "deco.0.q.0.k",
@@ -160,6 +177,11 @@
      "after": 0
     },
     {
+     "path": "mill.out",
+     "before": 6,
+     "after": 0
+    },
+    {
      "path": "seen",
      "before": 0,
      "after": 1803909600000
@@ -170,18 +192,21 @@
      "after": 0
     },
     {
-     "path": "made.bread",
-     "before": 7,
-     "after": 8
+     "path": "made.flour",
+     "before": 1,
+     "after": 7
     },
     {
      "path": "made.egg",
-     "before": 1,
-     "after": 4
+     "after": 3
     },
     {
      "path": "made.milk",
      "after": 2
+    },
+    {
+     "path": "made.bread",
+     "after": 1
     },
     {
      "path": "stats",
@@ -206,12 +231,12 @@
     {
      "path": "xp",
      "before": 7400,
-     "after": 7446
+     "after": 7452
     },
     {
      "path": "items.bread",
-     "before": 6,
-     "after": 7
+     "before": 0,
+     "after": 1
     },
     {
      "path": "items.egg",
@@ -222,6 +247,10 @@
      "path": "items.milk",
      "before": 0,
      "after": 2
+    },
+    {
+     "path": "items.flour",
+     "after": 6
     },
     {
      "path": "deco.0.q.0.k",
@@ -252,6 +281,11 @@
      "after": 0
     },
     {
+     "path": "mill.out",
+     "before": 6,
+     "after": 0
+    },
+    {
      "path": "seen",
      "before": 0,
      "after": 1803909600000
@@ -262,18 +296,21 @@
      "after": 0
     },
     {
-     "path": "made.bread",
-     "before": 7,
-     "after": 8
+     "path": "made.flour",
+     "before": 1,
+     "after": 7
     },
     {
      "path": "made.egg",
-     "before": 1,
-     "after": 4
+     "after": 3
     },
     {
      "path": "made.milk",
      "after": 2
+    },
+    {
+     "path": "made.bread",
+     "after": 1
     },
     {
      "path": "stats",

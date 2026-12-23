@@ -772,8 +772,9 @@ Object.assign(CASES, {
     steps: [{ eval: `__G.ui.enterBook()` }, { wait: 600 }, { eval: `__G.ui.bookTray.list.filter(b=>b.itemKey==='bakery')[1].onTap()` }],
   },
   'book-collect-all': {
-    pre: (s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 6, first: false }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false });
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0, made: { ...s.made, flour: 1 } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false });
       s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: 2, t: 9e15 }] }); },
+    setup: `st.mill.out=6`, // a flour count in the save itself would be read as bread from before the Bakery
     steps: [{ eval: `__G.ui.enterBook()` }, { wait: 600 }, { eval: `__G.ui.bookAll.onTap()` }],
   },
   // building upgrades and the farmhouse

@@ -329,6 +329,10 @@ const STATE = [
     },
   },
   {
+    id: 'last-recipe', desc: 'The Book: the recipe remembered for Make again is one that building can make',
+    check: ({ api, st }) => Object.entries(st.last || {}).filter(([k, r]) => !(k === 'kitch' ? api.RECIPES[r] && !api.RECIPES[r].bake : k === 'greenhouse' ? api.EXO[r] : (api.decoOf(k) || {}).loom && api.wsR({ k })[r])).map(([k, r]) => `${k} remembers ${r}`),
+  },
+  {
     id: 'ribbon-book', desc: 'Blue Ribbon Book: prizes only from its level, each a known one; remembered building levels are whole and within their tables',
     check: ({ api, st }) => {
       const out = [], got = Object.keys((st.rib && st.rib.got) || {});
