@@ -40,7 +40,7 @@ class UI extends BaseUI{
     /* Rob (Dec 18): the Mine shows early with a lock, like fishing and the woods */this.mineBtn=pb('hudPick',()=>this.goMine());this.mineLock=lock(this.mineBtn);
     /* how much energy is left, right under the picture */[[this.fishBtn,()=>G.st.level<FISH_UNLOCK?-1:fishSta()/fishMax()],[this.lumBtn,()=>lumOpen()?lumEn()/EN_MAX:-1],[this.mineBtn,()=>mineOpen()?mineEn()/menMax():-1]].forEach(([b,f])=>{const w=u(32),h=u(5),bg=this.add.rectangle(0,u(15),w,h,0x3a2620),fg=this.add.rectangle(-w/2+u(1),u(15),w-u(2),h-u(2),0x6fd36a).setOrigin(0,.5);b.add([bg,fg]);b.enLook=()=>{const v=f(),on=v>=0;bg.setVisible(on);fg.setVisible(on&&v>.01);b.icon.y=on?-u(3):0;if(on)fg.width=(w-u(2))*Math.min(1,v)}});
     this.shopBtn=pb('icShop',()=>this.openShop());this.frBtn=pb('heartBig',()=>this.openFriends());this.calBtn=pb('icCal',()=>this.openLogin());this.calDot=dot(this.calBtn);
-    this.bookBtn=pb('recBook',()=>this.openRecipes());
+    this.bookBtn=pb('icRecipes',()=>this.openRecipes());
     this.buildBtn=pb('icBuild',()=>{if(!this.modal){G.deco=null;const g=G.st.gd,gk=g&&g.id.slice(0,2)==='b_'?g.id.slice(2):null;if(gk)this.decoTab=bTab(gk);this.enterDeco()}});this.decoPanel=null;if(G.deco)this.time.delayedCall(0,()=>this.enterDeco(true));
     this.popG={map:[this.fishBtn,this.lumBtn,this.mineBtn],book:[this.bookBtn,this.buildBtn],more:[this.shopBtn,this.frBtn,this.calBtn]};this.popB={map:this.mapBtn,book:this.bookBar,more:this.moreBtn};this.pop=null;
     this.invPop=this.add.container(0,0).setDepth(30).setVisible(false);
@@ -951,7 +951,7 @@ class UI extends BaseUI{
   // ---------- recipe book (round 6): every recipe, what it needs, who loves it; cook from here ----------
   openRecipes(pg=0,want){const st=G.st,u=v=>this.u(v),per=4,pages=Math.ceil(BOOK.length/per),w=Math.min(this.W-u(16),u(344)),rh=Math.min(u(96),(this.H-u(150))/per),h=u(124)+per*rh;
     this.openModal(w,h,c=>{let dyn=null;const draw=()=>{if(dyn)dyn.destroy();dyn=this.add.container(0,0);c.add(dyn);const D=o=>{dyn.add(o);return o},known=BOOK.filter(e=>bookInfo(e).known).length;
-      D(this.img(-w/2+u(30),-h/2+u(28),'recBook',.55));D(this.txt(0,-h/2+u(26),'Recipe Book',22,'#4a2f22',{bold:true}));D(this.ntxt(0,-h/2+u(50),`${known} of ${BOOK.length} recipes known`,12,'#6a4a3a',{}));
+      D(this.img(-w/2+u(30),-h/2+u(28),'icRecipes',.55));D(this.txt(0,-h/2+u(26),'Recipe Book',22,'#4a2f22',{bold:true}));D(this.ntxt(0,-h/2+u(50),`${known} of ${BOOK.length} recipes known`,12,'#6a4a3a',{}));
       BOOK.slice(pg*per,pg*per+per).forEach((e,i)=>{const I=bookInfo(e),y=-h/2+u(70)+(i+.5)*rh,x0=-w/2+u(66);D(this.slice(0,y,w-u(24),rh-u(8),'chip'));
         const ic=D(this.img(-w/2+u(36),y-u(4),I.known?'item_'+e.r:'recUnknown',.7));if(!I.known)ic.setAlpha(.55);/* a Get button came here for this one: it has its name */
         D(this.txt(x0,y-rh/2+u(16),I.known||e.r===want?I.name:'???',14,e.r===want?'#ffe27a':'#ffffff',{ox:0,bold:true,stroke:'#3d2b2e'}));
