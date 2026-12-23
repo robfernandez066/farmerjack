@@ -6,11 +6,10 @@ const MAYOR_LINES=['Your farm gets lovelier every day!','Mabel says your crops a
 Object.assign(Farm.prototype,{
   buildTown(){(this.townObjs||[]).forEach(o=>o.destroy());this.townObjs=[];this.townSpr={};this.townBub={};if(this.fountEv){this.fountEv.remove();this.fountEv=null}const st=G.st,O=o=>{this.townObjs.push(o);return o};
     const tap=(o,k,fn)=>{o.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap(k,()=>{Snd.tap(.9);haptic();const s=this.townSpr[k];this.tweens.add({targets:s,scaleY:.46,scaleX:.53,duration:70,yoyo:true});fn()})});return o},
-      sh=(x,y,w)=>O(this.add.ellipse(x,y-1,w,5,0x000000,.18).setDepth(-4000)),
-      person=(x,y,key,d)=>{sh(x,y,10);const n=O(this.add.image(x,y,key,0).setOrigin(.5,1).setDepth(d));this.breathe(n);return n};
+      sh=(x,y,w)=>O(this.add.ellipse(x,y-1,w,5,0x000000,.18).setDepth(-4000));
     if(townPieceOn('mayor')){const [x,y]=TPOS.mayor;sh(x,y,44);const s=this.townSpr.mayor=O(this.add.image(x,y,'mayorH31',mayorHome()?1:0).setScale(.5).setOrigin(.5,BGHOST.mayor[2]).setDepth(y));s.setInteractive(new Phaser.Geom.Rectangle(4,33,88,60),Phaser.Geom.Rectangle.Contains);tap(s,'mayor',()=>G.ui.openMayor())}
-    if(townPieceOn('stall')){const [x,y]=TPOS.stall,m=person(x+T,y+1,'mabel',y+1),s=this.townSpr.stall=O(this.add.image(x,y,'tprops',0).setScale(.5).setOrigin(BGHOST.stall[4],1).setDepth(y));sh(x-T/2,y,34);
-      tap(s.setInteractive(new Phaser.Geom.Rectangle(0,0,64,64),Phaser.Geom.Rectangle.Contains),'stall',()=>G.ui.openMarket());tap(m.setInteractive(),'stall',()=>G.ui.openMarket())}
+    if(townPieceOn('stall')){/* Rob (Dec 23): Mabel stands behind her counter, between the back wall and the front */const [x,y]=TPOS.stall;O(this.add.image(x,y,'mstall38',0).setScale(.5).setOrigin(.5,1).setDepth(y-2));this.breathe(O(this.add.image(x,y-1,'mabel',0).setOrigin(.5,1).setDepth(y-1)));sh(x,y,34);
+      const s=this.townSpr.stall=O(this.add.image(x,y,'mstall38',1).setScale(.5).setOrigin(.5,1).setDepth(y));tap(s.setInteractive(new Phaser.Geom.Rectangle(0,0,64,64),Phaser.Geom.Rectangle.Contains),'stall',()=>G.ui.openMarket())}
     if(townPieceOn('well')){const [x,y]=TPOS.well,fo=!!(st.town&&st.town.fount),s=this.townSpr.well=O(this.add.image(x,y,...(fo?['fount21',0]:['tprops',1])).setScale(.5).setOrigin(.5,1).setDepth(y));sh(x,y,26);
       if(fo)this.fountEv=this.time.addEvent({delay:400,loop:true,callback:()=>s.setFrame(s.frame.name===0?1:0)});tap(s.setInteractive(new Phaser.Geom.Rectangle(8,8,48,56),Phaser.Geom.Rectangle.Contains),'well',()=>G.ui.wish())}
     if(townPieceOn('jewel')){const [x,y]=TPOS.jewel;O(this.add.image(x,y,'jstall27',0).setScale(.5).setOrigin(.5,1).setDepth(y-2));this.breathe(O(this.add.image(x,y-6,'jeweler27',0).setOrigin(.5,1).setDepth(y-1)));sh(x,y,34);

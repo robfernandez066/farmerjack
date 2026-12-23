@@ -446,6 +446,14 @@ test('the Moonlit Garden is sold whole (Rob, Dec 23): every piece is refused unt
   assert.strictEqual(s.st.gold, 50, 'nothing in the set gives gold back');
 });
 
+test('a farm that bought the koi pond when it was alone in its set owns the whole Moonlit Garden and keeps its pond', () => {
+  const s = farm({ gold: 50, shop: { ...farm().st.shop, own: { cottage: true } }, deco: [{ k: 'koi_pond', c: 3, r: 20 }] }), a = s.api;
+  assert.deepStrictEqual(copy(s.st.deco.find((o) => o.k === 'koi_pond')), { k: 'koi_pond', c: 3, r: 20 });
+  refused(s, 'max', 'actPlaceDeco', 'koi_pond', ...a.nearTile(18, 26, (c, r) => a.tileFree(c, r, a.decoOf('koi_pond'))));
+  for (const d of a.DECO.filter((x) => x.set === 'cottage' && !x.max)) assert.ok(s.do('actPlaceDeco', d.k, ...a.nearTile(18, 26, (c, r) => a.tileFree(c, r, d))).ok, d.k);
+  assert.strictEqual(s.st.gold, 50);
+});
+
 test('the Bakery needs a built Mill', () => {
   const s = farm();
   s.st.mill.built = false;
