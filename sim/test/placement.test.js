@@ -393,6 +393,13 @@ test('stroke: plots come out of what was put away; pieces with a rising price, a
   const s = farm({ deco: [], plotStock: 2 }), a = s.api, spot = a.nearTile(18, 30, (c, r) => [0, 1, 2].every((i) => a.tileFree(c + i, r, a.PLOT_D))), n = s.st.plots.length;
   const r = s.do('actPaint', 'plot', [0, 1, 2].map((i) => [spot[0] + i, spot[1]]));
   assert.deepStrictEqual([r.n, r.out, s.st.plotStock, s.st.plots.length], [2, 'none', 0, n + 2]);
+  /* one of them put away and brought back by Undo is still a plot of this stroke (QA, Dec 23) */
+  const back = r.made[1], at = [back.c, back.r];
+  assert.ok(s.do('actStorePlot', back).ok);
+  assert.strictEqual(s.do('actPlacePlot', ...at, back).p, back);
+  assert.ok(s.do('actUnpaint', r.rc).ok);
+  assert.deepStrictEqual([s.st.plotStock, s.st.plots.length], [2, n]);
+  Object.assign(r, s.do('actPaint', 'plot', [0, 1, 2].map((i) => [spot[0] + i, spot[1]])));
   s.st.seeds.wheat = 1;
   s.sync();
   assert.ok(s.do('actPlant', r.made[0], 'wheat').ok);

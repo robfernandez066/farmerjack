@@ -229,7 +229,8 @@ function spotsSettle(){const st=G.st,m=G.movB;[...TOWN_K.map(k=>[k,townPieceOn(k
 function actMovePlot(p,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!p||!st.plots.includes(p))return{ok:false,why:'unknown'};if(p.c===c&&p.r===r)return{ok:false,why:'same'};
   const o=sprkAt(p.c,p.r),mp=G.movP,mo=G.movO;G.movP=p;if(o)G.movO=o;const free=tileFree(c,r,PLOT_D);G.movP=mp;G.movO=mo;if(!free)return{ok:false,why:'blocked'};p.c=c;p.r=r;if(o){o.c=c;o.r=r}return{ok:true,o:o||null}}
 function actStorePlot(p){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const i=st.plots.indexOf(p);if(i<0)return{ok:false,why:'unknown'};if(p.crop)return{ok:false,why:'crop'};if(plotBlocked(p))return{ok:false,why:'sprinkler'};st.plots.splice(i,1);st.plotStock=(st.plotStock||0)+1;return{ok:true}}
-function actPlacePlot(c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!(st.plotStock>0))return{ok:false,why:'none'};if(!tileFree(c,r,PLOT_D))return{ok:false,why:'blocked'};st.plotStock--;const p={c,r,crop:null,w:false,t:0};st.plots.push(p);return{ok:true,p}}
+/* was = the plot object put away before (Undo): it comes back as the same one, so older Undo steps still know it */
+function actPlacePlot(c,r,was){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!(st.plotStock>0))return{ok:false,why:'none'};if(!tileFree(c,r,PLOT_D))return{ok:false,why:'blocked'};st.plotStock--;const p=was&&!was.crop&&!st.plots.includes(was)?Object.assign(was,{c,r}):{c,r,crop:null,w:false,t:0};st.plots.push(p);return{ok:true,p}}
 /* ---- a whole group at once (Rob, Dec 22: Build mode's "All"). list = pieces from st.deco, or plots from st.plots. ---- */
 /* Which pieces of the group fit when all of it shifts by dc,dr: one true or false each. The group itself is off the farm while
    it is checked; its pieces keep their distances, so they can't be in each other's way. */
