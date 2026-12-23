@@ -374,7 +374,8 @@ test('sweep: random Build-mode calls: refusals change nothing, accepted ones kee
   for (let run = 0; run < 40; run++) {
     const R = createStreams(`place:${run}`).gameplay.random, pick = (l) => l[Math.floor(R() * l.length)], s = farm({}, Math.floor(R() * 7)), a = s.api;
     s.st.lum.planks = 60; s.st.seeds.wheat = 200; a.planDecor();
-    const xy = () => [Math.floor(R() * 36), Math.floor(R() * 40)], plot = () => pick(s.st.plots);
+    const xy = () => [Math.floor(R() * 36), Math.floor(R() * 40)], plot = () => pick(s.st.plots), rcs = [];
+    const group = () => { const o = R() < 0.7 && pick(s.st.deco); return o ? s.st.deco.filter((x) => x.k === o.k) : s.st.plots.slice(); };
     for (let i = 0; i < 120; i++) {
       const c = pick([
         () => ['actPlaceDeco', pick(a.DECO.map((d) => d.k)), ...(R() < 0.4 ? [plot().c, plot().r] : xy())],
@@ -382,10 +383,13 @@ test('sweep: random Build-mode calls: refusals change nothing, accepted ones kee
         () => ['actRemoveDeco', pick(s.st.deco.concat([{ k: 'bench', c: 1, r: 1 }]))],
         () => ['actMoveBuilding', pick(Object.keys(a.BDEF)), ...xy()], () => ['actPlaceBuilding', 'mill', ...a.bAt('mill', ...xy())],
         () => ['actMovePlot', plot(), ...xy()], () => ['actStorePlot', plot()], () => ['actPlacePlot', ...xy()],
+        () => ['actMoveMany', group(), Math.floor(R() * 5) - 2, Math.floor(R() * 5) - 2], () => ['actRemoveMany', R() < 0.8 ? group().slice(0, 3) : []],
+        () => ['actRestoreMany', pick(rcs)],
         () => ['actPlant', plot(), 'wheat'], () => ['actBuyExpansion', s.st.exp],
       ])();
       s.sync();
       const b = copy(s.st), r = s.do(...c);
+      if (r.ok && c[0] === 'actRemoveMany') rcs.push(r);
       if (r.ok) ok++; else { no++; assert.deepStrictEqual(leafDiff(b, copy(s.st)), [], `run ${run}: refused ${c[0]} (${r.why}) changed the state`); }
     }
   }
@@ -488,4 +492,74 @@ test('grass field: scenery moves only to free tiles, stays moved after a load, a
   a.natClear([rock.id]);
   assert.ok(!s.st.moved[rock.id] && s.st.cleared.includes(rock.id));
   refused(farm({ tut: 5 }, 0), 'locked', 'actMoveNat', rock, 1, 1);
+});
+
+/* Build mode's "All" (Rob, Dec 22): every piece of a kind moves or goes at once. */
+test('group: all of a road moves together or not at all, and the undo is the same move back', () => {
+  const road = [[5, 26], [6, 26], [7, 26], [7, 27]].map(([c, r]) => ({ k: 'path_dirt', c, r })), s = farm({ deco: [...road, { k: 'farm_pond', c: 22, r: 30 }] }), L = s.st.deco.filter((o) => o.k === 'path_dirt');
+  const at = () => copy(L.map((o) => [o.c, o.r]));
+  assert.ok(s.do('actMoveMany', L, 1, 0).ok, 'onto its own old tiles');
+  assert.deepStrictEqual(at(), [[6, 26], [7, 26], [8, 26], [8, 27]]);
+  refused(s, 'blocked', 'actMoveMany', L, 17, 2); // one tile of the four would lie on the pond
+  assert.deepStrictEqual([...s.api.groupFits(L, -6, 0)], [false, true, true, true]);
+  refused(s, 'blocked', 'actMoveMany', L, -6, 0);
+  refused(s, 'same', 'actMoveMany', L, 0, 0);
+  refused(s, 'unknown', 'actMoveMany', [...L, { k: 'path_dirt', c: 1, r: 1 }], 1, 0);
+  refused(s, 'unknown', 'actMoveMany', [L[0], L[0]], 1, 0);
+  refused(s, 'unknown', 'actMoveMany', [], 1, 0);
+  assert.ok(s.do('actMoveMany', L, -1, 0).ok);
+  assert.deepStrictEqual(at(), road.map((o) => [o.c, o.r]));
+});
+
+test('group: plots move as one block with crops, water and their sprinkler', () => {
+  const s = farm({ deco: [] }), P = s.st.plots, p = P[0], q = P[1];
+  s.st.seeds.wheat = 5;
+  assert.ok(s.do('actPlaceDeco', 'sprinkler', p.c, p.r).ok);
+  assert.ok(s.do('actPlant', q, 'wheat').ok);
+  const was = P.map((x) => [x.c, x.r]);
+  let d = null;
+  for (let r = -20; r < 20 && !d; r++) for (let c = -20; c < 20 && !d; c++) if ((c || r) && s.api.groupFits(P, c, r).every((x) => x)) d = [c, r];
+  assert.ok(d, 'the block fits somewhere');
+  assert.ok(s.do('actMoveMany', P.slice(), ...d).ok);
+  assert.deepStrictEqual(copy(P.map((x) => [x.c, x.r])), copy(was).map(([c, r]) => [c + d[0], r + d[1]]));
+  assert.deepStrictEqual([s.st.deco[0].c, s.st.deco[0].r], [p.c, p.r]);
+  assert.strictEqual(q.crop, 'wheat');
+});
+
+test('group: a removal pays what one by one would, and its undo brings all back or nothing', () => {
+  const ps = [[4, 24], [7, 24], [10, 24]], build = () => farm({ deco: ps.map(([c, r]) => ({ k: 'beehive', c, r, h: 2, t: 1 })), oldPaid: { hive: [600] }, gold: 1000 });
+  const one = build(), s = build(), g = s.st.gold;
+  for (const o of one.st.deco.slice()) assert.ok(one.do('actRemoveDeco', o).ok);
+  const rc = s.do('actRemoveMany', s.st.deco.slice());
+  assert.strictEqual(rc.n, 3);
+  assert.strictEqual(rc.gold, s.st.gold - g);
+  assert.strictEqual(s.st.gold, one.st.gold);
+  assert.strictEqual(s.st.deco.length, 0);
+  s.st.gold -= 1;
+  s.sync();
+  s.st.gold = rc.gold - 1;
+  refused(s, 'cost', 'actRestoreMany', rc);
+  s.st.gold = rc.gold + 500;
+  s.sync();
+  assert.ok(s.do('actPlaceDeco', 'bench', ...ps[1]).ok);
+  refused(s, 'blocked', 'actRestoreMany', rc);
+  assert.ok(s.do('actRemoveDeco', s.st.deco[0]).ok);
+  assert.ok(s.do('actRestoreMany', rc).ok);
+  assert.deepStrictEqual([...s.st.deco].map((o) => [o.c, o.r, o.h]).sort((x, y) => x[0] - y[0]), ps.map(([c, r]) => [c, r, 2]));
+  assert.deepStrictEqual([...s.st.oldPaid.hive], [600]);
+  refused(s, 'none', 'actRestoreMany', rc);
+});
+
+test('group: only empty plots are put away; planted ones and those under a sprinkler stay', () => {
+  const s = farm({ deco: [] }), P = s.st.plots, n = P.length;
+  s.st.seeds.wheat = 60;
+  assert.ok(s.do('actPlant', P[0], 'wheat').ok);
+  assert.ok(s.do('actPlaceDeco', 'sprinkler', P[1].c, P[1].r).ok);
+  const keep = [P[0], P[1]], rc = s.do('actRemoveMany', P.slice());
+  assert.strictEqual(rc.n, n - 2);
+  assert.deepStrictEqual([...s.st.plots], keep);
+  refused(s, 'crop', 'actRemoveMany', keep);
+  assert.ok(s.do('actRestoreMany', rc).ok);
+  assert.strictEqual(s.st.plots.length, n);
+  assert.strictEqual(s.st.plotStock || 0, 0);
 });
