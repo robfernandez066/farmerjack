@@ -86,3 +86,11 @@ test('the welcome-back count matches what is collected', () => {
   assert.strictEqual(egg, 2 * save.coop.hens.length); assert.strictEqual(milk, 2 * save.barn.cows.length);
   assert.strictEqual(t.do('actCollectEggs').n, egg); assert.strictEqual(t.do('actCollectMilk').milk, milk);
 });
+
+test('welcome-back also lists finished bread, cheese, cloth and wool, and only what is finished', () => {
+  const s = farm(), t0 = s.now, st = JSON.parse(JSON.stringify(s.st)), q = (k, m) => ({ k, s: t0, t: t0 + m * MIN });
+  st.deco.push({ k: 'bakery', c: 3, r: 18, f1: 1, q: [q('bread', 10), q('bread', 20), q('pie', 200)] }, { k: 'creamery', c: 6, r: 18, q: [q('cheese', 30)] }, { k: 'loom', c: 9, r: 18, q: [q('cloth', 10)] });
+  st.barn.sheep = [t0 + 10 * MIN, t0 + 200 * MIN]; st.barn.wool = 1;
+  const t = new Simulation({ seed: 1, start: t0 + 60 * MIN, save: st }), got = Object.fromEntries(plain(t.api.makeRecap(t0).rows).map((r) => [r.ico, r.n]));
+  assert.deepStrictEqual([got.item_bread, got.item_cheese, got.item_cloth, got.item_wool, got.item_pie], [2, 1, 1, 2, undefined]);
+});
