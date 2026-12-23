@@ -167,6 +167,10 @@ const EXPANSIONS=[
 // mill upgrades (nail sink) [guess]
 /* Rob (Dec 15): unlocking a building is a small gold fee; every upgrade tier costs progressively more planks + nails [numbers are guesses] */
 const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:2,nails:1,gold:200,lvl:8},{slots:6,mul:1,planks:5,nails:3,gold:500,lvl:10},{slots:7,mul:1,planks:10,nails:6,gold:1200,lvl:14}]/* Rob: Mill levels only add slots (Dec 20; speed-ups .75/.6 removed), 3/5/6/7 (Dec 21) */;
+/* The farm every player starts with (Rob, Dec 22: a grass field whose road and landscape are pieces). road = blocks of Dirt Road, [first column, first row,
+   last column, last row]; walk = the road from the farmhouse door, only for farms whose house stands on its first spot; pieces = [key, column, bottom row]. Trees,
+   rocks and the first fence come from planDecor (01_art.js). */
+const DEFAULT_LAYOUT={road:[[1,21,34,23]],walk:[11,14,13,20],pieces:[['farm_pond',22,30]]};
 const CAM0={x:17.5*T,y:19.4*T};
 let MILL_X=25.5*T,MILL_Y=19.6*T;const CARP_X=16*T;
 /* ---- shop + ads (Rob: opt-in small buttons only, never popups; ad-skip keeps every daily cap) [prices are guesses] ---- */
@@ -230,7 +234,9 @@ function bFree(k,x,y,keep){if(keep&&bNatUnder(k,x,y).length)return false;const t
 function bFoot(g,k,x,y,ok,a){const t=bTiles(k,x,y);g.fillStyle(ok?0x8ad0ff:0xff7a6a,a).fillRect(t[0]*T,t[1]*T,(t[2]-t[0]+1)*T,(t[3]-t[1]+1)*T);g.lineStyle(1,ok?0x2f7fd0:0xd0402a,.8).strokeRect(t[0]*T+.5,t[1]*T+.5,(t[2]-t[0]+1)*T-1,(t[3]-t[1]+1)*T-1)}
 /* buildings clear the trees, bushes and rocks under them (no cost) */
 function bNatUnder(k,x,y){const cl=G.st.cleared||[],b=bBox(k,x,y),out=[];DECOR.forEach(o=>{if(o.k==='house'||!o.id||cl.includes(o.id)||out.includes(o.id))return;if(o.k==='fence'){const t=bTiles(k,x,y),c=Math.floor(o.x/T),r=Math.floor(o.y/T);if(c<t[0]||c>t[2]||r<t[1]||r>t[3])return}else if(BSMALL[k]||!(o.x>b[0]-6&&o.x<b[2]+6&&o.y>b[1]&&o.y<b[3]+14))return;out.push(o.id)});return out}
-function bClearNat(k,x,y){const st=G.st;st.cleared=(st.cleared||[]).concat(bNatUnder(k,x,y))}
+function bClearNat(k,x,y){natClear(bNatUnder(k,x,y))}
+/* scenery that is cleared for good: its id goes to st.cleared, and a spot it was moved to is forgotten */
+function natClear(ids){const st=G.st;st.cleared=(st.cleared||[]).concat(ids);if(st.moved)ids.forEach(id=>delete st.moved[id])}
 /* Rob (Dec 15): every building costs gold now, so all of them are bought and placed from Build mode (no placeholder sites on the farm) */
 const BLDS=[{k:'mill',name:'Mill',lv:MILL_UNLOCK,cost:MILL_COST.gold,ic:'b_mill',is:.6,t:'Grinds flour'},{k:'coop',name:'Chicken Coop',lv:COOP_UNLOCK,cost:COOP_COST.gold,ic:'b_coop',is:.6,t:'Hens lay eggs'},{k:'barn',name:'Dairy Barn',lv:BARN_UNLOCK,cost:BARN_COST.gold,ic:'b_barn',is:.6,t:'Cows give milk'},{k:'kitch',name:'Jam Kitchen',lv:KITCH_UNLOCK,cost:KITCH_COST.gold,ic:'b_kitch',is:.6,t:'Jams and treats'}];
 const bBuilt=k=>!!(G.st[k]&&G.st[k].built);

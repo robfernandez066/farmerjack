@@ -1,0 +1,106 @@
+{
+ "case": "road-remove",
+ "src": "81901cc577b6",
+ "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};st.deco=[{k:'path_dirt',c:20,r:22},{k:'path_stone',c:20,r:22}];__G.farm.buildDeco();if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:null,erase:true,b:1,tab:'deco',pv:null};__G.ui.enterDeco(true)}",
+ "run": "__G.ui.decoTap(20,22);__G.ui.rmd=null;__G.ui.decoTap(20,22)",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 1010
+    },
+    {
+     "path": "deco.0",
+     "before": {
+      "k": "path_dirt",
+      "c": 20,
+      "r": 22
+     }
+    },
+    {
+     "path": "deco.1",
+     "before": {
+      "k": "path_stone",
+      "c": 20,
+      "r": 22
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 1010
+    },
+    {
+     "path": "deco.0",
+     "before": {
+      "k": "path_dirt",
+      "c": 20,
+      "r": 22
+     }
+    },
+    {
+     "path": "deco.1",
+     "before": {
+      "k": "path_stone",
+      "c": 20,
+      "r": 22
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 1010
+    },
+    {
+     "path": "deco.0",
+     "before": {
+      "k": "path_dirt",
+      "c": 20,
+      "r": 22
+     }
+    },
+    {
+     "path": "deco.1",
+     "before": {
+      "k": "path_stone",
+      "c": 20,
+      "r": 22
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
