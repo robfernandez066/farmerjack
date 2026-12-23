@@ -40,7 +40,6 @@
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
 const { startSave, etMidnight } = require('./starts');
-const HALL = require('../config/proposals/grange-hall.json'); // PROPOSAL, read only by the optional system 'hall'
 
 const SEC = 1000;
 const AREAS = ['farm', 'orders', 'production', 'selling', 'building', 'blacksmith', 'claims', 'fishing', 'woods', 'town', 'waiting'];
@@ -56,14 +55,14 @@ const EARN = {
   levelUps: 'level-up rewards', actFell: 'woods', actHarvest: 'golden harvests',
   actBoardGive: 'Town Board', actTownSell: 'town shop: wanted item', actWish: 'wishing well',
   actFestGive: 'festival prizes', actPetDig: 'pet dig', actCommission: 'commissions',
-  actWagFill: 'Market Wagon', actWagSend: 'Market Wagon', actMineBreak: 'mine: stone', hallCafe: 'cafe special (Grange Hall)',
+  actWagFill: 'Market Wagon', actWagSend: 'Market Wagon', actMineBreak: 'mine: stone', actCafeSell: 'cafe special (Grange Hall)',
 };
 const SPEND = {
   actPlant: 'seeds', actBuyExpansion: 'land', actPlaceBuilding: 'buildings', actPlaceDeco: 'buildings', actUpgrade: 'building upgrades',
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
   actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls', actPedBuy: 'Produce Peddler',
   actGhPlant: 'exotic seeds', actBuySheep: 'sheep',
-  actBuyMineUp: 'mine upgrades', actJewelMake: 'jewelry', hallGold: 'Grange Hall',
+  actBuyMineUp: 'mine upgrades', actJewelMake: 'jewelry', actHallGive: 'Grange Hall',
 };
 /* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
 const SRC = (rule) => rule.replace(/^act/, '');
@@ -274,13 +273,14 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
     return outl;
   }
-  /* Proposed Grange Hall: what the open room still lacks (before it is revealed: the one jam that reveals it), and the
+  /* The Grange Hall: what the open room still lacks (before it is revealed: the one jam that reveals it), and the
      crops to grow for it, directly or as ingredients. Planted on a share of the plots nothing else needs (plotShare). */
-  const hall = sys.hall ? { cur: 0, gold: 0, given: {}, ready: 0, revealed: false, rooms: [] } : null;
+  const HALL = a.HALL, hall = sys.hall ? { opened: 0, rooms: [] } : null; // days per room, for the report; the state is the game's st.hall
   function hallWants() {
-    if (!hall || !sys.hall.plansGoods || hall.ready || hall.cur >= HALL.rooms.length) return {};
-    if (!hall.revealed) return a.madeOnce(HALL.reveal) ? {} : { [HALL.reveal]: 1 };
-    return Object.fromEntries(Object.entries(HALL.rooms[hall.cur].goods).map(([k, n]) => [k, n - (hall.given[k] || 0)]).filter(([, n]) => n > 0));
+    if (!hall || !sys.hall.plansGoods || (st().hall && st().hall.end)) return {};
+    if (!st().hall) return a.madeOnce('jam') ? {} : { jam: 1 };
+    const R = a.hallRoom();
+    return R ? Object.fromEntries(Object.keys(R.goods).map((k) => [k, a.hallNeed(k) - a.hallGot(k)]).filter(([, n]) => n > 0)) : {};
   }
   function hallCrops() {
     if (!hall) return [];
@@ -454,7 +454,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (fresh && !mile.hazelAvailable) mark('hazelAvailable', { t: s.now });
     if (S.carp.req && S.carp.req.lines.every((l) => a.lineHave(l) >= l.n)) {
       const r = go('actHazel', cost.menuOpenSeconds + cost.menuReadSeconds);
-      if (r.ok) { if (hall && hall.hazelNail) { s.act('hallNail', (_, S1) => { S1.nails += hall.hazelNail; return true; }); add(res.nails, 'GrangeHall', hall.hazelNail); } lvUp(); if (mile.hazelAvailable) mark('hazelDone', { waitHours: +((s.now - mile.hazelAvailable.t) / HOUR).toFixed(2) }); }
+      if (r.ok) { lvUp(); if (mile.hazelAvailable) mark('hazelDone', { waitHours: +((s.now - mile.hazelAvailable.t) / HOUR).toFixed(2) }); }
     }
   }
 
@@ -1099,62 +1099,38 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
   }
 
-  /* ---------- PROPOSED Grange Hall (sim-only until the game has it; config/proposals/grange-hall.json) ----------
-     Revealed by the first jam. One room open at a time: gold and goods, partial gifts kept, then a real-time build wait;
-     the next room opens when the wait ends. The player looks in once a session (visitChance): gives goods nothing else
+  /* ---------- the Grange Hall ----------
+     Turns up with the first jam. One room at a time: gold and goods, partial gifts kept, then days of building; the player
+     opens the finished room, which starts the next one. Looked at once a session (visitChance): gives goods nothing else
      needs and gold above goldReserve plus the price of the next purchase it is saving for, in gifts of at least
-     minGiftShare of a line. Changes go through Simulation#act, so every general invariant still checks them. Room perks
-     use the game's own code: finished rooms (hallPerk) and the cafe special (cafeSpec). */
-  const hallDay = (t) => +((t - dayStart) / DAY).toFixed(2);
+     minGiftShare of a line. */
+  const hallName = (R) => R.id[0].toUpperCase() + R.id.slice(1), hallDay = (t) => +((t - dayStart) / DAY).toFixed(2);
   function grangeHall() {
     if (!hall || st().tut < 99) return;
     const S = st(), H = sys.hall;
-    if (!hall.revealed) { if (!a.madeOnce(HALL.reveal)) return; hall.revealed = true; mark('hallRevealed'); hall.opened = s.now; }
-    if (hall.ready && s.now >= hall.ready) { // the build is over: perk, thank-you, next room
-      const R = HALL.rooms[hall.cur], T = HALL.thanks;
-      s.act('hallRoom', (api, S1) => { S1.lum.planks += T.planks; S1.nails += T.nails; if (R.perk) { const h = (S1.hall = S1.hall || { done: {} }); h.done[R.perk] = 1; } return true; });
-      add(res.planks, 'GrangeHall', T.planks); add(res.nails, 'GrangeHall', T.nails);
-      if (R.hazelNail) hall.hazelNail = R.hazelNail;
-      if (R.cafe) hall.cafe = true;
-      mark(`hall${R.id}`);
-      Object.assign(hall, { cur: hall.cur + 1, gold: 0, given: {}, opened: hall.ready, ready: 0 });
-    }
+    if (s.do('actHallReveal').ok) { mark('hallRevealed'); hall.opened = s.now; }
+    if (!S.hall) return;
     if (!once.has('hall')) { once.add('hall'); hall.on = chance(H.visitChance); }
     if (!hall.on || budget < (cost.menuOpenSeconds + cost.tapSeconds) * SEC) return;
     area = 'hall';
-    if (hall.cafe) {
-      const k = a.cafeSpec(), t = a.townSt(), n = Math.min(a.CAFE_SPEC_MAX - (t.cafeN && t.cafeDay === a.dayKey() ? t.cafeN : 0), (S.items[k] || 0) - (reserve()[k] || 0));
-      if (n > 0) {
-        spend(menu('hall') + cost.tapSeconds);
-        const g = n * Math.round(a.GOODS[k].sell * a.CAFE_SPEC);
-        s.act('hallCafe', (_, S1) => { const t1 = S1.town; if (t1.cafeDay !== a.dayKey()) { t1.cafeDay = a.dayKey(); t1.cafeN = 0; } t1.cafeN += n; S1.items[k] -= n; S1.gold += g; return true; });
-        book('hallCafe', [], null, g); add(tally, 'cafeSold', n);
-      }
+    if (a.hallReady()) {
+      const R = a.hallRoom();
+      if (go('actHallOpen', menu('hall') + cost.tapSeconds).ok) { hall.rooms[S.hall.cur - 1].doneDay = hallDay(s.now); mark(`hall${hallName(R)}`); hall.opened = s.now; }
     }
-    if (hall.ready || hall.cur >= HALL.rooms.length) return;
-    const R = HALL.rooms[hall.cur], room = (hall.rooms[hall.cur] = hall.rooms[hall.cur] || { id: R.id, openedDay: hallDay(hall.opened), lineDays: {} });
-    const worth = (n, left, all) => n > 0 && (n >= left || n >= Math.ceil(all * H.minGiftShare));
+    if (S.hall.done.bruno && a.cafeLeft() > 0 && (S.items[a.cafeSpec()] || 0) - (reserve()[a.cafeSpec()] || 0) >= a.cafeLeft()) {
+      const r = go('actCafeSell', menu('hall') + cost.tapSeconds);
+      if (r.ok) add(tally, 'cafeSold', r.n);
+    }
+    const R = a.hallRoom();
+    if (!R || S.hall.end) return;
+    const room = (hall.rooms[S.hall.cur] = hall.rooms[S.hall.cur] || { id: hallName(R), openedDay: hallDay(hall.opened), lineDays: {} });
     const keep = reserve();
-    for (const [k, all] of Object.entries(R.goods)) {
-      const left = all - (hall.given[k] || 0), n = Math.min(left, (S.items[k] || 0) - (keep[k] || 0));
-      if (!worth(n, left, all) || !has()) continue;
-      spend(menu('hall') + cost.tapSeconds);
-      s.act('hallGoods', (_, S1) => { S1.items[k] -= n; return true; });
-      hall.given[k] = (hall.given[k] || 0) + n;
-      if (hall.given[k] >= all) room.lineDays[k] = hallDay(s.now);
-    }
-    const left = R.gold - hall.gold, n = goldShort > 0 ? 0 : Math.min(left, S.gold - H.goldReserve - nextGold);
-    if (worth(n, left, R.gold) && has()) {
-      spend(menu('hall') + cost.tapSeconds);
-      s.act('hallGold', (_, S1) => { S1.gold -= n; return true; });
-      book('hallGold', [], null, -n);
-      hall.gold += n;
-      if (hall.gold >= R.gold) room.lineDays.gold = hallDay(s.now);
-    }
-    if (hall.gold >= R.gold && Object.entries(R.goods).every(([k, all]) => (hall.given[k] || 0) >= all)) {
-      hall.ready = s.now + R.buildDays * DAY;
-      const last = Object.entries(room.lineDays).sort(([, x], [, y]) => y - x)[0];
-      Object.assign(room, { fundedDay: hallDay(s.now), doneDay: hallDay(hall.ready), last: last[0] });
+    for (const k of [...Object.keys(R.goods), 'gold']) {
+      const all = a.hallNeed(k), left = all - a.hallGot(k), spare = k !== 'gold' ? (S.items[k] || 0) - (keep[k] || 0) : goldShort > 0 ? 0 : S.gold - H.goldReserve - nextGold, n = Math.min(left, spare);
+      if (n <= 0 || (n < left && n < Math.ceil(all * H.minGiftShare)) || !has()) continue;
+      const r = go('actHallGive', menu('hall') + cost.tapSeconds, k, n);
+      if (r.ok && n === left) room.lineDays[k] = hallDay(s.now);
+      if (r.full) Object.assign(room, { fundedDay: hallDay(s.now), last: Object.entries(room.lineDays).sort(([, x], [, y]) => y - x)[0][0] });
     }
   }
 
@@ -1331,12 +1307,12 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   }
   if (sys.nailAd) metrics.nailAds = tally.nailAds || 0;
   if (sys.pouch) metrics.nailPouches = tally.pouches || 0;
-  // the proposed Grange Hall: only with the sim-only system on. Days are calendar days since the start (0 = midnight of day 1)
+  // the Grange Hall. Days are calendar days since the start (0 = midnight of day 1)
   if (hall) {
-    const at = (i) => (hall.rooms[i] && hall.rooms[i].doneDay <= hallDay(s.now) ? hall.rooms[i].doneDay : null);
+    const at = (i) => (hall.rooms[i] && hall.rooms[i].doneDay != null ? hall.rooms[i].doneDay : null), last = at(HALL.length - 1);
     metrics.hallRevealedDay = m('hallRevealed', 'day');
-    HALL.rooms.forEach((R, i) => { metrics[`hall${R.id}Day`] = at(i); });
-    metrics.hallTotalDays = at(HALL.rooms.length - 1) == null ? null : +(at(HALL.rooms.length - 1) - hall.rooms[0].openedDay).toFixed(2);
+    HALL.forEach((R, i) => { metrics[`hall${hallName(R)}Day`] = at(i); });
+    metrics.hallTotalDays = last == null ? null : +(last - hall.rooms[0].openedDay).toFixed(2);
     metrics.hallGoldGiven = spent['Grange Hall'] || 0;
   }
   for (const v of Object.values(mile)) delete v.t;
@@ -1348,7 +1324,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     economy: { earned: sorted(earned), spent: sorted(spent), earnedTotal: earnedT, spentTotal: spentT, unbooked: S.gold - gold0 - (earnedT - spentT) },
     resources: Object.fromEntries(Object.entries(res).map(([k, v]) => [k, sorted(v)])),
     systems: Object.keys(sys).sort(),
-    ...(hall ? { hall: { rooms: hall.rooms, open: hall.cur < HALL.rooms.length ? { id: HALL.rooms[hall.cur].id, gold: hall.gold, given: hall.given } : null } } : {}),
+    ...(hall ? { hall: { rooms: hall.rooms, open: a.hallRoom() ? { id: hallName(a.hallRoom()), gold: st().hall.g, given: st().hall.it } : null } } : {}),
     shortages: { minutes: sorted(Object.fromEntries(Object.entries(shortMin).map(([k, v]) => [k, +v.toFixed(2)]))), sessions: sorted(shortSessions), playMinutes: sorted(Object.fromEntries(Object.entries(shortPlay).map(([k, v]) => [k, +(v / MIN).toFixed(2)]))) },
     upgrades: upg,
     time: { activeMinByArea: round(timeBy) },

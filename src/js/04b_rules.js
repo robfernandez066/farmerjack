@@ -109,8 +109,8 @@ function actCollectFlour(){const st=G.st,m=st.mill,n=m.out;if(n<=0)return{ok:fal
 
 /* ---- Hazel the carpenter (were Farm.tick, UI.fulfilCarp) ---- */
 function carpTick(){const st=G.st;if(carpDue()&&!st.carp.req){st.carp.req=makeCarpReq();st.carp.req.day=dayKey();return st.carp.req}return null}
-function actHazel(){const st=G.st,rq=st.carp.req;if(!rq||!rq.lines.every(l=>lineHave(l)>=l.n))return{ok:false,why:'short'};rq.lines.forEach(lineTake);st.nails+=rq.nails;st.gold+=rq.gold;st.xp+=rq.xp;
-  const wasFirst=st.carp.first;st.carp.first=false;st.carp.req=null;/* Rob (Dec 22): a request kept overnight counts for the day it was made, so today's comes right after it. One at most: today's is made today */st.carp.doneDay=rq.day||dayKey();return{ok:true,req:rq,wasFirst}}
+function actHazel(){const st=G.st,rq=st.carp.req;if(!rq||!rq.lines.every(l=>lineHave(l)>=l.n))return{ok:false,why:'short'};rq.lines.forEach(lineTake);const nails=hazelNails(rq);st.nails+=nails;st.gold+=rq.gold;st.xp+=rq.xp;
+  const wasFirst=st.carp.first;st.carp.first=false;st.carp.req=null;/* Rob (Dec 22): a request kept overnight counts for the day it was made, so today's comes right after it. One at most: today's is made today */st.carp.doneDay=rq.day||dayKey();return{ok:true,req:rq,wasFirst,nails}}
 
 /* ---- fishing (were FishWorld.tryCast, FishUI.reelEnd / showChest / sellFish / buyRod) ---- */
 /* Spend stamina and pick what bites: the fish that got away last time, else a fresh roll. */
@@ -289,6 +289,18 @@ function actBuyBoost(k){const st=G.st,f=st.fish;if(st.level<FISH_UNLOCK)return{o
 /* Claim a species' journal tiers: its bonus only counts once claimed (jb). */
 function actClaimJournal(k){if(!JOURNAL[k]||!FISH[k])return{ok:false,why:'unknown'};if(!jCan(k))return{ok:false,why:'nothing'};const f=G.st.fish,c=jcSt();c[k]=jTier(k);if(f.jHint===1)f.jHint=2;return{ok:true,k,tier:c[k]}}
 /* Greet Mayor Maple: she moves in and her house goes up. */
+/* ---- the Old Grange Hall (HALL in 03_state.js) ---- */
+/* the ruin and its crate turn up after the first jam (Rob, Dec 20) */
+function actHallReveal(){const st=G.st;if(st.hall)return{ok:false,why:'done'};if(!townOpen()||!madeOnce('jam'))return{ok:false,why:'locked'};st.hall={cur:0,g:0,it:{},end:0,done:{}};spotsSettle();return{ok:true}}
+/* Give n of a good, or n gold (k 'gold'), to the open room. What is given stays given; when nothing is missing the building starts. */
+function actHallGive(k,n){const st=G.st,h=st.hall,R=hallRoom();if(!R)return{ok:false,why:h?'done':'locked'};if(h.end)return{ok:false,why:'busy'};const left=hallNeed(k)-hallGot(k),gold=k==='gold';if(left<=0)return{ok:false,why:'full'};
+  if(!Number.isInteger(n)||n<1||n>left||n>(gold?st.gold:st.items[k]||0))return{ok:false,why:'short'};if(gold){st.gold-=n;h.g+=n}else{st.items[k]-=n;h.it[k]=(h.it[k]||0)+n}
+  const full=['gold',...Object.keys(R.goods)].every(x=>hallGot(x)>=hallNeed(x));if(full)h.end=now()+R.days*864e5;return{ok:true,k,n,full}}
+/* The building is over: the room opens with its perk and thank-you, and the next one can be restored. */
+function actHallOpen(){const st=G.st,h=st.hall,R=hallRoom();if(!R)return{ok:false,why:h?'done':'locked'};if(!hallReady())return{ok:false,why:'wait'};h.done[R.id]=1;Object.assign(h,{cur:h.cur+1,g:0,it:{},end:0});st.lum.planks+=HALL_THANKS.planks;st.nails+=HALL_THANKS.nails;return{ok:true,room:R.id}}
+/* Bruno's cafe buys up to CAFE_SPEC_MAX of one cooked good a day at double price. */
+function actCafeSell(){const st=G.st;if(!st.hall||!st.hall.done.bruno)return{ok:false,why:'locked'};const k=cafeSpec(),left=cafeLeft(),n=Math.min(left,st.items[k]||0);if(left<=0)return{ok:false,why:'today'};if(n<1)return{ok:false,why:'none'};
+  const t=townSt(),gold=n*Math.round(GOODS[k].sell*CAFE_SPEC);t.cafeN=CAFE_SPEC_MAX-left+n;t.cafeDay=dayKey();st.items[k]-=n;st.gold+=gold;return{ok:true,k,n,gold}}
 function actMeetMayor(){if(!townOpen())return{ok:false,why:'locked'};if(mayorMet())return{ok:false,why:'done'};const first=!mayorHome();G.st.mayor={met:1};return{ok:true,first}}
 /* Give what you have toward today's Town Board request; finishing it pays gold, XP and planks (one request a day). */
 function actBoardGive(){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,b=boardSt();if(b.done)return{ok:false,why:'done'};const n=Math.min(st.items[b.k]||0,b.n-b.got);if(!n)return{ok:false,why:'none'};

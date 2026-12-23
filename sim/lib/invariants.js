@@ -267,6 +267,19 @@ const STATE = [
     check: ({ api, st }) => { const p = st.shop && st.shop.pw; return !p || (isInt(p.wk) && isInt(p.n) && p.n >= 1 && p.n <= api.POUCH_WEEK) ? [] : [`pouches ${JSON.stringify(p)} (cap ${api.POUCH_WEEK} a week)`]; },
   },
   {
+    id: 'hall', desc: 'Grange Hall: rooms finished in order, nothing given beyond what the open room takes, building only when it has everything',
+    check: ({ api, st }) => {
+      const h = st.hall, out = [];
+      if (!h) return out;
+      if (!isInt(h.cur) || h.cur < 0 || h.cur > api.HALL.length) return [`room number ${h.cur}`];
+      api.HALL.forEach((R, i) => { if (!!h.done[R.id] !== i < h.cur) out.push(`${R.id} ${h.done[R.id] ? 'done' : 'not done'} at room ${h.cur}`); });
+      const R = api.HALL[h.cur], need = R ? { gold: R.gold, ...R.goods } : {}, got = { gold: h.g, ...h.it };
+      for (const [k, n] of Object.entries(got)) if (!isInt(n) || n < 0 || n > (need[k] || 0)) out.push(`${n} ${k} given, the room takes ${need[k] || 0}`);
+      if (h.end && !(R && Object.entries(need).every(([k, n]) => got[k] === n))) out.push('building with things missing');
+      return out;
+    },
+  },
+  {
     id: 'gold-nonneg', desc: 'Gold is a whole number and never negative',
     check: ({ st }) => (!Number.isFinite(st.gold) || st.gold < 0 || !isInt(st.gold) ? [`gold is ${st.gold}`] : []),
   },

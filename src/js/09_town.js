@@ -1,6 +1,6 @@
 /* ================= THE TOWN PIECES ON THE FARM ================= */
 /* Rob (Dec 22): there is no town to travel to any more. Mayor Maple and her house, Mabel's stall, the wishing well and Opal's
-   stall stand on the farm (TOWN_K, 00_config.js) and move like any building; the town request is a tab on the quest board.
+   stall stand on the farm, and so does the Old Grange Hall they all restore together (TOWN_K, 00_config.js) and move like any building; the town request is a tab on the quest board.
    What they pay and sell is in 04b_rules.js. This file draws them and opens their panels. */
 const MAYOR_LINES=['Your farm gets lovelier every day!','Mabel says your crops are the best around.','Good morning, neighbor!','Such a fine day to be outside.','Everyone is talking about your farm!'];
 Object.assign(Farm.prototype,{
@@ -15,9 +15,18 @@ Object.assign(Farm.prototype,{
       if(fo)this.fountEv=this.time.addEvent({delay:400,loop:true,callback:()=>s.setFrame(s.frame.name===0?1:0)});tap(s.setInteractive(new Phaser.Geom.Rectangle(8,8,48,56),Phaser.Geom.Rectangle.Contains),'well',()=>G.ui.wish())}
     if(townPieceOn('jewel')){const [x,y]=TPOS.jewel;O(this.add.image(x,y,'jstall27',0).setScale(.5).setOrigin(.5,1).setDepth(y-2));this.breathe(O(this.add.image(x,y-6,'jeweler27',0).setOrigin(.5,1).setDepth(y-1)));sh(x,y,34);
       const s=this.townSpr.jewel=O(this.add.image(x,y,'jstall27',1).setScale(.5).setOrigin(.5,1).setDepth(y));tap(s.setInteractive(new Phaser.Geom.Rectangle(0,0,64,64),Phaser.Geom.Rectangle.Contains),'jewel',()=>G.ui.openJeweler())}
+    if(townPieceOn('hall')){const [x,y]=TPOS.hall;sh(x,y,58);const s=this.townSpr.hall=O(this.add.image(x,y,'hall31',hallStage()).setScale(.5).setOrigin(.5,BGHOST.hall[2]).setDepth(y));tap(s.setInteractive(new Phaser.Geom.Rectangle(4,30,120,96),Phaser.Geom.Rectangle.Contains),'hall',()=>G.ui.openHall())}
+    if(townPieceOn('crate')){const [x,y]=TPOS.crate;sh(x,y,14);const s=this.townSpr.crate=O(this.add.image(x,y,'crate31',0).setScale(.5).setOrigin(.5,1).setDepth(y));tap(s.setInteractive(new Phaser.Geom.Rectangle(-4,4,40,48),Phaser.Geom.Rectangle.Contains),'crate',()=>G.ui.openHall())}
     this.townFx()},
-  /* "!" while Mabel wants something the player has, or a wish is left */
-  townFx(){const S=this.townSpr||{},B=this.townBub;[['stall',wantLeft,()=>G.ui.openMarket()],['well',wishLeft,()=>G.ui.wish()]].forEach(([k,on,fn])=>{const s=S[k];if(!s)return;const want=on();if(!want&&B[k]){B[k].destroy();B[k]=null}
+  /* the first jam brings the ruin and its crate. The crate is full while the hall is being built */
+  hallTick(){if(actHallReveal().ok)this.townArrive();const s=this.townSpr&&this.townSpr.crate,h=G.st.hall;if(s&&h)s.setFrame(h.end?1:0)},
+  /* a room is finished: dust, the new look, and its villager stops by to say something */
+  hallUp(R){const s=this.townSpr.hall;if(!s)return;const [x,y]=TPOS.hall;for(let i=0;i<8;i++)this.time.delayedCall(i*140,()=>{Snd.build(i);this.emDirt.explode(6,x-28+Math.random()*56,y-2-Math.random()*20)});
+    this.time.delayedCall(900,()=>{if(!s.scene)return;s.setFrame(hallStage());this.tweens.add({targets:s,scaleY:{from:.42,to:.5},scaleX:{from:.54,to:.5},duration:500,ease:'Back.Out'});this.emSpark.explode(22,x,y-34);Snd.level();haptic(20);if(this.glows)this.buildGlows()});
+    this.time.delayedCall(1700,()=>{if(!this.townSpr.hall)return;const at=this.spotFor('hall',x,y+T,1),v=this.add.container(at.x,at.y).setDepth(at.y),spr=this.add.image(0,1,vill(R.who).key,0).setScale(.5).setOrigin(.5,1);delete this.vSpots.hall;v.add([this.add.ellipse(0,0,10,3,0x000000,.22),spr]);v.spr=spr;
+      this.poofIn(v,()=>{v.ready=true;this.idle(v,0);this.emHeart.explode(4,v.x,v.y-24);G.ui.say('hall',()=>v.scene?{x:v.x,y:v.y-40}:null,R.say,3600);this.poofOut(v,4300)})})},
+  /* "!" while Mabel wants something the player has, a wish is left, or a hall room is ready to open */
+  townFx(){const S=this.townSpr||{},B=this.townBub;[['stall',wantLeft,()=>G.ui.openMarket()],['well',wishLeft,()=>G.ui.wish()],['hall',hallReady,()=>G.ui.openHall()]].forEach(([k,on,fn])=>{const s=S[k];if(!s)return;const want=on();if(!want&&B[k]){B[k].destroy();B[k]=null}
       if(want&&!B[k]){const x=artMid(s);this.townObjs.push(B[k]=this.popBub(x,artTop(s,x)-BUB_GAP,[this.add.image(0,0,'bubble').setOrigin(.5,1)],()=>{Snd.tap(.9);haptic();fn()},0,7.5,14))}})},
   /* a level brought new pieces (levelUps already found them a free spot): they pop in and the trees under them go */
   townArrive(){const had=Object.keys(this.townSpr||{});if(!TOWN_K.some(k=>townPieceOn(k)&&!had.includes(k)))return;const cl=G.st.cleared||[];DECOR.filter(d=>cl.includes(d.id)).forEach(d=>this.natGone(d));
@@ -64,6 +73,24 @@ Object.assign(UI.prototype,{
   /* what a finished request pays: equal strips in one row, [icon, text] */
   payRow(c,x0,W,y,h,list){const u=v=>this.u(v),g=u(6),P=list.map(([k,s])=>{const i=this.img(0,y,k,1),t=this.ntxt(0,y,s,16,'#3d6b32',{ox:0});return{i,t,w:i.displayWidth+u(5)+t.width}}),pad=(W-g*(P.length-1)-P.reduce((a,p)=>a+p.w,0))/P.length;let px=x0;
     P.forEach(({i,t,w})=>{const bw=w+pad;i.x=px+pad/2+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(5);c.add([this.slice(px+bw/2,y,bw,h,'strip2'),i,t]);px+=bw+g})},
+  /* the Old Grange Hall: the room being restored and what it still takes, then the other rooms */
+  openHall(at){gEv('hall',this);const st=G.st,u=v=>this.u(v),h=st.hall,R=hallRoom(),N='#493126',GN='#193d21',GR='#3d6b32',GY='#807765',GH=u(44),G_=u(6),RH=u(56),bw=u(100),ready=hallReady(),wait=h.end&&!ready,open=R&&!h.end,rows=open?['gold',...Object.keys(R.goods)]:[],cafe=!!h.done.bruno;
+    const days=ms=>ms>=864e5?`${Math.floor(ms/864e5)}d`+(ms%864e5>=36e5?` ${Math.floor(ms%864e5/36e5)}h`:''):fmtT(ms),others=HALL.filter(r=>r!==R),H=(R?u(WHO_H)+G_+rows.length*(RH+G_)+(h.end?GH+G_:0)+GH+G_:0)+(cafe?RH+G_:0)+others.length*(RH+G_)-G_;let L=null,c0=null;
+    const re=()=>{const p=L.pos();this.closeModal(true);this.still(()=>this.openHall(p))};
+    this.openPanel({title:'Old Grange Hall',icon:'icHall',bodyH:u(12)+H+u(12),footH:ready?u(20)+GH:0,body:(c,b)=>{c0=c;const x0=-b.w/2+u(12),y0=b.y0+u(12),fits=y0+H<=b.y1-u(7),x1=b.w/2-u(fits?12:20),W=x1-x0,mx=(x0+x1)/2,bx=x1-u(8)-bw/2,room=bw+u(16);L=this.panelList(c,b,y0,b.y1-u(8),H);let y=0;
+        const two=(tx,cy,a,s,col,mw)=>L.add([this.fitW(this.ntxt(tx,cy-u(11),a,16,N,{ox:0}),mw),this.fitW(this.ntxt(tx,cy+u(12),s,14,col,{ox:0}),mw)]);
+        if(R){const tx=this.whoStrip(L,x0,x1,y,R.who,!!h.end);two(tx,y+u(WHO_H/2),R.name,R.perk,GR,x1-u(10)-tx);y+=u(WHO_H)+G_;
+          rows.forEach(k=>{const gold=k==='gold',need=hallNeed(k),got=hallGot(k),left=need-got,have=gold?st.gold:st.items[k]||0,n=gold?(have>=Math.min(left,R.gold/10)?Math.min(left,R.gold/10):0)/* a tenth at a time */:Math.min(left,have),go=!gold&&!n&&left?this.itemGo(k):null,cy=y+RH/2,i=gold?null:ITEM(k),nm=gold?'Gold':i.name;
+            this.goodsRow(L,x0,x1,cy,RH,gold?'coin':'item_'+k,nm,`${got}/${need}`,left?room:u(46),left?'#77634e':GR);
+            if(!left){L.add(this.img(x1-u(26),cy,'recOk',1));y+=RH+G_;return}
+            const q=this.button(bx,cy,bw,GH,{label:n&&!gold?'Give '+n:go?(CROPS[k]?'Plant':'Get'):n?' ':'Give',size:14,style:n?'btnA':go?'btnN':'btnD',color:n?'#4a3324':go?N:GY,pitch:1.2,onTap:()=>{if(this.modal!==c0||!this.sameSpot('hall:'+k+(n?'':'go')))return;if(!n){if(go){this.tapGuard();go()}return}const z=actHallGive(k,n);if(!z.ok){Snd.nope();return}this.goldShown=st.gold;save();haptic(10);if(z.full){Snd.chestOpen();G.farm.hallTick()}else Snd.pop();this.refreshHud();re()}});
+            if(n&&gold)this.payLab(q,'',null,n,bw,'#4a3324');q.enabled=n>0||!!go;L.add(q);y+=RH+G_});
+          if(h.end){L.add([this.slice(mx,y+GH/2,W,GH,'strip2'),this.ntxt(mx,y+GH/2,wait?`Building, ${days(h.end-now())} left`:'The room is finished!',16,N)]);y+=GH+G_}
+          this.payRow(L,x0,W,y+GH/2,GH,[['iplank','+'+HALL_THANKS.planks],['inails','+'+HALL_THANKS.nails]]);y+=GH+G_}
+        if(cafe){const k=cafeSpec(),left=cafeLeft(),have=st.items[k]||0,n=Math.min(left,have),go=!n&&left?this.itemGo(k):null,cy=y+RH/2,sw=u(132)/* 'Sell 3' and up to four digits of gold */;this.goodsRow(L,x0,x1,cy,RH,'item_'+k,GOODS[k].name,left?`Cafe special, ${left} left`:'Come back tomorrow',left?sw+u(16):u(46));
+          if(!left)L.add(this.img(x1-u(26),cy,'recOk',1));else{const q=this.button(x1-u(8)-sw/2,cy,sw,GH,{label:n?' ':go?'Get':'Sell',size:14,style:n?'btnP':go?'btnN':'btnD',color:n?GN:go?N:GY,onTap:()=>{if(this.modal!==c0||!this.sameSpot('cafe'+(n?'':'go')))return;if(!n){if(go){this.tapGuard();go()}return}if(!actCafeSell().ok)return;this.goldShown=st.gold;save();Snd.coin();haptic(10);this.refreshHud();re()}});if(n)this.payLab(q,'Sell',n,n*Math.round(GOODS[k].sell*CAFE_SPEC),sw,GN);q.enabled=n>0||!!go;L.add(q)}y+=RH+G_}
+        others.forEach(r=>{const cy=y+RH/2,dn=!!h.done[r.id],pw=u(44),p=this.portrait(x0+u(6)+pw/2,cy,r.who,dn,pw),tx=x0+u(6)+pw+u(10);L.add([this.slice(mx,cy,W,RH,'card2'),p]);if(!dn)p.setAlpha(.55);two(tx,cy,r.name,r.perk,dn?GR:'#77634e',x1-tx-u(dn?46:10));if(dn)L.add(this.img(x1-u(26),cy,'recOk',1));y+=RH+G_});L.refresh();if(at)L.to(at)},
+      foot:ready?(c,b)=>c.add(this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'Open the room',size:16,style:'btnP',color:GN,pitch:1.2,onTap:()=>{if(this.modal!==c0)return;const z=actHallOpen();if(!z.ok)return;save();this.tapGuard();this.closeModal(true);this.refreshHud();this.toast(`+${HALL_THANKS.planks} planks, +${HALL_THANKS.nails} nails`);G.farm.townFx();G.farm.hallUp(R)}})):null})},
   /* the quest board's second tab: one big town request, filled bit by bit */
   boardTab(c,b,y,re){const st=G.st,u=v=>this.u(v),N='#493126',r=boardSt(),R=boardPay(r),i=ITEM(r.k)||EXO[r.k],have=st.items[r.k]||0,n=Math.min(have,r.n-r.got),go=!r.done&&!n?this.itemGo(r.k):null,x0=-b.w/2+u(12),x1=b.w/2-u(12),W=x1-x0,RH=u(84),GH=u(44),cy=y+RH/2,tx=x0+u(56),bw=u(92),bx=x1-u(8)-bw/2,Q=this.q2(),pw=bx-bw/2-u(12)-tx,sw=pw-Q*4;
     c.add([this.slice(0,cy,W,RH,'card2'),this.img(x0+u(30),cy,'item_'+r.k,1),this.fitW(this.ntxt(tx,cy-u(13),i.name,16,N,{ox:0}),pw-u(56)),this.ntxt(tx+pw,cy-u(13),`${r.done?r.n:r.got}/${r.n}`,16,'#77634e',{ox:1}),this.slice(tx+pw/2,cy+u(14),pw,u(14),'strip2')]);if(r.got>0||r.done)c.add(this.add.rectangle(tx+Q*2,cy+u(14),Math.max(1,sw*(r.done?1:r.got/r.n)),u(6),0x74a958).setOrigin(0,.5));
