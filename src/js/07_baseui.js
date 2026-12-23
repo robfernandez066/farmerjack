@@ -215,11 +215,12 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     if(energy())swing();else{world.auto=false;this.toast(PRODUCTS[id].name+' paused: out of energy.');this.refresh()}}
   // stands in for the App Store / Google Play sheet. Test purchases only: nothing is charged
   /* back: where closing it without buying goes (the Shop) */
-  buyStub(id,done,back){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc,12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),h=u(142)+ds.height+u(84);/* as tall as its text needs */
+  buyStub(id,done,back){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc||'',12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),set=P.set?DECO.filter(d=>d.set===id):null,ph=set?u(172):u(58),h=ph+u(84)+(set?u(62):ds.height+u(84));/* as tall as its text needs */
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Test store',13,'#8a6a5a',{bold:true}));
-      c.add(this.slice(0,-h/2+u(74),u(64),u(58),'chip'));c.add(this.img(0,-h/2+u(74),P.ico,.9));
-      c.add(this.txt(0,-h/2+u(124),P.name,19,'#4a2f22',{bold:true}));
-      ds.y=-h/2+u(142);c.add(ds);
+      if(set){/* a set shows its own pieces */const s=Math.floor(Math.min(ph/112,(w-u(20))/112/set.length)*2)/2||1;set.forEach((d,i)=>c.add(setAnim(this,d,(i-(set.length-1)/2)*112*s,-h/2+u(40)+ph/2).setScale(s)))}
+      else{c.add(this.slice(0,-h/2+u(74),u(64),u(58),'chip'));c.add(this.img(0,-h/2+u(74),P.ico,.9))}
+      c.add(this.txt(0,-h/2+u(66)+ph,P.name,19,'#4a2f22',{bold:true}));
+      ds.y=-h/2+u(84)+ph;c.add(ds);
       const bb=this.button(0,h/2-u(36),u(150),u(44),{style:'btnG',pitch:1.2,onTap:()=>{this.closeModal(true);grantProduct(id);Snd.buy();Snd.chime();haptic(15);done&&done()}});this.payLab(bb,'Buy',P.price,null,u(150),'#24401a');c.add(bb)},{onClose:back,guard:true})}
   openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',w=Math.min(this.W-u(24),u(300)),h=(farm?u(428):u(282))+u(40);
     this.openModal(w,h,c=>{{const tt=this.txt(0,-h/2+u(28),'Settings',20,'#4a2f22',{bold:true});c.add(tt);tt.setInteractive();tt.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}

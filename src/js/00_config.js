@@ -178,7 +178,9 @@ const PRODUCTS={
   autoFish:{name:'Auto-fishing',price:'$3.99',ico:'icAuto',desc:'Your farmer casts and reels on their own, landing commons and rares. Epic and legendary bites still need you.'},
   autoChop:{name:'Auto-chopping',price:'$3.99',ico:'icAuto',desc:'Your farmer chops on their own while you are in the woods. Same energy, same logs and planks.'},
   autoMine:{name:'Auto-mining',price:'$3.99',ico:'icAuto',desc:'Your farmer mines on their own while you are in the mine. Same energy, same ore and gems.'},
-  nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5}};
+  nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5},
+  /* cosmetic sets: every DECO piece with set:<this id>, for good, free to place, no function. Offered in the Build list only */
+  cottage:{name:'Cottage Garden',price:'$2.99',set:1}};
 const POUCH_WEEK=2,NAIL_AD=1;/* Greta sells at most this many pouches a week (from Monday midnight ET); one ad a day gives NAIL_AD nails. Both from her unlock */
 /* ---- Blacksmith (L12): nails for gold + tool upgrades, a planks/nails sink [all guesses] ---- */
 let FORGE_X=30.5*T,FORGE_Y=19.8*T;const SMITH_UNLOCK=12,NAIL_PRICES=[250,250,250,500,1000,2000],NAIL_DAY=NAIL_PRICES.length/* Rob (Dec 21): 6 gold nails a day, each priced by how many were bought today (was 3 at 250) */,SMITH_NAME='Greta the Blacksmith';
@@ -237,7 +239,7 @@ const PLOT_D={k:'plot',name:'Plot',plot:1,lv:1,cost:0};
 function bItem(k){if(k==='plot')return{k,name:'Plot',lv:1,cost:0,ic:'d_plot',is:.5,d:PLOT_D};const b=BLDS.find(x=>x.k===k);if(b)return{...b,bld:true};const d=DECO.find(x=>x.k===k);return d?{k,name:d.name,lv:d.lv,cost:decoCost(d),pl:d.pl,ic:'d_'+k,is:d.w?.3:d.h?.32:d.g?.5:.4,d}:null}
 const bigPiece=d=>!!(d&&(d.gh||d.mus||d.loom));
 function bTab(k){if(k==='plot')return 'farm';if(BLDS.some(b=>b.k===k))return 'bld';const d=DECO.find(x=>x.k===k);return bigPiece(d)?'bld':isBuild(d)?'farm':'deco'}
-const needConf=it=>!!it&&(it.bld||isBuild(it.d)||it.cost>=300);
+const needConf=it=>!!it&&(it.bld||isBuild(it.d)||it.d.rows>1||it.cost>=300);
 function bOwned(it){const st=G.st;if(it.bld)return bBuilt(it.k);return !!(it.d.max&&(st.deco||[]).filter(o=>o.k===it.k).length>=it.d.max)}
 const BTXT={sprinkler:'Waters nearby crops',beehive:'Makes honey',tree_apple:'Grows apples',tree_peach:'Grows peaches',creamery:'Cheese and butter',loom:'Wool into cloth',museum:'Trophies, more gold',greenhouse:'Grows exotic crops'};
 /* names on the Layout Mode boxes for the pieces that are not in the Build list */

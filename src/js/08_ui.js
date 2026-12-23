@@ -391,7 +391,7 @@ class UI extends BaseUI{
   camKeep(){const fc=G.farm&&G.farm.cameras.main;this.camSave=fc?{x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom}:null}
   /* everything the Build list can show, by tab. Built buildings are left out (Rob); chain buildings stay hidden until their item is made */
   catKeys(){const st=G.st,own=st.festOwn||{};return BLDS.map(x=>x.k).concat(DECO.filter(d=>!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k)).map(d=>d.k),st.plotStock>0?['plot']:[]).filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))})}
-  bNew(k){const it=bItem(k);return it.lv<=G.st.level&&!G.st.seenB[k]&&!bOwned(it)}
+  bNew(k){const it=bItem(k);/* paid pieces never ask for attention */return !(it.d&&it.d.set)&&it.lv<=G.st.level&&!G.st.seenB[k]&&!bOwned(it)}
   /* price of a Build item in one line: FREE, how many are left, or gold (and planks). A cost that can't be paid is red. Read .width; left end at x */
   bPrice(it,x,y,col,bad){const st=G.st,u=v=>this.u(v),d=it.d,c=this.add.container(x,y),n=d&&d.fest?(st.festOwn||{})[it.k]||0:d&&d.plot?st.plotStock:null;let w=0;const add=(o,g)=>{const q=o.__nt?o.width:o.displayWidth;o.x=w+(o.__nt?0:q/2);w+=q+g;c.add(o)};
     if(n!=null)add(this.ntxt(0,0,'x'+n,14,n?col:bad,{ox:0}),0);else if(!it.cost&&!it.pl)add(this.add.image(0,0,'freeTag').setScale(u(1)),0);
@@ -401,7 +401,7 @@ class UI extends BaseUI{
     const F=ic.frame,id=F.texture.key+':'+F.name,C=this.icBox||(this.icBox={});if(!C[id]){const w=F.cutWidth,h=F.cutHeight,cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.drawImage(F.source.image,F.cutX,F.cutY,w,h,0,0,w,h);const a=g.getImageData(0,0,w,h).data;let l=w,r=0,t=h,b=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(a[(j*w+i)*4+3]>20){l=Math.min(l,i);r=Math.max(r,i+1);t=Math.min(t,j);b=Math.max(b,j+1)}C[id]=r>l?[l,t,r-l,b-t,w,h]:[0,0,w,h,w,h]}
     const [l,t,w,h,fw,fh]=C[id],sd=this.img(0,0,'b_mill',1),std=sd.displayWidth*.9,cap=sd.scaleX*1.5;sd.destroy();const z=Math.min(cap,std/Math.max(w,h));return ic.setOrigin((l+w/2)/fw,(t+h/2)/fh).setScale(z>1?Math.floor(z*4)/4:z)}
   openCat(sw){const st=G.st,D=G.deco,u=v=>this.u(v);if(!D)return;G.farm.pvClear();D.k=null;D.erase=false;D.pv=null;this.buildBar();G.farm.drawDecoGrid();
-    const keys=this.catKeys(),list=keys.filter(k=>bTab(k)===D.tab).sort((x,y)=>{const A=bItem(x),B=bItem(y);return((A.lv>st.level)-(B.lv>st.level))||((A.d&&A.d.fest?1:0)-(B.d&&B.d.fest?1:0))||(bOwned(A)-bOwned(B))||(A.lv-B.lv)}),RG=u(6),RH=u(66),at=this.catAt||(this.catAt={});let L=null;this.decoCells={};
+    const keys=this.catKeys(),list=keys.filter(k=>bTab(k)===D.tab).sort((x,y)=>{const A=bItem(x),B=bItem(y);return((A.lv>st.level)-(B.lv>st.level))||((A.d&&A.d.set?1:0)-(B.d&&B.d.set?1:0))||((A.d&&A.d.fest?1:0)-(B.d&&B.d.fest?1:0))||(bOwned(A)-bOwned(B))||(A.lv-B.lv)}),RG=u(6),RH=u(66),at=this.catAt||(this.catAt={});let L=null;this.decoCells={};
     const c=this.openPanel({title:'Build',icon:'icBuild',bodyH:u(520),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(66),sx=u(84);
       L=this.panelList(c,b,y0,b.y1-u(8),list.length*(RH+RG)-RG);if(!list.length)c.add(this.txt(0,(y0+b.y1)/2,'Nothing to build right now',14,'#77634e'));
       const tabs=this.tabRow(c,b,b.y0+u(34),[['bld','Buildings'],['farm','Farm'],['deco','Decor']],D.tab,t=>{at[D.tab]=L.pos();D.tab=this.decoTab=t;this.closeModal(true);this.still(()=>this.openCat(true))});this.decoTabB={};tabs.forEach(t=>{this.decoTabB[t.tabKey]=t;if(t.tabKey!==D.tab&&keys.some(k=>bTab(k)===t.tabKey&&this.bNew(k)))t.add(this.add.circle(t.width/2-u(9),-t.height/2+u(9),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff))});
@@ -409,12 +409,14 @@ class UI extends BaseUI{
         row.add(this.fitW(this.txt(tx,lk?0:-u(13),it.name,16,lk?'#77634e':'#493126',{ox:0}),x1-u(8)-sx-u(6)-tx));
         if(this.bNew(k))row.add(this.add.circle(x0+u(10),-RH/2+u(10),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));
         if(lk){const t=this.ntxt(0,0,'Lv '+it.lv,14,'#644b32',{ox:0}),li=this.img(0,0,'lock',.3),w=li.displayWidth+u(5)+t.width,cx=x1-u(8)-sx/2;li.x=cx-w/2+li.displayWidth/2;t.x=cx-w/2+li.displayWidth+u(5);row.add([li,t]);return}
+        /* a paid set: its name, and its price as the button */if(it.d&&!setOwned(it.d)){const P=PRODUCTS[it.d.set];row.add(this.txt(tx,u(13),P.name,13,'#77634e',{ox:0}));
+          const q=this.button(x1-u(8)-sx/2,cy,sx,u(44),{style:'btnA',pitch:1.15,onTap:()=>{if(this.modal!==c||!this.sameSpot('pick'))return;at[D.tab]=L.pos();this.closeModal(true);this.buyStub(it.d.set,()=>{this.refreshHud();this.openCat(true);this.toast(P.name+' is yours!')},()=>{this.closeModal(true);this.openCat(true)})}});q.add(this.txt(0,-u(1),P.price,16,'#4a3324',{num:true}));q.span=[i*(RH+RG),i*(RH+RG)+RH];L.add(q);this.decoCells[k]=q;return}
         row.add(this.bPrice(it,tx,u(13),'#4a3725','#9b432f'));
         /* Rob: short on planks = a button that goes to where they come from; short on gold = nothing to press */const none=it.d&&it.d.fest&&!((st.festOwn||{})[k]>0),go=it.pl&&st.lum.planks<it.pl?this.srcGo('plank'):null,on=!!go||(!none&&st.gold>=it.cost&&!(it.pl>st.lum.planks));
         const q=this.button(x1-u(8)-sx/2,cy,sx,u(44),{label:go?'Get':'Select',size:16,style:!on?'btnD':go?'btnN':'btnP',color:!on?'#807765':go?'#493126':'#193d21',pitch:1.15,onTap:()=>{if(this.modal!==c||!this.sameSpot('pick'))return;at[D.tab]=L.pos();if(go)this.goSrc(go);else{this.tapGuard();this.closeModal();this.decoPick(k)}}});q.enabled=on;q.tutKey='any';q.span=[i*(RH+RG),i*(RH+RG)+RH];L.add(q);this.decoCells[k]=q});
       L.to(at[D.tab]||0);const g=st.gd&&st.gd.id.slice(0,2)==='b_'?this.decoCells[st.gd.id.slice(2)]:null;if(g)L.show(...g.span)},onClose:()=>{at[D.tab]=L.pos();this.closeModal()}});
     this.cat=c;/* opening a page clears its red dots (Rob) */let ch=0;list.forEach(k=>{if(this.bNew(k)){st.seenB[k]=1;ch=1}});if(ch)save();return c}
-  decoPick(k){const st=G.st,it=bItem(k),F=G.farm;if(!G.deco||it.lv>st.level||bOwned(it))return;
+  decoPick(k){const st=G.st,it=bItem(k),F=G.farm;if(!G.deco||it.lv>st.level||bOwned(it)||(it.d&&!setOwned(it.d)))return;
     F.pvClear();st.seenB[k]=1;G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};this.enterDeco(true);if(needConf(it))F.pvAuto(k);this.decoSel()}
   /* the bar: a wood header (what is picked, its price, X leaves Build mode) and one row of buttons. With a spot previewed: Cancel and Build */
   decoSel(){if(G.deco&&this.decoPanel)this.buildBar()}
@@ -849,6 +851,7 @@ class UI extends BaseUI{
   devShop(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(n,v)=>`${n}: ${v?'ON':'OFF'}`;
     const items=[[()=>lab('Own Ad-skip',st.shop.own.adSkip),b=>{st.shop.own.adSkip=!st.shop.own.adSkip;save();b.label.setText(lab('Own Ad-skip',st.shop.own.adSkip))}],
       ...['autoFish','autoChop','autoMine'].map(k=>[()=>lab('Own '+PRODUCTS[k].name,st.shop.own[k]),b=>{st.shop.own[k]=!st.shop.own[k];save();b.label.setText(lab('Own '+PRODUCTS[k].name,st.shop.own[k]))}]),
+      ...Object.keys(PRODUCTS).filter(k=>PRODUCTS[k].set).map(k=>[()=>lab('Own '+PRODUCTS[k].name,st.shop.own[k]),b=>{st.shop.own[k]=!st.shop.own[k];save();b.label.setText(lab('Own '+PRODUCTS[k].name,st.shop.own[k]))}]),
       ['New week (nail pouches)',()=>{delete st.shop.pw;save();this.toast('Nail pouches are back.')}],['New day (ads reset)',()=>{st.shop.day='';delete st.shop.nailAd;st.fish.day='';st.lum.day='';shopDaily();fishDaily();lumDaily();this.toast('Daily ad limits reset.')}],['Use all 2x ads',()=>{shopDaily();st.shop.ads=AD_ORDER_MAX;save();this.toast('No 2x order ads left today.')}],
       ['Open shop',()=>{this.closeModal(true);this.openShop()}],
       ['Unlock Blacksmith',()=>{this.closeModal(true);if(st.tut<99)this.skipTutorial();st.xp=Math.max(st.xp,xpFor(SMITH_UNLOCK));this.checkLevel()}],['+5 nails, +8 planks',()=>{st.nails+=5;st.lum.planks+=8;save();this.refreshHud();this.toast('+5 nails, +8 planks')}],
