@@ -156,11 +156,24 @@ const wishLeft=()=>{const t=G.st.town||{};return t.wish!==dayKey()||(t.wishN||0)
   boardReady=()=>{const b=G.st.town&&G.st.town.board;return !!b&&!b.done&&(G.st.items[b.k]||0)>=b.n-b.got};
 /* Mayor Maple (Rob, Dec 22): st.mayor={met}. Her house is a building site until she has been greeted; past her level it is up anyway, so a farm that already had the town finds it built */
 const mayorMet=()=>!!(G.st.mayor&&G.st.mayor.met),mayorHome=()=>mayorMet()||G.st.level>TOWN_UNLOCK;
-/* Perks of finished Grange Hall rooms (st.hall.done), and Bruno's daily special: the hall itself is not in the game yet, only the simulator's proposal sets st.hall */
+/* The Old Grange Hall (Rob, Dec 22; numbers from the balance review): five rooms, restored one at a time in this order. Each takes gold and goods, bit by bit,
+   then days of building. Every finished room gives HALL_THANKS and its own perk: HALL_PERK (read by pb), Walt's extra nail from Hazel (hazelNails), Bruno's cafe (actCafeSell).
+   st.hall = {cur: the room being restored, g: gold given, it: goods given, end: when its building ends (0 = still collecting), done: {room id: 1}} */
+const HALL=[{id:'rose',who:'granny',name:"Rose's Kitchen",gold:20000,goods:{wheat:300,carrot:200,egg:120},days:1,perk:'5% more gold from orders',say:'It smells like home again, dear.'},
+  {id:'pip',who:'kid',name:"Pip's Playroom",gold:40000,goods:{strawberry:150,milk:60,jam:40},days:2,perk:'5% more XP from orders',say:'My very own room? Best day ever!'},
+  {id:'walt',who:'grandpa',name:"Walt's Workshop",gold:80000,goods:{pumpkin:300,corn:200,preserve:60,cheese:40},days:3,perk:'Hazel gives 1 extra nail',say:'Now that is solid work.'},
+  {id:'fern',who:'florist',name:"Fern's Flower Room",gold:130000,goods:{sunflower:200,lavender:100,jam:80,bpie:50},days:4,perk:'10% more friendship',say:'Flowers in every window!'},
+  {id:'bruno',who:'baker',name:"Bruno's Cafe",gold:180000,goods:{bread:100,butter:80,cornbread:60,muffin:50},days:5,perk:'Pays double for a daily special',say:'Magnifique! Now, we bake!'}],
+  HALL_THANKS={planks:5,nails:3},HALL_NAIL=1;
+const hallRoom=()=>{const h=G.st.hall;return h?HALL[h.cur]||null:null},hallStage=()=>Math.min(HALL.length,(G.st.hall||{cur:0}).cur),
+  hallNeed=k=>{const R=hallRoom();return R?k==='gold'?R.gold:R.goods[k]||0:0},hallGot=k=>{const h=G.st.hall;return k==='gold'?h.g:h.it[k]||0},
+  hallReady=()=>{const h=G.st.hall;return !!(h&&h.end&&now()>=h.end)},
+  hazelNails=rq=>rq.nails+(G.st.hall&&G.st.hall.done.walt?HALL_NAIL:0)/* what Hazel's request pays, Walt's extra nail included */;
 const HALL_PERK={rose:['gold',.05],pip:['xp',.05],fern:['fr',.1]},CAFE_SPEC=2,CAFE_SPEC_MAX=5;
 function hallPerk(k){const d=G&&G.st&&G.st.hall&&G.st.hall.done;if(!d)return 0;let v=0;Object.entries(HALL_PERK).forEach(([r,p])=>{if(p[0]===k&&d[r])v+=p[1]});return v}
 const cafeGoods=()=>['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].filter(k=>GOODS[k]);
 function cafeSpec(){const R=tRng('cafe'),a=cafeGoods();return a[Math.floor(R()*a.length)]}
+const cafeLeft=()=>{const t=G.st.town||{};return CAFE_SPEC_MAX-(t.cafeDay===dayKey()?t.cafeN||0:0)};
 function boardSt(){const st=G.st,t=townSt();if(!t.board||(t.board.done&&t.board.day!==dayKey())){/* Dec 20: only items the player has made at least once */const R=tRng('board'),c=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level&&madeOnce(k)).map(k=>[k,30]);if(madeOnce('bread'))c.push(['bread',8]);if(madeOnce('egg'))c.push(['egg',12]);if(madeOnce('milk'))c.push(['milk',10]);if(madeOnce('jam'))c.push(['jam',6]);if(!c.length)c.push(['wheat',30]);const p=c[Math.floor(R()*c.length)];t.board={k:p[0],n:p[1],got:0,done:0,day:dayKey()}}return t.board}
 const boardPay=b=>{const v=ITEM(b.k).sell*b.n;return{gold:Math.round(v*1.5/10)*10,xp:Math.round(20+v/20),planks:3}};
 function tRng(salt){let h=0;const s=dayKey()+salt;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return()=>{h=(h*1103515245+12345)|0;return((h>>>8)&0xffff)/0x10000}}

@@ -385,6 +385,11 @@ const TOWN0 = (extra = '') => `st.town={day:'${DAY}',bought:{},sold:0,hello:{},w
 /* Press the first button in the open panel whose text (icons left out) matches `re`: shop prices and "Sell N <gold>" are computed. */
 const TAP = (re) => `{const T=o=>typeof o.text==='string'?o.text.replace(/\\u200c/g,''):o.list?o.list.map(T).join(''):'';let h;const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(!h&&typeof c.onTap==='function'&&c.visible!==false&&${re}.test(T(c).trim()))h=c;w(c)})};w(__G.ui.modal);if(!h)throw new Error('no button ${re}');h.onTap()}`;
 const TOWN_PRE = (s) => { Object.assign(s, { level: 10, xp: 0, gold: 1000 }); };
+const WALK = (re, test) => `{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(typeof c.onTap==='function'&&c.visible!==false&&(${test}))h.push(c);w(c)})};w(__G.ui.modal);if(!h[0])throw new Error('no button ${re}');h[0].onTap()}`;
+const UTAP = (re) => WALK(re, `c.label&&${re}.test(c.label.text.replace(/\\u200c/g,''))`);
+const FTAP = (re) => WALK(re, `!c.label&&${re}.test(String(c.onTap))`);
+const HALL_PRE = (hall) => (s) => { TOWN_PRE(s); s.made = { ...(s.made || {}), jam: 1 }; s.hall = hall; }; // Dec 22: the Old Grange Hall
+const CAFE_ITEMS = `['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].forEach(k=>st.items[k]=9)`;
 const TOWN_ITEMS = `Object.assign(st.items,{wheat:40,carrot:40,turnip:40,pumpkin:40,strawberry:40})`;
 Object.assign(CASES, {
   'monger-buy-boost': {
@@ -404,11 +409,11 @@ Object.assign(CASES, {
   },
   'town-board-give-complete': {
     pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=40`,
-    steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { click: 'Give 30', nth: 0 }],
+    steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { click: 'Give', nth: 0 }],
   },
   'town-board-give-partial': {
     pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=12`,
-    steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { click: 'Give 12', nth: 0 }],
+    steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { click: 'Give', nth: 0 }],
   },
   'town-shop-buy': {
     pre: TOWN_PRE, setup: TOWN0(),
@@ -425,6 +430,31 @@ Object.assign(CASES, {
   'mayor-greet': {
     pre: TOWN_PRE, steps: [{ eval: `__G.ui.openMayor()` }, { wait: 300 }, { click: 'Welcome!' }, { wait: 300 }],
     node: (a) => a.actMeetMayor(),
+  },
+  'hall-reveal': {
+    pre: (s) => { TOWN_PRE(s); s.cleared = ['tree0@296,158', 'tree1@282,174', 'bush@311,142']; }, // the town's own trees, cleared when the farm opens
+    run: `st.made=Object.assign(st.made||{},{jam:1});__G.farm.hallTick()`, // the farm's own tick reveals it as soon as there is jam
+    node: (x, st) => { (st.made = st.made || {}).jam = 1; return x.actHallReveal(); },
+  },
+  'hall-give-goods': {
+    pre: HALL_PRE({ cur: 0, g: 0, it: {}, end: 0, done: {} }), setup: `st.items.wheat=40`,
+    steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: TAP('/^Give ?40$/') }, { wait: 300 }],
+    node: (x) => x.actHallGive('wheat', 40),
+  },
+  'hall-give-last': {
+    pre: HALL_PRE({ cur: 0, g: 20000, it: { wheat: 300, carrot: 200, egg: 100 }, end: 0, done: {} }), setup: `st.items.egg=30`,
+    steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: UTAP('/^Give$/') }, { wait: 300 }],
+    node: (x) => x.actHallGive('egg', 20),
+  },
+  'hall-open-room': {
+    pre: HALL_PRE({ cur: 2, g: 80000, it: { pumpkin: 300, corn: 200, preserve: 60, cheese: 40 }, end: 1, done: { rose: 1, pip: 1 } }),
+    steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: UTAP('/^Open the room$/') }, { wait: 300 }],
+    node: (x) => x.actHallOpen(),
+  },
+  'hall-cafe-sell': {
+    pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 } }), setup: CAFE_ITEMS,
+    steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: UTAP('/^Sell/') }, { wait: 300 }],
+    node: (x) => x.actCafeSell(),
   },
   'town-wish': {
     pre: TOWN_PRE, setup: TOWN0(),
@@ -444,9 +474,6 @@ Object.assign(CASES, {
 /* Phase 3B (Dec 21): festival giving, pet (adopt, level, lock, reroll, auto reroll, dig) and Mabel's commission. Captured
    on the game BEFORE these moved into 04b_rules.js. UTAP presses the first button in the farm HUD popup whose label
    matches `re`; FTAP the first whose own tap handler's source matches `re` (the pet's lock buttons have no label). */
-const WALK = (re, test) => `{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(typeof c.onTap==='function'&&c.visible!==false&&(${test}))h.push(c);w(c)})};w(__G.ui.modal);if(!h[0])throw new Error('no button ${re}');h[0].onTap()}`;
-const UTAP = (re) => WALK(re, `c.label&&${re}.test(c.label.text.replace(/\\u200c/g,''))`);
-const FTAP = (re) => WALK(re, `!c.label&&${re}.test(String(c.onTap))`);
 const FEST_PRE = (s) => { Object.assign(s, { level: 8, xp: 0 }); s.dev = Object.assign({}, s.dev, { fest: true }); };
 const PET = (lv, more = {}) => (s) => {
   Object.assign(s, { level: 10, xp: 0, gold: 1000 });

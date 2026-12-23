@@ -71,7 +71,7 @@ const LEDGER = {
   },
   actHazel: ({ a, prev, st }) => {
     const rq = prev.carp.req;
-    return { delta: [['nails', rq.nails], ['gold', rq.gold], ['xp', rq.xp]], out: (st.carp.req ? ["Hazel's request still open after it was paid"] : []).concat(st.carp.doneDay === (rq.day || a.dayKey()) ? [] : [`Hazel's request of ${rq.day} counted for ${st.carp.doneDay}`]) };
+    return { delta: [['nails', rq.nails + (prev.hall && prev.hall.done.walt ? a.HALL_NAIL : 0)], ['gold', rq.gold], ['xp', rq.xp]], out: (st.carp.req ? ["Hazel's request still open after it was paid"] : []).concat(st.carp.doneDay === (rq.day || a.dayKey()) ? [] : [`Hazel's request of ${rq.day} counted for ${st.carp.doneDay}`]) };
   },
   actCast: ({ a }) => ({ delta: [['fish.sta', -a.STA_COST]] }),
   actLandFish: ({ a, res }) => ({ delta: [[`fish.bag.${res.sp}`, 1], [`fish.log.${res.sp}`, 1], ['xp', a.FISH[res.sp].xp]] }),
@@ -137,6 +137,23 @@ const LEDGER = {
   /* Dec 21, free placement. Moves and plots never move a resource; a removal refunds exactly what the table says. */
   actMoveDeco: () => ({ delta: [...STILL, ['deco.length', 0], ['plots.length', 0]] }),
   actMoveNat: ({ prev, st }) => ({ delta: [...STILL, ['deco.length', 0], ['plots.length', 0]], out: JSON.stringify(prev.cleared || []) === JSON.stringify(st.cleared || []) ? [] : ['moving scenery cleared something'] }),
+  actHallReveal: ({ st }) => ({ delta: [...STILL, ['plots.length', 0], ['deco.length', 0]], out: st.hall && st.hall.cur === 0 && !st.hall.end ? [] : ['the hall did not start at its first room'] }),
+  actHallGive: ({ a, prev, st, args: [k, n], res }) => {
+    const R = a.HALL[prev.hall.cur], gold = k === 'gold', all = gold ? R.gold : R.goods[k], got = (h) => (gold ? h.g : h.it[k] || 0), out = [];
+    if (got(st.hall) !== got(prev.hall) + n || got(st.hall) > all) out.push(`${n} ${k} given to ${R.id}: ${got(prev.hall)} -> ${got(st.hall)} of ${all}`);
+    const full = st.hall.g >= R.gold && Object.entries(R.goods).every(([g, m]) => (st.hall.it[g] || 0) >= m);
+    if (full !== !!res.full || full !== !!st.hall.end || (full && st.hall.end !== a.now() + R.days * 864e5)) out.push(`${R.id}: building ends ${st.hall.end}, everything given: ${full}`);
+    return { delta: [[gold ? 'gold' : `items.${k}`, -n]], out };
+  },
+  // the finished room pays once: its flag is set and the next room is up
+  actHallOpen: ({ a, prev, st }) => {
+    const R = a.HALL[prev.hall.cur];
+    return { delta: [['lum.planks', a.HALL_THANKS.planks], ['nails', a.HALL_THANKS.nails], ['gold', 0], ['hall.cur', 1]], out: !prev.hall.done[R.id] && st.hall.done[R.id] && !st.hall.end && prev.hall.end <= a.now() ? [] : [`${R.id} opened out of turn`] };
+  },
+  actCafeSell: ({ a, prev, st, res }) => {
+    const sold = (s) => (s.town && s.town.cafeDay === a.dayKey() ? s.town.cafeN || 0 : 0);
+    return { delta: [[`items.${res.k}`, -res.n], ['gold', res.n * Math.round(a.GOODS[res.k].sell * a.CAFE_SPEC)]], out: res.k === a.cafeSpec() && sold(st) === sold(prev) + res.n && sold(st) <= a.CAFE_SPEC_MAX ? [] : [`cafe sold ${sold(prev)} -> ${sold(st)} ${res.k} today`] };
+  },
   actMeetMayor: ({ st }) => ({ delta: STILL, out: st.mayor && st.mayor.met ? [] : ['the Mayor was greeted but would ask again'] }),
   actMoveBuilding: ({ st, args: [k], res }) => ({ delta: STILL, out: st.bpos && st.bpos[k] && st.bpos[k][0] === res.x && st.bpos[k][1] === res.y ? [] : [`${k} moved but its spot was not saved`] }),
   actMovePlot: ({ prev, st }) => ({ delta: [...STILL, ['plots.length', 0], ['plotStock', 0]], out: growing(prev) === growing(st) ? [] : ['a moved plot lost or changed its crop, water or timer'] }),

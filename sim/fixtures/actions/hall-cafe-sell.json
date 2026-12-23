@@ -1,0 +1,120 @@
+{
+ "case": "hall-cafe-sell",
+ "src": "70f88bd17430",
+ "pre": "(s) => { TOWN_PRE(s); s.made = { ...(s.made || {}), jam: 1 }; s.hall = hall; }",
+ "setup": "['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].forEach(k=>st.items[k]=9)",
+ "steps": [
+  {
+   "eval": "__G.ui.openHall()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(typeof c.onTap==='function'&&c.visible!==false&&(c.label&&/^Sell/.test(c.label.text.replace(/\\u200c/g,''))))h.push(c);w(c)})};w(__G.ui.modal);if(!h[0])throw new Error('no button /^Sell/');h[0].onTap()}"
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 6600
+    },
+    {
+     "path": "items.vpud",
+     "before": 9,
+     "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "town",
+     "after": {
+      "day": "2027-03-01",
+      "bought": {},
+      "sold": 0,
+      "wish": "",
+      "cafeN": 5,
+      "cafeDay": "2027-03-01"
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 6600
+    },
+    {
+     "path": "items.vpud",
+     "before": 9,
+     "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "town",
+     "after": {
+      "day": "2027-03-01",
+      "bought": {},
+      "sold": 0,
+      "wish": "",
+      "cafeN": 5,
+      "cafeDay": "2027-03-01"
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 1000,
+     "after": 6600
+    },
+    {
+     "path": "items.vpud",
+     "before": 9,
+     "after": 4
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "town",
+     "after": {
+      "day": "2027-03-01",
+      "bought": {},
+      "sold": 0,
+      "wish": "",
+      "cafeN": 5,
+      "cafeDay": "2027-03-01"
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

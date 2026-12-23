@@ -138,11 +138,9 @@
     "nailAd": {
       "visitChance": 0.25,
       "adSeconds": 30
-    }
-  },
-  "proposed": {
-    "_about": "Features the game does not have yet (config/proposals/), pacing tests only. hall = the Grange Hall: visitChance = chance per session to look in; plansGoods = grows and makes the open room's goods after everything else, on plotShare of the plots nothing else needs, and keeps them from the bin; buildsForGoods = runs the Jam Kitchen, Creamery, Barn and Coop for it even when this profile normally does not; gifts of at least minGiftShare of a line; goldReserve = gold kept back besides the price of the next purchase.",
+    },
     "hall": {
+      "_about": "The Grange Hall: visitChance = chance per session to look in; plansGoods = grows and makes the open room's goods after everything else, on plotShare of the plots nothing else needs, and keeps them from the bin; buildsForGoods = runs the Jam Kitchen, Creamery, Barn and Coop for it even when this profile normally does not; gifts of at least minGiftShare of a line; goldReserve = gold kept back besides the price of the next purchase.",
       "visitChance": 0.4,
       "plansGoods": true,
       "buildsForGoods": true,
