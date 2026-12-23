@@ -158,6 +158,10 @@
       "visitChance": 0.4,
       "goldReserve": 2000,
       "extraPerWeek": 0
+    },
+    "wings": {
+      "_about": "The Museum's wings (from L26, needs museum): visitChance = chance per session to go when something it holds, beyond what orders and requests need, is still missing from an open wing, or a keepsake is ready. Gives one of each. A fish kind an open wing lacks is not sold until one is given.",
+      "visitChance": 0.4
     }
   },
   "payer": {

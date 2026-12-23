@@ -18,6 +18,8 @@ function fill(s) {
   st.bTop = Object.fromEntries(['bakery', 'creamery', 'loom', 'greenhouse', 'museum'].map((k) => [k, a.bTopLv(k)]));
   st.home = { tier: a.HOME_TIERS.length - 1 };
   st.hall = { cur: a.HALL.length, g: 0, it: {}, end: 0, done: Object.fromEntries(a.HALL.map((r) => [r.id, 1])), claimed: 1 };
+  for (const w of a.WINGS) for (const k of w.l()) { const f = w.auto ? 'gold' : 'w'; (a.musSt()[f] = a.musSt()[f] || {})[k] = 1; }
+  st.level = Math.max(st.level, 40); st.xp = Math.max(st.xp, a.xpFor(40));
   st.stats = Object.assign(st.stats || {}, Object.fromEntries(a.TROPHIES.map((t) => [t.id, t.n])));
   st.land = a.LAND.map((p) => p.id);
   Object.assign(a.mineSt(), { pick: 2, lamp: 4, sift: 2 });
@@ -28,7 +30,7 @@ function fill(s) {
 
 test('the lines come from the tables, once each', () => {
   const a = farm().api, n = Object.fromEntries(Array.from(a.RIB, (g) => [g.id, g.l().length]));
-  assert.deepStrictEqual(n, { fields: 15, pantry: 26, angler: 20, friends: 5, builder: 9, home: 10, work: 12, show: 6 });
+  assert.deepStrictEqual(n, { fields: 15, pantry: 26, angler: 20, friends: 5, builder: 9, home: 10, work: 12, show: 11 });
   for (const g of a.RIB) { const ids = Array.from(g.l(), (l) => l[0]); assert.strictEqual(new Set(ids).size, ids.length, g.id); }
   const all = Array.from(a.RIB).flatMap((g) => (g.id === 'fields' || g.id === 'pantry' ? Array.from(g.l(), (l) => l[0]) : [])).sort();
   assert.deepStrictEqual(all, Array.from(new Set([...Object.keys(a.CROPS), ...Object.keys(a.GOODS)])).filter((k) => !a.ORES.includes(k)).sort(), 'every crop and good but ore and gems');
@@ -48,7 +50,7 @@ test('top levels are the last step of every upgrade table', () => {
 });
 
 test('prizes: from level 24, at their mark, once, and claimed stays claimed', () => {
-  const low = farm(23); fill(low); refused(low, 'locked', 'actRibClaim', 0);
+  const low = farm(23); fill(low); Object.assign(low.st, { level: 23, xp: low.api.xpFor(23) }); Object.assign(low.st.museum, { w: {}, gold: {} }); refused(low, 'locked', 'actRibClaim', 0);
   const s = farm(), a = s.api;
   refused(s, 'percent', 'actRibClaim', 0); refused(s, 'unknown', 'actRibClaim', 4);
   fill(s); s.sync();

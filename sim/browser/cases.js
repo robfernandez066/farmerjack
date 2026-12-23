@@ -986,6 +986,17 @@ Object.assign(CASES, {
     pre: JEWEL({ ring: { g: 1, k: 'grow', t: 1 } }, 0, { gem_ruby: 1 }),
     run: `actJewelReroll('ring')`, // the menu shows Get while the gem is short
   },
+  // the Museum's wings: a fish from the bag, then the keepsake of a full wing
+  'wing-give-fish': {
+    pre: (s) => { Object.assign(s, { level: 28, xp: 0, museum: { got: {}, ws: 2 } }); s.fish.log = { minnow: 3, koi: 1 }; s.fish.bag = { koi: 2 }; s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { ribbon: 1, wings: 1 }; },
+    steps: [{ eval: `__G.ui.openWings(0,'fish')` }, { wait: 600 }, { click: 'Give' }, { wait: 300 }],
+    node: (x) => x.actWingGive('fish', 'koi'),
+  },
+  'wing-claim': {
+    pre: (s) => { Object.assign(s, { level: 32, xp: 0, museum: { got: {}, ws: 3, w: { ore_copper: 1, ore_iron: 1, ore_gold: 1, gem_amethyst: 1, gem_emerald: 1, gem_ruby: 1 } } }); s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { ribbon: 1, wings: 1 }; },
+    steps: [{ eval: `__G.ui.openWings()` }, { wait: 600 }, { click: 'Claim' }, { wait: 300 }],
+    node: (x) => x.actWingClaim('mine'),
+  },
   'museum-place': {
     pre: (s) => { Object.assign(s, { level: 13, xp: 0, museum: { got: { golden: 1 } } }); s.stats = { golden: 10, harvest: 1500 }; s.achSeen = { golden: 2, harvest: 2 }; s.deco.push({ k: 'museum', c: 3, r: 26 }); },
     steps: [{ eval: `__G.ui.openMuseum()` }, { wait: 600 }, { click: 'Place' }],

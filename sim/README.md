@@ -132,6 +132,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `free-placement` | No two plots, buildings or pieces on one tile, nothing planted under a sprinkler, one road piece per tile (road may lie under anything but the pond), sane counts of put-away plots, and no more old-price pieces listed (`oldPaid`) than stand on the farm |
 | `hall` | Grange Hall rooms finished in order, nothing given beyond what the open room takes, building only once it has everything |
 | `drive` | Harvest Drive only with the hall whole, every tier at most once a week, token counts whole and never negative |
+| `museum-wings` | Museum wings: only known slots of open wings, each once, and a keepsake only from a full wing |
 | `ribbon-book` | Blue Ribbon Book prizes only from level 24 and only known ones; the building levels it remembers (`bTop`) stay within their tables |
 | `land` | Every parcel owned is a known one, once each, corners only after a neighbour, and nothing stands on land that is not owned |
 | `plots-kept` | Plots on the farm + put away only change by the land bought |
@@ -311,6 +312,10 @@ The `hall` system lets the players restore the hall with the game's own rules (`
 ## The weekly Harvest Drive (Dec 23)
 
 The `drive` system lets the players use the Harvest Drive with the game's own rules (`actDriveGive`, `actDriveExtra`, `actDriveBuy`; tiers, step and prices in `DRIVE`, `DRIVE_EXTRA`, `DRIVE_MAT`, `DRIVE_DECO`, `03_state.js`). It needs `hall`, and nothing happens before the Grand Reopening is over, so runs shorter than that are identical with and without it. On a visit to the hall (`visitChance`) the player pays the week's tiers in order from gold above `goldReserve` plus the price of the next purchase, then up to `extraPerWeek` of the repeating step while a Drive piece is still missing. Tier tokens buy nails or planks while the purchase that is waiting lacks them; everything else goes on the cheapest Drive piece not owned yet. Part of `approved` since Dec 23.
+
+## The Museum's wings (Dec 23)
+
+`--systems approved,wings` lets the players fill the Museum's wings with the game's own rules (`actWingGive`, `actWingClaim`; `WINGS`, `04_systems.js`). It needs `museum`; the first wing opens at level 26, which only the Idle Checker does not reach within 14 days. On a visit (`visitChance`) the player gives one of everything an open wing lacks and it holds beyond what orders and requests need, and claims keepsakes. A fish kind an open wing still lacks is not sold before one is given. The Golden wing fills by itself in every run that has a Museum at level 40. In `all`, not in `approved`.
 
 ## Calibration: recording a playtest
 
