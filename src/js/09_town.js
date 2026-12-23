@@ -36,11 +36,11 @@ Object.assign(Farm.prototype,{
   mayorSpot(){return this.spotFor('mayor',TPOS.mayor[0],TPOS.mayor[1]+T,1)},
   spawnMayor(instant){if(this.mayor)this.mayor.destroy();const at=this.mayorSpot(),v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;const spr=this.add.image(0,1,'mayor31',0).setScale(.5).setOrigin(.5,1);v.add([this.add.ellipse(0,0,10,3,0x000000,.22),spr]);v.spr=spr;this.mayor=v;this.visitorsCheck();
     const arrive=()=>{this.idle(v,6);const by=artTop(spr)-BUB_GAP,b=this.add.image(0,by,'bubble').setOrigin(.5,1);v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:by-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
-      spr.setInteractive(new Phaser.Geom.Rectangle(-6,-4,44,56),Phaser.Geom.Rectangle.Contains);spr.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.tap(.9);haptic();G.ui.openMayor()});v.ready=true};
+      this.tapVisitor(v,()=>{Snd.tap(.9);haptic();G.ui.openMayor()},[this.tapBox(spr,.5,3,2),this.tapBox(b,1,4)]);v.ready=true};
     if(instant)arrive();else this.poofIn(v,arrive)},
   mayorTick(){const s=this.townSpr&&this.townSpr.mayor;if(s&&s.frame.name===0&&G.st.level>TOWN_UNLOCK)s.setFrame(1);if(this.mayor&&!(this.mayor.scene&&this.mayor.spr.scene))this.mayor=null;if(!this.mayor&&this.townSpr&&this.townSpr.mayor&&!mayorMet())this.spawnMayor(false)},
   /* greeted: she goes in, and on a new farm the house goes up first */
-  mayorIn(first){const v=this.mayor;this.mayor=null;delete this.vSpots.mayor;if(v&&v.scene){v.ready=false;if(v.bub)v.bub.destroy();v.spr.disableInteractive();this.emHeart.explode(4,v.x,v.y-24);this.poofOut(v,first?1900:900)}
+  mayorIn(first){const v=this.mayor;this.mayor=null;delete this.vSpots.mayor;if(v&&v.scene){v.ready=false;if(v.bub)v.bub.destroy();this.emHeart.explode(4,v.x,v.y-24);this.poofOut(v,first?1900:900)}
     const s=this.townSpr.mayor;if(!first||!s)return;const [x,y]=TPOS.mayor;for(let i=0;i<8;i++)this.time.delayedCall(i*150,()=>{Snd.build(i);this.emDirt.explode(5,x-18+Math.random()*36,y-2)});
     this.time.delayedCall(700,()=>{if(!s.scene)return;s.setFrame(1).setScale(.5,.1);this.tweens.add({targets:s,scaleY:.5,duration:600,ease:'Back.Out'})});this.time.delayedCall(1200,()=>{this.emSpark.explode(12,x,y-24);Snd.level();this.buildGlows()})}
 });
