@@ -88,7 +88,9 @@ async function capture(name, c, r) {
     if (c.scene) await travel(g.page, c.scene);
     // state the scene's own create() would reset (e.g. the bite on the line) is set once the scene is open
     if (c.sceneSetup) await g.page.evaluate(`(()=>{const st=__G.st;${c.sceneSetup};})()`);
-    await g.page.waitForTimeout(300);
+    /* The farm ticks once a second, and the first tick after a setup fills in the day's quests, energy clocks and so on. The
+       Build cases start at a level where that happens, so they wait for it: otherwise it lands in the capture on some runs. */
+    await g.page.waitForTimeout(/st\.level=12;/.test(c.setup || '') ? 1200 : 300);
     const before = await g.page.evaluate('JSON.stringify(__G.st)');
     const d0 = await g.page.evaluate('__fjDraws()');
     // a number = constant roll for every random caller; {seq:[...]} = only the gameplay generator, scripted value by value
