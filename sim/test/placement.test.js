@@ -527,7 +527,7 @@ test('group: plots move as one block with crops, water and their sprinkler', () 
 });
 
 test('group: a removal pays what one by one would, and its undo brings all back or nothing', () => {
-  const ps = [[4, 24], [7, 24], [10, 24]], build = () => farm({ deco: ps.map(([c, r]) => ({ k: 'beehive', c, r, h: 2, t: 1 })), oldPaid: { hive: [600] }, gold: 1000 });
+  const ps = [[4, 24], [7, 24], [10, 24]], build = () => farm({ deco: ps.map(([c, r]) => ({ k: 'beehive', c, r, h: 3, t: 1 })), oldPaid: { hive: [600] }, gold: 1000 });
   const one = build(), s = build(), g = s.st.gold;
   for (const o of one.st.deco.slice()) assert.ok(one.do('actRemoveDeco', o).ok);
   const rc = s.do('actRemoveMany', s.st.deco.slice());
@@ -535,8 +535,6 @@ test('group: a removal pays what one by one would, and its undo brings all back 
   assert.strictEqual(rc.gold, s.st.gold - g);
   assert.strictEqual(s.st.gold, one.st.gold);
   assert.strictEqual(s.st.deco.length, 0);
-  s.st.gold -= 1;
-  s.sync();
   s.st.gold = rc.gold - 1;
   refused(s, 'cost', 'actRestoreMany', rc);
   s.st.gold = rc.gold + 500;
@@ -545,7 +543,7 @@ test('group: a removal pays what one by one would, and its undo brings all back 
   refused(s, 'blocked', 'actRestoreMany', rc);
   assert.ok(s.do('actRemoveDeco', s.st.deco[0]).ok);
   assert.ok(s.do('actRestoreMany', rc).ok);
-  assert.deepStrictEqual([...s.st.deco].map((o) => [o.c, o.r, o.h]).sort((x, y) => x[0] - y[0]), ps.map(([c, r]) => [c, r, 2]));
+  assert.deepStrictEqual([...s.st.deco].map((o) => [o.c, o.r, o.h]).sort((x, y) => x[0] - y[0]), ps.map(([c, r]) => [c, r, 3]));
   assert.deepStrictEqual([...s.st.oldPaid.hive], [600]);
   refused(s, 'none', 'actRestoreMany', rc);
 });
