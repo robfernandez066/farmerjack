@@ -126,10 +126,10 @@ class FishUI extends BaseUI{
     // top bar
     this.backBtn=this.button(u(44),u(34),u(78),u(44),{label:'Farm',icon:'arrowL',iconScale:.55,size:14,onTap:()=>this.leave()});
     const bx=u(86),bw=Math.max(u(110),Math.min(u(150),W-u(86)-u(148)));this.staW=bw-u(32);this.staX=bx+u(26);
-    this.staBg=this.slice(bx+bw/2,u(30),bw,u(26),'bar');this.img(bx+u(12),u(30),'hookIc',.55);
-    this.staFill=this.add.rectangle(this.staX,u(30),this.staW,u(12),0x5fa8d8).setOrigin(0,.5);this.staHi=this.add.rectangle(this.staX,u(26),this.staW,u(3),0xb6e3f7).setOrigin(0,.5);
-    this.staTxt=this.txt(this.staX+this.staW/2,u(31),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});
-    this.staSub=this.ntxt(bx+u(4),u(54),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
+    this.staBg=this.slice(bx+bw/2,u(24),bw,u(26),'bar');this.img(bx+u(12),u(24),'hookIc',.55);
+    this.staFill=this.add.rectangle(this.staX,u(24),this.staW,u(12),0x5fa8d8).setOrigin(0,.5);this.staHi=this.add.rectangle(this.staX,u(20),this.staW,u(3),0xb6e3f7).setOrigin(0,.5);
+    this.staTxt=this.txt(this.staX+this.staW/2,u(25),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});
+    this.staSub=this.ntxt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.tokChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.tokIc=this.img(W-u(122),u(34),'token',.5);this.tokIc.base=this.tokIc.scaleX;this.tokTxt=this.txt(W-u(108),u(33),'0',17,'#bff3ee',{ox:0,stroke:'#3d2b2e',bold:true});this.gainWatch([[0,()=>G.st.fish.tok,W-u(90),u(56),'#bff3ee']]);
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
     // row 2: bucket, bait, refill ad (only when out of stamina), dev
