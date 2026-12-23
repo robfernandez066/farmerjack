@@ -11,8 +11,8 @@ class BaseUI extends Phaser.Scene{
     if(!on){this.gC.setVisible(false);this.gH.setVisible(false);return}
     const kk=g.id+':'+g.i;if(this.gK!==kk){this.gK=kk;this.gBuild(s.t);this.gCam(s)}
     this.gC.setVisible(!!s.t);const tg=this.gPt(s);if(tg){this.gH.setVisible(true);this.gBob+=.12;this.gH.setPosition(tg.x,tg.y+u(10)+Math.sin(this.gBob)*u(6));/* near the top edge of the farm the camera can't center it: the text drops below the hand instead of covering it */if(s.wp){const c=this.gC;c.y=tg.y-u(34)<c.y0+c.h0/2&&Math.abs(tg.x-c.x)<c.w0/2+u(16)?tg.y+u(76)+c.h0/2:c.y0}}else this.gH.setVisible(false)}
-  gBuild(m){const c=this.gC,u=v=>this.u(v),W=this.W;c.removeAll(true);if(!m)return;const w=Math.min(W-u(68),u(340)),t=this.txt(0,0,m,16,'#4a2f22',{wrap:w-u(36)}),h=t.height+u(28);c.add(this.slice(0,0,w,h,'panel'));c.add(t);
-    if(this.sys.settings.key==='ui'){const roomy=W/2-w/2>u(190)&&W/2+w/2<W-u(150);c.y=(roomy?u(12):u(134))+h/2;c.x=roomy?W/2:Math.min(W/2,W-u(52)-w/2)}else{c.x=W/2;c.y=u(72)+h/2}
+  gBuild(m){const c=this.gC,u=v=>this.u(v),W=this.W;c.removeAll(true);if(!m)return;const w=Math.min(W-u(24),u(340)),t=this.txt(0,0,m,16,'#4a2f22',{wrap:w-u(36)}),h=t.height+u(28);c.add(this.slice(0,0,w,h,'panel'));c.add(t);
+    if(this.sys.settings.key==='ui'){c.x=W/2;c.y=u(DEV_BUILD?112:76)+h/2}else{c.x=W/2;c.y=u(72)+h/2}
     c.y0=c.y;c.w0=w;c.h0=h;c.setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
   gCam(s){if(s.wp&&G.farm&&G.farm.sys.isActive()){const p=s.wp();if(p)G.farm.panTo(p[0],p[1],G.farm.cameras.main.zoom,800)}}
   gPt(s){if(s.at)return s.at(this);if(s.wp){const p=s.wp();return p&&G.farm?G.farm.toScreen(p[0],p[1]):null}return null}
@@ -86,7 +86,7 @@ class BaseUI extends Phaser.Scene{
         if(o.pay){const ps=[['coin','+'+o.pay[0]],['star',`+${o.pay[1]} XP`]].map(([k,s])=>[this.img(0,y+GH/2,k,1),this.ntxt(0,y+GH/2,s,16,'#3d6b32',{ox:0})]),bw=(W-RG)/2;ps.forEach(([i,t],n)=>{const bx=x0+bw/2+n*(bw+RG),w=i.displayWidth+u(7)+t.width;i.x=bx-w/2+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(7);L.add([this.slice(bx,y+GH/2,bw,GH,'strip2'),i,t])})}
         if(!fits)L.refresh()},
       foot:o.fn?(c,b)=>{const q=this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:o.verb,size:16,style:ok?'btnP':'btnD',color:ok?'#193d21':'#807765',pitch:1.2,onTap:once(o.fn)});/* a greyed button ignores taps; the rule behind fn refuses too */q.enabled=ok;if(o.tutKey)q.tutKey=o.tutKey;if(o.onBtn)o.onBtn(q);c.add(q)}:null})}
-  gainWatch(list){/* Rob: gold, XP and tokens get the same +n popup as logs */const base=()=>list.forEach(w=>w.v=w[1]());base();this.events.on('wake',base);this.time.addEvent({delay:250,loop:true,callback:()=>list.forEach(w=>{const v=w[1]();if(v>w.v)this.gainPop(w[2],w[3],v-w.v,w[4]);w.v=v})})}
+  gainWatch(list){/* Rob: gold, XP and tokens get the same +n popup as logs */const base=()=>list.forEach(w=>w.v=w[1]());base();this.events.on('wake',base);this.time.addEvent({delay:250,loop:true,callback:()=>list.forEach(w=>{const v=w[1]();if(v>w.v)this.gainPop(typeof w[2]==='function'?w[2]():w[2],w[3],v-w.v,w[4]);w.v=v})})}
   gainPop(x,y,n,col='#b5ec8f'){/* Rob: quick repeat gains add up in one popup instead of stacking */const u=v=>this.u(v),key=Math.round(x)+','+Math.round(y),M=this._gp||(this._gp={}),o=M[key];
     if(o&&o.t.active&&typeof n==='number'&&typeof o.n==='number'){o.n+=n;o.t.setText('+'+o.n);this.tweens.killTweensOf(o.t);o.t.setAlpha(1).setY(y+u(5)).setScale(1.25);this.tweens.add({targets:o.t,scale:1,duration:160,ease:'Quad.Out'});o.fade();return}
     const t=this.txt(x,y,'+'+n,13,col,{stroke:'#3d2b2e',num:true}).setDepth(80).setAlpha(0),rec={t,n};M[key]=rec;rec.fade=()=>this.tweens.add({targets:t,alpha:0,y:y+u(10),delay:1000,duration:450,onComplete:()=>{t.destroy();if(M[key]===rec)delete M[key]}});

@@ -136,9 +136,9 @@ class MineUI extends BaseUI{
     this.input.on('pointerup',()=>{if(this.pressed)this.release(this.pressed,false)});
     this.backBtn=this.button(u(44),u(34),u(78),u(44),{label:'Farm',icon:'arrowL',iconScale:.55,size:14,onTap:()=>this.leave()});
     const bx=u(86),bw=Math.max(u(110),Math.min(u(150),W-u(86)-u(148)));this.enW=bw-u(32);this.enX=bx+u(26);
-    this.enBg=this.slice(bx+bw/2,u(30),bw,u(26),'bar');this.img(bx+u(12),u(30),'hudPick',.55);
-    this.enFill=this.add.rectangle(this.enX,u(30),this.enW,u(12),0xd0a060).setOrigin(0,.5);this.enHi=this.add.rectangle(this.enX,u(26),this.enW,u(3),0xf5dca0).setOrigin(0,.5);
-    this.enTxt=this.txt(this.enX+this.enW/2,u(31),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});this.enSub=this.txt(bx+u(4),u(54),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
+    this.enBg=this.slice(bx+bw/2,u(24),bw,u(26),'bar');this.img(bx+u(12),u(24),'hudPick',.55);
+    this.enFill=this.add.rectangle(this.enX,u(24),this.enW,u(12),0xd0a060).setOrigin(0,.5);this.enHi=this.add.rectangle(this.enX,u(20),this.enW,u(3),0xf5dca0).setOrigin(0,.5);
+    this.enTxt=this.txt(this.enX+this.enW/2,u(25),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});this.enSub=this.txt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.gmChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.gmIc=this.img(W-u(122),u(34),'gem_amethyst',.7);this.gmTxt=this.txt(W-u(100),u(33),'0',17,'#e8c8ff',{ox:0,stroke:'#3d2b2e',bold:true});
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
     this.countC=this.oreC=this.add.container(u(10),u(84));this.oreC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.oreIc=this.img(u(16),0,'ore_copper',.65);this.oreC.add(this.oreIc);this.oreTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.oreC.add(this.oreTxt);
@@ -178,10 +178,10 @@ class LumUI extends BaseUI{
     this.input.on('pointerup',()=>{if(this.pressed)this.release(this.pressed,false)});
     this.backBtn=this.button(u(44),u(34),u(78),u(44),{label:'Farm',icon:'arrowL',iconScale:.55,size:14,onTap:()=>this.leave()});
     const bx=u(86),bw=Math.max(u(110),Math.min(u(150),W-u(86)-u(148)));this.enW=bw-u(32);this.enX=bx+u(26);
-    this.enBg=this.slice(bx+bw/2,u(30),bw,u(26),'bar');this.img(bx+u(12),u(30),'iaxe',.55);
-    this.enFill=this.add.rectangle(this.enX,u(30),this.enW,u(12),0x7ac25a).setOrigin(0,.5);this.enHi=this.add.rectangle(this.enX,u(26),this.enW,u(3),0xc9f5a0).setOrigin(0,.5);
-    this.enTxt=this.txt(this.enX+this.enW/2,u(31),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});
-    this.enSub=this.txt(bx+u(4),u(54),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
+    this.enBg=this.slice(bx+bw/2,u(24),bw,u(26),'bar');this.img(bx+u(12),u(24),'iaxe',.55);
+    this.enFill=this.add.rectangle(this.enX,u(24),this.enW,u(12),0x7ac25a).setOrigin(0,.5);this.enHi=this.add.rectangle(this.enX,u(20),this.enW,u(3),0xc9f5a0).setOrigin(0,.5);
+    this.enTxt=this.txt(this.enX+this.enW/2,u(25),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});
+    this.enSub=this.txt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.plChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.plIc=this.img(W-u(122),u(34),'iplank',.8);this.plTxt=this.txt(W-u(100),u(33),'0',17,'#ffe6b0',{ox:0,stroke:'#3d2b2e',bold:true});
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
     this.countC=this.logC=this.add.container(u(10),u(84));this.logC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.logIc=this.img(u(16),0,'ilog',.75);this.logC.add(this.logIc);
