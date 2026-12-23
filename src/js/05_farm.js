@@ -50,8 +50,8 @@ class Farm extends Phaser.Scene{
     this.emSpark=this.add.particles(0,0,'pSpark',{speed:{min:10,max:40},lifespan:600,scale:{start:1,end:0},emitting:false}).setDepth(8001);
     this.emHeart=this.add.particles(0,0,'heart',{speed:{min:15,max:30},angle:{min:240,max:300},gravityY:-20,lifespan:900,scale:{start:.7,end:.3},alpha:{start:1,end:0},emitting:false}).setDepth(8001);
     const cam=this.cameras.main;this.camBounds();cam.setRoundPixels(false);
-    if(!G.viewSet){G.viewSet=1;this.openView();if(G.st.moreOpen)G.st.moreOpen=false}else this.fit();
-    if(!G.visHook){G.visHook=1;document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const f=G.farm;if(!f||!f.scene.isActive())return;G.st.moreOpen=false;if(G.ui&&!G.ui.modal&&G.ui.refreshHud)G.ui.refreshHud();f.openView()})} /* Rob: opening or reopening the game starts with the menu collapsed and the farm centered */
+    if(!G.viewSet){G.viewSet=1;this.openView()}else this.fit();
+    if(!G.visHook){G.visHook=1;document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const f=G.farm;if(!f||!f.scene.isActive())return;if(G.ui&&G.ui.popClose){G.ui.popClose();if(!G.ui.modal)G.ui.refreshHud()}f.openView()})} /* Rob: opening or reopening the game starts with nothing popped up and the farm centered */
     this.ptrs=new Map();
     this.input.addPointer(2);
     this.input.on('pointerdown',this.pd,this);this.input.on('pointermove',this.pm,this);this.input.on('pointerup',this.pu,this);this.input.on('pointerupoutside',this.pu,this);
@@ -63,7 +63,7 @@ class Farm extends Phaser.Scene{
     const onSleep=()=>this.layoutSet(false);this.events.on('wake',onWake);this.events.on('sleep',onSleep);this.events.once('shutdown',()=>{this.events.off('wake',onWake);this.events.off('sleep',onSleep);if(this.layHid)this.layHid.clear()});
   }
   openView(){/* frame the farmhouse, the plots and the farmer between the HUD bars */const st=G.st;if(!st.cam||G.layout){this.fit();return}const W=this.scale.width,H=this.scale.height,S=G.S,P=st.plots||[],late=P.some(p=>p.r>=24),far=!!(st.bpos&&st.bpos.home)||P.some(p=>p.c<14||p.c>22||p.r<17||p.r>25),/* plots or the farmhouse moved: frame wherever they are now */hb=bTiles('home',HOME_X,HOME_Y),mm=(f,a,d)=>far?f(d,...P.map(a)):0,
-    x0=far?(mm(Math.min,p=>p.c,hb[0])-.5)*T:9.5*T,x1=far?Math.max(x0+14.5*T,(mm(Math.max,p=>p.c,hb[2])+2.5)*T):24*T /* room for the side buttons */,y0=far?(mm(Math.min,p=>p.r,hb[1])-1)*T:13*T,y1=far?(mm(Math.max,p=>p.r,hb[3])+1.5)*T:(late?26:23.5)*T,top=104*S,bot=124*S;
+    x0=far?(mm(Math.min,p=>p.c,hb[0])-.5)*T:9.5*T,x1=far?Math.max(x0+14.5*T,(mm(Math.max,p=>p.c,hb[2])+2.5)*T):24*T ,y0=far?(mm(Math.min,p=>p.r,hb[1])-1)*T:13*T,y1=far?(mm(Math.max,p=>p.r,hb[3])+1.5)*T:(late?26:23.5)*T,top=92*S/* the order stand's bubble too */,bot=74*S/* the two bars */;
     const z=Math.max(G.z0*.5,Math.min(G.z0*1.1,(W-16*S)/(x1-x0),(H-top-bot)/(y1-y0)));const hw=(W-16*S)/2/z,hh=(H-top-bot)/2/z,cl=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v)),fx=STOP_X-20,fy=PATH_Y-12;/* the farmer roams now, so the opening view centers on his usual spot */st.zoom=z/G.z0;st.camX=cl(fx,x1-hw,x0+hw);st.camY=cl(fy,y1-hh,y0+hh)+(bot-top)/2/z;this.fit()} /* farmer as close to centre as the framing allows */
   fit(){const cam=this.cameras.main,st=G.layout&&this.layView||G.st;cam.setZoom(this.zlim(G.z0*(st.cam?st.zoom:1)));this.layBounds();cam.centerOn(st.camX&&st.cam?st.camX:CAM0.x,st.camY&&st.cam?st.camY:CAM0.y)}
   /* ---------- Layout Mode (Rob, Dec 22): a view inside Build mode. Everything that can be moved shows as a box of its exact tiles with
