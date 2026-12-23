@@ -5,12 +5,12 @@ class BaseUI extends Phaser.Scene{
   /* guide box + hand for the current step, in whichever scene the step belongs to */
   gTick(){const st=G.st;if(!st||!this.W)return;const s=gStep(),g=st.gd,key=this.sys.settings.key,u=v=>this.u(v);
     if(!this.gC){this.gC=this.add.container(0,0).setDepth(52).setVisible(false);this.gH=this.img(0,0,'hand',1).setVisible(false).setDepth(96).setOrigin(.4,0);this.gBob=0}
-    let on=!!(s&&(s.sc||'ui')===key&&st.tut>=99&&(!this.modal||s.inm||(s.deco&&this.modal===this.cat))&&!this.leaving&&Date.now()-(G.gdT||0)>=(s.dl||0));
+    let on=!!(s&&(s.sc||'ui')===key&&st.tut>=99&&(!this.modal||s.inm)&&!this.leaving&&Date.now()-(G.gdT||0)>=(s.dl||0));
     if(on&&key==='ui'&&(this.tutBox.visible||this.pointerTarget||(G.deco&&!s.deco)))on=false;
     if(on&&s.ok&&s.ok()){gEv(s.ev,this);return}
     if(!on){this.gC.setVisible(false);this.gH.setVisible(false);return}
     const kk=g.id+':'+g.i;if(this.gK!==kk){this.gK=kk;this.gBuild(s.t);this.gCam(s)}
-    this.gC.setVisible(!!s.t&&!(s.deco&&this.modal));const tg=this.gPt(s);if(tg){this.gH.setVisible(true);this.gBob+=.12;this.gH.setPosition(tg.x,tg.y+u(10)+Math.sin(this.gBob)*u(6));/* near the top edge of the farm the camera can't center it: the text drops below the hand instead of covering it */if(s.wp){const c=this.gC;c.y=tg.y-u(34)<c.y0+c.h0/2&&Math.abs(tg.x-c.x)<c.w0/2+u(16)?tg.y+u(76)+c.h0/2:c.y0}}else this.gH.setVisible(false)}
+    this.gC.setVisible(!!s.t);const tg=this.gPt(s);if(tg){this.gH.setVisible(true);this.gBob+=.12;this.gH.setPosition(tg.x,tg.y+u(10)+Math.sin(this.gBob)*u(6));/* near the top edge of the farm the camera can't center it: the text drops below the hand instead of covering it */if(s.wp){const c=this.gC;c.y=tg.y-u(34)<c.y0+c.h0/2&&Math.abs(tg.x-c.x)<c.w0/2+u(16)?tg.y+u(76)+c.h0/2:c.y0}}else this.gH.setVisible(false)}
   gBuild(m){const c=this.gC,u=v=>this.u(v),W=this.W;c.removeAll(true);if(!m)return;const w=Math.min(W-u(68),u(340)),t=this.txt(0,0,m,16,'#4a2f22',{wrap:w-u(36)}),h=t.height+u(28);c.add(this.slice(0,0,w,h,'panel'));c.add(t);
     if(this.sys.settings.key==='ui'){const roomy=W/2-w/2>u(190)&&W/2+w/2<W-u(150);c.y=(roomy?u(12):u(134))+h/2;c.x=roomy?W/2:Math.min(W/2,W-u(52)-w/2)}else{c.x=W/2;c.y=u(72)+h/2}
     c.y0=c.y;c.w0=w;c.h0=h;c.setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
@@ -152,10 +152,10 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
   /* scrolling part of a panel body: rows hidden above or below the window can't be tapped */
   panelList(c,b,y0,y1,contentH){const L=this.scrollList(c,b.w-this.u(10),y0,y1,contentH),H=c.mh,cover=(t,bt)=>{const z=this.add.zone(0,(t+bt)/2,b.w,bt-t).setInteractive();z.on('pointerdown',p=>p.__ui=p.downTime);c.add(z)};cover(-H/2,y0);cover(y1,H/2+this.u(8));return L}
   /* one row of cards that scrolls sideways: the window is x0..x1 wide and y..y+h tall; place cards from 0. to(v), pos() and show(a,b) as in scrollList */
-  rowList(c,x0,x1,y,h,contentW){const list=this.add.container(x0,y);list.isScroll=true;c.add(list);const W=this.W/2,H=c.y0,vw=x1-x0,max=Math.max(0,contentW-vw);let sc=0,drag=null;
+  rowList(c,x0,x1,y,h,contentW){const list=this.add.container(x0,y);list.isScroll=true;c.add(list);const W=this.W/2,H=c.y0,vw=x1-x0,max=Math.max(0,contentW-vw);let sc=0,drag=null;const live=()=>this.modal===c||(!this.modal&&c===this.decoPanel)/* Build's tray is not a popup */;
     if(max>0){const g=this.make.graphics({add:false});g.fillStyle(0xffffff);g.fillRect(W+x0,H+y,vw,h);list.setMask(g.createGeometryMask());list.once('destroy',()=>g.destroy())}
     const set=v=>{sc=Phaser.Math.Clamp(v,0,max);list.x=x0-sc;list.list.forEach(b=>{if(b.input)b.input.enabled=b.x-sc>0&&b.x-sc<vw})},inV=p=>p.x>=W+x0&&p.x<=W+x1&&p.y>=H+y&&p.y<=H+y+h;
-    const dn=p=>{drag=this.modal===c&&max>0&&inV(p)?{x:p.x,s:sc,moved:false}:null},mv=p=>{if(!drag||!p.isDown||this.modal!==c)return;if(!drag.moved&&Math.abs(p.x-drag.x)>this.u(8)){drag.moved=true;if(this.pressed)this.release(this.pressed,false)}if(drag.moved)set(drag.s-(p.x-drag.x))},up=()=>{drag=null},wh=(p,o,dx,dy)=>{if(this.modal===c&&inV(p))set(sc+(dx||dy)*.5)};
+    const dn=p=>{drag=live()&&max>0&&inV(p)?{x:p.x,s:sc,moved:false}:null},mv=p=>{if(!drag||!p.isDown||!live())return;if(!drag.moved&&Math.abs(p.x-drag.x)>this.u(8)){drag.moved=true;if(this.pressed)this.release(this.pressed,false)}if(drag.moved)set(drag.s-(p.x-drag.x))},up=()=>{drag=null},wh=(p,o,dx,dy)=>{if(live()&&inV(p))set(sc+(dx||dy)*.5)};
     const ev=[['pointerdown',dn],['pointermove',mv],['pointerup',up],['wheel',wh]];ev.forEach(e=>this.input.on(...e));list.once('destroy',()=>ev.forEach(e=>this.input.off(...e)));
     list.pos=()=>sc;list.to=set;list.show=(a,b)=>set(a<sc?a:b>sc+vw?b-vw:sc);return list}
   /* row of tabs; tabs=[[key,label]], cur = the open one */

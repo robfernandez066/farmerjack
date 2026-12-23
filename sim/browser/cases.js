@@ -42,6 +42,9 @@ const movedB = (k, c, r) => (a) => { a.planDecor(); const res = a.actMoveBuildin
 /* ... and with one Farm card picked. */
 const CARD = (k) => ERASE.replace('k:null,erase:true', `k:'${k}',erase:false`).replace("tab:'deco'", "tab:'farm'");
 
+/* The selected group is dragged from one tile to another (page only). */
+const GROUP = `((a,b,c,d)=>{const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),p=at(a,b);F.grpStart({w:F.toWorld(p.x,p.y)},p);F.moveTo(at(c,d));F.moveEnd()})`;
+
 /* Phase 3C: the capture's clock (capture-actions.js START), and a tap on the placed piece the farm drew for `prop`. */
 const START = Date.parse(require('../fixtures/saves/post-tutorial.json').start) + 3600000;
 const WEEK = Math.floor((Date.parse(DAY + 'T00:00:00Z') / 864e5 + 3) / 7); // weekKey() on that day
@@ -343,6 +346,32 @@ const CASES = {
     setup: `${BUILD_READY}Object.assign(st.plots[0],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});__G.farm.buildDeco()`,
     run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),p=st.plots[0];F.moveStartP(p,at(p.c,p.r));F.moveTo(at(18,22));F.moveEnd()`,
     node: (a, st) => a.actMovePlot(st.plots[0], 18, 22),
+  },
+  /* Build mode's "All" (Dec 22): a drag with Move on carries every piece of the kind; Remove takes them all; Undo brings them back */
+  'build-move-many': {
+    setup: `${BUILD_READY}st.deco=[{k:'fence_h',c:3,r:18},{k:'fence_h',c:4,r:18},{k:'bench',c:8,r:18}];__G.farm.buildDeco()`,
+    run: `__G.deco={k:null,erase:false,b:1,tab:'deco',pv:null,sel:{x:st.deco[0],all:true,mv:true}};${GROUP}(3,18,4,20)`,
+    node: (a, st) => a.actMoveMany(st.deco.slice(0, 2), 1, 2),
+  },
+  'build-move-many-refused-blocked': {
+    setup: `${BUILD_READY}st.deco=[{k:'fence_h',c:3,r:18},{k:'fence_h',c:4,r:18},{k:'bench',c:8,r:18}];__G.farm.buildDeco()`,
+    run: `__G.deco={k:null,erase:false,b:1,tab:'deco',pv:null,sel:{x:st.deco[0],all:true,mv:true}};${GROUP}(3,18,7,18)`,
+    node: (a, st) => a.actMoveMany(st.deco.slice(0, 2), 4, 0),
+  },
+  'build-move-many-plots': {
+    setup: `${BUILD_READY}Object.assign(st.plots[0],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});st.deco=[{k:'sprinkler',c:st.plots[1].c,r:st.plots[1].r}];__G.farm.buildDeco()`,
+    run: `__G.deco={k:null,erase:false,b:1,tab:'farm',pv:null,sel:{x:st.plots[0],all:true,mv:true}};${GROUP}(10,10,10,17)`,
+    node: (a, st) => a.actMoveMany(st.plots.slice(), 0, 7),
+  },
+  'build-remove-many': {
+    setup: `${BUILD_READY}st.deco=[{k:'fence_h',c:3,r:18},{k:'bench',c:8,r:18},{k:'fence_h',c:4,r:18}];__G.farm.buildDeco();${ERASE}`,
+    run: `__G.ui.rmGroup(st.deco.filter(o=>o.k==='fence_h'))`,
+    node: (a, st) => a.actRemoveMany(st.deco.filter((o) => o.k === 'fence_h')),
+  },
+  'build-remove-many-undo': {
+    setup: `${BUILD_READY}st.deco=[{k:'fence_h',c:3,r:18},{k:'fence_h',c:4,r:18}];__G.farm.buildDeco();${ERASE}`,
+    run: `__G.ui.rmGroup(st.deco.slice());__G.ui.decoUndo()`,
+    node: (a, st) => { const rc = a.actRemoveMany(st.deco.slice()); return a.actRestoreMany(rc); },
   },
   'plot-store': {
     setup: `${BUILD_READY}${ERASE}`,

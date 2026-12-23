@@ -184,6 +184,8 @@ function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why
   return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost}}
 /* A sprinkler landing on a plot: whatever grows there is gone, crop and seed (Rob, Dec 21: no refund). Returns the lost crop. */
 function clearPlot(c,r){const p=plotAt(c,r);if(!p)return null;const k=p.crop;p.crop=null;p.last=null;p.w=false;p.t=0;p.g=0;return k}
+/* what grows where these sprinklers would land when they shift by dc,dr: the crops clearPlot would take */
+const cropsUnder=(list,dc,dr)=>list.filter(o=>o.k==='sprinkler').map(o=>(plotAt(o.c+dc,o.r+dr)||{}).crop).filter(k=>k);
 /* Pick a placed piece up and set it down with its left tile at c,r. Free; it keeps everything it holds. */
 function actMoveDeco(o,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};if(o.c===c&&o.r===r)return{ok:false,why:'same'};const d=decoOf(o.k);
   const m=G.movO;G.movO=o;const free=tileFree(c,r,d);G.movO=m;if(!free)return{ok:false,why:'blocked'};o.c=c;o.r=r;return{ok:true,lost:d.sprk?clearPlot(c,r):null}}
@@ -216,6 +218,27 @@ function actMovePlot(p,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'lock
   const o=sprkAt(p.c,p.r),mp=G.movP,mo=G.movO;G.movP=p;if(o)G.movO=o;const free=tileFree(c,r,PLOT_D);G.movP=mp;G.movO=mo;if(!free)return{ok:false,why:'blocked'};p.c=c;p.r=r;if(o){o.c=c;o.r=r}return{ok:true,o:o||null}}
 function actStorePlot(p){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const i=st.plots.indexOf(p);if(i<0)return{ok:false,why:'unknown'};if(p.crop)return{ok:false,why:'crop'};if(plotBlocked(p))return{ok:false,why:'sprinkler'};st.plots.splice(i,1);st.plotStock=(st.plotStock||0)+1;return{ok:true}}
 function actPlacePlot(c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!(st.plotStock>0))return{ok:false,why:'none'};if(!tileFree(c,r,PLOT_D))return{ok:false,why:'blocked'};st.plotStock--;const p={c,r,crop:null,w:false,t:0};st.plots.push(p);return{ok:true,p}}
+/* ---- a whole group at once (Rob, Dec 22: Build mode's "All"). list = pieces from st.deco, or plots from st.plots. ---- */
+/* Which pieces of the group fit when all of it shifts by dc,dr: one true or false each. The group itself is off the farm while
+   it is checked; its pieces keep their distances, so they can't be in each other's way. */
+function groupFits(list,dc,dr){const st=G.st,deco=st.deco,plots=st.plots,S=new Set(list),ride=o=>o.k==='sprinkler'&&plots.some(p=>S.has(p)&&p.c===o.c&&p.r===o.r);
+  st.deco=deco.filter(o=>!S.has(o)&&!ride(o));st.plots=plots.filter(p=>!S.has(p));try{return manyTiles(()=>list.map(x=>tileFree(x.c+dc,x.r+dr,x.k?decoOf(x.k):PLOT_D)))}finally{st.deco=deco;st.plots=plots}}
+const inFarm=list=>Array.isArray(list)&&list.length>0&&new Set(list).size===list.length&&(list.every(x=>(G.st.deco||[]).includes(x))||list.every(x=>G.st.plots.includes(x)))&&list.every(x=>x.k===list[0].k);/* one kind only */
+/* Shift the group: every piece fits or nothing moves. Free. Everything keeps what it holds, and a plot takes its sprinkler along;
+   a sprinkler that lands on a planted plot costs that crop, as when it moves alone. */
+function actMoveMany(list,dc,dr){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!inFarm(list))return{ok:false,why:'unknown'};if(!dc&&!dr)return{ok:false,why:'same'};if(!groupFits(list,dc,dr).every(x=>x))return{ok:false,why:'blocked'};
+  const ride=list[0].k?[]:list.map(p=>sprkAt(p.c,p.r)).filter(o=>o);list.concat(ride).forEach(x=>{x.c+=dc;x.r+=dr});return{ok:true,n:list.length,lost:list[0].k==='sprinkler'?list.map(o=>clearPlot(o.c,o.r)).filter(k=>k):[]}}
+/* Take the group away, each piece by its own rule (actRemoveDeco, actStorePlot). Plots with a crop or a sprinkler on them stay.
+   The result is the receipt actRestoreMany needs. */
+function actRemoveMany(list){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!inFarm(list))return{ok:false,why:'unknown'};
+  if(!list[0].k){const ps=list.filter(p=>actStorePlot(p).ok);return ps.length?{ok:true,n:ps.length,plots:ps,gold:0,planks:0}:{ok:false,why:'crop'}}
+  /* actRemoveDeco refuses only a locked farm, a piece that is not placed (both checked above) or an unknown kind, so none can refuse halfway */if(!decoOf(list[0].k))return{ok:false,why:'unknown'};
+  const rcs=list.map(o=>actRemoveDeco(o));return{ok:true,n:rcs.length,rcs,gold:rcs.reduce((a,x)=>a+x.gold,0),planks:rcs.reduce((a,x)=>a+x.planks,0)}}
+/* Undo of actRemoveMany: all of it comes back, at what it paid out, or nothing does. */
+function actRestoreMany(rc){const st=G.st;if(!rc||!rc.ok||rc.back)return{ok:false,why:'none'};
+  if(rc.plots){if((st.plotStock||0)<rc.n)return{ok:false,why:'none'};if(!manyTiles(()=>rc.plots.every(p=>tileFree(p.c,p.r,PLOT_D))))return{ok:false,why:'blocked'};st.plotStock-=rc.n;st.plots.push(...rc.plots);rc.back=1;return{ok:true,n:rc.n}}
+  const last=rc.rcs[rc.n-1],d=last.d;if(ladAt(d)!==last.lad)return{ok:false,why:'ladder'};if(d.fest?!((st.festOwn||{})[d.k]>=rc.n):st.gold<rc.gold||st.lum.planks<rc.planks)return{ok:false,why:'cost'};
+  if(!manyTiles(()=>rc.rcs.every(x=>tileFree(x.o.c,x.o.r,x.d))))return{ok:false,why:'blocked'};[...rc.rcs].reverse().forEach(x=>actRestoreDeco(x));rc.back=1;return{ok:true,n:rc.n}}
 /* Sprinklers water the dry crops around them (SPRK_R tiles each way). Returns the plots watered. (was half of Farm.sprinkle) */
 function actSprinkle(tn=now()){const st=G.st,sp=(st.deco||[]).filter(o=>o.k==='sprinkler'),plots=[];if(sp.length)st.plots.forEach(p=>{if(!p.crop||p.w||p.f||plotStage(p,tn)===3)return;const o=sp.find(o=>Math.abs(o.c-p.c)<=SPRK_R&&Math.abs(o.r-p.r)<=SPRK_R);if(!o)return;p.w=true;p.t=tn;o.fx=1;plots.push(p)});
   return plots.length?{ok:true,plots}:{ok:false,why:'none'}}
