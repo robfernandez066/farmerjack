@@ -181,6 +181,8 @@ function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why
   return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost}}
 /* A sprinkler landing on a plot: whatever grows there is gone, crop and seed (Rob, Dec 21: no refund). Returns the lost crop. */
 function clearPlot(c,r){const p=plotAt(c,r);if(!p)return null;const k=p.crop;p.crop=null;p.last=null;p.w=false;p.t=0;p.g=0;return k}
+/* what grows where these sprinklers would land when they shift by dc,dr: the crops clearPlot would take */
+const cropsUnder=(list,dc,dr)=>list.filter(o=>o.k==='sprinkler').map(o=>(plotAt(o.c+dc,o.r+dr)||{}).crop).filter(k=>k);
 /* Pick a placed piece up and set it down with its left tile at c,r. Free; it keeps everything it holds. */
 function actMoveDeco(o,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};if(o.c===c&&o.r===r)return{ok:false,why:'same'};const d=decoOf(o.k);
   const m=G.movO;G.movO=o;const free=tileFree(c,r,d);G.movO=m;if(!free)return{ok:false,why:'blocked'};o.c=c;o.r=r;return{ok:true,lost:d.sprk?clearPlot(c,r):null}}
