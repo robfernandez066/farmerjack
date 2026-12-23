@@ -199,6 +199,15 @@ const LEDGER = {
     const d = rc.rcs[0].d;
     return { delta: d.fest ? [['gold', 0], [`festOwn.${d.k}`, -rc.n], ['deco.length', rc.n]] : [['gold', -rc.gold], ['lum.planks', -rc.planks], ['deco.length', rc.n]] };
   },
+  /* a drag that lays many: each piece at its one price, plots from what was put away */
+  actPaint: ({ a, args: [k], res }) => {
+    const plot = k === 'plot', out = res.gold !== (plot ? 0 : res.n * a.bItem(k).cost) ? [`${res.n} x ${k} cost ${res.gold}`] : [];
+    return { delta: [...STILL.slice(1), ['gold', -res.gold], ['deco.length', plot ? 0 : res.n], ['plots.length', plot ? res.n : 0], ['plotStock', plot ? -res.n : 0]], out };
+  },
+  actUnpaint: ({ args: [rc], res }) => {
+    const plot = rc.k === 'plot';
+    return { delta: [...STILL.slice(1), ['gold', res.gold], ['deco.length', plot ? 0 : -res.n], ['plots.length', plot ? -res.n : 0], ['plotStock', plot ? res.n : 0]], out: res.gold === rc.gold ? [] : ['a stroke paid back another amount'] };
+  },
   actPlacePlot: () => ({ delta: [...STILL, ['plots.length', 1], ['plotStock', -1]] }),
   actSprinkle: ({ prev, st, res }) => {
     const wet = (s) => s.plots.filter((p) => p.crop && p.w).length;

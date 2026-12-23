@@ -42,6 +42,8 @@ const movedB = (k, c, r) => (a) => { a.planDecor(); const res = a.actMoveBuildin
 /* ... and with one Farm card picked. */
 const CARD = (k) => ERASE.replace('k:null,erase:true', `k:'${k}',erase:false`).replace("tab:'deco'", "tab:'farm'");
 
+/* A finger drags from the middle of one tile to another (page only). */
+const STROKE = `((a,b,c,d)=>{const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),p=at(a,b);F.paint={c:a,r:b,n:0,x:p.x,y:p.y,k:__G.deco.k};F.paintTo(at(c,d));F.paintEnd()})`;
 /* The selected group is dragged from one tile to another (page only). */
 const GROUP = `((a,b,c,d)=>{const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),p=at(a,b);F.grpStart({w:F.toWorld(p.x,p.y)},p);F.moveTo(at(c,d));F.moveEnd()})`;
 
@@ -283,6 +285,17 @@ const CASES = {
     setup: `${BUILD_READY}st.deco=[];__G.farm.buildDeco();${CARD('path_dirt')}`,
     run: `__G.ui.decoTap(9,10)`,
     node: (a) => a.actPlaceDeco('path_dirt', 9, 10),
+  },
+  /* a drag with a card picked lays the piece on every tile it passes; one Undo takes the stroke back (Dec 23) */
+  'paint-stroke': {
+    setup: `${BUILD_READY}st.gold=17;st.deco=[{k:'path_stone',c:10,r:10}];__G.farm.buildDeco();${CARD('path_gravel')}`,
+    run: `${STROKE}(8,10,14,10)`,
+    node: (a) => a.actPaint('path_gravel', [8, 9, 10, 11, 12, 13, 14].map((c) => [c, 10])),
+  },
+  'paint-undo': {
+    setup: `${BUILD_READY}st.deco=[{k:'path_stone',c:10,r:10}];__G.farm.buildDeco();${CARD('path_gravel')}`,
+    run: `${STROKE}(8,10,14,10);__G.ui.decoUndo()`,
+    node: (a) => a.actUnpaint(a.actPaint('path_gravel', [8, 9, 10, 11, 12, 13, 14].map((c) => [c, 10])).rc),
   },
   'road-remove': {
     setup: `${BUILD_READY}st.deco=[{k:'path_dirt',c:20,r:22},{k:'path_stone',c:20,r:22}];__G.farm.buildDeco();${ERASE}`,

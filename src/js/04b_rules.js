@@ -182,6 +182,18 @@ function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why
   const cost=decoCost(d);if(st.gold<cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
   if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};st.deco.push(o);const lost=d.sprk?clearPlot(c,r):null;
   return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost}}
+/* ---- laying many at once with one drag (Rob, Dec 23). What a drag can lay: one tile, one fixed price, no limit. Everything whose price climbs or that
+   needs a careful spot is placed one by one. ---- */
+const canPaint=d=>!!d&&(d===PLOT_D||!((d.w||1)>1||(d.rows||1)>1||d.lad||d.max||d.fest||d.pl||needConf(bItem(d.k))));
+/* Lay piece k on these tiles in turn: a tile where it can't go is skipped, and it stops when the gold (or, for plots, what was put away) runs out: out says why.
+   rc = the receipt of the same stroke so far, which grows; actUnpaint takes the whole stroke back. */
+function actPaint(k,tiles,rc){const st=G.st,d=k==='plot'?PLOT_D:decoOf(k);if(!canPaint(d))return{ok:false,why:'unknown'};if(rc&&(rc.k!==k||rc.back))return{ok:false,why:'none'};
+  const made=[];let gold=0,why='blocked',out=null;for(const [c,r] of tiles){const x=d===PLOT_D?actPlacePlot(c,r):actPlaceDeco(k,c,r);if(x.ok){made.push(x.o||x.p);gold+=x.cost||0;continue}if(x.why==='blocked')continue;why=x.why;if(why==='gold'||why==='none')out=why;break}
+  if(!made.length)return{ok:false,why,out};rc=rc||{k,made:[],gold:0};rc.made.push(...made);rc.gold+=gold;return{ok:true,k,n:made.length,made,gold,out,rc}}
+/* Undo of a stroke: every piece of it goes, and exactly what it cost comes back. All of it, or nothing. */
+function actUnpaint(rc){const st=G.st;if(!rc||rc.back||!rc.made||!rc.made.length)return{ok:false,why:'none'};const plot=rc.k==='plot',L=plot?st.plots:st.deco,S=new Set(rc.made);
+  if(!rc.made.every(o=>L.includes(o)&&!(plot&&(o.crop||plotBlocked(o)))))return{ok:false,why:'none'};
+  for(let i=L.length-1;i>=0;i--)if(S.has(L[i]))L.splice(i,1);if(plot)st.plotStock=(st.plotStock||0)+S.size;st.gold+=rc.gold;rc.back=1;return{ok:true,n:S.size,gold:rc.gold}}
 /* A sprinkler landing on a plot: whatever grows there is gone, crop and seed (Rob, Dec 21: no refund). Returns the lost crop. */
 function clearPlot(c,r){const p=plotAt(c,r);if(!p)return null;const k=p.crop;p.crop=null;p.last=null;p.w=false;p.t=0;p.g=0;return k}
 /* what grows where these sprinklers would land when they shift by dc,dr: the crops clearPlot would take */
