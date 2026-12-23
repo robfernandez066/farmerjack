@@ -2,9 +2,6 @@
 
 /* Rob (Dec 18) hint standard: after the tutorial every hint says "You can now ...!", a pointer hand walks the player through the menus until they do it, then a short cozy note says what it's for. One guide at a time; later ones wait in st.gq. */
 const G_BW={coop:['Your hens moved in!',()=>[COOP_X,COOP_Y-20],null]/* Rob (Dec 20): no "keep them fed" closing note for coop or barn */,barn:['Cows moved in!',()=>[BARN_X,BARN_Y-20],null],kitch:['Jam Kitchen ready!',()=>[KITCH_X,KITCH_Y-24],'Cook your harvest into jams and other sweet treats.'],greenhouse:['Your Greenhouse is ready!',null,'Grow rare exotic crops in the cozy warmth of the greenhouse.'],loom:['Your Loom is ready!',null,"Spin your sheep's soft wool into cozy goods."],museum:['Your Museum is ready!',null,'Show off your finest treasures for the whole valley to see.'],creamery:['Your Creamery is ready!',null,'Churn fresh milk into butter and cheese.'],bakery:['The oven is warm!',null,'Fresh flour makes warm bread. Villagers love it!']};
-/* Rob (Dec 20) chain hints: some buildings unlock from the first of an item, not a level. Hidden in Build mode until then; the hint names the item first */
-const CHAIN={bakery:['flour',"Fresh flour! Let's build a Bakery."],creamery:['milk',"Fresh milk! Let's build a Creamery."],loom:['wool',"Soft wool! Let's build a Loom."]};
-function chainOpen(k){const c=CHAIN[k];if(!c)return true;const st=G.st;return madeOnce(c[0])||(st.deco||[]).some(o=>o.k===k)||(k==='bakery'&&madeOnce('bread'))}
 const gSpr=n=>()=>{const o=G.farm&&G.farm[n];return o&&o.active!==false?[o.x,o.y-18]:null};
 const GUIDES={
   home:{s:[{t:'You can now upgrade your farmhouse!',wp:gSpr('houseSpr'),ev:'home'}],end:'Your farmhouse grows with your farm. Reach its goals to make it bigger and cozier!'},

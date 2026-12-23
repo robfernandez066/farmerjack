@@ -65,6 +65,9 @@ function madeSeed(s){const m={},st=s.stats||{},on=(k,c)=>{if(c)m[k]=1};Object.ke
   on('bread',st.bread>0||(s.mill&&s.mill.built));on('egg',st.egg>0||(s.coop&&s.coop.built&&!s.coop.first));on('milk',st.milk>0);on('honey',st.honey>0);on('wool',s.barn&&s.barn.sfirst);return m}
 function noteMade(k,n){const st=G.st;if(!st.made)st.made={};st.made[k]=(st.made[k]||0)+(n||1)}
 const madeOnce=k=>!!(G.st.made&&G.st.made[k]>0);
+/* Rob (Dec 20) chain hints: some buildings unlock from the first of an item, not a level. Hidden in Build mode until then; the hint names the item first */
+const CHAIN={bakery:['flour',"Fresh flour! Let's build a Bakery."],creamery:['milk',"Fresh milk! Let's build a Creamery."],loom:['wool',"Soft wool! Let's build a Loom."]};
+function chainOpen(k){const c=CHAIN[k];if(!c)return true;const st=G.st;/* one that is placed or in storage always counts */return madeOnce(c[0])||(st.deco||[]).some(o=>o.k===k)||(st.store||[]).some(o=>o.k===k)||(k==='bakery'&&madeOnce('bread'))}
 /* Mill -> flour save migration (Rob, Dec 20): a save that already has a Mill gets a free Bakery placed near it; bread
    waiting in the Mill goes to the barn, bread still grinding moves to the Bakery queue; a Mill tutorial in progress
    restarts at the flour step. Runs once, when the farm scene is up (it needs the farm layout to find a free spot). */

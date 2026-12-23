@@ -703,3 +703,11 @@ test('group: plots are put away with what grows on them; those under a sprinkler
   assert.strictEqual(s.st.plots.length, n);
   assert.strictEqual(s.st.plotStock || 0, 0);
 });
+
+test('storage: a stored building that opens with a first good keeps its card, even if that good was never recorded', () => {
+  const s = farm({ deco: [{ k: 'bakery', c: 18, r: 26 }], made: {} });
+  assert.ok(s.api.chainOpen('bakery'));
+  assert.ok(s.do('actRemoveDeco', s.st.deco[0]).ok);
+  assert.deepStrictEqual([s.st.deco.length, s.st.store.length, s.api.chainOpen('bakery')], [0, 1, true]);
+  assert.ok(!s.api.chainOpen('loom'));
+});
