@@ -1,0 +1,89 @@
+{
+ "case": "wing-give-fish",
+ "src": "d446b9df19ea",
+ "pre": "(s) => { Object.assign(s, { level: 28, xp: 0, museum: { got: {}, ws: 2 } }); s.fish.log = { minnow: 3, koi: 1 }; s.fish.bag = { koi: 2 }; s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { ribbon: 1, wings: 1 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openWings(0,'fish')"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Give"
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "fish.bag.koi",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "museum.w",
+     "after": {
+      "koi": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "fish.bag.koi",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "museum.w",
+     "after": {
+      "koi": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "fish.bag.koi",
+     "before": 2,
+     "after": 1
+    },
+    {
+     "path": "museum.w",
+     "after": {
+      "koi": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

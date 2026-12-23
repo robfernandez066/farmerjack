@@ -316,6 +316,21 @@ const STATE = [
     },
   },
   {
+    id: 'museum-wings', desc: 'Museum wings: only known slots of wings that are open, each once; a keepsake only from a full wing',
+    check: ({ api, st }) => {
+      const M = st.museum || {}, out = [], slots = {};
+      if (!M.w && !M.gold && !M.wk) return out;
+      for (const w of api.WINGS) for (const k of w.l()) slots[(w.auto ? 'gold.' : 'w.') + k] = w;
+      for (const f of ['w', 'gold']) for (const [k, v] of Object.entries(M[f] || {})) {
+        const w = slots[`${f}.${k}`];
+        if (!w || v !== 1) out.push(`wing slot ${k} = ${v}`);
+        else if (st.level < w.lv) out.push(`${k} given to the ${w.name} wing at level ${st.level}`);
+      }
+      for (const id of Object.keys(M.wk || {})) { const w = api.wingOf(id); if (!w) out.push(`unknown wing ${id}`); else if (!api.wingFull(w)) out.push(`the ${w.name} keepsake from a wing that is not full`); }
+      return out;
+    },
+  },
+  {
     id: 'ribbon-book', desc: 'Blue Ribbon Book: prizes only from its level, each a known one; remembered building levels are whole and within their tables',
     check: ({ api, st }) => {
       const out = [], got = Object.keys((st.rib && st.rib.got) || {});

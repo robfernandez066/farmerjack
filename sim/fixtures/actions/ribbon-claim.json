@@ -1,7 +1,7 @@
 {
  "case": "ribbon-claim",
- "src": "d4142123fbd6",
- "pre": "(s) => { Object.assign(s, { level: 24, xp: 0 }); s.made = {}; for (const k of 'wheat carrot turnip pumpkin strawberry corn blueberry sunflower lavender bread flour egg milk honey jam pie cheese butter'.split(' ')) s.made[k] = 1; for (const k of ['minnow', 'perch', 'carp', 'trout', 'koi', 'moonfin', 'crystal_pike', 'sun_koi']) s.fish.log[k] = 1; s.rib = { got: {}, seen: 1 }; s.gdone = { ribbon: 1 }; }",
+ "src": "2b0f44d5393a",
+ "pre": "(s) => { Object.assign(s, { level: 24, xp: 0 }); s.made = {}; for (const k of 'wheat carrot turnip pumpkin strawberry corn blueberry sunflower lavender bread flour egg milk honey jam pie cheese butter apple peach wool cloth'.split(' ')) s.made[k] = 1; for (const k of ['minnow', 'perch', 'carp', 'trout', 'koi', 'moonfin', 'crystal_pike', 'sun_koi']) s.fish.log[k] = 1; s.rib = { got: {}, seen: 1 }; s.gdone = { ribbon: 1 }; }",
  "steps": [
   {
    "eval": "__G.ui.openAch(0,'rib')"

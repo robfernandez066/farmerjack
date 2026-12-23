@@ -30,7 +30,7 @@ function actWater(p,touched){const st=G.st;if(!p.crop||p.w)return{ok:false,why:'
 /* Harvest ripe plot p: crop (+1 on a double), XP, quest progress, golden-crop gold. Level-ups are checked separately (levelUps). */
 function actHarvest(p){const st=G.st;if(plotStage(p)!==3)return{ok:false,why:'unripe'};const crop=p.crop,gold=p.g;p.g=0;p.crop=null;p.last=crop;p.w=false;p.t=0;
   const dbl=grand()<.04*fb('lucky')+toolV('scythe')+jb('koi')+pb('dbl'),n=1+(dbl?1:0);st.items[crop]=(st.items[crop]||0)+n;noteMade(crop,n);st.xp+=CROPS[crop].xp;
-  qProg('harvest',{crop,n});let bonus=0;if(gold){bonus=Math.max(30,CROPS[crop].sell*12);st.gold+=bonus;st.stats=st.stats||{};st.stats.golden=(st.stats.golden||0)+1}
+  qProg('harvest',{crop,n});let bonus=0;if(gold){bonus=Math.max(30,CROPS[crop].sell*12);st.gold+=bonus;st.stats=st.stats||{};st.stats.golden=(st.stats.golden||0)+1;/* the Museum's Golden wing */if(wingOpen(wingOf('golden'))&&hasMuseum()){const M=musSt();(M.gold=M.gold||{})[crop]=1}}
   return{ok:true,crop,n,dbl,xp:CROPS[crop].xp,bonus}}
 
 /* ---- levels (was UI.checkLevel) ---- */
@@ -430,6 +430,13 @@ function actJewelReroll(t){const st=G.st,p=st.jewel&&st.jewel.eq[t];if(!p)return
 /* Put an earned trophy on show in the Museum: more order gold for each (MUS_GOLD). */
 function actPlaceTrophy(id){const st=G.st,t=TROPHIES.find(x=>x.id===id);if(!hasMuseum())return{ok:false,why:'unbuilt'};if(!t)return{ok:false,why:'unknown'};if(st.museum&&st.museum.got[id])return{ok:false,why:'placed'};if(trophyVal(t)<t.n)return{ok:false,why:'unearned'};
   musSt().got[id]=1;return{ok:true,id}}
+
+/* Give one k to a Museum wing: its slot is empty and the player holds one (goods and ore from stock, a fish from the bag). */
+function actWingGive(id,k){const st=G.st,w=wingOf(id);if(!hasMuseum())return{ok:false,why:'unbuilt'};if(!w)return{ok:false,why:'unknown'};if(!wingOpen(w))return{ok:false,why:'level'};if(w.auto||!w.l().includes(k))return{ok:false,why:'slot'};if(wingHas(w,k))return{ok:false,why:'given'};if(wingHeld(w,k)<1)return{ok:false,why:'none'};
+  (id==='fish'?st.fish.bag:st.items)[k]--;const M=musSt();(M.w=M.w||{})[k]=1;return{ok:true,k,full:wingFull(w)}}
+/* The keepsake of a full wing, once. */
+function actWingClaim(id){const st=G.st,w=wingOf(id);if(!hasMuseum())return{ok:false,why:'unbuilt'};if(!w)return{ok:false,why:'unknown'};if(!wingOpen(w))return{ok:false,why:'level'};if(wingGot(w))return{ok:false,why:'claimed'};if(!wingFull(w))return{ok:false,why:'slots'};
+  const M=musSt();(M.wk=M.wk||{})[id]=1;st.festOwn=st.festOwn||{};st.festOwn[w.keep]=(st.festOwn[w.keep]||0)+1;return{ok:true,k:w.keep}}
 
 /* A Blue Ribbon Book prize (i = its place in RIB_PRIZES), once the Book is that full: decor, looks only. Claimed stays claimed, also when new content lowers the percent. */
 function actRibClaim(i){const st=G.st,p=RIB_PRIZES[i];if(!ribOpen())return{ok:false,why:'locked'};if(!p)return{ok:false,why:'unknown'};if(ribGot(i))return{ok:false,why:'claimed'};if(ribPct()<p.at)return{ok:false,why:'percent'};

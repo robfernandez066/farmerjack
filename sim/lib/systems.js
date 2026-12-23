@@ -5,7 +5,7 @@
    Phase 3C systems (Dec 22), the Build-mode producers: sprinklers (sprk), compost bins (comp), beehives (hive), fruit
    trees (fruit), the greenhouse (gh), sheep and the Loom (sheep).
    Phase 3D systems (Dec 22): the Market Wagon (wagon), the mine and its picks (mine), the Jeweler (jewel), the Museum (museum).
-   Dec 22: the Grange Hall (hall); the 8 parcels of new land (land); the daily ad nail at the Blacksmith (nailAd); Dec 23: the weekly Harvest Drive (drive), only with hall; the paid nail pouch (pouch) is a payer's habit, see PAYER.
+   Dec 22: the Grange Hall (hall); the 8 parcels of new land (land); the daily ad nail at the Blacksmith (nailAd); Dec 23: the weekly Harvest Drive (drive), only with hall; the Museum's wings (wings), only with museum; the paid nail pouch (pouch) is a payer's habit, see PAYER.
    Each is switched on separately, per batch, and each profile says how often and how well that kind of player uses
    it (config/systems/<profile>.json). The profile files themselves stay unchanged. No system listed = the historical
    player (Phase 2B / PR 7 behaviour, no extra random draws), kept for regression comparisons. */
@@ -14,7 +14,7 @@ const path = require('path');
 const DIR = path.join(__dirname, '..', 'config', 'systems');
 
 const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped', 'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep',
-  'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'land', 'drive'];
+  'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'land', 'drive', 'wings'];
 /* What only a paying player does (settings under `payer`). Never part of 'all' or 'approved': the baseline is a free player. */
 const PAYER = ['pouch'];
 /* Test versions of the game itself, not habits: `calm` = the Dev menu's calmer timers (Dec 23, for Rob's playtest; not approved). Never part of 'all' or 'approved'. */

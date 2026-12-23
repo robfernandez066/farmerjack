@@ -48,6 +48,9 @@ const LEDGER = {
       out: st.order ? ['order still open after it was paid (could be paid twice)'] : [],
     };
   },
+  // the Museum's wings: one of the item for its slot; a full wing for its keepsake. Neither pays anything
+  actWingGive: ({ args: [id, k] }) => ({ delta: [[`${id === 'fish' ? 'fish.bag' : 'items'}.${k}`, -1], [`museum.w.${k}`, 1], ['gold', 0], ['xp', 0]] }),
+  actWingClaim: ({ a, args: [id] }) => ({ delta: [[`festOwn.${a.wingOf(id).keep}`, 1], [`museum.wk.${id}`, 1], ['gold', 0], ['xp', 0], ['nails', 0], ['lum.planks', 0]] }),
   // a Blue Ribbon Book prize: one decor piece, nothing else
   actRibClaim: ({ a, args: [i] }) => ({ delta: [[`festOwn.${a.RIB_PRIZES[i].k}`, 1], ['gold', 0], ['xp', 0], ['nails', 0], ['lum.planks', 0]] }),
   // a full stamp card for its piece: the next of the six, then the player's pick
