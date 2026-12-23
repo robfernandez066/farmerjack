@@ -152,7 +152,7 @@ const shadeOf=d=>d.k.startsWith('tree')?'tree':'small';
    o.grow = [sideways, down] in world px where the art's own size says too little (a trunk under a wide crown); o.tile = the piece joins its neighbours,
    so the shadow stops at the picture's edge; o.oval = [w,h] for small animals; o.y = the ground line while the sprite hops;
    o.still = scenery that never changes; o.skip = a frame that is only bare ground */
-const SHADE_A=.22,SHADE_PIC={};
+const SHADE_A=.22,SHADE_PIC={};let SHADE_N=0;
 function shadePic(sc,im,px,o){const f=im.frame,src=f.source.image,k='shd_'+im.texture.key+'|'+f.name+'|'+px+(o.grow||'')+(o.tile?'t':''),was=SHADE_PIC[k];if(was&&was.src===src)return was;
   const w=f.cutWidth,h=f.cutHeight,W=Math.ceil(w/px),H=Math.ceil(h/px),on=new Uint8Array(W*H);let x0=W,x1=-1,bot=-1;
   try{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(src,f.cutX,f.cutY,w,h,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
@@ -164,11 +164,12 @@ function shadePic(sc,im,px,o){const f=im.frame,src=f.source.image,k='shd_'+im.te
   /* a column stands on the ground when its lowest pixel is near the lowest one of all; eaves, arms and branches don't */
   const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v))),n=x1-x0+1,band=cl(n*.2,2,9),[rx,ry]=o.grow||[cl(n*.09,2,4),cl(n*.06,2,3)],P=8,g=new PG(W+P*2,band+P*2);
   foot.forEach((b,a)=>{if(b<=bot-band)return;for(let y=Math.max(b-1,bot-band+1);y<=b;y++)for(let j=-ry;j<=ry;j++)for(let i=-rx;i<=rx;i++)if((i/(rx+.5))**2+(j/(ry+.5))**2<=1&&!(o.tile&&(a+i<0||a+i>=W)))g.set(a+i+P,y-bot+band-1+j+P,'#000000')});
-  g.tex(sc,k);return SHADE_PIC[k]={src,k,ox:(im.originX*W+P)/g.w,/* from the sprite's own origin down to the top of this picture */top:bot-band+1-P,H,oy:im.originY}}
-function castShade(sc,im,o={}){const rest=Math.abs(im.scaleX),px=Math.max(1,Math.round(1/rest)),sh=o.oval?sc.add.ellipse(im.x,im.y,o.oval[0],o.oval[1],0x000000,SHADE_A):sc.add.image(im.x,im.y,'__DEFAULT').setOrigin(0,0);/* the pond's, woods' and mine's ground lies at -1000 */sh.setDepth(sc.groundImg?-4000:-900);let was=null,pic=null;
+  g.tex(sc,k);return SHADE_PIC[k]={src,k,ox:(im.originX*W+P)/g.w,/* from the sprite's own origin down to the top of this picture */top:bot-band+1-P,H,z:SHADE_N++*.001}}
+function castShade(sc,im,o={}){const rest=Math.abs(im.scaleX),px=Math.max(1,Math.round(1/rest)),sh=o.oval?sc.add.ellipse(im.x,im.y,o.oval[0],o.oval[1],0x000000,SHADE_A):sc.add.image(im.x,im.y,'__DEFAULT').setOrigin(0,0);/* the pond's, woods' and mine's ground lies at -1000 */const z=sc.groundImg?-4000:-900;sh.setDepth(z);let was=null,pic=null,lx,ly,ls,la,lv,lf;
   const tick=()=>{if(o.oval){sh.setPosition(im.x,(o.y?o.y():im.y)-.5).setVisible(im.visible&&!im.flying);return}
-    if(im.frame!==was){was=im.frame;pic=shadePic(sc,im,px,o);if(pic.k)sh.setTexture(pic.k)}
-    const v=!!pic.k&&im.visible&&im.frame.name!==o.skip;sh.setVisible(v);if(!v)return;const k=px*rest;/* 1, or a hair off it where the art's scale is odd */
+    if(im.frame!==was){was=im.frame;pic=shadePic(sc,im,px,o);if(pic.k)sh.setTexture(pic.k).setDepth(z+pic.z)/* the same pictures one after another: faster to draw */}
+    /* most pieces stand still: nothing to do unless the sprite changed */else if(im.x===lx&&im.y===ly&&im.scaleX===ls&&im.alpha===la&&im.visible===lv&&im.flipX===lf)return;lx=im.x;ly=im.y;ls=im.scaleX;la=im.alpha;lv=im.visible;lf=im.flipX;
+    const v=!!pic.k&&lv&&im.frame.name!==o.skip;sh.setVisible(v);if(!v)return;const k=px*rest;/* 1, or a hair off it where the art's scale is odd */
     sh.setOrigin(im.flipX?1-pic.ox:pic.ox,0).setFlipX(im.flipX).setScale(im.scaleX/rest*k,k).setAlpha(SHADE_A*im.alpha).setPosition(im.x,im.y+(pic.top-im.originY*pic.H)*k)};
   tick();if(o.still)return sh;sc.events.on('postupdate',tick);im.once('destroy',()=>{sc.events.off('postupdate',tick);sh.destroy()});return sh}
 /* Dirt Road pixels. has(c,r) = is there road on this tile. The edge waves with the world position and joins on to neighbours, so tiles side by side

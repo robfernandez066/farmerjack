@@ -256,7 +256,9 @@ class Farm extends Phaser.Scene{
   }
   birdFly(b,to){if(!b.active||b.flying||!to)return;b.flying=1;b.setFlipX(to.x<b.x);let f=0;const ev=this.time.addEvent({delay:90,loop:true,callback:()=>{f^=1;b.active&&b.setFrame(b.row*5+3+f)}});b.setDepth(9000);const mx=(b.x+to.x)/2,my=Math.min(b.y,to.y)-40,o={t:0},x0=b.x,y0=b.y;
     this.tweens.add({targets:o,t:1,duration:1400,ease:'Sine.InOut',onUpdate:()=>{const t=o.t;b.setPosition((1-t)*(1-t)*x0+2*(1-t)*t*mx+t*t*to.x,(1-t)*(1-t)*y0+2*(1-t)*t*my+t*t*to.y)},onComplete:()=>{ev.remove();b.flying=0;b.gy=to.y;if(b.active){b.setFrame(b.row*5);b.setDepth(b.y)}}})}
-  buildDeco(){this.layNew=true;(this.decoObjs||[]).forEach(o=>o.destroy());this.decoObjs=[];(G.st.deco||[]).forEach(o=>{if(!carried(o)&&!decoOf(o.k).road){const s=this.decoSprite(o),d=decoOf(o.k);this.decoObjs.push(s);if(!d.g&&!d.shape&&!d.flat)castShade(this,s,d.fruit?{grow:[5,2]}:{tile:d.k.startsWith('fence')})}});this.paintGround();this.buildGlows();if(this.refreshHives)this.refreshHives();if(this.lifeObjs&&!this.moving)this.buildLife();if(!this.moving)this.afterBuild()}
+  /* a placed piece on the farm, with its shadow. decoSprite alone is for a piece in hand */
+  decoAdd(o){const s=this.decoSprite(o),d=decoOf(o.k);this.decoObjs.push(s);if(!d.g&&!d.shape&&!d.flat)castShade(this,s,d.fruit?{grow:[5,2]}:{tile:d.k.startsWith('fence')});return s}
+  buildDeco(){this.layNew=true;(this.decoObjs||[]).forEach(o=>o.destroy());this.decoObjs=[];(G.st.deco||[]).forEach(o=>{if(!carried(o)&&!decoOf(o.k).road)this.decoAdd(o)});this.paintGround();this.buildGlows();if(this.refreshHives)this.refreshHives();if(this.lifeObjs&&!this.moving)this.buildLife();if(!this.moving)this.afterBuild()}
   /* The road is one picture under everything that stands on the farm. When a road tile came, went or moved, only the tiles near it are painted again (an edge
      looks two tiles far). Nothing can be placed on the rim of the player's land, so a road that leads up to it runs on into the forest or off the map. The pond's
      glints follow the pond. */
