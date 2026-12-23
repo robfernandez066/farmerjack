@@ -182,6 +182,8 @@ const CAM0={x:17.5*T,y:19.4*T};
 let MILL_X=25.5*T,MILL_Y=19.6*T;const CARP_X=16*T;
 /* ---- shop + ads (Rob: opt-in small buttons only, never popups; ad-skip keeps every daily cap) [prices are guesses] ---- */
 const AD_ORDER_MAX=10,AD_ORDER_MUL=2;
+/* Every order given with the ad earns a stamp. A full card is one of these pieces, in this order; once all are earned the player picks. Looks only, never sold */
+const STAMP_CARD=20,STAMP_DECO=['stamp_gnome','stamp_toadstools','stamp_pinwheel','stamp_birdhouse','stamp_wheelbarrow','stamp_cat'];
 const PRODUCTS={
   supporter:{name:'Supporter',price:'$11.99',ico:'icAdSkip',desc:'Ad-skip and all three helpers, for good.',own:['adSkip','autoFish','autoChop','autoMine']},
   adSkip:{name:'Ad-skip',price:'$4.99',ico:'icAdSkip',desc:'Skip every ad for good: rewards are claimed instantly. Daily limits stay the same.'},

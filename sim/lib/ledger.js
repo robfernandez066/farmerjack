@@ -44,10 +44,12 @@ const LEDGER = {
     const giftDelta = gifts.flatMap((g) => [['gold', g.gold], ['xp', g.xp], ...Object.entries(g.items || {}).map(([k, n]) => [`items.${k}`, n]), ...Object.entries(g.seeds || {}).map(([k, n]) => [`seeds.${k}`, n])]);
     // multi-item orders (Dec 20 design review): every line is handed over, all or nothing
     return {
-      delta: [...a.orderLines(o).map((l) => [`items.${l.crop}`, -l.qty]), ['gold', o.gold * mul], ['xp', o.xp], ...giftDelta],
+      delta: [...a.orderLines(o).map((l) => [`items.${l.crop}`, -l.qty]), ['gold', o.gold * mul], ['xp', o.xp], ['shop.stamps', mul > 1 ? 1 : 0], ...giftDelta],
       out: st.order ? ['order still open after it was paid (could be paid twice)'] : [],
     };
   },
+  // a full stamp card for its piece: the next of the six, then the player's pick
+  actStampCard: ({ a, prev, args: [k] }) => ({ delta: [['shop.stamps', -a.STAMP_CARD], ['shop.stampGot', 1], [`festOwn.${a.STAMP_DECO[prev.shop.stampGot || 0] || k}`, 1], ['gold', 0], ['xp', 0]], out: [] }),
   actSellBin: ({ a, args: [k], res }) => ({ delta: [[`items.${k}`, -res.n], ['gold', res.n * a.binPrice(k)]] }),
   actBuyExpansion: ({ a, prev, st, args: [i] }) => {
     const e = a.EXPANSIONS[i];

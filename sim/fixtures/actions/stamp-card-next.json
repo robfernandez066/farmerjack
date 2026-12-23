@@ -1,0 +1,104 @@
+{
+ "case": "stamp-card-next",
+ "src": "1969ef99c454",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.shop.stamps = 21; s.shop.stampGot = 2; }",
+ "steps": [
+  {
+   "eval": "__G.ui.goBuild=()=>{};__G.ui.openStamps()"
+  },
+  {
+   "wait": 900
+  },
+  {
+   "click": "Place"
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "shop.stamps",
+     "before": 21,
+     "after": 1
+    },
+    {
+     "path": "shop.stampGot",
+     "before": 2,
+     "after": 3
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "festOwn",
+     "after": {
+      "stamp_pinwheel": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "shop.stamps",
+     "before": 21,
+     "after": 1
+    },
+    {
+     "path": "shop.stampGot",
+     "before": 2,
+     "after": 3
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "festOwn",
+     "after": {
+      "stamp_pinwheel": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "shop.stamps",
+     "before": 21,
+     "after": 1
+    },
+    {
+     "path": "shop.stampGot",
+     "before": 2,
+     "after": 3
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "festOwn",
+     "after": {
+      "stamp_pinwheel": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

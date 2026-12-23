@@ -1,7 +1,7 @@
 {
  "case": "smith-pouch",
- "src": "98f40ffc9a5c",
- "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; }",
+ "src": "ff69b786cf73",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.smith.bought = 6; }",
  "steps": [
   {
    "eval": "__G.ui.openSmith('nails')"
@@ -36,11 +36,6 @@
       "wk": 2983,
       "n": 1
      }
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
     }
    ],
    "errors": []
@@ -59,11 +54,6 @@
       "wk": 2983,
       "n": 1
      }
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
     }
    ],
    "errors": []
@@ -82,11 +72,6 @@
       "wk": 2983,
       "n": 1
      }
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
     }
    ],
    "errors": []

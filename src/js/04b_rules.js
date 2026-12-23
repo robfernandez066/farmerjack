@@ -80,8 +80,11 @@ const orderLines=o=>o?(o.lines||[{crop:o.crop,qty:o.qty}]):[];
 function orderTick(tn=now()){const st=G.st;if(st.tut>=99&&!st.order&&tn>st.nextOrder){st.order=makeOrder();return st.order}return null}
 /* Hand over the order's items. mul 2 = the bonus-gold ad. */
 function actFulfilOrder(mul=1){const st=G.st,o=st.order;if(!o||orderLines(o).some(l=>(st.items[l.crop]||0)<l.qty))return{ok:false,why:'short'};if(mul!==1&&(mul!==AD_ORDER_MUL||adsLeft()<=0))return{ok:false,why:'ads'};qProg('order');const fr=st.tut>=99&&st.level>=FR_UNLOCK?frGain(o.who,(orderLines(o).find(l=>vill(o.who).likes.includes(l.crop))||o).crop):null;
-  orderLines(o).forEach(l=>{st.items[l.crop]-=l.qty});const g=o.gold*mul;if(mul>1){shopDaily();st.shop.ads++}st.gold+=g;st.xp+=o.xp;st.order=null;st.nextOrder=now()+(20+grand()*25)*1000;
+  orderLines(o).forEach(l=>{st.items[l.crop]-=l.qty});const g=o.gold*mul;if(mul>1){shopDaily();st.shop.ads++;st.shop.stamps=stamps()+1}st.gold+=g;st.xp+=o.xp;st.order=null;st.nextOrder=now()+(20+grand()*25)*1000;
   return{ok:true,order:o,gold:g,xp:o.xp,fr}}
+/* Hand in a full stamp card for its piece (k = the pick, once every piece is earned): it waits in the Build list. Extra stamps start the next card. */
+function actStampCard(k){const st=G.st,id=stampNext()||k;if(stamps()<STAMP_CARD)return{ok:false,why:'stamps'};if(!STAMP_DECO.includes(id))return{ok:false,why:'pick'};
+  st.shop.stamps-=STAMP_CARD;st.shop.stampGot=(st.shop.stampGot||0)+1;st.festOwn=st.festOwn||{};st.festOwn[id]=(st.festOwn[id]||0)+1;return{ok:true,k:id}}
 function actDeclineOrder(){const st=G.st;if(st.tut<99)return{ok:false,why:'tutorial'};st.order=null;st.nextOrder=now()+(15+grand()*20)*1000;return{ok:true}}
 
 /* ---- shipping bin (was a closure inside UI.openBin) ---- */
@@ -279,8 +282,8 @@ function actUpgradeHome(){const st=G.st,nx=homeNext();if(!nx)return{ok:false,why
 /* ---- Blacksmith (was UI.buyNailGold / UI.upgradeTool) ---- */
 function actBuyNail(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const n=st.shop.day!==dayKey()?0:st.smith.bought;if(n>=NAIL_DAY)return{ok:false,why:'today'};const cost=NAIL_PRICES[n];if(st.gold<cost)return{ok:false,why:'gold'};shopDaily();
   st.gold-=cost;st.nails++;st.smith.bought++;return{ok:true,gold:cost}}
-/* A paid pouch of nails, at most POUCH_WEEK a week. */
-function actBuyPouch(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const left=pouchesLeft();if(left<=0)return{ok:false,why:'week'};
+/* A paid pouch of nails, at most POUCH_WEEK a week, and only once the day's forged nails (gold) are all bought: paying never comes before playing. */
+function actBuyPouch(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const left=pouchesLeft();if(left<=0)return{ok:false,why:'week'};if(st.shop.day!==dayKey()||st.smith.bought<NAIL_DAY)return{ok:false,why:'forged'};
   st.shop.pw={wk:weekKey(),n:POUCH_WEEK-left+1};st.nails+=PRODUCTS.nails.n;return{ok:true,n:PRODUCTS.nails.n}}
 /* The nail for watching an ad, once a day. */
 function actNailAd(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};if(!nailAdLeft())return{ok:false,why:'today'};st.shop.nailAd=dayKey();st.nails+=NAIL_AD;return{ok:true,n:NAIL_AD}}
