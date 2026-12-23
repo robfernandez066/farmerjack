@@ -181,6 +181,7 @@ const PRODUCTS={
   nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5},
   /* cosmetic sets: every DECO piece with set:<this id>, for good, free to place, no function. Offered in the Build list only */
   cottage:{name:'Cottage Garden',price:'$2.99',set:1}};
+const POUCH_WEEK=2,NAIL_AD=1;/* Greta sells at most this many pouches a week (from Monday midnight ET); one ad a day gives NAIL_AD nails. Both from her unlock */
 /* ---- Blacksmith (L12): nails for gold + tool upgrades, a planks/nails sink [all guesses] ---- */
 let FORGE_X=30.5*T,FORGE_Y=19.8*T;const SMITH_UNLOCK=12,NAIL_PRICES=[250,250,250,500,1000,2000],NAIL_DAY=NAIL_PRICES.length/* Rob (Dec 21): 6 gold nails a day, each priced by how many were bought today (was 3 at 250) */,SMITH_NAME='Greta the Blacksmith';
 const TOOL_TIERS=['Basic','Copper','Iron','Enchanted'],TIER_COL=['#f6e7c8','#f0a060','#cfd8e0','#d9b8ff'];

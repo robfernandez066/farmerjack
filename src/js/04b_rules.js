@@ -250,6 +250,11 @@ function actUpgradeHome(){const st=G.st,nx=homeNext();if(!nx)return{ok:false,why
 /* ---- Blacksmith (was UI.buyNailGold / UI.upgradeTool) ---- */
 function actBuyNail(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const n=st.shop.day!==dayKey()?0:st.smith.bought;if(n>=NAIL_DAY)return{ok:false,why:'today'};const cost=NAIL_PRICES[n];if(st.gold<cost)return{ok:false,why:'gold'};shopDaily();
   st.gold-=cost;st.nails++;st.smith.bought++;return{ok:true,gold:cost}}
+/* A paid pouch of nails, at most POUCH_WEEK a week. */
+function actBuyPouch(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const left=pouchesLeft();if(left<=0)return{ok:false,why:'week'};
+  st.shop.pw={wk:weekKey(),n:POUCH_WEEK-left+1};st.nails+=PRODUCTS.nails.n;return{ok:true,n:PRODUCTS.nails.n}}
+/* The nail for watching an ad, once a day. */
+function actNailAd(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};if(!nailAdLeft())return{ok:false,why:'today'};st.shop.nailAd=dayKey();st.nails+=NAIL_AD;return{ok:true,n:NAIL_AD}}
 function actUpgradeTool(k){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};if(!TOOLS_UP[k])return{ok:false,why:'unknown'};const lv=toolLv(k),nx=TOOL_COST[lv];if(!nx)return{ok:false,why:'max'};
   if(st.gold<nx.gold||st.lum.planks<nx.planks||st.nails<nx.nails)return{ok:false,why:'cost'};st.gold-=nx.gold;st.lum.planks-=nx.planks;st.nails-=nx.nails;st.smith.tools[k]=lv+1;return{ok:true,lv:lv+1,gold:nx.gold,planks:nx.planks,nails:nx.nails}}
 

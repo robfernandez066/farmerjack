@@ -178,6 +178,11 @@ const LEDGER = {
     if (res.gold !== cost) out.push(`reports ${res.gold} gold paid, nail ${before + 1} of the day costs ${cost}`);
     return { delta: [['gold', -cost], ['nails', 1]], out };
   },
+  actBuyPouch: ({ a, prev, st }) => {
+    const wk = a.weekKey(), n = prev.shop.pw && prev.shop.pw.wk === wk ? prev.shop.pw.n : 0, p = st.shop.pw;
+    return { delta: [['nails', a.PRODUCTS.nails.n], ['gold', 0]], out: p && p.wk === wk && p.n === n + 1 && p.n <= a.POUCH_WEEK ? [] : [`pouch ${n + 1} of week ${wk} left ${JSON.stringify(p)}`] };
+  },
+  actNailAd: ({ a, prev, st }) => ({ delta: [['nails', a.NAIL_AD], ['gold', 0]], out: prev.shop.nailAd !== a.dayKey() && st.shop.nailAd === a.dayKey() ? [] : [`nail ad on ${a.dayKey()}: ${prev.shop.nailAd} -> ${st.shop.nailAd}`] }),
   actUpgradeTool: ({ a, prev, args: [k] }) => {
     const nx = a.TOOL_COST[prev.smith.tools[k] || 0];
     return { delta: [['gold', -nx.gold], ['lum.planks', -nx.planks], ['nails', -nx.nails], [`smith.tools.${k}`, 1]] };

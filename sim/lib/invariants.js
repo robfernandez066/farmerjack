@@ -261,6 +261,10 @@ const STATE = [
     check: ({ api, st }) => { const n = st.smith && st.smith.bought; return n == null || (isInt(n) && n >= 0 && n <= api.NAIL_DAY) ? [] : [`${n} gold nails bought today (cap ${api.NAIL_DAY})`]; },
   },
   {
+    id: 'pouch-cap', desc: 'Paid nail pouches bought in one week never pass the weekly cap',
+    check: ({ api, st }) => { const p = st.shop && st.shop.pw; return !p || (isInt(p.wk) && isInt(p.n) && p.n >= 1 && p.n <= api.POUCH_WEEK) ? [] : [`pouches ${JSON.stringify(p)} (cap ${api.POUCH_WEEK} a week)`]; },
+  },
+  {
     id: 'gold-nonneg', desc: 'Gold is a whole number and never negative',
     check: ({ st }) => (!Number.isFinite(st.gold) || st.gold < 0 || !isInt(st.gold) ? [`gold is ${st.gold}`] : []),
   },

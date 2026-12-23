@@ -117,7 +117,9 @@ function prodSkip(b){const st=G.st;if(spdLeft()<=0)return false;if(b==='mill'){c
 /* Bake Max (Rob): as many as wheat and free slots allow */
 function millMax(){const st=G.st,m=st.mill;millSync();return Math.max(0,Math.min(Math.floor((st.items.wheat||0)/FLOUR_WHEAT),millSlots()-m.q.length))}
 const adsLeft=()=>{shopDaily();return Math.max(0,AD_ORDER_MAX-G.st.shop.ads)};
-function grantProduct(id){const st=G.st;if(id==='nails')st.nails+=PRODUCTS.nails.n;else(PRODUCTS[id].own||[id]).forEach(k=>st.shop.own[k]=true);save()}
+function grantProduct(id){if(id==='nails')actBuyPouch();else(PRODUCTS[id].own||[id]).forEach(k=>G.st.shop.own[k]=true);save()}
+/* pouches left this week (shop.pw = {wk, n bought}); the week starts Monday midnight ET (day 0 = a Thursday) */
+const weekKey=()=>Math.floor((dayIdx()+3)/7),pouchesLeft=()=>{const p=G.st.shop.pw;return POUCH_WEEK-(p&&p.wk===weekKey()?p.n:0)},nailAdLeft=()=>G.st.shop.nailAd!==dayKey();
 // ---- Blacksmith + Jam Kitchen helpers ----
 function freshSmith(){return{tools:{can:0,scythe:0,dibber:0},bought:0,intro:false}}
 const toolLv=k=>(G.st&&G.st.smith&&G.st.smith.tools[k])||0,toolV=k=>{const l=toolLv(k);return l?TOOLS_UP[k].v[l-1]:0};
