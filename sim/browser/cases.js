@@ -409,11 +409,11 @@ Object.assign(CASES, {
   },
   'town-board-give-complete': {
     pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=40`,
-    steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { click: 'Give 30', nth: 0 }],
+    steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { click: 'Give', nth: 0 }],
   },
   'town-board-give-partial': {
     pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=12`,
-    steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { click: 'Give 12', nth: 0 }],
+    steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { click: 'Give', nth: 0 }],
   },
   'town-shop-buy': {
     pre: TOWN_PRE, setup: TOWN0(),
@@ -438,12 +438,12 @@ Object.assign(CASES, {
   },
   'hall-give-goods': {
     pre: HALL_PRE({ cur: 0, g: 0, it: {}, end: 0, done: {} }), setup: `st.items.wheat=40`,
-    steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: UTAP('/^Give 40$/') }, { wait: 300 }],
+    steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: TAP('/^Give ?40$/') }, { wait: 300 }],
     node: (x) => x.actHallGive('wheat', 40),
   },
   'hall-give-last': {
     pre: HALL_PRE({ cur: 0, g: 20000, it: { wheat: 300, carrot: 200, egg: 100 }, end: 0, done: {} }), setup: `st.items.egg=30`,
-    steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: UTAP('/^Give 20$/') }, { wait: 300 }],
+    steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: UTAP('/^Give$/') }, { wait: 300 }],
     node: (x) => x.actHallGive('egg', 20),
   },
   'hall-open-room': {
