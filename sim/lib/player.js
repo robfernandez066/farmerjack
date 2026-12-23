@@ -62,7 +62,7 @@ const SPEND = {
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
   actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls', actPedBuy: 'Produce Peddler',
   actGhPlant: 'exotic seeds', actBuySheep: 'sheep',
-  actBuyMineUp: 'mine upgrades', actJewelMake: 'jewelry', actHallGive: 'Grange Hall', actBuyLand: 'new land',
+  actBuyMineUp: 'mine upgrades', actJewelMake: 'jewelry', actHallGive: 'Grange Hall', actDriveGive: 'Harvest Drive', actDriveExtra: 'Harvest Drive', actBuyLand: 'new land',
 };
 /* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
 const SRC = (rule) => rule.replace(/^act/, '');
@@ -1131,6 +1131,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       const r = go('actCafeSell', menu('hall') + cost.tapSeconds);
       if (r.ok) add(tally, 'cafeSold', r.n);
     }
+    if (a.driveOpen()) harvestDrive();
     const R = a.hallRoom();
     if (!R || S.hall.end) return;
     const room = (hall.rooms[S.hall.cur] = hall.rooms[S.hall.cur] || { id: hallName(R), openedDay: hallDay(hall.opened), lineDays: {} });
@@ -1141,6 +1142,29 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       const r = go('actHallGive', menu('hall') + cost.tapSeconds, k, n);
       if (r.ok && n === left) room.lineDays[k] = hallDay(s.now);
       if (r.full) Object.assign(room, { fundedDay: hallDay(s.now), last: Object.entries(room.lineDays).sort(([, x], [, y]) => y - x)[0][0] });
+    }
+  }
+
+  /* ---------- the weekly Harvest Drive ----------
+     Part of the visit to the hall. Tiers in order from spare gold, then up to extraPerWeek of the repeating step while a Drive
+     piece is still missing. Tokens: materials while the purchase that is waiting lacks them, else the cheapest missing piece. */
+  const drive = sys.drive ? { opened: null, weeks: {}, bought: {}, extra: {} } : null;
+  const driveMissing = () => Object.entries(a.DRIVE_DECO).filter(([k]) => !((st().festOwn || {})[k] > 0) && !st().deco.some((o) => o.k === k)).sort(([, x], [, y]) => x - y).map(([k]) => k);
+  function harvestDrive() {
+    if (!drive) return;
+    const D = sys.drive, wk = a.weekKey();
+    if (drive.opened == null) { drive.opened = hallDay(s.now); drive.wk0 = wk; }
+    if (!once.has('drive')) { once.add('drive'); drive.on = chance(D.visitChance); }
+    if (!drive.on) return;
+    const spare = () => (goldShort > 0 ? 0 : st().gold - D.goldReserve - nextGold), secs = () => menu('hall') + cost.tapSeconds, w = wk - drive.wk0;
+    for (let i; has() && (i = a.driveSt().n) < a.DRIVE.length && spare() >= a.DRIVE[i].gold;) if (go('actDriveGive', secs(), i).ok) drive.weeks[w] = i + 1; else break;
+    while (has() && a.driveSt().n >= a.DRIVE.length && (drive.extra[w] || 0) < D.extraPerWeek && driveMissing().length && spare() >= a.DRIVE_EXTRA) if (go('actDriveExtra', secs()).ok) add(drive.extra, w, 1); else break;
+    while (has()) {
+      const lack = blockedBy ? blockedBy.miss : {}, t = a.driveSt(), next = driveMissing()[0];
+      const k = t.tok > 0 && lack.nails > 0 ? 'nails' : t.tok > 0 && lack.planks > 0 ? 'planks' : next && t.tok + t.dtok >= a.DRIVE_DECO[next] ? next : null;
+      if (!k || !go('actDriveBuy', secs(), k).ok) break;
+      add(drive.bought, k, 1);
+      if (lack[k] > 0) lack[k] = Math.max(0, lack[k] - a.DRIVE_MAT[k]);
     }
   }
 
@@ -1340,6 +1364,16 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     metrics.hallTotalDays = last == null ? null : +(last - hall.rooms[0].openedDay).toFixed(2);
     metrics.hallGoldGiven = spent['Grange Hall'] || 0;
   }
+  if (drive) {
+    const d = (S.hall && S.hall.drive) || {}, sum = (o) => Object.values(o).reduce((x, y) => x + y, 0);
+    metrics.driveOpenDay = drive.opened;
+    metrics.driveGold = spent['Harvest Drive'] || 0;
+    metrics.driveTiers = sum(drive.weeks);
+    metrics.driveExtra = sum(drive.extra);
+    metrics.driveMaterials = (drive.bought.nails || 0) + (drive.bought.planks || 0);
+    metrics.driveDeco = Object.keys(a.DRIVE_DECO).filter((k) => drive.bought[k]).length;
+    metrics.driveTokensLeft = (d.tok || 0) + (d.dtok || 0);
+  }
   if (sys.land) {
     metrics.landParcels = (S.land || []).length;
     a.LAND.forEach((_, i) => { metrics[`land${i + 1}Day`] = m(`land${i + 1}`, 'day'); });
@@ -1355,6 +1389,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     resources: Object.fromEntries(Object.entries(res).map(([k, v]) => [k, sorted(v)])),
     systems: Object.keys(sys).sort(),
     ...(hall ? { hall: { rooms: hall.rooms, open: a.hallRoom() ? { id: hallName(a.hallRoom()), gold: st().hall.g, given: st().hall.it } : null } } : {}),
+    ...(drive ? { drive: { weeks: drive.weeks, extra: drive.extra, bought: drive.bought } } : {}),
     shortages: { minutes: sorted(Object.fromEntries(Object.entries(shortMin).map(([k, v]) => [k, +v.toFixed(2)]))), sessions: sorted(shortSessions), playMinutes: sorted(Object.fromEntries(Object.entries(shortPlay).map(([k, v]) => [k, +(v / MIN).toFixed(2)]))) },
     upgrades: upg,
     time: { activeMinByArea: round(timeBy) },

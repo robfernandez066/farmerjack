@@ -300,6 +300,17 @@ const STATE = [
     },
   },
   {
+    id: 'drive', desc: 'Harvest Drive: only with the hall whole, at most every tier once a week, token counts whole and never negative',
+    check: ({ api, st }) => {
+      const d = st.hall && st.hall.drive, out = [];
+      if (!d) return out;
+      if (st.hall.cur < api.HALL.length) out.push('a Harvest Drive before the hall is whole');
+      if (!isInt(d.n) || d.n < 0 || d.n > api.DRIVE.length) out.push(`${d.n} tiers given`);
+      for (const k of ['tok', 'dtok']) if (!isInt(d[k]) || d[k] < 0) out.push(`${d[k]} ${k}`);
+      return out;
+    },
+  },
+  {
     id: 'gold-nonneg', desc: 'Gold is a whole number and never negative',
     check: ({ st }) => (!Number.isFinite(st.gold) || st.gold < 0 || !isInt(st.gold) ? [`gold is ${st.gold}`] : []),
   },

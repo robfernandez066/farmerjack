@@ -152,6 +152,12 @@
       "_about": "New land around the farm (LAND, from L11): visitChance = chance per session to look at the signposts; buys the next parcel, in the table's order, when the gold is there above goldReserve plus the price of the next purchase. After the hall, which takes spare gold first.",
       "visitChance": 0.4,
       "goldReserve": 2000
+    },
+    "drive": {
+      "_about": "The weekly Harvest Drive at the Grange Hall, once the Grand Reopening is over (needs hall): visitChance = chance per session to look in; pays the week's tiers in order from gold above goldReserve plus the price of the next purchase; extraPerWeek = most 100,000 gold steps a week, only while a Drive piece is still missing. Tier tokens go on nails or planks while a purchase waits for them, otherwise on the cheapest Drive piece not owned yet.",
+      "visitChance": 0.4,
+      "goldReserve": 2000,
+      "extraPerWeek": 0
     }
   },
   "payer": {

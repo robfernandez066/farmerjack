@@ -500,6 +500,21 @@ Object.assign(CASES, {
     steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: UTAP('/^Open the room$/') }, { wait: 300 }],
     node: (x) => x.actHallOpen(),
   },
+  'drive-give-tier': {
+    pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, claimed: 1 }), setup: `st.gold=12000`,
+    steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: TAP('/^10000$/') }, { wait: 300 }],
+    node: (x) => x.actDriveGive(0),
+  },
+  'drive-give-extra': { // all of this week's tiers are given (the week is set in the page, whatever day the save is on)
+    pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, claimed: 1 }), setup: `st.gold=185000;[0,1,2].forEach(i=>actDriveGive(i))`,
+    steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: TAP('/^100000$/') }, { wait: 300 }],
+    node: (x) => x.actDriveExtra(),
+  },
+  'drive-buy-decor': { // decor-only tokens go first: the price reads 2 of those and 2 tier tokens
+    pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, claimed: 1, drive: { wk: 1, n: 3, tok: 5, dtok: 2 } }),
+    steps: [{ eval: `__G.ui.openHall(0,'rew')` }, { wait: 300 }, { eval: TAP('/^22$/') }, { wait: 300 }],
+    node: (x) => x.actDriveBuy('drive_sundial'),
+  },
   'town-board-second': { // today's first request is done and the hall is whole: a second one, for something else
     pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, fest: 1, claimed: 1 }), setup: `st.made={wheat:1,jam:1};${TOWN0()};Object.assign(st.town.board,{got:30,done:1});st.items.jam=9`,
     steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { eval: UTAP('/^Give$/') }, { wait: 300 }],

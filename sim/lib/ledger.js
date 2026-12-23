@@ -161,6 +161,16 @@ const LEDGER = {
     const last = prev.hall.cur === a.HALL.length - 1; // the last room starts the Grand Reopening and gives the weathervane, once
     return { delta: [['lum.planks', a.HALL_THANKS.planks], ['nails', a.HALL_THANKS.nails], ['gold', 0], ['hall.cur', 1], [`festOwn.${a.HALL_GIFT}`, last ? 1 : 0]], out: last !== (st.hall.fest === a.now() + a.HALL_FEST) ? ['the Grand Reopening did not start with the last room'] : !prev.hall.done[R.id] && st.hall.done[R.id] && !st.hall.end && prev.hall.end <= a.now() ? [] : [`${R.id} opened out of turn`] };
   },
+  // the Harvest Drive: a tier is paid once a week, in order; the extra step pays decor-only tokens, which never buy materials
+  actDriveGive: ({ a, prev, st, args: [i], res }) => {
+    const p = prev.hall.drive || {}, d = st.hall.drive, was = p.wk === a.weekKey() ? p.n : 0, R = a.DRIVE[i];
+    return { delta: [['gold', -R.gold], ['hall.drive.tok', R.tok], ['hall.drive.dtok', 0], ['nails', 0], ['lum.planks', 0]], out: was === i && d.n === i + 1 && d.wk === a.weekKey() && res.tok === R.tok ? [] : [`tier ${i} paid with ${was} given this week`] };
+  },
+  actDriveExtra: ({ a, prev, st }) => ({ delta: [['gold', -a.DRIVE_EXTRA], ['hall.drive.tok', 0], ['hall.drive.dtok', 1], ['nails', 0], ['lum.planks', 0]], out: prev.hall.drive.wk === a.weekKey() && prev.hall.drive.n === a.DRIVE.length && st.hall.drive.n === prev.hall.drive.n ? [] : ['extra step before all tiers were given'] }),
+  actDriveBuy: ({ a, prev, args: [k] }) => {
+    const mat = a.DRIVE_MAT[k], cost = mat ? 1 : a.DRIVE_DECO[k], dt = mat ? 0 : Math.min(cost, prev.hall.drive.dtok);
+    return { delta: [['gold', 0], ['hall.drive.tok', -(cost - dt)], ['hall.drive.dtok', -dt], ['nails', k === 'nails' ? mat : 0], ['lum.planks', k === 'planks' ? mat : 0], ...(mat ? [] : [[`festOwn.${k}`, 1]])] };
+  },
   actCafeSell: ({ a, prev, st, res }) => {
     const sold = (s) => (s.town && s.town.cafeDay === a.dayKey() ? s.town.cafeN || 0 : 0);
     return { delta: [[`items.${res.k}`, -res.n], ['gold', res.n * Math.round(a.GOODS[res.k].sell * a.CAFE_SPEC)]], out: res.k === a.cafeSpec() && sold(st) === sold(prev) + res.n && sold(st) <= a.CAFE_SPEC_MAX ? [] : [`cafe sold ${sold(prev)} -> ${sold(st)} ${res.k} today`] };

@@ -37,6 +37,7 @@ const METRICS = [
   ['hallRevealedDay', 'Grange Hall revealed (day)', 'info'], ['hallRoseDay', 'Room 1, Rose, done (day)', 'info'], ['hallPipDay', 'Room 2, Pip, done (day)', 'info'], ['hallWaltDay', 'Room 3, Walt, done (day)', 'info'],
   ['hallFernDay', 'Room 4, Fern, done (day)', 'info'], ['hallBrunoDay', 'Room 5, Bruno, done (day)', 'info'], ['hallTotalDays', 'Whole restoration (days from reveal)', 'info'], ['hallGoldGiven', 'Gold given to the hall', 'info'],
   ['landParcels', 'Parcels of land bought', 'info'], ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`land${n}Day`, `Parcel ${n} bought (day)`, 'info']), ['landGold', 'Gold spent on land', 'info'],
+  ['driveOpenDay', 'Harvest Drive opens (day)', 'info'], ['driveGold', 'Harvest Drive: gold given', 'info'], ['driveTiers', 'Harvest Drive: tiers given', 'info'], ['driveExtra', 'Harvest Drive: extra steps', 'info'], ['driveMaterials', 'Harvest Drive: tokens spent on nails or planks', 'info'], ['driveDeco', 'Harvest Drive: decor pieces bought', 'info'], ['driveTokensLeft', 'Harvest Drive: tokens left', 'info'],
   ['deadlocks', 'Runs with a deadlock', 'sum'], ['invalidStates', 'Invalid states', 'sum'],
 ];
 const { APPROVED } = require('../lib/systems');
