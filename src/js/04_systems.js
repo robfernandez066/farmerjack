@@ -124,7 +124,7 @@ function quietTile(c,r){const [hc,hr]=bCell('home',HOME_X,HOME_Y);return !roadAt
    Free pieces (dirt road, paid sets) have nothing to keep, prizes have their own stock (festOwn), so have plots that never found a tile (plotStock). ---- */
 const canStore=d=>!!d&&d!==PLOT_D&&!d.fest&&(isBuild(d)||!!(d.cost||d.pl)),storedN=k=>(G.st.store||[]).reduce((n,o)=>n+(o.k===k),0),
   /* how many of k wait to be placed, whatever stock they are in */waitN=k=>k==='plot'?(G.st.bag||[]).length+(G.st.plotStock||0):BDEF[k]?+bAway(k):(decoOf(k)||{}).fest?(G.st.festOwn||{})[k]||0:storedN(k),
-  /* Rob: everything except decorations and roads must be placed again before Build mode closes: how many still wait */mustDeco=o=>isBuild(decoOf(o.k))&&!o.opt,
+  /* Rob: everything except decorations, roads and sprinklers must be placed again before Build mode closes: how many still wait */mustDeco=o=>{const d=decoOf(o.k);return isBuild(d)&&!d.sprk&&!o.opt},
   mustN=()=>{const st=G.st;return Object.keys(st.away||{}).length+(st.store||[]).filter(mustDeco).length+(st.bag||[]).length};
 /* The plots in storage, in the order they go down: planted ones first, crop by crop, the ripest of each first; then the empty ones. */
 const bagOrder=()=>{const i=k=>k?Object.keys(CROPS).indexOf(k):99;return[...(G.st.bag||[])].sort((a,b)=>i(a.crop)-i(b.crop)||(b.g||0)-(a.g||0)||(a.t||0)-(b.t||0))};

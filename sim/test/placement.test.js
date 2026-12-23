@@ -227,6 +227,44 @@ test('Put back at the very last: with no other way everything stands where it st
   refused(b, 'waiting', 'actBuildDone');
 });
 
+test('storage: sprinklers, decorations and roads may stay stored (Rob, Dec 23): Build mode closes, a stored sprinkler rests, keeps its price step and comes back free', () => {
+  const s = farm({ level: 20, gold: 90000, seeds: { wheat: 9 } }, 0), a = s.api, st = s.st, d = a.decoOf('sprinkler'), p = st.plots[0];
+  assert.ok(s.do('actPlaceDeco', 'sprinkler', p.c, p.r).ok);
+  assert.ok(s.do('actPlaceDeco', 'bench', 20, 24).ok);
+  assert.ok(s.do('actPlaceDeco', 'path_gravel', 21, 24).ok);
+  const price = a.decoCost(d), gold = st.gold;
+  for (const k of ['sprinkler', 'bench', 'path_gravel']) assert.ok(s.do('actRemoveDeco', st.deco.find((o) => o.k === k)).ok);
+  assert.deepStrictEqual([a.mustN(), st.store.length, a.decoCost(d), st.gold], [0, 3, price, gold]);
+  refused(s, 'none', 'actPutBack');
+  assert.ok(s.do('actBuildDone').ok);
+  assert.ok(s.do('actPlant', st.plots[1], 'wheat').ok);
+  refused(s, 'none', 'actSprinkle'); // a stored sprinkler waters nothing
+  assert.strictEqual(st.plots[1].w, false);
+  /* Put back returns the buildings and plots, and leaves these where they are */
+  assert.ok(s.do('actRemoveType', 'all').ok);
+  assert.ok(s.do('actPutBack').ok);
+  assert.deepStrictEqual(copy(st.store.map((o) => o.k)).sort(), ['bench', 'path_gravel', 'sprinkler']);
+  assert.ok(s.do('actBuildDone').ok);
+  const r = s.do('actPlaceDeco', 'sprinkler', p.c, p.r);
+  assert.deepStrictEqual([r.ok, r.cost, st.gold, a.decoCost(d)], [true, 0, gold, price]);
+  assert.strictEqual(s.do('actSprinkle').plots.length, 1);
+});
+
+test('Put back at the very last keeps the sprinklers on the farm on their plots', () => {
+  const s = farm({ level: 20, gold: 90000000, deco: [] }), a = s.api, st = s.st, sp = () => copy(st.deco.filter((o) => o.k === 'sprinkler').map((o) => [o.c, o.r])).sort();
+  for (const i of [0, 4]) assert.ok(s.do('actPlaceDeco', 'sprinkler', st.plots[i].c, st.plots[i].r).ok);
+  const at = sp();
+  assert.ok(s.do('actRemoveType', 'bld').ok);
+  const c = a.decoOf('compost'), MAX = c.max;
+  c.max = 9999;
+  for (let y = -20; y < 60; y++) for (let x = -20; x < 60; x++) if (a.tileFree(x, y, c)) s.do('actPlaceDeco', 'compost', x, y);
+  c.max = MAX;
+  const r = s.do('actPutBack');
+  assert.deepStrictEqual([r.how, r.left], ['back', 0]);
+  assert.deepStrictEqual(sp(), at);
+  assert.ok(s.do('actBuildDone').ok);
+});
+
 test('plots: move with crop, water and timer; a sprinkler rides along; stored with what grows on them; free to set down again', () => {
   const s = farm();
   s.st.seeds.wheat = 5;
