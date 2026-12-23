@@ -58,6 +58,8 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
      already stands there. */
   if(!s.grass){s.grass=1;const L=DEFAULT_LAYOUT,put=(k,c,r)=>s.deco.push({k,c,r}),block=([c0,r0,c1,r1])=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)put('path_dirt',c,r)};
     L.road.forEach(block);if(!(s.bpos&&s.bpos.home))block(L.walk);L.pieces.forEach(p=>put(...p));if(s.seenB)s.seenB.path_dirt=s.seenB.farm_pond=1}
+  /* A hall that was whole before it came with the Golden Weathervane: the gift is waiting in the Build list, once */
+  if(s.hall&&s.hall.cur>=HALL.length&&!s.hall.claimed){s.hall.claimed=1;s.festOwn=s.festOwn||{};s.festOwn[HALL_GIFT]=(s.festOwn[HALL_GIFT]||0)+1}
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
   return s}
 /* Design review (Rob, Dec 20): lifetime "made" count per item (harvested, collected or picked; never bought or gifted).

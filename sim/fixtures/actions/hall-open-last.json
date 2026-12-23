@@ -1,6 +1,6 @@
 {
  "case": "hall-open-last",
- "src": "2054078f2a7d",
+ "src": "ea0b6485770f",
  "pre": "(s) => { TOWN_PRE(s); s.made = { ...(s.made || {}), jam: 1 }; s.hall = hall; }",
  "steps": [
   {
@@ -77,6 +77,10 @@
      "after": 1803996000000
     },
     {
+     "path": "hall.claimed",
+     "after": 1
+    },
+    {
      "path": "festOwn",
      "after": {
       "vane": 1
@@ -143,6 +147,10 @@
      "after": 1803996000000
     },
     {
+     "path": "hall.claimed",
+     "after": 1
+    },
+    {
      "path": "festOwn",
      "after": {
       "vane": 1
@@ -207,6 +215,10 @@
     {
      "path": "hall.fest",
      "after": 1803996000000
+    },
+    {
+     "path": "hall.claimed",
+     "after": 1
     },
     {
      "path": "festOwn",

@@ -457,12 +457,12 @@ Object.assign(CASES, {
     node: (x) => x.actHallOpen(),
   },
   'town-board-second': { // today's first request is done and the hall is whole: a second one, for something else
-    pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, fest: 1 }), setup: `st.made={wheat:1,jam:1};${TOWN0()};Object.assign(st.town.board,{got:30,done:1});st.items.jam=9`,
+    pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, fest: 1, claimed: 1 }), setup: `st.made={wheat:1,jam:1};${TOWN0()};Object.assign(st.town.board,{got:30,done:1});st.items.jam=9`,
     steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { eval: UTAP('/^Give$/') }, { wait: 300 }],
     node: (x) => x.actBoardGive(),
   },
   'hall-cafe-sell': {
-    pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 } }), setup: CAFE_ITEMS,
+    pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, claimed: 1 }), setup: CAFE_ITEMS,
     steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: UTAP('/^Sell/') }, { wait: 300 }],
     node: (x) => x.actCafeSell(),
   },

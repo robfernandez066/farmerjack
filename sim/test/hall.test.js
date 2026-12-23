@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { postTut } = require('./helpers');
+const { Simulation } = require('../lib/sim');
 const { runPlayer } = require('../lib/player');
 const { loadProfile } = require('../lib/config');
 const { systemsFor, loadSystems, checkSystems, parseSystems, APPROVED } = require('../lib/systems');
@@ -115,6 +116,19 @@ test('sweep: hall rules with random arguments: no refused call changes the state
     }
   }
   assert.ok(no > 800 && yes > 100, `${no} refusals, ${yes} accepted`);
+});
+
+test('a hall that was whole before the weathervane existed gets it once, on load', () => {
+  const s = farm(), done = Object.fromEntries(s.api.HALL.map((R) => [R.id, 1]));
+  const load = (st) => new Simulation({ seed: 7, start: s.now, save: JSON.stringify(st), strict: true });
+  s.st.hall = { cur: 5, g: 0, it: {}, end: 0, done };
+  const a = load(s.st);
+  assert.strictEqual(a.st.festOwn.vane, 1);
+  assert.ok(!a.api.hallFest());
+  assert.ok(a.do('actPlaceDeco', 'vane', ...a.api.autoSpot('vane', 12, 20)).ok);
+  assert.strictEqual(load(a.st).st.festOwn.vane, 0, 'not a second one on the next load');
+  s.st.hall = { cur: 4, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1 } };
+  assert.ok(!(load(s.st).st.festOwn || {}).vane);
 });
 
 test('settings: bad ones are refused, and the hall is not in the approved baseline yet', () => {
