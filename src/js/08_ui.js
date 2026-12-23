@@ -141,7 +141,7 @@ class UI extends BaseUI{
     Object.entries(this.popB).forEach(([k,b])=>b.bg.setTexture(k===this.pop?'btnSel':'btn'))}
   /* the red dots on Map and basket stand for those on their icons; the energy bars follow the clock */
   barLook(){this.mapDot.setVisible(this.fishDot.visible||this.lumDot.visible);this.moreDot.setVisible(this.calBtn.can&&this.calDot.visible);this.popG.map.forEach(b=>b.enLook())}
-  popTap(k){if(this.modal||this.leaving)return;const open=this.pop!==k;this.pop=open?k:null;if(this.bagOpen){this.bagOpen=false;this.refreshTools()}this.layoutBar();if(open)this.popKids(k).forEach((b,i,l)=>{this.tweens.killTweensOf(b);b.setScale(.6);this.tweens.add({targets:b,scale:1,duration:160,delay:(l.length-1-i)*30,ease:'Back.Out'})})}
+  popTap(k){const t=Date.now();if(this.modal||this.leaving||t-(this.popAt||0)<350)return;/* a double tap opens once */this.popAt=t;const open=this.pop!==k;this.pop=open?k:null;if(this.bagOpen){this.bagOpen=false;this.refreshTools()}this.layoutBar();if(open)this.popKids(k).forEach((b,i,l)=>{this.tweens.killTweensOf(b);b.setScale(.6);this.tweens.add({targets:b,scale:1,duration:160,delay:(l.length-1-i)*30,ease:'Back.Out'})})}
   popClose(){if(!this.pop)return;this.pop=null;this.tapGuard();this.layoutBar()}
   /* Every item the player has right now (Rob, Dec 21: nothing at 0): [icon, count, key, tab] */
   invRows(){const st=G.st,FR=new Set(DECO.map(d=>d.fruit).filter(Boolean)),isMat=k=>/^(ore|gem)_/.test(k),n=k=>st.items[k]||0,row=(k,tab)=>[ICON['item_'+k]||this.textures.exists('item_'+k)?'item_'+k:k,n(k),k,tab],G1=Object.keys(GOODS).filter(k=>!EXO[k]);
