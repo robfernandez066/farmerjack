@@ -76,15 +76,15 @@ test('tokens: materials take tier tokens only, decor takes the decor-only ones f
 });
 
 test('player: uses the drive once it is open, books balance, and it changes nothing before that', () => {
-  assert.ok(!APPROVED.includes('drive'));
+  assert.ok(APPROVED.includes('drive')); // the approved baseline since Dec 23
   const from = JSON.parse(JSON.stringify(startSave())), a = farm().api, P = loadProfile('engaged-casual'), use = (x) => systemsFor('engaged-casual', x);
   Object.assign(from.save, { level: 24, xp: 0, gold: 600000, hall: whole(a) });
-  const r = runPlayer({ seed: 1, profile: P, days: 9, from, systems: use('approved,drive') });
+  const r = runPlayer({ seed: 1, profile: P, days: 9, from, systems: use('approved') });
   assert.deepStrictEqual(r.violations, []);
   assert.strictEqual(r.economy.unbooked, 0);
   assert.strictEqual(r.reload, true);
   assert.ok(r.metrics.driveTiers >= 3 && r.metrics.driveDeco + r.metrics.driveMaterials >= 1, JSON.stringify(r.drive));
   assert.strictEqual(r.metrics.driveGold, r.economy.spent['Harvest Drive']);
   const run = (sys) => { const { systems, drive, metrics, ...x } = runPlayer({ seed: 2, profile: P, days: 4, systems: use(sys) }); return JSON.stringify([x, Object.fromEntries(Object.entries(metrics).filter(([k]) => !k.startsWith('drive')))]); };
-  assert.strictEqual(run('approved,drive'), run('approved'));
+  assert.strictEqual(run('approved'), run(APPROVED.filter((k) => k !== 'drive')));
 });
