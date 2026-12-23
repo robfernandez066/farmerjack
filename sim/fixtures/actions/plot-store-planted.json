@@ -1,0 +1,484 @@
+{
+ "case": "plot-store-planted",
+ "src": "6ca096078758",
+ "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};Object.assign(st.plots[2],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:null,erase:true,b:1,tab:'deco',pv:null};__G.ui.enterDeco(true)}",
+ "run": "__G.ui.decoTap(st.plots[2].c,st.plots[2].r)",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.at0",
+     "after": [
+      16,
+      17
+     ]
+    },
+    {
+     "path": "plots.1.at0",
+     "after": [
+      17,
+      17
+     ]
+    },
+    {
+     "path": "plots.2.c",
+     "before": 18,
+     "after": 16
+    },
+    {
+     "path": "plots.2.r",
+     "before": 17,
+     "after": 18
+    },
+    {
+     "path": "plots.2.crop",
+     "before": "wheat",
+     "after": null
+    },
+    {
+     "path": "plots.2.w",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "plots.2.t",
+     "before": 1803909600000,
+     "after": 0
+    },
+    {
+     "path": "plots.2.g",
+     "before": 0
+    },
+    {
+     "path": "plots.2.at0",
+     "after": [
+      16,
+      18
+     ]
+    },
+    {
+     "path": "plots.3.c",
+     "before": 16,
+     "after": 17
+    },
+    {
+     "path": "plots.3.at0",
+     "after": [
+      17,
+      18
+     ]
+    },
+    {
+     "path": "plots.4.c",
+     "before": 17,
+     "after": 18
+    },
+    {
+     "path": "plots.4.at0",
+     "after": [
+      18,
+      18
+     ]
+    },
+    {
+     "path": "plots.5",
+     "before": {
+      "c": 18,
+      "r": 18,
+      "crop": null,
+      "w": false,
+      "t": 0,
+      "f": false
+     }
+    },
+    {
+     "path": "lay0",
+     "after": {
+      "b": {
+       "bin": [
+        252,
+        248
+       ],
+       "board": [
+        169.6,
+        275.2
+       ],
+       "home": [
+        200,
+        240
+       ],
+       "stand": [
+        288,
+        233.6
+       ],
+       "forge": [
+        488,
+        316.8
+       ],
+       "pet": [
+        102,
+        330
+       ],
+       "mayor": [
+        280,
+        137.6
+       ],
+       "stall": [
+        168,
+        377.6
+       ],
+       "well": [
+        208,
+        377.6
+       ]
+      },
+      "moved": {}
+     }
+    },
+    {
+     "path": "bag",
+     "after": [
+      {
+       "c": 18,
+       "r": 17,
+       "crop": "wheat",
+       "w": true,
+       "t": 1803909600000,
+       "f": false,
+       "g": 0,
+       "at0": [
+        18,
+        17
+       ]
+      }
+     ]
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.at0",
+     "after": [
+      16,
+      17
+     ]
+    },
+    {
+     "path": "plots.1.at0",
+     "after": [
+      17,
+      17
+     ]
+    },
+    {
+     "path": "plots.2.c",
+     "before": 18,
+     "after": 16
+    },
+    {
+     "path": "plots.2.r",
+     "before": 17,
+     "after": 18
+    },
+    {
+     "path": "plots.2.crop",
+     "before": "wheat",
+     "after": null
+    },
+    {
+     "path": "plots.2.w",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "plots.2.t",
+     "before": 1803909600000,
+     "after": 0
+    },
+    {
+     "path": "plots.2.g",
+     "before": 0
+    },
+    {
+     "path": "plots.2.at0",
+     "after": [
+      16,
+      18
+     ]
+    },
+    {
+     "path": "plots.3.c",
+     "before": 16,
+     "after": 17
+    },
+    {
+     "path": "plots.3.at0",
+     "after": [
+      17,
+      18
+     ]
+    },
+    {
+     "path": "plots.4.c",
+     "before": 17,
+     "after": 18
+    },
+    {
+     "path": "plots.4.at0",
+     "after": [
+      18,
+      18
+     ]
+    },
+    {
+     "path": "plots.5",
+     "before": {
+      "c": 18,
+      "r": 18,
+      "crop": null,
+      "w": false,
+      "t": 0,
+      "f": false
+     }
+    },
+    {
+     "path": "lay0",
+     "after": {
+      "b": {
+       "bin": [
+        252,
+        248
+       ],
+       "board": [
+        169.6,
+        275.2
+       ],
+       "home": [
+        200,
+        240
+       ],
+       "stand": [
+        288,
+        233.6
+       ],
+       "forge": [
+        488,
+        316.8
+       ],
+       "pet": [
+        102,
+        330
+       ],
+       "mayor": [
+        280,
+        137.6
+       ],
+       "stall": [
+        168,
+        377.6
+       ],
+       "well": [
+        208,
+        377.6
+       ]
+      },
+      "moved": {}
+     }
+    },
+    {
+     "path": "bag",
+     "after": [
+      {
+       "c": 18,
+       "r": 17,
+       "crop": "wheat",
+       "w": true,
+       "t": 1803909600000,
+       "f": false,
+       "g": 0,
+       "at0": [
+        18,
+        17
+       ]
+      }
+     ]
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.at0",
+     "after": [
+      16,
+      17
+     ]
+    },
+    {
+     "path": "plots.1.at0",
+     "after": [
+      17,
+      17
+     ]
+    },
+    {
+     "path": "plots.2.c",
+     "before": 18,
+     "after": 16
+    },
+    {
+     "path": "plots.2.r",
+     "before": 17,
+     "after": 18
+    },
+    {
+     "path": "plots.2.crop",
+     "before": "wheat",
+     "after": null
+    },
+    {
+     "path": "plots.2.w",
+     "before": true,
+     "after": false
+    },
+    {
+     "path": "plots.2.t",
+     "before": 1803909600000,
+     "after": 0
+    },
+    {
+     "path": "plots.2.g",
+     "before": 0
+    },
+    {
+     "path": "plots.2.at0",
+     "after": [
+      16,
+      18
+     ]
+    },
+    {
+     "path": "plots.3.c",
+     "before": 16,
+     "after": 17
+    },
+    {
+     "path": "plots.3.at0",
+     "after": [
+      17,
+      18
+     ]
+    },
+    {
+     "path": "plots.4.c",
+     "before": 17,
+     "after": 18
+    },
+    {
+     "path": "plots.4.at0",
+     "after": [
+      18,
+      18
+     ]
+    },
+    {
+     "path": "plots.5",
+     "before": {
+      "c": 18,
+      "r": 18,
+      "crop": null,
+      "w": false,
+      "t": 0,
+      "f": false
+     }
+    },
+    {
+     "path": "lay0",
+     "after": {
+      "b": {
+       "bin": [
+        252,
+        248
+       ],
+       "board": [
+        169.6,
+        275.2
+       ],
+       "home": [
+        200,
+        240
+       ],
+       "stand": [
+        288,
+        233.6
+       ],
+       "forge": [
+        488,
+        316.8
+       ],
+       "pet": [
+        102,
+        330
+       ],
+       "mayor": [
+        280,
+        137.6
+       ],
+       "stall": [
+        168,
+        377.6
+       ],
+       "well": [
+        208,
+        377.6
+       ]
+      },
+      "moved": {}
+     }
+    },
+    {
+     "path": "bag",
+     "after": [
+      {
+       "c": 18,
+       "r": 17,
+       "crop": "wheat",
+       "w": true,
+       "t": 1803909600000,
+       "f": false,
+       "g": 0,
+       "at0": [
+        18,
+        17
+       ]
+      }
+     ]
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -89,7 +89,7 @@ const LEDGER = {
   // from storage it is free and only goes down again; else it is bought
   actPlaceBuilding: ({ a, prev, st, args: [k], res }) => (prev.away || {})[k]
     ? { delta: [['gold', 0]], out: res.cost === 0 && !(st.away || {})[k] ? [] : [`${k} still in storage, or paid twice`] }
-    : { delta: [['gold', -res.cost]], out: st[k].built && !prev[k].built && res.cost > 0 ? [] : [`${k} paid for but not built`] },
+    : { delta: [['gold', -a.bItem(k).cost]], out: st[k].built && res.cost === a.bItem(k).cost ? [] : [`${k} paid for but not built`] },
   // Dec 20: the Mill grinds flour (bread is baked in the Bakery through actWsMake / actWsCollect)
   actCollectFlour: ({ a, prev, st }) => ({
     delta: [['items.flour', prev.mill.out], ['xp', a.GOODS.flour.xp * prev.mill.out]],

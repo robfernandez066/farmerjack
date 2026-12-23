@@ -1,6 +1,6 @@
 {
  "case": "store-place",
- "src": "325d3f286ff7",
+ "src": "6ca096078758",
  "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};st.gold=0;st.deco=[];st.store=[{k:'bench',c:3,r:18},{k:'path_gravel',c:3,r:19}];__G.farm.buildDeco();if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:'bench',erase:false,b:1,tab:'farm',pv:null};__G.ui.enterDeco(true)}",
  "run": "__G.ui.placeDecoAt(9,10)",
  "start": "2027-03-01T14:00:00.000Z",
@@ -16,6 +16,11 @@
       "c": 9,
       "r": 10
      }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "store.0.k",
@@ -50,6 +55,11 @@
      }
     },
     {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
      "path": "store.0.k",
      "before": "bench",
      "after": "path_gravel"
@@ -80,6 +90,11 @@
       "c": 9,
       "r": 10
      }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "store.0.k",

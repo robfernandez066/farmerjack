@@ -1,6 +1,6 @@
 {
  "case": "decor-remove-beehive",
- "src": "2fe469653837",
+ "src": "45264fc9094f",
  "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};st.deco=[{k:'beehive',c:3,r:18,h:0,t:Date.now()}];__G.farm.buildDeco();if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:null,erase:true,b:1,tab:'deco',pv:null};__G.ui.enterDeco(true)}",
  "run": "__G.ui.decoTap(3,18)",
  "start": "2027-03-01T14:00:00.000Z",
@@ -10,11 +10,6 @@
    "rand": 0.001,
    "diff": [
     {
-     "path": "gold",
-     "before": 1000,
-     "after": 2500
-    },
-    {
      "path": "deco.0",
      "before": {
       "k": "beehive",
@@ -28,6 +23,108 @@
      "path": "seen",
      "before": 0,
      "after": 1803909600000
+    },
+    {
+     "path": "plots.0.at0",
+     "after": [
+      16,
+      17
+     ]
+    },
+    {
+     "path": "plots.1.at0",
+     "after": [
+      17,
+      17
+     ]
+    },
+    {
+     "path": "plots.2.at0",
+     "after": [
+      18,
+      17
+     ]
+    },
+    {
+     "path": "plots.3.at0",
+     "after": [
+      16,
+      18
+     ]
+    },
+    {
+     "path": "plots.4.at0",
+     "after": [
+      17,
+      18
+     ]
+    },
+    {
+     "path": "plots.5.at0",
+     "after": [
+      18,
+      18
+     ]
+    },
+    {
+     "path": "lay0",
+     "after": {
+      "b": {
+       "bin": [
+        252,
+        248
+       ],
+       "board": [
+        169.6,
+        275.2
+       ],
+       "home": [
+        200,
+        240
+       ],
+       "stand": [
+        288,
+        233.6
+       ],
+       "forge": [
+        488,
+        316.8
+       ],
+       "pet": [
+        102,
+        330
+       ],
+       "mayor": [
+        280,
+        137.6
+       ],
+       "stall": [
+        168,
+        377.6
+       ],
+       "well": [
+        208,
+        377.6
+       ]
+      },
+      "moved": {}
+     }
+    },
+    {
+     "path": "store",
+     "after": [
+      {
+       "k": "beehive",
+       "c": 3,
+       "r": 18,
+       "h": 0,
+       "t": 1803909600000,
+       "at0": [
+        3,
+        18
+       ]
+      }
+     ]
     }
    ],
    "errors": []
@@ -36,10 +133,128 @@
    "rand": 0.5,
    "diff": [
     {
-     "path": "gold",
-     "before": 1000,
-     "after": 2500
+     "path": "deco.0",
+     "before": {
+      "k": "beehive",
+      "c": 3,
+      "r": 18,
+      "h": 0,
+      "t": 1803909600000
+     }
     },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.at0",
+     "after": [
+      16,
+      17
+     ]
+    },
+    {
+     "path": "plots.1.at0",
+     "after": [
+      17,
+      17
+     ]
+    },
+    {
+     "path": "plots.2.at0",
+     "after": [
+      18,
+      17
+     ]
+    },
+    {
+     "path": "plots.3.at0",
+     "after": [
+      16,
+      18
+     ]
+    },
+    {
+     "path": "plots.4.at0",
+     "after": [
+      17,
+      18
+     ]
+    },
+    {
+     "path": "plots.5.at0",
+     "after": [
+      18,
+      18
+     ]
+    },
+    {
+     "path": "lay0",
+     "after": {
+      "b": {
+       "bin": [
+        252,
+        248
+       ],
+       "board": [
+        169.6,
+        275.2
+       ],
+       "home": [
+        200,
+        240
+       ],
+       "stand": [
+        288,
+        233.6
+       ],
+       "forge": [
+        488,
+        316.8
+       ],
+       "pet": [
+        102,
+        330
+       ],
+       "mayor": [
+        280,
+        137.6
+       ],
+       "stall": [
+        168,
+        377.6
+       ],
+       "well": [
+        208,
+        377.6
+       ]
+      },
+      "moved": {}
+     }
+    },
+    {
+     "path": "store",
+     "after": [
+      {
+       "k": "beehive",
+       "c": 3,
+       "r": 18,
+       "h": 0,
+       "t": 1803909600000,
+       "at0": [
+        3,
+        18
+       ]
+      }
+     ]
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
     {
      "path": "deco.0",
      "before": {
@@ -54,27 +269,108 @@
      "path": "seen",
      "before": 0,
      "after": 1803909600000
-    }
-   ],
-   "errors": []
-  },
-  {
-   "rand": 0.999,
-   "diff": [
-    {
-     "path": "gold",
-     "before": 1000,
-     "after": 2500
     },
     {
-     "path": "deco.0",
-     "before": {
-      "k": "beehive",
-      "c": 3,
-      "r": 18,
-      "h": 0,
-      "t": 1803909600000
+     "path": "plots.0.at0",
+     "after": [
+      16,
+      17
+     ]
+    },
+    {
+     "path": "plots.1.at0",
+     "after": [
+      17,
+      17
+     ]
+    },
+    {
+     "path": "plots.2.at0",
+     "after": [
+      18,
+      17
+     ]
+    },
+    {
+     "path": "plots.3.at0",
+     "after": [
+      16,
+      18
+     ]
+    },
+    {
+     "path": "plots.4.at0",
+     "after": [
+      17,
+      18
+     ]
+    },
+    {
+     "path": "plots.5.at0",
+     "after": [
+      18,
+      18
+     ]
+    },
+    {
+     "path": "lay0",
+     "after": {
+      "b": {
+       "bin": [
+        252,
+        248
+       ],
+       "board": [
+        169.6,
+        275.2
+       ],
+       "home": [
+        200,
+        240
+       ],
+       "stand": [
+        288,
+        233.6
+       ],
+       "forge": [
+        488,
+        316.8
+       ],
+       "pet": [
+        102,
+        330
+       ],
+       "mayor": [
+        280,
+        137.6
+       ],
+       "stall": [
+        168,
+        377.6
+       ],
+       "well": [
+        208,
+        377.6
+       ]
+      },
+      "moved": {}
      }
+    },
+    {
+     "path": "store",
+     "after": [
+      {
+       "k": "beehive",
+       "c": 3,
+       "r": 18,
+       "h": 0,
+       "t": 1803909600000,
+       "at0": [
+        3,
+        18
+       ]
+      }
+     ]
     }
    ],
    "errors": []
