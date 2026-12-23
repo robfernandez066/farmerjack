@@ -92,6 +92,9 @@ function actSellBin(k,n){const st=G.st;if(!binSells(k))return{ok:false,why:'unse
 
 /* ---- land and buildings (were UI.buyExpansion + Farm.expand, UI.placeBld) ---- */
 /* Only the next piece of land (the farm shows one sign, for st.exp), once its level is reached. */
+/* Buy a parcel of land (LAND): any parcel next to the player's land, at the next price on the ladder. Its trees and rocks join the farm. */
+function actBuyLand(id){const st=G.st,p=LAND.find(q=>q.id===id);if(!p||landHas(id))return{ok:false,why:p?'owned':'unknown'};if(!landOpen())return{ok:false,why:'level'};if(!landNext(p))return{ok:false,why:'order'};const cost=landCost();if(st.gold<cost)return{ok:false,why:'cost'};
+  st.gold-=cost;st.land=(st.land||[]).concat(id);planLand([id]);return{ok:true,id,cost,n:st.land.length}}
 function actBuyExpansion(i){const st=G.st,e=EXPANSIONS[i];if(!e||i!==st.exp)return{ok:false,why:'order'};if(st.level<e.lvl)return{ok:false,why:'level'};if(st.gold<e.cost||st.lum.planks<(e.pl||0))return{ok:false,why:'cost'};st.gold-=e.cost;st.lum.planks-=(e.pl||0);return{ok:true,cost:e.cost,planks:e.pl||0,...expandLand()}}
 /* The next expansion's plots, plus starter seeds for each new plot. A plot whose usual tile is taken lands on the nearest free
    one; with nowhere to go it waits in Build mode (plotStock). */

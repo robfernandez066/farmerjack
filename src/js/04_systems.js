@@ -34,13 +34,17 @@ function seaTexKey(sc,key,si){if(si===1||!sc.textures.exists(key))return key;con
     const w=Math.min(1,(sat-.12)/.2),a=A[bi],t=B[bi],lr=(.3*r+.59*g+.11*b)/(.3*a[0]+.59*a[1]+.11*a[2]);[r,g,b].forEach((v,c)=>{D[i+c]=Math.max(0,Math.min(255,Math.round(v*(1-w)+t[c]*lr*w)))})}
   x.putImageData(id,0,0);const ct=sc.textures.addCanvas(nk,cv);T0.getFrameNames().forEach(n=>{const f=T0.get(n);if(!ct.has(n))ct.add(n,0,f.cutX,f.cutY,f.cutWidth,f.cutHeight)});return nk}
 function seaApply(sc,keys){const si=seasonIdx(),walk=L=>L.forEach(o=>{if(o.list)walk(o.list);if(!o.texture||!o.setTexture)return;const k0=o.__k0||o.texture.key;if(!(keys.includes(k0)||k0.startsWith('shore_')))return;o.__k0=k0;const nk=seaTexKey(sc,k0,si);if(o.texture.key!==nk){const fr=o.frame&&o.frame.name;o.setTexture(nk,fr)}});walk(sc.children.list)}
-function seasonGround(sc,si){const key=si===1?'ground':'ground_'+SEASONS[si];if(sc.textures.exists(key))return key;
-  const src=sc.textures.get('ground').getSourceImage(),cv=document.createElement('canvas');cv.width=src.width;cv.height=src.height;const x=cv.getContext('2d');x.drawImage(src,0,0);const id=x.getImageData(0,0,cv.width,cv.height),D=id.data;
-  const S=SEASON_PAL[SEASONS[si]],hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],map=new Map();
-  ['g1','g2','g3','g4','g5'].forEach(g=>map.set(hex(PAL[g]).join(),hex(S[g])));SEASON_PAL.summer.flowers.forEach((f,i)=>map.set(hex(f).join(),hex(S.flowers[i%S.flowers.length])));
-  fjAddFarmGroundSeasonMap(map,hex,SEASONS[si]);
-  for(let i=0;i<D.length;i+=4){const m=map.get(D[i]+','+D[i+1]+','+D[i+2]);if(m){D[i]=m[0];D[i+1]=m[1];D[i+2]=m[2]}}
-  x.putImageData(id,0,0);sc.textures.addCanvas(key,cv);return key}
+function seasonGround(sc,si){const key='ground_'+SEASONS[si];if(sc.textures.exists(key))return key;
+  const src=sc.textures.get('grass').getSourceImage(),canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c},W=src.width,H=src.height,one=canvas(W,H),x=one.getContext('2d');x.drawImage(src,0,0);
+  if(si!==1){const id=x.getImageData(0,0,W,H),D=id.data,S=SEASON_PAL[SEASONS[si]],hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],map=new Map();
+    ['g1','g2','g3','g4','g5'].forEach(g=>map.set(hex(PAL[g]).join(),hex(S[g])));SEASON_PAL.summer.flowers.forEach((f,i)=>map.set(hex(f).join(),hex(S.flowers[i%S.flowers.length])));
+    fjAddFarmGroundSeasonMap(map,hex,SEASONS[si]);
+    for(let i=0;i<D.length;i+=4){const m=map.get(D[i]+','+D[i+1]+','+D[i+2]);if(m){D[i]=m[0];D[i+1]=m[1];D[i+2]=m[2]}}
+    x.putImageData(id,0,0)}
+  /* the land around it is the same grass, mirrored at each edge so no seam shows */
+  const all=canvas((WORLD.c1-WORLD.c0+1)*T,(WORLD.r1-WORLD.r0+1)*T),y=all.getContext('2d');
+  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){y.setTransform(i?-1:1,0,0,j?-1:1,-WORLD.c0*T+(i<0?0:i?2*W:0),-WORLD.r0*T+(j<0?0:j?2*H:0));y.drawImage(one,0,0)}
+  sc.textures.addCanvas(key,all);return key}
 /* ---- daily quest board (L3): 3 small goals a day, reset at midnight ET, gold+XP rewards [numbers are guesses] ---- */
 const QUEST_UNLOCK=3;
 // ---- decorations (round 3): buy and place on free farm tiles; refunded in full when removed [prices/levels are guesses] ----
@@ -58,7 +62,7 @@ const DECO_UNLOCK=6,DECO=[
   {k:'fest_arch',name:'Blossom Arch',sh:'fest9',f:0,cost:0,lv:1,h:64,fest:1},{k:'fest_lantern',name:'Sun Lantern',sh:'fest9',f:1,cost:0,lv:1,h:64,fest:1},{k:'fest_pumpkins',name:'Harvest Pile',sh:'fest9',f:2,cost:0,lv:1,h:64,fest:1},{k:'fest_snowman',name:'Snowman',sh:'fest9',f:3,cost:0,lv:1,h:64,fest:1},/* the Grand Reopening's gift */{k:'vane',name:'Golden Weathervane',sh:'vane31',f:0,cost:0,lv:1,fest:1,icon:'icVane'},
   /* paid sets (PRODUCTS, set): free once owned, up to max of each. an = [frames, ms a frame], foot = the row of the picture on the footprint's bottom edge, glow = lanterns at night (from the bottom centre, size) */
   {k:'koi_pond',name:'Koi Pond',sh:'koi35',f:0,cost:0,lv:3,w:3,rows:3,max:1,set:'cottage',an:[32,160],foot:104/112,glow:[[-19.5,-25.5,.5],[19.5,-25.5,.5]]}];
-const ICON_PX=19,ICON_SM=10,ICON_UNI=new Set(['rain29','hud13','hammer26','pick26','seedbag26','bldic26','hearts32','exo26','exoseed26','exog26','jewel27','mineup34','townic27','satchel26','wish26']),ICON_UK=new Set(['icMayorH','icHall','icCrate','icVane','bld_bakery','b_barn','b_coop','b_kitch','b_mill','bld_creamery','bld_greenhouse','bld_loom','bld_mill','bld_museum','crateE','crateF','heart','heartBig','heartE','heartF','icAdSkip','icAuto','icComp','icWagon','ljack','mat_charm','mat_pearl','mat_scale','pawStar','petBed','petBowl','recCook','recNo','recOk','recUnknown','slotLocked','slotOpen','ui_bonus_gold','ui_refill_fish','ui_refill_lumber','can','chestC','chestO','dibber','gem_amethyst','gem_emerald','gem_ruby','giftBox','gold_carrot','gold_pumpkin','gold_strawberry','gold_turnip','gold_wheat','iaxe','iaxe1','iaxe2','icBasket','icBook','icCal','icFest','icTrophy','ilog','inails','iplank','item_apple','item_blueberry','item_bpie','item_bread','item_butter','item_carrot','item_cheese','item_cloth','item_comm','item_corn','item_cornbread','item_cream','item_custard','item_egg','item_flour','item_gem_amethyst','item_gem_emerald','item_gem_ruby','item_hay','item_honey','item_honeycake','item_jam','item_lavender','item_milk','item_muffin','item_ore_copper','item_ore_gold','item_ore_iron','item_peach','item_pie','item_preserve','item_pumpkin','item_rug','item_soap','item_stew','item_strawberry','item_sunflower','item_sweater','item_truffle','item_turnip','item_wheat','item_wool','nails_box','nails_bundle','ore_copper','ore_gold','ore_iron','pickaxe','recipeCard','ribbon','scythe','seed_blueberry','seed_carrot','seed_corn','seed_lavender','seed_pumpkin','seed_strawberry','seed_sunflower','seed_turnip','seed_wheat','streakGift','ui_quest']); /* v26 batch 2 redrawn keys */ /* Rob: one icon size everywhere (ICON_PX), plus one small size for inline cost/price badges */
+const ICON_PX=19,ICON_SM=10,ICON_UNI=new Set(['rain29','hud13','hammer26','pick26','seedbag26','bldic26','hearts32','exo26','exoseed26','exog26','jewel27','mineup34','townic27','satchel26','wish26']),ICON_UK=new Set(['icMayorH','icHall','icCrate','icVane','icLand','bld_bakery','b_barn','b_coop','b_kitch','b_mill','bld_creamery','bld_greenhouse','bld_loom','bld_mill','bld_museum','crateE','crateF','heart','heartBig','heartE','heartF','icAdSkip','icAuto','icComp','icWagon','ljack','mat_charm','mat_pearl','mat_scale','pawStar','petBed','petBowl','recCook','recNo','recOk','recUnknown','slotLocked','slotOpen','ui_bonus_gold','ui_refill_fish','ui_refill_lumber','can','chestC','chestO','dibber','gem_amethyst','gem_emerald','gem_ruby','giftBox','gold_carrot','gold_pumpkin','gold_strawberry','gold_turnip','gold_wheat','iaxe','iaxe1','iaxe2','icBasket','icBook','icCal','icFest','icTrophy','ilog','inails','iplank','item_apple','item_blueberry','item_bpie','item_bread','item_butter','item_carrot','item_cheese','item_cloth','item_comm','item_corn','item_cornbread','item_cream','item_custard','item_egg','item_flour','item_gem_amethyst','item_gem_emerald','item_gem_ruby','item_hay','item_honey','item_honeycake','item_jam','item_lavender','item_milk','item_muffin','item_ore_copper','item_ore_gold','item_ore_iron','item_peach','item_pie','item_preserve','item_pumpkin','item_rug','item_soap','item_stew','item_strawberry','item_sunflower','item_sweater','item_truffle','item_turnip','item_wheat','item_wool','nails_box','nails_bundle','ore_copper','ore_gold','ore_iron','pickaxe','recipeCard','ribbon','scythe','seed_blueberry','seed_carrot','seed_corn','seed_lavender','seed_pumpkin','seed_strawberry','seed_sunflower','seed_turnip','seed_wheat','streakGift','ui_quest']); /* v26 batch 2 redrawn keys */ /* Rob: one icon size everywhere (ICON_PX), plus one small size for inline cost/price badges */
 const DECO_BY=new Map(DECO.map(d=>[d.k,d])),decoOf=k=>DECO_BY.get(k),isBuild=d=>!!(d&&(d.sprk||d.hive||d.fruit||d.gh||d.mus||d.loom||d.comp)),BUILD_UNLOCK=7;ICON.icBuild=['hammer21',0];DECO.forEach(d=>ICON['d_'+d.k]=[d.sh,d.f]);ICON.d_plot=['ploticon',0];ICON.d_bakery=['bakeic30',0,3.33];ICON.bld_bakery=['bakeic30',0];/* 32px icon drawn at the other Build cards' size */ICON.icDeco=['deco8',3];/* v13 HUD icon pass (replaces procedural icons) */Object.assign(ICON,{gear:['hud13',0],hudFish:['hud13',1],hudAxe:['hud13',2],icShop:['hud13',3],heartBig:['hud13',4],icDeco:['hud13',5],icPaw:['hud13',6],recBook:['hud13',7],icX:['hud13',9],icXr:['hud13',10],arrowL:['hud13',11],tv:['hud13',12],icPlay:['hud13',13],lock:['hud13',14],lockOn:['hud13',14],lockOff:['hud13',15],icReroll:['hud13',16],reset:['hud13',17],star:['hud13',18],coin:['hud13',19],hudSpring:['hud13',20],icSun:['hud13',21],hudAutumn:['hud13',22],hudWinter:['hud13',23],plus:['hud13',24],dot:['hud13',25],note:['hud13',26],hudSound:['hud13',27],hand:['hud13',28]});Object.assign(ICON,{icLantern:['mineup34',0],icSifter:['mineup34',1],icSatchel:['satchel26',0],icWish:['wish26',0],icBoard:['townic27',0],icJewel:['townic27',3],icBuild:['hammer26',0],hudPick:['pick26',0],icSeedBag:['seedbag26',0],b_mill:['bldic26',0],b_coop:['bldic26',1],b_barn:['bldic26',2],b_kitch:['bldic26',3],ljack:['bldic26',4],heartF:['hearts32',0],heartH:['hearts32',1],heartE:['hearts32',2]}); /* v26 icon pass batch 3 */ /* v26 icon pass */
 Object.assign(ICON,{icCal:['items14',9],item_honey:['items14',0],item_honeycake:['items14',1],gold_turnip:['items14',2],gold_carrot:['items14',3],gold_wheat:['items14',4],gold_pumpkin:['items14',5],gold_strawberry:['items14',6],chestC:['items14',7],chestO:['items14',8],streakGift:['items14',10],item_apple:['items14',11],item_peach:['items14',12]});
 Object.assign(ICON,{lk_m:['lkui',0],lk_f:['lkui',1],lk_hair:['lkui',2],lk_hat:['lkui',3],lk_shirt:['lkui',4],lk_over:['lkui',5],lk_boots:['lkui',6],lk_dice:['lkui',7]});Object.assign(ICON,{crateE:['wui24',0],crateF:['wui24',1],icWagon:['wui24',2],icComp:['wui24',3]});Object.assign(ICON,{icRain:['rain29',0],icSnow:['w8',0],icLeaf:['w8',2],icFest:['fui9',0],icBasket:['fui9',1],icTrophy:['fui9',2],icBook:['fui9',3]});
@@ -67,6 +71,21 @@ Object.assign(ICON,{lk_m:['lkui',0],lk_f:['lkui',1],lk_hair:['lkui',2],lk_hat:['
    is not cleared yet. Nothing is reserved for visitors or for land that is not bought. Ground pieces (g) and solid pieces are
    two layers, so a bench can stand on a path; Dirt Road lies under both, and under plots, buildings and scenery. G.movO / G.movB / G.movP = the piece, building or plot being moved: it never
    blocks itself. d = a DECO entry, PLOT_D, or a made-up piece ({k:'_b',nonat:1} = clears trees and rocks under it). ---- */
+/* ---- Land: st.land = ids of the parcels bought, in order. ---- */
+const landHas=id=>(G.st.land||[]).includes(id),inRect=(b,c,r)=>c>=b.c0&&c<=b.c1&&r>=b.r0&&r<=b.r1;
+const landMine=(c,r)=>inRect(FARM0,c,r)||LAND.some(p=>inRect(p,c,r)&&landHas(p.id));
+/* Can things stand on this tile? It is the player's, and not on the rim next to forest: one tile at the sides and the bottom, two at the top, where tall things rise. */
+const landIn=(c,r)=>{for(let y=r-2;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(!landMine(x,y))return false;return true};
+/* the parcels for sale now, and what the next one costs */
+const landOpen=()=>G.st.tut>=99&&G.st.level>=LAND_LV,landNext=p=>!landHas(p.id)&&(!p.by||p.by.some(landHas)),landCost=()=>LAND_COST[(G.st.land||[]).length];
+/* the smallest rectangle round all the player's land, with e more tiles where the world has them (e = sides, top, bottom) */
+function landBox(e=[0,0,0]){const b={...FARM0};LAND.forEach(p=>{if(landHas(p.id)){b.c0=Math.min(b.c0,p.c0);b.r0=Math.min(b.r0,p.r0);b.c1=Math.max(b.c1,p.c1);b.r1=Math.max(b.r1,p.r1)}});
+  b.c0=Math.max(b.c0-e[0],WORLD.c0);b.r0=Math.max(b.r0-e[1],WORLD.r0);b.c1=Math.min(b.c1+e[0],WORLD.c1);b.r1=Math.min(b.r1+e[2],WORLD.r1);b.cols=b.c1-b.c0+1;b.rows=b.r1-b.r0+1;b.x=b.c0*T;b.y=b.r0*T;b.w=b.cols*T;b.h=b.rows*T;return b}
+/* Asking tileFree about many tiles in a row: fn runs with everything on the farm sorted by tile once (nothing may change meanwhile). */
+function manyTiles(fn){if(G.tix)return fn();const at=(m,c,r,o)=>{const k=c*4096+r,l=m.get(k);if(l)l.push(o);else m.set(k,[o])},X=G.tix={nat:new Map(),deco:new Map(),plot:new Set(),b:new Set()};
+  DECOR.forEach(o=>{if(o.k!=='house'&&o!==G.movN)at(X.nat,Math.floor(o.x/T),Math.floor(o.y/T),o)});G.st.plots.forEach(p=>{if(p!==G.movP)X.plot.add(p.c*4096+p.r)});
+  (G.st.deco||[]).forEach(o=>{if(o===G.movO)return;const d=decoOf(o.k);for(let i=0;i<(d.rows||1);i++)for(let j=0;j<(d.w||1);j++)if(decoCov(d,o.c,o.r,o.c+j,o.r-i))at(X.deco,o.c+j,o.r-i,o)});
+  bList().forEach(([k,x,y])=>{if(k===G.movB)return;const t=bTiles(k,x,y);for(let c=t[0];c<=t[2];c++)for(let r=t[1];r<=t[3];r++)X.b.add(c*4096+r)});try{return fn()}finally{G.tix=null}}
 const plotAt=(c,r)=>G.st.plots.find(p=>p.c===c&&p.r===r&&p!==G.movP),sprkAt=(c,r)=>(G.st.deco||[]).find(o=>o.k==='sprinkler'&&o.c===c&&o.r===r);
 /* a sprinkler standing on a plot keeps it from being planted */
 const plotBlocked=p=>!!sprkAt(p.c,p.r);
@@ -78,13 +97,17 @@ const roadAt=(c,r)=>(G.st.deco||[]).some(o=>o.c===c&&o.r===r&&o.k==='path_dirt')
 const groundAt=(c,r)=>{const l=(G.st.deco||[]).filter(o=>o.c===c&&o.r===r&&decoOf(o.k).g);return l.find(o=>!decoOf(o.k).road)||l[0]};
 /* pieces share a tile when they lie on different layers: road, paths, everything that stands */
 const decoLay=d=>d.road?2:d.g?1:0;
-function tileFree(c,r,d){const st=G.st,W=d.w||1,H=d.rows||1,D=(st.deco||[]).filter(o=>o!==G.movO&&o.r>r-H&&o.r<r+8&&o.c>c-8&&o.c<c+W)/* only what can reach these tiles: the biggest piece is 8 x 6 */,B=d.road?[]:bList().filter(([k])=>k!==G.movB).map(([k,x,y])=>bTiles(k,x,y));
-  /* Rob: sprinklers go on plots only, one each */if(d.sprk)return !!plotAt(c,r)&&!D.some(o=>decoOn(o,c,r));
-  for(let i=0;i<H;i++)for(let j=0;j<W;j++){const cc=c+j,rr=r-i,x=cc*T+8,y=rr*T+8;if(d.shape&&!decoCov(d,c,r,cc,rr))continue;
-    if(cc<1||rr<2||cc>=WW/T-1||rr>=WH/T-1||plotAt(cc,rr))return false;
-    if(B.some(t=>cc>=t[0]&&cc<=t[2]&&rr>=t[1]&&rr<=t[3]))return false;
-    if(!d.nonat&&!d.road&&DECOR.some(o=>{if(o.k==='house'||o===G.movN)return false;const dx=Math.abs(o.x-x),dy=o.y-y;if(o.k.startsWith('tree')&&!d.g&&!d.shape)return dx<22&&dy>-8&&dy<58; /* objects can't hide behind a tree canopy */return dx<10&&dy>-4&&dy<16}))return false;
-    if(D.some(o=>{if(!decoOn(o,cc,rr))return false;const od=decoOf(o.k);return d.plot?!od.road:d.road&&od.shape?true:decoLay(od)===decoLay(d)}))return false}
+function tileFree(c,r,d){const st=G.st,W=d.w||1,H=d.rows||1,X=G.tix,D=X?null:(st.deco||[]).filter(o=>o!==G.movO&&o.r>r-H&&o.r<r+8&&o.c>c-8&&o.c<c+W)/* only what can reach these tiles: the biggest piece is 8 x 6 */,
+    on=(cc,rr)=>X?X.deco.get(cc*4096+rr)||[]:D.filter(o=>decoOn(o,cc,rr)),plot=(cc,rr)=>X?X.plot.has(cc*4096+rr):!!plotAt(cc,rr);
+  /* Rob: sprinklers go on plots only, one each */if(d.sprk)return plot(c,r)&&!on(c,r).length;
+  const B=d.road||X?[]:bList().filter(([k])=>k!==G.movB).map(([k,x,y])=>bTiles(k,x,y)),
+    /* is this tree, rock or fence in the way of the tile whose middle is x,y? Things can't hide behind a tree's canopy */inWay=(o,x,y)=>{if(o.k==='house'||o===G.movN)return false;const dx=Math.abs(o.x-x),dy=o.y-y;return o.k.startsWith('tree')&&!d.g&&!d.shape?dx<22&&dy>-8&&dy<58:dx<10&&dy>-4&&dy<16},
+    nat=(cc,rr)=>{const x=cc*T+8,y=rr*T+8;if(!X)return DECOR.some(o=>inWay(o,x,y));for(let a=cc-2;a<=cc+2;a++)for(let b=rr;b<=rr+4;b++){const l=X.nat.get(a*4096+b);if(l&&l.some(o=>inWay(o,x,y)))return true}return false};
+  for(let i=0;i<H;i++)for(let j=0;j<W;j++){const cc=c+j,rr=r-i;if(d.shape&&!decoCov(d,c,r,cc,rr))continue;
+    if(!landIn(cc,rr)||plot(cc,rr))return false;
+    if(X?!d.road&&X.b.has(cc*4096+rr):B.some(t=>cc>=t[0]&&cc<=t[2]&&rr>=t[1]&&rr<=t[3]))return false;
+    if(!d.nonat&&!d.road&&nat(cc,rr))return false;
+    if(on(cc,rr).some(o=>{const od=decoOf(o.k);return d.plot?!od.road:d.road&&od.shape?true:decoLay(od)===decoLay(d)}))return false}
   return true}
 /* Free tiles the game itself leaves alone when it picks a spot (previews, critters, pet digs): the dirt road, the farmhouse's
    front walk and land that is not bought yet. The player can still build there. */
@@ -131,7 +154,7 @@ const natHere=(c,r)=>DECOR.find(d=>natKind(d) in CLEAR_COST&&Math.floor(d.x/T)==
 const bAtTile=(c,r)=>bList().find(([k,x,y])=>{const t=bTiles(k,x,y);return c>=t[0]&&c<=t[2]&&r>=t[1]&&r<=t[3]});
 /* Can this tree, bush, rock, stump or fence piece stand on tile c,r (Rob, Dec 22: scenery moves too). Like any piece it needs a free tile, and a tree must not hide a
    plot, a building or a piece behind it: the same tiles those may not be placed on. */
-function natFree(d,c,r){const m=G.movN;G.movN=d;let ok=tileFree(c,r,{k:'_n'});if(ok&&natKind(d)==='tree')for(let rr=r-3;ok&&rr<=r;rr++)for(let cc=c-1;cc<=c+1;cc++)if(rr>=2&&cc>=1&&cc<WW/T-1&&!tileFree(cc,rr,{k:'_n',nonat:1}))ok=false;G.movN=m;return ok}
+function natFree(d,c,r){const m=G.movN;G.movN=d;let ok=tileFree(c,r,{k:'_n'});if(ok&&natKind(d)==='tree')for(let rr=r-3;ok&&rr<=r;rr++)for(let cc=c-1;cc<=c+1;cc++)if(landIn(cc,rr)&&!tileFree(cc,rr,{k:'_n',nonat:1}))ok=false;G.movN=m;return ok}
 function natAt(c,r){/* Rob: let the player clear trees, bushes, rocks and stumps (Decorate > remove) */let best=null,bd=1e9;DECOR.forEach(d=>{if(!(natKind(d) in CLEAR_COST))return;const dc=Math.floor(d.x/T),dr=Math.floor(d.y/T),tall=natKind(d)==='tree';if(Math.abs(dc-c)>(tall?1:0))return;if(r>dr||r<dr-(tall?3:0))return;const dist=Math.abs(d.x-(c*T+8))+Math.abs(dr-r)*2;if(dist<bd){bd=dist;best=d}});return best}
 /* Greenhouse (L18): 4 beds, exotic crops only (Rob, Dec 22), no watering, 3 crops per seed [numbers are guesses] */
 const GH_SLOTS=4,GH_YIELD=3,GH_SPEED=.8;
@@ -200,7 +223,7 @@ function wagBonus(){const w=wagSt();return w.cr?Math.round(w.cr.reduce((a,c)=>a+
 function wagCan(){const st=G.st,w=wagSt();return !!w.cr&&(w.cr.every(c=>c.done)||w.cr.some(c=>!c.done&&(st.items[c.k]||0)>=c.n))}
 /* the pet digs up one treasure a day near its bed */
 function digSt(){const st=G.st,p=st&&st.pet;if(!p||!p.has||st.tut<99||st.level<DIG_UNLOCK)return null;const dk=dayKey();if(!p.dig||p.dig.day!==dk){let pos=null;const c0=Math.floor(PET_X/T),r0=Math.floor(PET_Y/T);
-  for(let t=0;t<40&&!pos;t++){const c=c0+Math.floor(grand()*7)-3,r=r0+Math.floor(grand()*5)-1;if(c<1||r<1||!quietTile(c,r)||(Math.abs(c-c0)<=1&&Math.abs(r-r0)<=1))continue;if(typeof tileFree==='function'&&tileFree(c,r,{k:'_dig'}))pos=[(c+.5)*T,(r+.6)*T]}
+  for(let t=0;t<40&&!pos;t++){const c=c0+Math.floor(grand()*7)-3,r=r0+Math.floor(grand()*5)-1;if(!quietTile(c,r)||(Math.abs(c-c0)<=1&&Math.abs(r-r0)<=1))continue;if(typeof tileFree==='function'&&tileFree(c,r,{k:'_dig'}))pos=[(c+.5)*T,(r+.6)*T]}
   if(!pos)pos=[PET_X+14,PET_Y+10];p.dig={day:dk,x:pos[0],y:pos[1],done:0}}return p.dig}
 function digPrize(){const st=G.st,r=grand();if(r<.45){const g=40+15*st.level;st.gold+=g;return{g}}if(r<.75){const crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),k=crs[Math.floor(grand()*crs.length)];st.seeds[k]=(st.seeds[k]||0)+5;return{sd:k,n:5}}
   if(r<.9){st.items.truffle=(st.items.truffle||0)+1;return{it:'truffle'}}const x=30+5*st.level;st.xp+=x;return{xp:x}}
