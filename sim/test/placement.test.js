@@ -216,6 +216,15 @@ test('Put back at the very last: with no other way everything stands where it st
   const wait = b.st.store.length;
   assert.ok(wait > 0 && b.st.deco.length + wait === n + 2, 'compost bought since that has no room waits, and the player may leave');
   assert.ok(b.do('actBuildDone').ok);
+  /* placed later, such a piece counts like any other: put away again, it must be placed again */
+  for (const o of b.st.deco.filter((x) => x.k === 'compost').slice(0, 2)) assert.ok(b.do('actRemoveDeco', o).ok);
+  const opt = b.st.store.find((o) => o.opt), spots = [];
+  b.st.store = [opt];
+  b.sync();
+  for (let y = -20; y < 60 && spots.length < 1; y++) for (let x = -20; x < 60 && spots.length < 1; x++) if (a.tileFree(x, y, a.decoOf('compost'))) spots.push([x, y]);
+  assert.strictEqual(b.do('actPlaceDeco', 'compost', ...spots[0]).o, opt);
+  assert.ok(b.do('actRemoveDeco', opt).ok);
+  refused(b, 'waiting', 'actBuildDone');
 });
 
 test('plots: move with crop, water and timer; a sprinkler rides along; stored with what grows on them; free to set down again', () => {
