@@ -1,8 +1,8 @@
 {
  "case": "wagon-arrive",
- "src": "124d934198cb",
- "pre": "(s) => { Object.assign(s, { level: 19, xp: 0, wagon: { t: 9e15, cr: null, n: 0 } }); s.mill.built = true; s.mill.v2 = 1; s.coop.built = true; }",
- "run": "st.wagon.t=0;__G.farm.refreshLate2(true)",
+ "src": "c7fb5b331fdf",
+ "pre": "(s) => { Object.assign(s, { level: 19, xp: 0, wagon: { cr: null, n: 0, pd: DAY } }); s.mill.built = true; s.mill.v2 = 1; s.coop.built = true; }",
+ "run": "st.wagon.pd='2000-01-01';__G.farm.qbFx()",
  "start": "2027-03-01T14:00:00.000Z",
  "save": "fixtures/saves/post-tutorial.json",
  "runs": [
@@ -10,9 +10,9 @@
    "rand": 0.001,
    "diff": [
     {
-     "path": "wagon.t",
-     "before": 9000000000000000,
-     "after": 0
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "wagon.cr",
@@ -37,6 +37,11 @@
        "sw": 0
       }
      ]
+    },
+    {
+     "path": "wagon.pd",
+     "before": "2027-03-01",
+     "after": "2000-01-01"
     }
    ],
    "errors": []
@@ -45,9 +50,9 @@
    "rand": 0.5,
    "diff": [
     {
-     "path": "wagon.t",
-     "before": 9000000000000000,
-     "after": 0
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "wagon.cr",
@@ -72,6 +77,11 @@
        "sw": 0
       }
      ]
+    },
+    {
+     "path": "wagon.pd",
+     "before": "2027-03-01",
+     "after": "2000-01-01"
     }
    ],
    "errors": []
@@ -80,9 +90,9 @@
    "rand": 0.999,
    "diff": [
     {
-     "path": "wagon.t",
-     "before": 9000000000000000,
-     "after": 0
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "wagon.cr",
@@ -107,6 +117,11 @@
        "sw": 0
       }
      ]
+    },
+    {
+     "path": "wagon.pd",
+     "before": "2027-03-01",
+     "after": "2000-01-01"
     }
    ],
    "errors": []

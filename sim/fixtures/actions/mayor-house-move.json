@@ -1,8 +1,8 @@
 {
- "case": "town-sign-move",
- "src": "5401a0622cc1",
+ "case": "mayor-house-move",
+ "src": "98db1f57f420",
  "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};__G.farm.buildDeco()",
- "run": "const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['town',35.2,331.2],at(2,20));F.moveTo(at(5,22));F.moveEnd()",
+ "run": "__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['mayor',280,137.6],at(17,8));F.moveTo(at(13,11));F.moveEnd()",
  "start": "2027-03-01T14:00:00.000Z",
  "save": "fixtures/saves/post-tutorial.json",
  "runs": [
@@ -17,9 +17,9 @@
     {
      "path": "bpos",
      "after": {
-      "town": [
-       83.2,
-       363.2
+      "mayor": [
+       216,
+       185.6
       ]
      }
     },
@@ -41,9 +41,9 @@
     {
      "path": "bpos",
      "after": {
-      "town": [
-       83.2,
-       363.2
+      "mayor": [
+       216,
+       185.6
       ]
      }
     },
@@ -65,9 +65,9 @@
     {
      "path": "bpos",
      "after": {
-      "town": [
-       83.2,
-       363.2
+      "mayor": [
+       216,
+       185.6
       ]
      }
     },

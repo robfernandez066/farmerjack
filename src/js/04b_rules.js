@@ -172,7 +172,7 @@ function actCollectKitchen(){const st=G.st,k=st.kitch;if(!k||!k.built)return{ok:
   RK().forEach(r=>{const m=k.out[r];if(!m)return;k.out[r]=0;qProg('jar',{n:m});st.items[r]+=m;noteMade(r,m);st.xp+=GOODS[r].xp*m;xp+=GOODS[r].xp*m;got.push([r,m])});return{ok:true,got,xp}}
 
 /* ---- Build-mode decor (was the state half of UI.placeDecoAt): Creamery, Loom, sprinklers, hives, trees, decor. ---- */
-function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
+function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.k==='bakery'&&!st.mill.built)return{ok:false,why:'locked'};/* it bakes the Mill's flour */if(!setOwned(d))return{ok:false,why:'set'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
   const cost=decoCost(d);if(st.gold<cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
   if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};st.deco.push(o);const lost=d.sprk?clearPlot(c,r):null;
   return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost}}
@@ -196,11 +196,12 @@ function actRestoreDeco(rc){const st=G.st;if(!rc||!rc.ok||rc.back||st.deco.inclu
 /* Move a building (farmhouse, bin and quest board included) so its anchor tile (bCell) is c,r. */
 function actMoveBuilding(k,c,r,keep){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};const c0=bCell(k,b[1],b[2]);if(c0[0]===c&&c0[1]===r)return{ok:false,why:'same'};
   const [x,y]=bAt(k,c,r),m=G.movB;G.movB=k;const free=bFree(k,x,y,keep);G.movB=m;if(!free)return{ok:false,why:'blocked'};st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);return{ok:true,x,y}}
-/* The Blacksmith, the pet bed and the town sign turn up by themselves at their levels, the order stand on farms from before it: where the player already built on the usual
+/* The Blacksmith, the pet bed and the town pieces turn up by themselves at their levels, the order stand on farms from before it: where the player already built on the usual
    spot, each takes the nearest free one. A stand moved before it had its own front row does the same when something stands there. */
-function spotsSettle(){const st=G.st,m=G.movB;[['stand',true],['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()],['town',townSignOn()]].forEach(([k,on])=>{const own=st.bpos&&st.bpos[k];if(!on||(own&&k!=='stand'))return;const [x,y]=own||BDEF[k],t=bTiles(k,x,y);G.movB=k;
+function spotsSettle(){const st=G.st,m=G.movB;[...TOWN_K.map(k=>[k,townPieceOn(k)])/* first: they give way to a stand the player moved */,['stand',true],['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()]].forEach(([k,on])=>{const own=st.bpos&&st.bpos[k];if(!on||(own&&k!=='stand'))return;const [x,y]=own||BDEF[k],t=bTiles(k,x,y);G.movB=k;
     let ok=true;for(let r=t[1];r<=t[3];r++)for(let c=t[0];c<=t[2];c++)if(!tileFree(c,r,{k:'_b',nonat:1}))ok=false; /* a tree beside the usual spot was always there */
-    if(!ok){const at=nearTile(...bCell(k,x,y),(c,r)=>bFree(k,...bAt(k,c,r)));if(at){st.bpos=st.bpos||{};st.bpos[k]=bAt(k,at[0],at[1]);bClearNat(k,...st.bpos[k]);applyBpos()}}});G.movB=m}
+    if(!ok){const at=nearTile(...bCell(k,x,y),(c,r)=>bFree(k,...bAt(k,c,r)));if(at){st.bpos=st.bpos||{};st.bpos[k]=bAt(k,at[0],at[1]);bClearNat(k,...st.bpos[k]);applyBpos()}}
+    else if(TOWN_K.includes(k))bClearNat(k,x,y)/* free, no prompt (Rob's plan) */});G.movB=m}
 /* ---- plots (Rob, Dec 21): move them anywhere, crop, water and timer included; put empty ones away and set them down again, free ---- */
 function actMovePlot(p,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!p||!st.plots.includes(p))return{ok:false,why:'unknown'};if(p.c===c&&p.r===r)return{ok:false,why:'same'};
   const o=sprkAt(p.c,p.r),mp=G.movP,mo=G.movO;G.movP=p;if(o)G.movO=o;const free=tileFree(c,r,PLOT_D);G.movP=mp;G.movO=mo;if(!free)return{ok:false,why:'blocked'};p.c=c;p.r=r;if(o){o.c=c;o.r=r}return{ok:true,o:o||null}}
@@ -269,17 +270,18 @@ function actClaimLogin(){if(!loginReady())return{ok:false,why:G.st.tut<99||G.st.
 
 /* ---- Phase 3A (simulator, Dec 20): Fish Monger boosts, journal claims, the Town Board, Mabel's shop and the wishing well ----
    Location-independent on purpose (Rob, Dec 20): nothing here knows where the board, the shop or the well stand, so these
-   rules keep working when the town redesign moves them onto the farm. Moved from FishUI.buyBoost, the journal's Claim
-   button and TownUI.openBoard / openMarket / wish with behaviour unchanged, except that the well now rolls on grand()
-   (same chances; it used Math.random). Restoration and the wishing fountain's build stay in the town scene until the
-   Grange Hall design is final. */
-/* The town's services are open after the tutorial from TOWN_UNLOCK, or once the town has been visited (goTown's rule). */
+   rules kept working when the town moved onto the farm (Dec 22). Moved from FishUI.buyBoost, the journal's Claim
+   button and the town's board, shop and well with behaviour unchanged, except that the well now rolls on grand()
+   (same chances; it used Math.random). The wishing fountain's build is still in its panel (09_town.js). */
+/* The town pieces are there after the tutorial from TOWN_UNLOCK, or on a farm that already used the town. */
 const townOpen=()=>{const st=G.st;return st.tut>=99&&(st.level>=TOWN_UNLOCK||!!(st.town&&st.town.day))};
 /* Buy the next rank of a Fish Monger boost with tokens (today's deal is 20% off; fishDaily sets it when the pond opens). */
 function actBuyBoost(k){const st=G.st,f=st.fish;if(st.level<FISH_UNLOCK)return{ok:false,why:'locked'};if(!BOOSTS[k])return{ok:false,why:'unknown'};const c=boostCost(k);if(c==null)return{ok:false,why:'max'};if(f.tok<c)return{ok:false,why:'tokens'};
   f.tok-=c;f.boost[k]++;return{ok:true,k,rank:f.boost[k],tok:c}}
 /* Claim a species' journal tiers: its bonus only counts once claimed (jb). */
 function actClaimJournal(k){if(!JOURNAL[k]||!FISH[k])return{ok:false,why:'unknown'};if(!jCan(k))return{ok:false,why:'nothing'};const f=G.st.fish,c=jcSt();c[k]=jTier(k);if(f.jHint===1)f.jHint=2;return{ok:true,k,tier:c[k]}}
+/* Greet Mayor Maple: she moves in and her house goes up. */
+function actMeetMayor(){if(!townOpen())return{ok:false,why:'locked'};if(mayorMet())return{ok:false,why:'done'};const first=!mayorHome();G.st.mayor={met:1};return{ok:true,first}}
 /* Give what you have toward today's Town Board request; finishing it pays gold, XP and planks (one request a day). */
 function actBoardGive(){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,b=boardSt();if(b.done)return{ok:false,why:'done'};const n=Math.min(st.items[b.k]||0,b.n-b.got);if(!n)return{ok:false,why:'none'};
   const R=boardPay(b);st.items[b.k]-=n;b.got+=n;if(b.got<b.n)return{ok:true,k:b.k,n,done:false};b.done=1;b.day=dayKey();st.gold+=R.gold;st.xp+=R.xp;st.lum.planks+=R.planks;return{ok:true,k:b.k,n,done:true,gold:R.gold,xp:R.xp,planks:R.planks}}
@@ -328,20 +330,20 @@ function actCommission(){const st=G.st;if(!townOpen()||st.level<COMM_UNLOCK)retu
   return{ok:true,list:l,gold:rw.gold,xp:rw.xp,scale}}
 
 /* ---- Phase 3D (simulator, Dec 22): the Market Wagon, the mine and its picks, the Jeweler and the Museum ----
-   Moved from wagFill / wagSwap / wagSend and UI.openWagon, MineWorld.hit / breakRock, MineUI.openGemma / openPick / adRefill,
+   Moved from wagFill / wagSwap / wagSend and UI.openWagon, MineWorld.hit / breakRock, MineUI.openGemma / adRefill,
    TownUI.openJeweler and UI.openMuseum with behaviour unchanged. Nothing here knows where the wagon, the mine, the Jeweler's
-   stall or the Museum stand. The wagon arrives through wagHere(), the next rock through mineNextRock(). */
+   stall or the Museum stand. The market's crates come through wagHere(), the next rock through mineNextRock(). */
 /* Load crate i of the parked wagon: its goods for wagPay gold and a little XP. Each crate pays once. */
 function actWagFill(i){const st=G.st,c=st.wagon&&st.wagon.cr&&st.wagon.cr[i];if(!c)return{ok:false,why:'away'};if(c.done)return{ok:false,why:'done'};if((st.items[c.k]||0)<c.n)return{ok:false,why:'short'};
   const gold=wagPay(c),xp=Math.round(wagFull(c)/20);st.items[c.k]-=c.n;c.done=1;st.gold+=gold;st.xp+=xp;qProg('wagon');return{ok:true,k:c.k,n:c.n,gold,xp}}
 /* Swap crate i for another request, once per crate. */
 function actWagSwap(i){const st=G.st,cr=st.wagon&&st.wagon.cr,c=cr&&cr[i];if(!c)return{ok:false,why:'away'};if(c.done)return{ok:false,why:'done'};if(c.sw)return{ok:false,why:'swapped'};
   const nc=wagCrate(cr.map(x=>x.k));nc.sw=1;cr[i]=nc;return{ok:true,k:nc.k,n:nc.n}}
-/* Send the fully packed wagon to market: the bonus, XP, the first wagon's planks each day and WAG_SEEDS seeds of one of the three newest crops. It is back after WAG_AWAY. */
+/* Send the three packed crates to market: the bonus, XP, the day's planks and WAG_SEEDS seeds of one of the three newest crops. New crates come the next day (wagHere). */
 const WAG_SEEDS=4;
 function actWagSend(){const st=G.st,w=st.wagon;if(!w||!w.cr)return{ok:false,why:'away'};if(!w.cr.every(c=>c.done))return{ok:false,why:'unpacked'};
   const gold=wagBonus(),planks=wagPlanks(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),seed=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
-  st.gold+=gold;st.lum.planks+=planks;w.pd=dayKey();st.xp+=xp;st.seeds[seed]=(st.seeds[seed]||0)+WAG_SEEDS;w.cr=null;w.t=now()+WAG_AWAY;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;return{ok:true,gold,planks,xp,seed}}
+  st.gold+=gold;st.lum.planks+=planks;w.pd=dayKey();st.xp+=xp;st.seeds[seed]=(st.seeds[seed]||0)+WAG_SEEDS;w.cr=null;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;return{ok:true,gold,planks,xp,seed}}
 
 /* The rock to break: rolls the next one when the last is gone. */
 function mineNextRock(){const m=mineSt();if(!m.rock)m.rock=mineRoll();return m.rock}
@@ -351,13 +353,11 @@ function actMineHit(){const m=G.st.mine;if(!mineOpen())return{ok:false,why:'lock
 /* Break the rock once the swings are in: ore, a gem, or gold from plain stone, plus XP. */
 function actMineBreak(){const st=G.st,m=st.mine;if(!m||!m.rock)return{ok:false,why:'norock'};if(m.hits<PICKS[m.pick].hits)return{ok:false,why:'hits'};
   const rock=m.rock,d=mineDrop(rock);m.hits=0;m.rock=null;m.tot++;st.xp+=d.xp;if(d.gold)st.gold+=d.gold;if(d.item)st.items[d.item]=(st.items[d.item]||0)+d.n;return{ok:true,rock,...d}}
-/* Sell everything held of the listed ores and gems to Gemma. */
-function actSellOre(ks){const st=G.st;if(!ks.every(k=>ORES.includes(k)))return{ok:false,why:'unknown'};const n=ks.reduce((a,k)=>a+(st.items[k]||0),0);if(!n)return{ok:false,why:'none'};
-  let gold=0;ks.forEach(k=>{gold+=(st.items[k]||0)*GOODS[k].sell;st.items[k]=0});st.gold+=gold;return{ok:true,n,gold}}
-function actBuyPick(){const st=G.st;if(!mineOpen())return{ok:false,why:'locked'};const nx=PICKS[((st.mine&&st.mine.pick)||0)+1];if(!nx)return{ok:false,why:'max'};
-  const ks=Object.entries(nx.cost);if(!ks.every(([k,q])=>(k==='gold'?st.gold:(st.items[k]||0))>=q))return{ok:false,why:'cost'};ks.forEach(([k,q])=>{if(k==='gold')st.gold-=q;else st.items[k]-=q});mineSt().pick++;return{ok:true,pick:nx}}
+/* The next level of one of Gemma's upgrades (MINE_UP: pick | lamp | sift) for its ore and gold. */
+function actBuyMineUp(k){const st=G.st,U=MINE_UP[k];if(!mineOpen())return{ok:false,why:'locked'};if(!U)return{ok:false,why:'unknown'};const lv=mineLv(k)+1,cost=U.cost(lv);if(!cost)return{ok:false,why:'max'};
+  const ks=Object.entries(cost);if(!ks.every(([i,q])=>(i==='gold'?st.gold:(st.items[i]||0))>=q))return{ok:false,why:'cost'};ks.forEach(([i,q])=>{if(i==='gold')st.gold-=q;else st.items[i]-=q});mineEn();/* energy so far counts up to the old maximum */mineSt()[k]=lv;return{ok:true,k,lv}}
 /* The mine's rewarded energy refill, once a day. */
-function actMineRefill(){const s=G.st.mine;if(!mineOpen())return{ok:false,why:'locked'};if(s&&s.day===dayKey()&&s.adUsed)return{ok:false,why:'today'};const m=mineSt();mineDaily();mineEn();m.en=Math.min(MEN_MAX,m.en+MAD_EN);m.adUsed=true;return{ok:true}}
+function actMineRefill(){const s=G.st.mine;if(!mineOpen())return{ok:false,why:'locked'};if(s&&s.day===dayKey()&&s.adUsed)return{ok:false,why:'today'};const m=mineSt();mineDaily();mineEn();m.en=Math.min(menMax(),m.en+MAD_EN);m.adUsed=true;return{ok:true}}
 
 /* Craft piece t (ring | neck | brooch) from gem g (an index of JW_G), gold ore and gold. Replaces the one worn. */
 function actJewelMake(t,g){const st=G.st,T=JW_T[t],gem=JW_G[g];if(st.tut<99||st.level<JEWEL_UNLOCK)return{ok:false,why:'locked'};if(!T||!gem)return{ok:false,why:'unknown'};

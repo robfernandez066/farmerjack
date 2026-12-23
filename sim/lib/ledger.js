@@ -136,6 +136,7 @@ const LEDGER = {
   },
   /* Dec 21, free placement. Moves and plots never move a resource; a removal refunds exactly what the table says. */
   actMoveDeco: () => ({ delta: [...STILL, ['deco.length', 0], ['plots.length', 0]] }),
+  actMeetMayor: ({ st }) => ({ delta: STILL, out: st.mayor && st.mayor.met ? [] : ['the Mayor was greeted but would ask again'] }),
   actMoveBuilding: ({ st, args: [k], res }) => ({ delta: STILL, out: st.bpos && st.bpos[k] && st.bpos[k][0] === res.x && st.bpos[k][1] === res.y ? [] : [`${k} moved but its spot was not saved`] }),
   actMovePlot: ({ prev, st }) => ({ delta: [...STILL, ['plots.length', 0], ['plotStock', 0]], out: growing(prev) === growing(st) ? [] : ['a moved plot lost or changed its crop, water or timer'] }),
   actStorePlot: ({ prev, st }) => ({ delta: [...STILL, ['plots.length', -1], ['plotStock', 1]], out: growing(prev) === growing(st) ? [] : ['a stored plot took a crop with it'] }),
@@ -354,11 +355,10 @@ const LEDGER = {
   },
   actWagSend: ({ a, prev, st, res }) => {
     const w = prev.wagon, bonus = Math.round(w.cr.reduce((n, c) => n + a.wagPay(c), 0) * 0.5), out = [];
-    const planks = w.pd === a.dayKey() ? 0 : a.WAG_PLANKS; // the first wagon each day
+    const planks = w.pd === a.dayKey() ? 0 : a.WAG_PLANKS; // once a day
     if (!w.cr.every((c) => c.done)) out.push('wagon sent with an unpacked crate');
-    if (st.wagon.pd !== a.dayKey()) out.push("today's wagon planks not marked paid (could be paid twice)");
+    if (st.wagon.pd !== a.dayKey()) out.push("today's market trip not marked (planks and new crates could come twice)");
     if (st.wagon.cr) out.push('wagon still here after it was sent (could be paid twice)');
-    if (st.wagon.t !== a.now() + a.WAG_AWAY) out.push(`wagon back in ${st.wagon.t - a.now()} ms, table says ${a.WAG_AWAY}`);
     if (!a.CROPS[res.seed] || a.CROPS[res.seed].unlock > st.level) out.push(`wagon brought ${res.seed} seeds`);
     if (res.xp !== 40 + 5 * prev.level) out.push(`wagon gave ${res.xp} XP`);
     return { delta: [['gold', bonus], ['lum.planks', planks], ['xp', res.xp], [`seeds.${res.seed}`, a.WAG_SEEDS], ['wagon.n', 1]], out };
@@ -375,14 +375,13 @@ const LEDGER = {
     if (k === 'gem' ? !a.GEMS.some(([g_]) => g_ === res.item) || res.n !== 1 : res.item !== d.item || (d.item && res.n !== d.n && res.n !== d.n + 1)) out.push(`${k} rock gave ${res.n} ${res.item}`);
     return { delta: [['gold', d.gold || 0], ['xp', d.xp], ['mine.tot', 1], ['mine.en', 0], ...a.ORES.map((o) => [`items.${o}`, o === res.item ? res.n : 0])], out };
   },
-  actSellOre: ({ a, prev, args: [ks], res }) => {
-    const gold = ks.reduce((n, k) => n + num(prev, `items.${k}`) * a.GOODS[k].sell, 0);
-    return { delta: [['gold', gold], ['xp', 0], ...a.ORES.map((k) => [`items.${k}`, ks.includes(k) ? -num(prev, `items.${k}`) : 0])], out: res.gold === gold ? [] : [`Gemma paid ${res.gold}, table says ${gold}`] };
+  actBuyMineUp: ({ a, prev, args: [k], res }) => {
+    const lv = ((prev.mine && prev.mine[k]) || 0) + 1;
+    return { delta: [...Object.entries(a.MINE_UP[k].cost(lv)).map(([i, n]) => [i === 'gold' ? 'gold' : `items.${i}`, -n]), [`mine.${k}`, 1], ['mine.en', prev.mine ? 0 : a.MEN_MAX], ['xp', 0]], out: res.lv === lv ? [] : [`${k} went to level ${res.lv}, not ${lv}`] };
   },
-  actBuyPick: ({ a, prev }) => ({ delta: [...Object.entries(a.PICKS[((prev.mine && prev.mine.pick) || 0) + 1].cost).map(([k, n]) => [k === 'gold' ? 'gold' : `items.${k}`, -n]), ['mine.pick', 1]] }),
   actMineRefill: ({ a, prev, st }) => {
-    const e0 = prev.mine ? prev.mine.en : a.MEN_MAX, out = st.mine.adUsed && st.mine.day === a.dayKey() ? [] : ['mine refill not marked used today (could be taken twice)'];
-    if (Math.abs(st.mine.en - Math.min(a.MEN_MAX, e0 + a.MAD_EN)) > EPS) out.push(`mine refill took energy ${e0} -> ${st.mine.en}`);
+    const mx = a.menMax(), e0 = prev.mine ? prev.mine.en : mx, out = st.mine.adUsed && st.mine.day === a.dayKey() ? [] : ['mine refill not marked used today (could be taken twice)'];
+    if (Math.abs(st.mine.en - Math.min(mx, e0 + a.MAD_EN)) > EPS) out.push(`mine refill took energy ${e0} -> ${st.mine.en}`);
     return { delta: [['gold', 0], ['xp', 0]], out };
   },
   actJewelMake: ({ a, prev, st, args: [t, g_], res }) => {

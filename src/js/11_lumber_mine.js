@@ -35,7 +35,7 @@ class LumWorld extends Phaser.Scene{
     this.time.addEvent({delay:1700,loop:true,callback:()=>this.ambLeaf()});
     this.events.on('wake',this.enter,this);this.events.once('shutdown',()=>this.events.off('wake',this.enter,this));this.enter();
   }
-  enter(){if(G.st&&G.st.lum)G.st.lum.woodsHint=true;if(G.lumDirty){G.lumDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb('wind');
+  enter(){this.auto=false;if(G.st&&G.st.lum)G.st.lum.woodsHint=true;if(G.lumDirty){G.lumDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb('wind');
     const l=G.st.lum;this.setPose(this.pose||'idle');if(!this.felling&&!this.growing){this.tree.setFrame(l.hits>0?TF['chop'+l.hits]:TF.idle);this.tintTree();this.setPips(l.hits)}this.glowFx.emitting=!!l.glow&&!this.felling}
   makePig(){const pg=this.add.image(205,200,'pig21',0).setScale(.5).setOrigin(.5,.9).setDepth(200);this.pig=pg;this.pigSh=this.add.ellipse(205,201,12,3,0x000000,.2).setDepth(-900);
     this.pigBub=this.add.container(205,186).setDepth(9000).setVisible(false);this.pigBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.pigBub.add(this.add.image(0,-7.5,'truf21',0).setScale(.32));this.tweens.add({targets:this.pigBub,y:'-=2',duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});
@@ -92,7 +92,7 @@ class LumWorld extends Phaser.Scene{
     this.time.delayedCall(650,()=>{t.setFrame(TF.sap2).setScale(.5,.35);Snd.grow();this.tweens.add({targets:t,scaleY:.5,duration:260,ease:'Back.Out'})});
     this.time.delayedCall(1300,()=>{t.setFrame(TF.idle).setScale(.4,.3);this.tintTree();Snd.sprout();this.tweens.add({targets:t,scaleX:.5,scaleY:.5,duration:550,ease:'Back.Out',onComplete:()=>{this.growing=false;this.glowFx.emitting=!!l.glow;
       if(l.glow){Snd.chime();this.emSpark.explode(14,TRX,TRY-24);G.lui.toast('A Glowbirch sprouted!')}G.lui.refresh()}})})}
-  update(){}
+  update(t,dt){const l=G.st.lum,lu=G.lui;if(!lu)return;lu.runFree(this.felling);lu.autoStep('autoChop',this,dt,!this.felling&&!this.growing,()=>l.hits>0||lumEn()>=EN_COST,()=>this.chop())}
 }
 
 /* ================= LUMBERJACKING: HUD + OAKLEY'S SHOP ================= */
@@ -118,7 +118,7 @@ class MineWorld extends Phaser.Scene{
     this.emSpark=this.add.particles(0,0,'pSpark',{speed:{min:10,max:45},lifespan:700,scale:{start:1,end:0},emitting:false}).setDepth(953);
     this.cameras.main.setBounds(-400,0,MW+800,MH).setBackgroundColor(0x2a1d1b);this.fit();this.setRock();
     this.input.on('pointerdown',(p,over)=>{if(p.__ui===p.downTime)return;if(over&&over.includes(this.shopZone))return;const mu=G.mui;if(mu&&mu.input.hitTestPointer(p).length)return;const w=this.cameras.main.getWorldPoint(p.x,p.y);if(Math.abs(w.x-MRX)>28||w.y<MRY-44||w.y>MRY+14)return;this.hit()});
-    /* leaving fades this camera to dark and it stays that way while asleep */const wake=()=>this.cameras.main.fadeIn(320,30,20,20);this.events.on('wake',wake);this.events.once('shutdown',()=>this.events.off('wake',wake));
+    /* leaving fades this camera to dark and it stays that way while asleep */const wake=()=>{this.auto=false;this.cameras.main.fadeIn(320,30,20,20)};this.events.on('wake',wake);this.events.once('shutdown',()=>this.events.off('wake',wake));
     this.scale.on('resize',()=>this.fit());}
   fit(){const S=G.S,W=this.scale.width,H=this.scale.height,top=110*S,bot=112*S,ah=Math.max(120,H-top-bot);const z=Math.max(1.2,Math.min(W/122,ah/118));const c=this.cameras.main;c.setZoom(z);c.centerOn(80,MRY-30-(top-bot)/2/z)} /* Rob: tighter, zoomed in mine */
   toScreen(x,y){const c=this.cameras.main;return{x:(x-c.worldView.x)*c.zoom,y:(y-c.worldView.y)*c.zoom}}
@@ -132,6 +132,7 @@ class MineWorld extends Phaser.Scene{
   breakRock(){const d=actMineBreak();if(!d.ok){this.busy=false;return}const k=d.rock,R=MROCKS.find(r=>r.k===k)||MROCKS[0];this.rock.setFrame(R.f*4+3);haptic(18);this.emChip.explode(18,MRX,MRY-10);if(k==='gem'||k==='gold')this.emSpark.explode(16,MRX,MRY-16);
     save();
     const s=this.toScreen(MRX,MRY-20);G.mui.afterBreak(d,s);this.time.delayedCall(650,()=>{this.tweens.add({targets:this.rock,alpha:0,duration:150,onComplete:()=>{this.setRock();this.rock.setAlpha(0).setScale(.4);this.tweens.add({targets:this.rock,alpha:1,scale:.5,duration:220,ease:'Back.Out',onComplete:()=>{this.busy=false;G.mui.refresh()}})}})})}
+  update(t,dt){const mu=G.mui;if(!mu)return;mu.runFree(this.busy);mu.autoStep('autoMine',this,dt,!this.busy,()=>mineSt().hits>0||mineEn()>=MEN_COST,()=>this.hit())}
 }
 class MineUI extends BaseUI{
   constructor(){super('mineui')}
@@ -144,35 +145,35 @@ class MineUI extends BaseUI{
     this.enTxt=this.txt(this.enX+this.enW/2,u(31),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});this.enSub=this.txt(bx+u(4),u(54),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.gmChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.gmIc=this.img(W-u(122),u(34),'gem_amethyst',.7);this.gmTxt=this.txt(W-u(100),u(33),'0',17,'#e8c8ff',{ox:0,stroke:'#3d2b2e',bold:true});
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
-    this.oreC=this.add.container(u(10),u(84));this.oreC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.oreIc=this.img(u(16),0,'ore_copper',.65);this.oreC.add(this.oreIc);this.oreTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.oreC.add(this.oreTxt);
+    this.countC=this.oreC=this.add.container(u(10),u(84));this.oreC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.oreIc=this.img(u(16),0,'ore_copper',.65);this.oreC.add(this.oreIc);this.oreTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.oreC.add(this.oreTxt);
     this.adBtn=this.button(Math.max(u(176),bx+bw-u(44)),u(84),u(88),u(30),{label:'+30',icon:'tv',iconScale:.5,size:13,style:'btnSel',onTap:()=>this.adRefill()});
     this.mineBtn=this.button(W/2,H-u(52),u(150),u(60),{label:'Mine',style:'btnG',size:20,color:'#24401a',pitch:1.1});this.mineBtn.on('pointerdown',()=>{if(!this.modal)G.mw.hit()});
     this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'gem_emerald',iconScale:.6,size:15,style:'btnO',color:'#3d1f10',onTap:()=>this.openGemma()});
-    this.pickBtn=this.button(W-u(52),H-u(52),u(88),u(56),{label:'Pick',icon:'hudPick',iconScale:.6,size:15,onTap:()=>this.openPick()});
+    this.autoBtn=this.autoButton('autoMine',()=>!!(G.mw&&G.mw.auto),()=>this.autoTap('autoMine',G.mw));
     this.events.on('wake',this.onWake,this);this.events.once('shutdown',()=>this.events.off('wake',this.onWake,this));this.enter()}
   onWake(){this.cameras.main.fadeIn(320,30,20,20);this.enter()}
   enter(){const m=mineSt();mineDaily();Snd.setTrack&&Snd.setTrack('mine');Snd.weatherAmb('clear');Snd.startAmb('cave');this.refresh();gEv('mineIn',this);if(!m.met){m.met=1;save();this.time.delayedCall(500,()=>this.toast('Welcome to the Mine!'))}}
-  refresh(){const st=G.st,m=mineSt(),en=mineEn(),mw=G.mw,u=v=>this.u(v);{const ad=this.adBtn.visible;if(!this.podG||this.podAd!==ad){this.podAd=ad;this.screenPods([],u(84))}}
-    this.enFill.width=Math.max(0,this.enW*Math.min(1,en/MEN_MAX));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${MEN_MAX}`);
-    this.enSub.setText(en>=MEN_MAX?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next rock in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((MEN_MAX-en)*MEN_MS));
+  refresh(){const st=G.st,m=mineSt(),en=mineEn(),mx=menMax(),mw=G.mw,u=v=>this.u(v);{const ad=this.adBtn.visible;if(!this.podG||this.podAd!==ad){this.podAd=ad;this.screenPods([],u(84))}}
+    this.enFill.width=Math.max(0,this.enW*Math.min(1,en/mx));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${mx}`);
+    this.enSub.setText(en>=mx?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next rock in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((mx-en)*MEN_MS));
     this.oreTxt.setText(String(['ore_copper','ore_iron','ore_gold'].reduce((a,k)=>a+(st.items[k]||0),0)));this.gmTxt.setText(String(['gem_amethyst','gem_emerald','gem_ruby'].reduce((a,k)=>a+(st.items[k]||0),0)));
-    this.adBtn.setVisible(en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55)}
+    this.adBtn.setVisible(en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55);this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}}
   noEnergy(){const m=mineSt();this.tweens.add({targets:[this.enBg,this.enFill],x:'+='+this.u(4),duration:40,yoyo:true,repeat:2});this.toast('Not enough energy.')}
   adRefill(){const m=mineSt();mineDaily();if(m.adUsed){this.toast('Back at midnight ET.');return}this.watchAd(()=>{if(!actMineRefill().ok)return;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()})}
   afterBreak(d,s){const u=v=>this.u(v);this.refresh();if(d.item){const tg=d.item.startsWith('gem')?this.gmIc:this.oreIc,mt=tg.getWorldTransformMatrix();for(let i=0;i<Math.min(d.n,3);i++){const c=this.img(s.x,s.y,d.item,.7).setDepth(95);this.tweens.chain({targets:c,tweens:[{y:s.y-u(26),duration:180,delay:i*60,ease:'Quad.Out'},{x:mt.tx,y:mt.ty,duration:420,ease:'Quad.In',onComplete:()=>{c.destroy();Snd.pop()}}]})}
       if(d.item.startsWith('gem')){Snd.chime();this.toast('A '+GOODS[d.item].name+'!')}else this.gainPop(this.oreC.x+u(40),this.oreC.y+u(25),d.n)}else{const ic=this.img(s.x-u(12),s.y-u(30),'coin',.45).setDepth(80);this.tweens.add({targets:ic,y:ic.y-u(10),alpha:{from:1,to:0},delay:900,duration:450,onComplete:()=>ic.destroy()});this.gainPop(s.x+u(4),s.y-u(38),d.gold,'#ffe6b0')}} /* Rob: the bare 8 was stone gold, so it gets a coin */
-  openGemma(at){const st=G.st,u=v=>this.u(v),N='#493126',GH=u(44),G_=u(6),RH=u(60),ks=ORES.filter(k=>(st.items[k]||0)>0),tot=ks.reduce((a,k)=>a+st.items[k]*GOODS[k].sell,0),H=ks.length?ks.length*(RH+G_)-G_:RH;let L=null;
-    this.openPanel({title:"Gemma's Ore Shop",icon:'hudPick',bodyH:u(12+WHO_H)+G_+ORES.length*(RH+G_)-G_+u(12),footH:u(20)+GH,body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(12+WHO_H)+G_,y1=b.y1-u(8),r1=H<=y1-y0?x1:x1-u(8),bw=u(126),bx=r1-u(8)-bw/2,tx=x0+u(56);L=this.panelList(c,b,y0,y1,H);
-        const hx=this.whoStrip(c,x0,x1,b.y0+u(12),'gemma'),sy=b.y0+u(12+WHO_H/2),co=this.img(0,sy,'coin',1);co.x=hx+co.displayWidth/2;c.add([co,this.ntxt(co.x+co.displayWidth/2+u(6),sy,String(st.gold),16,N,{ox:0})]);
-        if(!ks.length)c.add(this.txt(0,(y0+y1)/2,'No ore to sell',16,'#77634e'));
-        ks.forEach((k,i)=>{const cy=i*(RH+G_)+RH/2,n=st.items[k],q=this.button(bx,cy,bw,GH,{style:'btnP',onTap:()=>{if(this.modal!==c||!this.sameSpot('ore:'+k))return;const r=actSellOre([k]);if(!r.ok)return;save();Snd.coin();const p=L.pos();this.closeModal(true);this.still(()=>this.openGemma(p));this.refresh();this.toast('+'+r.gold+' gold')}});this.payLab(q,'Sell',null,n*GOODS[k].sell,bw,'#193d21');
-          L.add([this.slice((x0+r1)/2,cy,r1-x0,RH,'card2'),this.img(x0+u(30),cy,k,1),this.fitW(this.txt(tx,cy-u(11),GOODS[k].name,16,N,{ox:0}),bx-bw/2-u(8)-tx),this.ntxt(tx,cy+u(12),'x'+n,14,'#77634e',{ox:0}),q])});L.refresh();if(at)L.to(at)},
-      foot:(c,b)=>{const w=b.w-u(24),q=this.button(0,b.y0+u(10)+GH/2,w,GH,{style:tot?'btnP':'btnD',onTap:()=>{if(this.modal!==c||!this.sameSpot('ore:all'))return;const r=actSellOre(ORES);if(!r.ok)return;save();Snd.coin();Snd.chime();this.tapGuard();this.closeModal(true);this.refresh();this.toast('+'+r.gold+' gold')}});this.payLab(q,'Sell all',null,tot||null,w,tot?'#193d21':'#807765');q.enabled=tot>0;c.add(q)}})}
-  openPick(){const st=G.st,m=mineSt(),nx=PICKS[m.pick+1];if(!nx){this.openCost({title:PICKS[m.pick].name,icon:'hudPick',get:['Max level',`${PICKS[m.pick].hits} hits per rock`]});return}
-    this.openCost({title:PICKS[m.pick].name,icon:'hudPick',get:['Next: '+nx.name,`${nx.hits} hits per rock`],rows:Object.entries(nx.cost).map(([k,q])=>k==='gold'?['coin','Gold',q,st.gold,null]:[k,GOODS[k].name,q,st.items[k]||0,null]),verb:'Upgrade',
-      fn:()=>{if(!actBuyPick().ok)return;save();Snd.level();haptic(15);this.tapGuard();this.closeModal(true);G.mw.setRock();this.toast(nx.name+'! Rocks break faster.');this.refresh()}})}
-  leave(){const mw=G.mw;if(this.leaving||mw.busy)return;this.closeModal(true);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);mw.cameras.main.fadeOut(220,30,20,20);
+  /* Gemma's upgrades, paid in ore (Rob, Dec 22: no selling here, the shipping bin takes spare ore) */
+  openGemma(at){const st=G.st,u=v=>this.u(v),N='#493126',B='#77634e',GR='#3d6b32',RD='#9b432f',GH=u(44),G_=u(6),RH=u(108),ks=Object.keys(MINE_UP),H=ks.length*(RH+G_)-G_;let L=null;
+    this.openPanel({title:"Gemma's Shop",icon:'hudPick',bodyH:u(12+WHO_H)+G_+H+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(12+WHO_H)+G_,fits=y0+H<=b.y1-u(7),r1=fits?x1:x1-u(8),bw=u(92),bx=r1-u(8)-bw/2,tx=x0+u(56);L=this.panelList(c,b,y0,b.y1-u(8),H);
+        /* two rows, so the icons keep their one size with any numbers */const hx=this.whoStrip(c,x0,x1,b.y0+u(12),'gemma'),cw=(x1-u(8)-hx)/2;
+        [['coin',st.gold],...['ore_copper','ore_iron','ore_gold'].map(k=>[k,st.items[k]||0])].forEach(([k,n],i)=>{const x=hx+(i%2)*cw,y=b.y0+u(12+WHO_H/2)+(i<2?-1:1)*u(14),ic=this.img(0,y,k,1),t=this.txt(0,y,String(n),16,N,{ox:0,num:true});ic.x=x+u(14);t.x=x+u(32);c.add([ic,t])});
+        ks.forEach((k,i)=>{const cy=i*(RH+G_)+RH/2,U=MINE_UP[k],lv=mineLv(k),cost=U.cost(lv+1);L.add([this.slice((x0+r1)/2,cy,r1-x0,RH,'card2'),this.img(x0+u(30),cy,U.icon,1),this.txt(tx,cy-u(cost?37:12),U.name(lv),16,N,{ox:0})]);
+          if(!cost){L.add([this.ntxt(tx,cy+u(12),U.eff(lv),14,GR,{ox:0}),this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Max',14,GR)]);return}
+          L.add(this.fitW(this.ntxt(tx,cy-u(14),U.next(lv+1),14,B,{ox:0}),r1-u(8)-tx));const cs=Object.entries(cost).map(([q,n])=>[q==='gold'?'coin':q,n,q==='gold'?st.gold:st.items[q]||0]),ok=cs.every(x=>x[2]>=x[1]),/* short of ore: back to the rocks */get=cs.some(x=>x[0]!=='coin'&&x[2]<x[1]);let cx=tx;
+          const parts=cs.map(([ik,n,hv])=>{const q=this.img(0,cy+u(25),ik,.3),t=this.txt(0,cy+u(25),String(n),16,hv>=n?GR:RD,{ox:0,num:true});q.x=cx+q.displayWidth/2;t.x=q.x+q.displayWidth/2+u(3);cx=t.x+t.width+u(8);return[q,t]}).flat();L.add(parts);
+          const q=this.button(bx,cy+u(25),bw,GH,{label:get?'Get':'Upgrade',size:14,style:ok?'btnP':get?'btnA':'btnD',color:ok?'#193d21':get?'#4a3324':'#807765',pitch:1.15,onTap:()=>{/* the second tap of a double tap on Upgrade must not land on the Get that replaces it */if(this.modal!==c||!this.sameSpot('mup:'+k+lv))return;if(get){this.closeModal();return}if(!actBuyMineUp(k).ok)return;save();Snd.buy();Snd.level();haptic(15);const p=L.pos();this.closeModal(true);this.still(()=>this.openGemma(p));if(k==='pick')G.mw.setRock();this.refresh();this.toast(`${U.name(lv+1)}: ${U.eff(lv+1).toLowerCase()}!`)}});q.enabled=ok||get;L.add(q)});L.refresh();if(at)L.to(at)}})}
+  leave(){const mw=G.mw;if(this.leaving)return;mw.auto=false;if(mw.busy){/* this rock first, then go */this.whenFree=()=>this.leave();return}this.closeModal(true);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);mw.cameras.main.fadeOut(220,30,20,20);
     this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;Snd.stopAmb();Snd.setTrack('farm');sm.sleep('mine');sm.sleep('mineui');sm.wake('farm');sm.wake('ui')})}
 }
 class LumUI extends BaseUI{
@@ -187,7 +188,7 @@ class LumUI extends BaseUI{
     this.enSub=this.txt(bx+u(4),u(54),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.plChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.plIc=this.img(W-u(122),u(34),'iplank',.8);this.plTxt=this.txt(W-u(100),u(33),'0',17,'#ffe6b0',{ox:0,stroke:'#3d2b2e',bold:true});
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
-    this.logC=this.add.container(u(10),u(84));this.logC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.logIc=this.img(u(16),0,'ilog',.75);this.logC.add(this.logIc);
+    this.countC=this.logC=this.add.container(u(10),u(84));this.logC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.logIc=this.img(u(16),0,'ilog',.75);this.logC.add(this.logIc);
     this.logTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.logC.add(this.logTxt);
     this.adBtn=this.button(Math.max(u(176),bx+bw-u(44)),u(84),u(88),u(30),{label:'+30',icon:'tv',iconScale:.5,size:13,style:'btnSel',onTap:()=>this.adRefill()});
     if(DEV_BUILD)this.devBtn=this.button(W-u(114),u(80),u(44),u(44),{label:'DEV',style:'btnR',size:11,onTap:()=>this.devPanel()});
@@ -195,7 +196,7 @@ class LumUI extends BaseUI{
     this.chopBtn=this.button(W/2,H-u(52),u(150),u(60),{label:'Chop',style:'btnG',size:20,color:'#24401a',pitch:1.1});
     this.chopBtn.on('pointerdown',()=>{if(!this.modal&&!this.blocking)G.lw.chop()});
     this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'iplank',iconScale:.75,size:15,style:'btnO',color:'#3d1f10',onTap:()=>this.tryShop()});
-    this.axeBtn=this.button(W-u(52),H-u(52),u(88),u(56),{label:'Axe',icon:'iaxe',iconScale:.6,size:15,onTap:()=>this.tryShop('axe')});
+    this.autoBtn=this.autoButton('autoChop',()=>!!(G.lw&&G.lw.auto),()=>this.autoTap('autoChop',G.lw));/* the axe is in Oakley's shop */
     this.hand=this.img(0,0,'hand',1).setVisible(false).setDepth(60).setOrigin(.4,0);this.handBob=0;
     this.events.on('wake',this.onWake,this);this.events.once('shutdown',()=>this.events.off('wake',this.onWake,this));
     this.enter()}
@@ -209,7 +210,7 @@ class LumUI extends BaseUI{
     this.logTxt.setText(String(this.logShown));this.plTxt.setText(String(this.plShown));
     this.adBtn.setVisible(en<EN_COST&&l.hits===0&&!l.adUsed);
     const fel=lw&&lw.felling,gro=lw&&lw.growing;this.chopBtn.label.setText(fel?'Timber!':gro?'Growing...':l.hits>0?`Chop ${l.hits}/${HITS}`:'Chop');
-    this.chopBtn.setAlpha(!fel&&!gro&&(l.hits>0||en>=EN_COST)?1:.55);this.axeBtn.icon.setFrame(AXES[l.axe].ico);
+    this.chopBtn.setAlpha(!fel&&!gro&&(l.hits>0||en>=EN_COST)?1:.55);this.autoBtn.look();
     if(l.tut===1&&!this.hintC&&!this.modal&&l.logs>=AXES[l.axe].rate)this.hint('Enough logs for a plank!',()=>this.ptOf(this.shopBtn))}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}
     const tg=this.hintTarget&&!this.modal&&this.hintTarget();if(tg){this.hand.setVisible(true);this.handBob+=.12;this.hand.setPosition(tg.x,tg.y+this.u(10)+Math.sin(this.handBob)*this.u(6))}else this.hand.setVisible(false)}
@@ -225,8 +226,8 @@ class LumUI extends BaseUI{
       this.tweens.chain({targets:c,tweens:[{y:it.y-this.u(26),duration:180,delay:i*40,ease:'Quad.Out'},{x:m.tx,y:m.ty,duration:420,ease:'Quad.In',onComplete:()=>{c.destroy();const l=G.st.lum;
         if(pl)this.plShown=Math.min(l.planks,this.plShown+1);else this.logShown=Math.min(l.logs,this.logShown+1);if(--left===0){this.logShown=l.logs;this.plShown=l.planks}
         this.refresh();Snd.logGet(i);this.bump(tgt);if(left===0)done&&done()}}]})})}
-  afterFell(res){const l=G.st.lum,u=v=>this.u(v);this.refresh();if(res.logs)this.gainPop(this.logC.x+u(40),this.logC.y+u(25),res.logs);if(res.plank)this.gainPop(this.W-u(64),u(60),1,'#ffe6b0');if(res.plank&&res.first)this.time.delayedCall(150,()=>this.showPlank(res));else if(res.plank){Snd.plankSting();haptic(15);this.toast(res.glow?`Glowbirch! +${res.logs} logs and a plank`:'Lucky swing! A whole plank!')}else if(res.glow)this.toast(`Glowbirch! +${res.logs} logs`);
-    if(l.tut===0&&!res.plank){l.tut=1;save()}}
+  afterFell(res){const l=G.st.lum,u=v=>this.u(v);this.refresh();if(res.logs)this.gainPop(this.logC.x+u(40),this.logC.y+u(25),res.logs);if(res.plank)this.gainPop(this.W-u(64),u(60),1,'#ffe6b0');const big=res.plank&&res.first&&!G.lw.auto&&!this.whenFree;/* nothing to close while the helper chops or a tap on Farm or Shop is waiting */if(big)this.time.delayedCall(150,()=>this.showPlank(res));else if(res.plank){Snd.plankSting();haptic(15);this.toast(res.glow?`Glowbirch! +${res.logs} logs and a plank`:'Lucky swing! A whole plank!')}else if(res.glow)this.toast(`Glowbirch! +${res.logs} logs`);
+    if(l.tut===0&&!big){l.tut=1;save()}}
   showPlank(res){const u=v=>this.u(v),l=G.st.lum,w=Math.min(this.W-u(24),u(300)),h=u(300),t0=Date.now();Snd.plankSting();haptic(20);
     const msg=res.first?'Your first plank!':res.glow?'A Glowbirch plank!':'A whole plank!';
     this.openModal(w,h,c=>{c.add(this.add.rectangle(0,-h/2+u(30),w-u(36),u(30),0xd9823a).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e));c.add(this.txt(0,-h/2+u(29),'Plank!',18,'#ffffff',{bold:true,stroke:'#3d2b2e'}));
@@ -236,7 +237,7 @@ class LumUI extends BaseUI{
       c.add(this.button(0,h/2-u(34),u(130),u(44),{label:'Nice!',style:'btnG',size:18,color:'#24401a',onTap:()=>this.closePlank()}));
       this.dim.on('pointerdown',p=>{if(this.modal===c&&Date.now()-t0>600&&(Math.abs(p.x-this.W/2)>w/2||Math.abs(p.y-this.H/2)>h/2))0})},{lock:true,keep:true})}
   closePlank(){this.closeModal();const l=G.st.lum;if(l.tut===0){l.tut=1;save()}this.refresh()}
-  leave(){const lw=G.lw;if(this.leaving||this.blocking)return;if(lw.felling){this.toast('Timber! One second...');return}
+  leave(){const lw=G.lw;if(this.leaving||this.blocking)return;lw.auto=false;if(lw.felling){this.toast('Timber! One second...');this.whenFree=()=>this.leave();return}
     this.closeModal(true);this.hint(null);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);lw.cameras.main.fadeOut(220,30,20,20);
     this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;Snd.stopAmb();Snd.setTrack('farm');sm.sleep('lum');sm.sleep('lumui');sm.wake('farm');sm.wake('ui')})}
   // ---------- monetization stub (only ever opened by the player's own tap) ----------
@@ -244,7 +245,7 @@ class LumUI extends BaseUI{
     const give=()=>{lumEn();l.en=Math.min(EN_MAX,l.en+AD_EN);l.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()};
     this.watchAd(give)}
   // ---------- Oakley's shop ----------
-  tryShop(tab){if(G.lw.felling){this.toast('Timber! One second...');return}this.openShop(tab)}
+  tryShop(tab){if(G.lw.felling){this.toast('Timber! One second...');this.whenFree=()=>this.openShop(tab);return}this.openShop(tab)}
   // a button whose number is drawn in the readable number font: word + count
   /* Oakley the Lumberjack (menu redesign): who, gold, logs and planks on top, then Trade, Sell and Axe */
   openShop(tab='trade'){const st=G.st,l=st.lum,u=v=>this.u(v),GH=u(44),G_=u(6);lumDaily();this.hint(null);if(l.tut<=1){l.tut=2;save()}

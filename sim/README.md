@@ -199,7 +199,7 @@ Workflow per system: (a) add cases to `browser/cases.js` and capture **before** 
 
 **Comparing reports.** `node tools/compare.js <baseline.json> <new.json> --out DIR --name NAME` refuses reports with different seeds, horizon or profiles, lists every profile parameter that was added/changed/removed, and puts each shared milestone and target side by side with its change.
 
-**Still not modelled** (after 2B; Phase 3A adds the Fish Monger boosts, journal claims, Town Board, town shop and wishing well): mine, town restoration, festivals, pet, greenhouse, Loom/sheep, beehives, fruit trees, friendship gifts and recipes learned from them, the Produce Peddler and wagon. Orders for goods the player cannot make are declined.
+**Still not modelled** (after 2B; Phase 3A adds the Fish Monger boosts, journal claims, Town Board, town shop and wishing well): mine, festivals, pet, greenhouse, Loom/sheep, beehives, fruit trees, friendship gifts and recipes learned from them, the Produce Peddler and wagon. Orders for goods the player cannot make are declined.
 
 **Do not change the economy from these numbers** until the profiles are calibrated (Rob, Dec 19).
 
@@ -209,8 +209,8 @@ Approved by Rob on Dec 20 as the first step of the coverage plan (plan doc: http
 
 **Shared rules** (`src/js/04b_rules.js`, moved from `FishUI.buyBoost`, the journal's Claim button and `TownUI.openBoard` / `openMarket` / `wish`, behaviour unchanged):
 `actBuyBoost(k)`, `actClaimJournal(k)`, `actBoardGive()`, `actTownBuy(id)`, `actTownSell()`, `actWish()`, plus `townOpen()`.
-They don't know where the board, shop or well stand, so they keep working when the town redesign moves them onto the farm.
-Town restoration and the wishing fountain stay in the town scene until the Grange Hall design is final.
+They don't know where the board, shop or well stand; since Dec 22 those stand on the farm and the Town scene, its restoration projects, cafe and daily hello are gone.
+The wishing fountain's build is still in its panel (`09_town.js`).
 The well now rolls on `grand()` instead of `Math.random()`. The chances are the same (tested over 4,000 seeded wishes).
 Browser cases `monger-*`, `journal-claim` and `town-*` were captured on the game before the move. `browser:check` and the parity test compare them.
 
@@ -269,20 +269,22 @@ Phase 3C metrics (`sprinklers`, `compostSpreads`, `honeyCollected`, `fruitPicked
 
 ## Phase 3D: the Market Wagon, the mine, the Jeweler and the Museum
 
+Since Dec 22 the Market Wagon is the Market tab on the quest board (Rob: nothing that comes and goes): the same three crates and pay, new ones at midnight ET after they were sent, unsent ones stay. The save key, rules and settings keep the name `wagon`.
+
 Fourth step of the coverage plan.
 
-**Shared rules** (`src/js/04b_rules.js`, moved from `wagFill` / `wagSwap` / `wagSend` and `UI.openWagon`, `MineWorld.hit` / `breakRock`, `MineUI.openGemma` / `openPick` / `adRefill`, `TownUI.openJeweler` and `UI.openMuseum`, behaviour unchanged):
-`actWagFill(i)`, `actWagSwap(i)`, `actWagSend()`, `mineNextRock()`, `actMineHit()`, `actMineBreak()`, `actSellOre(kinds)`, `actBuyPick()`, `actMineRefill()`, `actJewelMake(t, g)`, `actJewelReroll(t)`, `actPlaceTrophy(id)`.
+**Shared rules** (`src/js/04b_rules.js`, moved from `wagFill` / `wagSwap` / `wagSend` and `UI.openWagon`, `MineWorld.hit` / `breakRock`, `MineUI.openGemma` / `adRefill`, `TownUI.openJeweler` and `UI.openMuseum`, behaviour unchanged):
+`actWagFill(i)`, `actWagSwap(i)`, `actWagSend()`, `mineNextRock()`, `actMineHit()`, `actMineBreak()`, `actBuyMineUp(k)`, `actMineRefill()`, `actJewelMake(t, g)`, `actJewelReroll(t)`, `actPlaceTrophy(id)`.
 None of them knows where the wagon, the mine, the Jeweler or the Museum stand, so moving a stall changes no rule.
 Browser cases `wagon-*`, `mine-*`, `jewel-*` and `museum-place` were captured on the game before the move. A captured break leaves no next rock: it rolls after a fade the frozen capture clock never finishes (`mine-next-rock` covers that roll).
 
 **Per-profile settings** (`config/systems/<profile>.json`; every value is an uncalibrated guess, profiles are unchanged):
 - `wagon`: looks after the wagon (`visitChance` per session); `plansFor` = its crates are planted and made for after orders, Hazel, the board and the commission; `swaps` = swaps crates it cannot make. Sent as soon as it is full.
-- `mine`: one trip a session once `minEnergy` is stored; `rockSeconds` = the wait per broken rock; buys picks, keeps the ore a pick or the Jeweler still needs and sells the rest. The daily ad refill is a shared rule but no player uses it (nor the pond's or the woods').
+- `mine`: one trip a session once `minEnergy` is stored; `rockSeconds` = the wait per broken rock; buys Gemma's upgrades (picks first, then the Lantern and the Sifter), keeps the ore an upgrade or the Jeweler still needs and puts the rest in the bin. The daily ad refill is a shared rule but no player uses it (nor the pond's or the woods').
 - `jewel`: makes each missing piece from its best gem, then rerolls pieces below `targetTier` with gems of their own kind. Making a new piece over a worn one is not modelled. Needs `mine`, the only source of gems and ore.
 - `museum`: places the free Museum and puts earned trophies on show.
 
-Phase 3D metrics (`wagonsSent`, `rocksBroken`, `pickAtEnd`, `jewelryWorn`, `trophiesPlaced`, ...), booking lines (`Market Wagon`, `mine: ore and gems`, `picks`, `jewelry`) and time areas only appear when a 3D system is on, so the list without the 3D ids keeps Phase 3C's results.
+Phase 3D metrics (`wagonsSent`, `rocksBroken`, `pickAtEnd`, `lanternAtEnd`, `sifterAtEnd`, `jewelryWorn`, `trophiesPlaced`, ...), booking lines (`Market Wagon`, `mine upgrades`, `jewelry`) and time areas only appear when a 3D system is on, so the list without the 3D ids keeps Phase 3C's results.
 
 ## Shortages: what the report means
 
@@ -349,8 +351,8 @@ runs only as-is vs calibrated on 6 seeds.
 
 ## Limitations (after Phase 3D)
 
-- **Still scene-only (not callable headless):** town restoration, the wishing fountain's build, the cafe, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; Phase 3C and 3D the Build-mode producers, the Market Wagon, the mine, the Jeweler and the Museum; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
-- **Callable, but not used by the simulated players:** moving or removing decor, moving buildings (the farmhouse, pet bed, town sign and order stand included), and moving or putting away plots (`actMoveDeco`, `actRemoveDeco`, `actRestoreDeco`, `actMoveBuilding`, `actMovePlot`, `actStorePlot`, `actPlacePlot`). Covered by `test/placement.test.js`.
+- **Still scene-only (not callable headless):** the wishing fountain's build, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; Phase 3C and 3D the Build-mode producers, the Market Wagon, the mine, the Jeweler and the Museum; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
+- **Callable, but not used by the simulated players:** moving or removing decor, moving buildings (the farmhouse, pet bed, order stand and town pieces included), greeting the Mayor (`actMeetMayor`), and moving or putting away plots (`actMoveDeco`, `actRemoveDeco`, `actRestoreDeco`, `actMoveBuilding`, `actMovePlot`, `actStorePlot`, `actPlacePlot`). Covered by `test/placement.test.js`.
 - **Not modelled by the player:** shooting stars, decor, the mine's ad refill, replacing a worn piece of jewelry.
 - **Hazel catch-up (Rob, Dec 22):** a request that waited overnight counts for the day it was made, so finishing it brings today's straight away (one at most). Before this, Engaged Casual and the Optimizer finished all 14 daily requests and the Idle Checker about 9. Its player also still grinds wheat into flour before keeping Hazel's share, a player habit that costs about 0.7 requests.
 - **Gameplay rolls still on `Math.random` in scenes:** fishing bite delay and reel fish movement (`10_fishing.js`; they shape the minigame, which profiles model as a success chance), shooting-star timing (`08_ui.js` `starTick`). Everything else left on `Math.random` in scenes is visual.
@@ -378,6 +380,9 @@ runs only as-is vs calibrated on 6 seeds.
 - **Rising hive and tree prices (Dec 22, 20 seeds, approved systems before and after, same seeds):** hives and fruit trees on their own 1,500 / 3,000 / 6,000 / 12,000 / 20,000 ladders, compost bins 1,500 gold, no planks for hives and bins. The simulated players still buy as many as before, so unspent gold at day 14 falls (means: Engaged Casual 194,000 to 166,000, Optimizer 690,000 to 581,000, Idle Checker 33,000 to 29,000). Level timing, building days and gold earned stay within the noise above. Gold still never blocks a purchase; planks and nails still do. The profiles stop at 1 to 4 hives and 2 to 7 trees, so only the Optimizer's trees reach the 20,000 gold step. New approved baseline: results `2b138f8d4e4a4968`.
 
 - **Phase 3D (Dec 22, 20 seeds, uncalibrated, on the game with the price ladders):** with the wagon, mine, Jeweler and Museum on, gold earned over 14 days rises by 15,000 ± 3,000 (4%) for Engaged Casual and 104,000 ± 8,000 (11%) for the Optimizer; nearly all of it stays unspent. The Market Wagon is almost the whole effect (about 23,000 and 110,000 gold; part of it replaces bin sales). The mine pays about 3,300 and 18,900. The Idle Checker ends near level 16 and never reaches the wagon (L19), the mine (L22) or the Jeweler (L23). No milestone, plank or nail change beyond noise. Not acted on. New approved baseline (20 seeds): results `36285f8b`.
+
+- **Gemma's upgrades (Dec 22, 20 seeds, uncalibrated, approved systems before and after, same seeds):** ore now buys the Lantern (more energy) and the Sifter (more gems) as well as picks, and spare ore goes in the bin. The Optimizer ends with Lantern 2 to 3 and Sifter 2, mines 2.9 ± 1.2 more gems in 14 days and earns 12,000 ± 7,000 (1%) more gold. Engaged Casual buys few of them in 14 days; its gold and level do not move, and its best jewelry tier ends 1.6 ± 0.6 lower, but only in the 16 runs that never bought a Sifter (2 gems fewer there, at unchanged gem odds), so it is mostly luck with gems. The Idle Checker is unchanged. New approved baseline (20 seeds): results `fe5842e8`. Reports: `farmerjack-sim/mine-shop-dec22/`. Later that day Rob made the first Sifter 30 iron without gold ore (5 seeds, results `0fb81658`): gold, planks and level do not move, best jewelry tier of Engaged Casual +0.8 ± 0.8.
+- **Market once a day (Dec 22, 20 seeds, uncalibrated, approved systems before and after, same seeds):** trips in 14 days fall from 8 to 6 for Engaged Casual and from 39 to 12 for the Optimizer; the Idle Checker is unchanged. Gold earned does not move beyond noise for Engaged Casual (+600 ± 2,400) and falls by 55,000 ± 6,000 (5%) for the Optimizer, who also ends 0.7 levels lower. Planks, nails and milestones do not move. New approved baseline (20 seeds): results `c06c94b6`. Reports: `farmerjack-sim/market-tab-dec22/`.
 
 - **Proposed Grange Hall (Dec 22, 42 days, 5 seeds, uncalibrated; run at the first amounts, 300,000 gold and 150 bread, before Rob's 450,000 gold and 100 bread):** median day each room was done, counting its build wait: Engaged Casual 7, 13, 21, 30 and about 47 (3 of 5 runs had funded room 5 by day 42); Optimizer 4, 9, 14, 21, 32; Idle Checker 28 and 42 for the first two (3 of 5 runs), later rooms not reached. After room 1 the gold is given within a day or two for the two active profiles, so goods and build waits set the pace: pumpkins, strawberry jam and bread for Engaged Casual, wheat then strawberries for the Idle Checker. Levels do not move.
 

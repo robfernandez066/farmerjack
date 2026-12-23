@@ -51,6 +51,8 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
     if(old.sprk){if(s.sprkLg==null)s.lum.planks+=old.sprk.length*2;else old.sprk.length=Math.min(old.sprk.length,s.sprkLg)}
     Object.values(old).forEach(l=>l.sort((a,b)=>a-b));s.oldPaid=old;delete s.sprkLg}
   /* The Greenhouse grows exotics only (Rob, Dec 22): an ordinary crop left in a bed from before that goes to the inventory */
+  /* The town moved onto the farm (Rob, Dec 22): the town sign is gone */
+  if(s.bpos)delete s.bpos.town;
   s.deco.forEach(o=>{if(o.k==='greenhouse')(o.s||[]).forEach((x,i)=>{if(x&&CROPS[x.k]){s.items[x.k]+=GH_YIELD;o.s[i]=null}})});
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
   return s}
@@ -85,7 +87,7 @@ function pedTick(){const st=G.st;if(st.level<PED_UNLOCK||st.tut<99)return false;
 function pedDepart(tn){const p=pedSt();if(!(tn<p.t1))return false;p.next=tn+Math.max(0,p.next-p.t1);p.t1=tn;return true}
 /* buying from Pete is the shared rule actPedBuy (04b_rules.js) */
 function freshCarp(){return{req:null,doneDay:'',first:true,intro:false}}
-function millSync(){const m=G.st.mill,tn=now();let n=0;while(m.q.length&&m.q[0]<=tn){n+=offX(m.q.shift())*FLOUR_N;m.first0=millMs()}if(n){m.out+=n;save()}return n}/* m.out = flour ready */
+function millSync(){const m=G.st.mill,tn=now();let n=0;while(m.q.length&&m.q[0]<=tn){m.q.shift();n+=FLOUR_N;m.first0=millMs()}if(n){m.out+=n;save()}return n}/* m.out = flour ready */
 const millSlots=()=>MILL_UP[G.st.mill.lv||0].slots,millMs=()=>Math.round(FLOUR_MS*(1-jb('moonfin')-pb('prod')));
 function millAdd(){const st=G.st,m=st.mill;millSync();if((st.items.wheat||0)<FLOUR_WHEAT||m.q.length>=millSlots())return false;st.items.wheat-=FLOUR_WHEAT;
   const tn=now(),last=m.q.length?m.q[m.q.length-1]:tn;const dur=m.first?FLOUR_FIRST_MS:millMs();m.q.push(Math.max(tn,last)+dur);if(m.q.length===1)m.first0=dur;m.first=false;save();return true}
@@ -104,9 +106,10 @@ function lineTake(l){const st=G.st;if(l.k==='item')st.items[l.id]-=l.n;else if(l
 const lineName=l=>l.k==='item'?ITEM(l.id).name:l.k==='logs'?'Logs':(l.r?'Rare+ fish':'Any fish');
 const lineIcon=l=>l.k==='item'?'item_'+l.id:l.k==='logs'?'ilog':(l.r?'fish_trout':'fish_minnow');
 // ---- shop + ads helpers ----
-/* Rob (Dec 17): 2x offline = one-time buy. An item counts as made offline when it finished while the game was closed or hidden (G.offSpans: last seen -> back) */
-const ownOff=()=>!!(G.st.shop.own.offline2x||G.st.dev.off2x),offX=t=>ownOff()&&(G.offSpans||[]).some(([a,b])=>t>a&&t<=b)?2:1;
-const ownSkip=()=>!!(G.st.shop.own.adSkip||G.st.dev.adSkip),ownAuto=()=>!!(G.st.shop.own.autoFish||G.st.dev.packs);
+const AUTO_MS=800;/* the helpers' pause between swings */
+const ownSkip=()=>!!(G.st.shop.own.adSkip||G.st.dev.adSkip),ownAuto=id=>!!(G.st.shop.own[id]||G.st.dev.packs);/* id: autoFish | autoChop | autoMine */
+/* a decor piece of a paid cosmetic set can be placed once the set is owned */const setOwned=d=>!d.set||!!(G.st.shop.own[d.set]||G.st.dev.packs);
+/* a pack (own: what it holds) is offered only while the player has none of it, so nobody pays twice */const packOpen=id=>!PRODUCTS[id].own.some(k=>G.st.shop.own[k]);
 function shopDaily(){const s=G.st.shop,k=dayKey();if(s.day===k)return false;s.day=k;s.ads=0;s.spd=0;if(G.st.smith)G.st.smith.bought=0;save();return true}
 /* Rob (Dec 17): rewarded speed-up finishes the item in the oven; the rest of the queue moves up by the same time [5/day is a guess] */
 const SPD_MAX=5,spdLeft=()=>{shopDaily();return Math.max(0,SPD_MAX-(G.st.shop.spd||0))};
@@ -114,7 +117,7 @@ function prodSkip(b){const st=G.st;if(spdLeft()<=0)return false;if(b==='mill'){c
 /* Bake Max (Rob): as many as wheat and free slots allow */
 function millMax(){const st=G.st,m=st.mill;millSync();return Math.max(0,Math.min(Math.floor((st.items.wheat||0)/FLOUR_WHEAT),millSlots()-m.q.length))}
 const adsLeft=()=>{shopDaily();return Math.max(0,AD_ORDER_MAX-G.st.shop.ads)};
-function grantProduct(id){const st=G.st;if(id==='nails')st.nails+=PRODUCTS.nails.n;else if(id==='bundle'){st.shop.own.adSkip=true;st.shop.own.offline2x=true}else st.shop.own[id]=true;save()}
+function grantProduct(id){const st=G.st;if(id==='nails')st.nails+=PRODUCTS.nails.n;else(PRODUCTS[id].own||[id]).forEach(k=>st.shop.own[k]=true);save()}
 // ---- Blacksmith + Jam Kitchen helpers ----
 function freshSmith(){return{tools:{can:0,scythe:0,dibber:0},bought:0,intro:false}}
 const toolLv=k=>(G.st&&G.st.smith&&G.st.smith.tools[k])||0,toolV=k=>{const l=toolLv(k);return l?TOOLS_UP[k].v[l-1]:0};
@@ -138,24 +141,27 @@ function creamInfo(e){const st=G.st,o=creamObj(),R=CREAM_R[e.r],ms=Math.round(R.
   if(!st.barn.built)hint=`Build the dairy barn (level ${BARN_UNLOCK})`;else if(!o)hint=`Place a Creamery (Build, level ${decoOf('creamery').lv})`;
   const full=!!o&&(o.q||[]).length>=wsUp(o).slots,can=!hint&&!full&&Object.entries(R.need).every(([n,q])=>(st.items[n]||0)>=q);
   return{name:GOODS[e.r].name,need:R.need,ms,bld:'Creamery',known:!hint,hint,can,full:!hint&&full,likes:VILLS.filter(v=>v.likes.includes(e.r)).map(v=>v.name.includes(' the ')?v.name.split(' ')[0]:v.name.split(' ').pop())}}
-/* ---- town (round 6, L6): villager cottages, Mabel's market stall (daily stock + one wanted good), wishing well. Numbers are guesses. ---- */
-const TOWN_UNLOCK=9,TW=20*16,TH=24*16,THOUSE=[['granny',4,7],['kid',10,7],['grandpa',16,7],['florist',4.5,14],['baker',15.5,14]],T_STALL=[10,20.2],T_WELL=[10,13.4],T_SIGN=[1.6,22.4],T_HELLO=5,T_WANT=1.5,T_WANT_MAX=10,FOUNT_UNLOCK=16,FOUNT_COST={gold:2500,planks:8,nails:2};
-function townSt(){const st=G.st;if(!st.town)st.town={day:'',bought:{},sold:0,hello:{},wish:''};const t=st.town;if(t.day!==dayKey()){t.day=dayKey();t.bought={};t.sold=0}return t}
-/* ---- Maple Town revamp (Rob, Dec 17: all 5) [numbers are guesses] ---- */
-const RESTO={cafe:{name:'Cafe',x:3.6,y:20.4,row:-1,cost:{gold:1500,planks:8,nails:3},perk:'Bea buys cooked food'},garden:{name:'Flower Garden',x:3.6,y:12.2,row:1,cost:{gold:800,planks:4,gems:1},perk:'Friendship +10%',pk:['fr',.1]},
-  lamps:{name:'Lamp Posts',x:7.4,y:12.4,row:3,cost:{gold:600,planks:3,nails:1},perk:'Shipping bin +5%',pk:['bin',.05]},band:{name:'Bandstand',x:16.2,y:19.6,row:2,cost:{gold:2000,planks:12,nails:4,gems:2},perk:'Order gold +5%',pk:['gold',.05]},
-  bridge:{name:'Old Bridge',x:5.4,y:22.7,row:0,cost:{gold:1000,planks:10,nails:2},perk:'Order XP +5%',pk:['xp',.05]}},RESTO_K=Object.keys(RESTO),T_BOARD=[7.4,23.4],CAFE_MUL=1.25,CAFE_SPEC=2,CAFE_SPEC_MAX=5;
-const restDone=k=>!!(G.st.town&&G.st.town.rest&&G.st.town.rest[k]),gemN=()=>['gem_amethyst','gem_emerald','gem_ruby'].reduce((a,k)=>a+(G.st.items[k]||0),0);
-function restPerk(k){if(!G||!G.st||!G.st.town||!G.st.town.rest)return 0;let v=0;RESTO_K.forEach(r=>{const p=RESTO[r].pk;if(p&&p[0]===k&&G.st.town.rest[r])v+=p[1]});return v}
+/* ---- the town pieces on the farm: Mabel's stall (daily stock + one wanted good), the wishing well, the town request on the quest board, Mayor Maple. Numbers are guesses. ---- */
+const TOWN_UNLOCK=9,T_WANT=1.5,T_WANT_MAX=10,FOUNT_UNLOCK=16,FOUNT_COST={gold:2500,planks:8,nails:2};
+function townSt(){const st=G.st;if(!st.town)st.town={day:'',bought:{},sold:0,wish:''};const t=st.town;if(t.day!==dayKey()){t.day=dayKey();t.bought={};t.sold=0}return t}
+/* The same facts without opening the day's state, for bubbles that are checked all the time */
+const wishLeft=()=>{const t=G.st.town||{};return t.wish!==dayKey()||(t.wishN||0)<(t.fount?2:1)},
+  wantLeft=()=>{const t=G.st.town||{};return (t.day===dayKey()?t.sold:0)<T_WANT_MAX&&(G.st.items[townWant()]||0)>0},
+  boardReady=()=>{const b=G.st.town&&G.st.town.board;return !!b&&!b.done&&(G.st.items[b.k]||0)>=b.n-b.got};
+/* Mayor Maple (Rob, Dec 22): st.mayor={met}. Her house is a building site until she has been greeted; past her level it is up anyway, so a farm that already had the town finds it built */
+const mayorMet=()=>!!(G.st.mayor&&G.st.mayor.met),mayorHome=()=>mayorMet()||G.st.level>TOWN_UNLOCK;
+/* Perks of finished Grange Hall rooms (st.hall.done), and Bruno's daily special: the hall itself is not in the game yet, only the simulator's proposal sets st.hall */
+const HALL_PERK={rose:['gold',.05],pip:['xp',.05],fern:['fr',.1]},CAFE_SPEC=2,CAFE_SPEC_MAX=5;
+function hallPerk(k){const d=G&&G.st&&G.st.hall&&G.st.hall.done;if(!d)return 0;let v=0;Object.entries(HALL_PERK).forEach(([r,p])=>{if(p[0]===k&&d[r])v+=p[1]});return v}
 const cafeGoods=()=>['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].filter(k=>GOODS[k]);
 function cafeSpec(){const R=tRng('cafe'),a=cafeGoods();return a[Math.floor(R()*a.length)]}
 function boardSt(){const st=G.st,t=townSt();if(!t.board||(t.board.done&&t.board.day!==dayKey())){/* Dec 20: only items the player has made at least once */const R=tRng('board'),c=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level&&madeOnce(k)).map(k=>[k,30]);if(madeOnce('bread'))c.push(['bread',8]);if(madeOnce('egg'))c.push(['egg',12]);if(madeOnce('milk'))c.push(['milk',10]);if(madeOnce('jam'))c.push(['jam',6]);if(!c.length)c.push(['wheat',30]);const p=c[Math.floor(R()*c.length)];t.board={k:p[0],n:p[1],got:0,done:0,day:dayKey()}}return t.board}
 const boardPay=b=>{const v=ITEM(b.k).sell*b.n;return{gold:Math.round(v*1.5/10)*10,xp:Math.round(20+v/20),planks:3}};
 function tRng(salt){let h=0;const s=dayKey()+salt;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return()=>{h=(h*1103515245+12345)|0;return((h>>>8)&0xffff)/0x10000}}
 function townStock(){const st=G.st,R=tRng('stock'),crops=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),out=[];
-  const pick=a=>a.splice(Math.floor(R()*a.length),1)[0],cs=crops.slice();for(let i=0;i<2&&cs.length;i++){const k=pick(cs);out.push({id:'seed_'+k,ico:'seed_'+k,t:`10 ${CROPS[k].name||k} seeds`,s:'20% off today',cost:Math.max(5,Math.round(CROPS[k].seedCost*10*.8)),give:()=>{st.seeds[k]=(st.seeds[k]||0)+10}})}
-  if(st.level>=FISH_UNLOCK)out.push({id:'bait',ico:'bait',t:'3 Shiny Bait',s:'Better odds on your next 3 casts',cost:150,give:()=>{st.fish.bait=(st.fish.bait||0)+3}});
-  if(st.pet&&st.pet.has)out.push({id:'scale',ico:'mat_scale',t:'Glimmer Scale',s:'For leveling your pet',cost:600,give:()=>{st.pet.mats.scale=(st.pet.mats.scale||0)+1}});
+  const pick=a=>a.splice(Math.floor(R()*a.length),1)[0],cs=crops.slice();for(let i=0;i<2&&cs.length;i++){const k=pick(cs);out.push({id:'seed_'+k,ico:'seed_'+k,t:`10 ${CROPS[k].name||k} seeds`,s:'20% off',cost:Math.max(5,Math.round(CROPS[k].seedCost*10*.8)),give:()=>{st.seeds[k]=(st.seeds[k]||0)+10}})}
+  if(st.level>=FISH_UNLOCK)out.push({id:'bait',ico:'bait',t:'3 Shiny Bait',s:'Luckier casts',cost:150,give:()=>{st.fish.bait=(st.fish.bait||0)+3}});
+  if(st.pet&&st.pet.has)out.push({id:'scale',ico:'mat_scale',t:'Glimmer Scale',s:'For your pet',cost:600,give:()=>{st.pet.mats.scale=(st.pet.mats.scale||0)+1}});
   return out}
 function townWant(){const st=G.st,R=tRng('want'),c=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level).concat(['bread','egg','milk','jam','preserve']).filter(k=>madeOnce(k));if(!c.length)c.push('wheat');return c[Math.floor(R()*c.length)]}/* Dec 20: Mabel only wants items made at least once */
 /* Mabel's daily commission (L19): 3 goods you make on the farm, paid at 2x value + XP (+1 Glimmer Scale with a pet) [numbers are guesses] */
@@ -188,14 +194,14 @@ window.__BLD={COOP_UP,BARN_UP,WS_UP,GH_UP,BOOK,bookInfo,creamObj,HOME_TIERS:()=>
 function freshBarn(){return{built:false,cows:Array(BARN_COWS).fill(0),out:0,first:true}}
 /* Sheep (Dec 15, Rob): barn add-on at L21, 2 sheep eat wheat and grow wool for the Loom. Numbers are guesses. */
 const SHEEP_UNLOCK=21,SHEEP_COST={gold:1200,planks:6,nails:2},SHEEP_N=2,SHEEP_FEED=2,WOOL_MS=600000;
-function barnSync(){const b=G.st.barn,tn=now();let n=0,w=0;b.cows=b.cows.map(t=>{if(t>0&&t<=tn){n+=offX(t);return 0}return t});b.out+=n;if(b.sheep){b.sheep=b.sheep.map(t=>{if(t>0&&t<=tn){w+=offX(t);return 0}return t});b.wool=(b.wool||0)+w}if(n||w)save();return n}
+function barnSync(){const b=G.st.barn,tn=now();let n=0,w=0;b.cows=b.cows.map(t=>{if(t>0&&t<=tn){n++;return 0}return t});b.out+=n;if(b.sheep){b.sheep=b.sheep.map(t=>{if(t>0&&t<=tn){w++;return 0}return t});b.wool=(b.wool||0)+w}if(n||w)save();return n}
 const barnHungry=()=>G.st.barn.cows.filter(t=>t===0).length+(G.st.barn.sheep||[]).filter(t=>t===0).length,barnAll=()=>G.st.barn.cows.length+(G.st.barn.sheep||[]).length,barnReady=()=>G.st.barn.out>0||(G.st.barn.wool||0)>0;
 function barnFeed(){const st=G.st,b=st.barn;barnSync();let n=0;b.cows=b.cows.map(t=>{if(t===0&&(st.items.wheat||0)>=BARN_FEED){st.items.wheat-=BARN_FEED;n++;const ms=Math.round(MILK_MS*barnUp().mul*(1-jb('moonfin')-pb('prod')));b.first=false;return now()+ms}return t});if(b.sheep)b.sheep=b.sheep.map(t=>{if(t===0&&(st.items.wheat||0)>=SHEEP_FEED){st.items.wheat-=SHEEP_FEED;n++;const ms=Math.round(WOOL_MS*(1-pb('prod')));b.sfirst=true;/* Rob (Dec 20): the first wool takes the normal time */return now()+ms}return t});if(n)save();return n}
 function freshCoop(){return{built:false,hens:Array(COOP_HENS).fill(0),out:0,first:true}}
-function coopSync(){const c=G.st.coop,tn=now();let n=0;c.hens=c.hens.map(t=>{if(t>0&&t<=tn){n+=offX(t);return 0}return t});c.out+=n;if(n)save();return n}
+function coopSync(){const c=G.st.coop,tn=now();let n=0;c.hens=c.hens.map(t=>{if(t>0&&t<=tn){n++;return 0}return t});c.out+=n;if(n)save();return n}
 const coopHungry=()=>G.st.coop.hens.filter(t=>t===0).length;
 function coopFeed(){const st=G.st,c=st.coop;coopSync();let n=0;c.hens=c.hens.map(t=>{if(t===0&&(st.items.wheat||0)>0){st.items.wheat--;n++;const ms=Math.round(EGG_MS*coopUp().mul*(1-jb('moonfin')-pb('prod')));/* Rob (Dec 20): the first egg takes the normal time */c.first=false;return now()+ms}return t});if(n)save();return n}
-function kitchSync(){const k=G.st.kitch,tn=now();let n=0;while(k.q.length&&k.q[0].e<=tn){const q=k.q.shift(),x=offX(q.e);k.out[q.r]=(k.out[q.r]||0)+x;n+=x}if(n)save();return n}
+function kitchSync(){const k=G.st.kitch,tn=now();let n=0;while(k.q.length&&k.q[0].e<=tn){const q=k.q.shift();k.out[q.r]=(k.out[q.r]||0)+1;n++}if(n)save();return n}
 const RK=()=>Object.keys(RECIPES),kitchOut=()=>{const o=G.st.kitch.out;return RK().reduce((a,r)=>a+(o[r]||0),0)};
 const kitchCan=r=>{const st=G.st,k=st.kitch;return !RECIPES[r].bake&&k.q.length<kitchSlots()&&Object.entries(RECIPES[r].need).every(([i,n])=>(st.items[i]||0)>=n)};
 function prodText(b){/* FJ-011: time left on the item in the oven */const st=G.st,tl=e=>{const s=Math.max(0,Math.ceil((e-now())/1000));return s<60?s+'s':Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};if(b==='mill'){const n=st.mill.q.length;if(!n)return '';return 'Flour '+tl(st.mill.q[0])+(n>1?` (1 of ${n})`:'')}const q=st.kitch.q,n=q.length;if(!n)return '';return (RECIPES[q[0].r]&&RECIPES[q[0].r].name||GOODS[q[0].r]&&GOODS[q[0].r].name||q[0].r)+' '+tl(q[0].e)+(n>1?` (1 of ${n})`:'')}
@@ -214,15 +220,22 @@ function makeRecap(seen,pre){const st=G.st,tn=now(),away=tn-seen;if(!seen||away<
 // ---- lumber helpers ----
 const lumOpen=()=>G.st.level>=LUM_UNLOCK||G.st.lum.felled>0; // old saves that already chopped keep the woods
 function freshLum(toff=0){return{en:EN_MAX,t:Date.now()+toff,logs:0,planks:0,axe:0,hits:0,glow:false,nextGlow:false,first:true,force:false,day:'',adUsed:false,tut:0,felled:0,tot:{logs:0,planks:0}}}
-/* ---- Mine (Dec 15, Rob): L22 third energy zone. Break rocks for ore and gems; Gemma buys them and sells better picks. Numbers are guesses. ---- */
+/* ---- Mine (Dec 15, Rob): L22 third energy zone. Break rocks for ore and gems; Gemma upgrades the mine tools for ore. Numbers are guesses. ---- */
 const MINE_UNLOCK=22,MEN_MAX=100,MEN_COST=10,MEN_MS=288000,MAD_EN=30,MW=200,MH=300,MRX=112,MRY=172,MPX=82,MSX=44,MSY=92;
 const MROCKS=[{k:'stone',w:46,f:0},{k:'copper',w:28,f:1,drop:'ore_copper'},{k:'iron',w:15,f:2,drop:'ore_iron'},{k:'gold',w:8,f:3,drop:'ore_gold'},{k:'gem',w:3,f:4}];
 const GEMS=[['gem_amethyst',60],['gem_emerald',30],['gem_ruby',10]],ORES=['ore_copper','ore_iron','ore_gold','gem_amethyst','gem_emerald','gem_ruby'];
 const PICKS=[{name:'Copper Pick',hits:4},{name:'Iron Pick',hits:3,cost:{ore_copper:12,gold:600}},{name:'Gold Pick',hits:2,cost:{ore_iron:12,ore_gold:4,gold:2000}}];
+/* What Gemma upgrades (Rob, Dec 22: ore is for upgrades, so she buys none). Lantern: LAMP_EN more energy a level. Sifter: gem rocks turn up more often, +1 to
+   their weight a level. cost(l) = what level l takes, undefined past the last one; numbers are the Balance Reviewer's */
+const LAMP_EN=10,LAMPS=[0,{ore_copper:15,gold:500},{ore_copper:30,gold:1000},{ore_copper:60,gold:2000},{ore_copper:100,gold:4000}],SIFTS=[0,{ore_iron:30},{ore_iron:75,ore_gold:6}];
+const MINE_UP={pick:{icon:'hudPick',name:l=>PICKS[l].name,next:l=>`${PICKS[l].name}: ${PICKS[l].hits} hits per rock`,eff:l=>`${PICKS[l].hits} hits per rock`,cost:l=>PICKS[l]&&PICKS[l].cost},
+  lamp:{icon:'icLantern',name:l=>l?'Lantern '+l:'Lantern',next:l=>`Level ${l}: ${MEN_MAX+LAMP_EN*l} energy`,eff:l=>`${MEN_MAX+LAMP_EN*l} energy`,cost:l=>LAMPS[l]},
+  sift:{icon:'icSifter',name:l=>l?'Sifter '+l:'Sifter',next:l=>`Level ${l}: more gems`,eff:()=>'More gems',cost:l=>SIFTS[l]}};
+const mineLv=k=>((G.st.mine||{})[k])||0,menMax=()=>MEN_MAX+LAMP_EN*mineLv('lamp');
 function mineSt(){const st=G.st;if(!st.mine)st.mine={en:MEN_MAX,t:now(),day:'',adUsed:false,pick:0,hits:0,rock:null,tot:0,met:0};return st.mine}
-function mineEn(){const m=mineSt(),tn=now();if(m.en<MEN_MAX)m.en=Math.min(MEN_MAX,m.en+(tn-m.t)/MEN_MS);m.t=tn;return m.en}
+function mineEn(){const m=mineSt(),tn=now();const mx=menMax();if(m.en<mx)m.en=Math.min(mx,m.en+(tn-m.t)/MEN_MS);m.t=tn;return m.en}
 function mineDaily(){const m=mineSt(),k=dayKey();if(m.day===k)return false;m.day=k;m.adUsed=false;save();return true}
-function mineRoll(){const m=mineSt(),b=1+.5*m.pick,ws=MROCKS.map(r=>r.k==='stone'||r.k==='copper'?r.w:r.w*b),tot=ws.reduce((a,x)=>a+x,0);let r=grand()*tot;for(let i=0;i<MROCKS.length;i++){r-=ws[i];if(r<0)return MROCKS[i].k}return 'stone'}
+function mineRoll(){const m=mineSt(),b=1+.5*m.pick,ws=MROCKS.map(r=>r.k==='stone'||r.k==='copper'?r.w:(r.w+(r.k==='gem'?mineLv('sift'):0))*b),tot=ws.reduce((a,x)=>a+x,0);let r=grand()*tot;for(let i=0;i<MROCKS.length;i++){r-=ws[i];if(r<0)return MROCKS[i].k}return 'stone'}
 function mineDrop(k){const m=mineSt();if(k==='stone')return {gold:8,xp:2};if(k==='gem'){let r=grand()*100,g=GEMS[0][0];for(const [id,w] of GEMS){r-=w;if(r<0){g=id;break}}return {item:g,n:1,xp:25}}const R=MROCKS.find(x=>x.k===k);return {item:R.drop,n:1+(grand()<.4?1:0)+(m.pick>=2?1:0),xp:k==='gold'?14:k==='iron'?9:6}}
 const mineOpen=()=>G.st.level>=MINE_UNLOCK;
 function lumEn(){const l=G.st.lum,tn=now();if(l.en<EN_MAX)l.en=Math.min(EN_MAX,l.en+(tn-l.t)/enMs());l.t=tn;return l.en}

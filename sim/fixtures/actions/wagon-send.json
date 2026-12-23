@@ -1,16 +1,16 @@
 {
  "case": "wagon-send",
- "src": "e9d13f11b04f",
- "pre": "(s) => { Object.assign(s, { level: 19, xp: 0, wagon: { t: 0, cr, n: 2 } }); Object.assign(s.items, items); }",
+ "src": "c7fb5b331fdf",
+ "pre": "(s) => { Object.assign(s, { level: 19, xp: 0, wagon: { cr, n: 2 } }); Object.assign(s.items, items); }",
  "steps": [
   {
-   "eval": "__G.ui.openWagon()"
+   "eval": "__G.ui.openQuests('market')"
   },
   {
    "wait": 600
   },
   {
-   "click": "Send wagon"
+   "click": "Send crates"
   }
  ],
  "start": "2027-03-01T14:00:00.000Z",
@@ -43,11 +43,6 @@
      "path": "lum.planks",
      "before": 0,
      "after": 2
-    },
-    {
-     "path": "wagon.t",
-     "before": 0,
-     "after": 1803915000000
     },
     {
      "path": "wagon.cr",
@@ -120,11 +115,6 @@
      "after": 2
     },
     {
-     "path": "wagon.t",
-     "before": 0,
-     "after": 1803915000000
-    },
-    {
      "path": "wagon.cr",
      "before": [
       {
@@ -193,11 +183,6 @@
      "path": "lum.planks",
      "before": 0,
      "after": 2
-    },
-    {
-     "path": "wagon.t",
-     "before": 0,
-     "after": 1803915000000
     },
     {
      "path": "wagon.cr",

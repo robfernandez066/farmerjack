@@ -56,14 +56,14 @@ const EARN = {
   levelUps: 'level-up rewards', actFell: 'woods', actHarvest: 'golden harvests',
   actBoardGive: 'Town Board', actTownSell: 'town shop: wanted item', actWish: 'wishing well',
   actFestGive: 'festival prizes', actPetDig: 'pet dig', actCommission: 'commissions',
-  actWagFill: 'Market Wagon', actWagSend: 'Market Wagon', actMineBreak: 'mine: stone', actSellOre: 'mine: ore and gems', hallCafe: 'cafe special (Grange Hall)',
+  actWagFill: 'Market Wagon', actWagSend: 'Market Wagon', actMineBreak: 'mine: stone', hallCafe: 'cafe special (Grange Hall)',
 };
 const SPEND = {
   actPlant: 'seeds', actBuyExpansion: 'land', actPlaceBuilding: 'buildings', actPlaceDeco: 'buildings', actUpgrade: 'building upgrades',
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
   actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls', actPedBuy: 'Produce Peddler',
   actGhPlant: 'exotic seeds', actBuySheep: 'sheep',
-  actBuyPick: 'picks', actJewelMake: 'jewelry', hallGold: 'Grange Hall',
+  actBuyMineUp: 'mine upgrades', actJewelMake: 'jewelry', hallGold: 'Grange Hall',
 };
 /* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
 const SRC = (rule) => rule.replace(/^act/, '');
@@ -494,8 +494,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     // decisions.keepForOrders (optional, default 0): crops kept in stock for orders instead of going to the bin
     const spare = (k) => (st().items[k] || 0) - Math.max(keep[k] || 0, a.CROPS[k] ? dec.keepForOrders || 0 : 0);
     const list = [...unlocked(), ...goods];
-    // Phase 3D: ore and gems a pick or the Jeweler still wants are kept; what is over goes into the bin (Gemma's button sells a whole kind)
-    if (sys.mine) { const w = oreWanted(); for (const k of a.ORES) if (w[k]) { keep[k] = w[k]; list.push(k); } }
+    // Phase 3D: ore and gems an upgrade or the Jeweler still wants are kept; what is over goes into the bin
+    if (sys.mine) { const w = oreWanted(); for (const k of a.ORES) { keep[k] = w[k] || 0; list.push(k); } }
     /* decisions.binOnlyToBuy (optional): the bin is a way to finish a purchase, not the main income. Sell spare stock
        only when it covers the gold the next purchase lacks (goldShort, from the last spending pass), or when gold is
        below dec.cashFloor (seed money). Prices come from the game's own tables. */
@@ -968,8 +968,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
   }
 
-  /* ---------- Phase 3D: the Market Wagon (parked on the farm from L19, away WAG_AWAY after each trip) ----------
-     The farm checks on it every tick (wagHere: it arrives once its return time has passed and rolls three crates); here
+  /* ---------- Phase 3D: the Market (a tab on the quest board from L19, new crates the day after each trip) ----------
+     The farm checks on it every tick (wagHere: rolls three crates when the last ones were sent on an earlier day); here
      once per pass. visitChance = chance per session that the player looks after the wagon at all. Then: look at the
      crates once per wagon visit, swap (swaps) each crate for goods the player cannot make, once a crate as the game
      allows, load every crate that stock covers without touching anything another need keeps, and send the full wagon.
@@ -996,14 +996,18 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   /* ---------- Phase 3D: the mine (L22, its own energy), Gemma's shop and picks ----------
      At most one trip a session (visitChance), once at least minEnergy energy is stored. Swings cost a tap each,
      rockSeconds = the wait while a broken rock pays and the next one drops in. Leaves when the energy or the session is
-     used up. Then buys the next pick (buysPicks, keeping goldReserve gold, never while gold is short for a purchase) and
+     used up. Then buys Gemma's upgrades (buysPicks: picks first, then the Lantern and the Sifter, keeping goldReserve gold, never while gold is short for a purchase) and
      sells the kinds of ore and gems nothing wants any more to Gemma. The once-a-day ad refill is not used (nor are the
      pond's and the woods'). */
-  const pickNext = () => (sys.mine && sys.mine.buysPicks && a.PICKS[((st().mine && st().mine.pick) || 0) + 1]) || null;
-  /* Ore and gems kept: the next pick's, and for a player who uses the Jeweler what jewelTodo still needs. */
+  function upsNext() {
+    if (!sys.mine || !sys.mine.buysPicks) return [];
+    const next = (k) => ({ k, cost: a.MINE_UP[k].cost(a.mineLv(k) + 1) }), p = next('pick');
+    return p.cost ? [p] : [next('lamp'), next('sift')].filter((x) => x.cost);
+  }
+  /* Ore and gems kept: the next upgrades', and for a player who uses the Jeweler what jewelTodo still needs. */
   function oreWanted() {
-    const w = {}, nx = pickNext();
-    if (nx) for (const [k, n] of Object.entries(nx.cost)) if (k !== 'gold') w[k] = n;
+    const w = {};
+    for (const nx of upsNext()) for (const [k, n] of Object.entries(nx.cost)) if (k !== 'gold') w[k] = (w[k] || 0) + n;
     if (sys.jewel) {
       const { make, better } = jewelTodo();
       if (make.length) { w.ore_gold = (w.ore_gold || 0) + make.reduce((n, t) => n + a.JW_T[t].ore, 0); for (const g of a.JW_G) w[g] = Infinity; }
@@ -1031,14 +1035,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       if (b.item) add(tally, b.item.startsWith('gem_') ? 'gems' : 'ore', b.n);
       lvUp();
     }
-    const nx = pickNext();
-    if (nx && has() && !(goldShort > 0) && S.gold - nx.cost.gold >= M.goldReserve && Object.entries(nx.cost).every(([k, n]) => k === 'gold' || (S.items[k] || 0) >= n)) {
-      if (go('actBuyPick', menu('pick') + cost.menuReadSeconds + cost.tapSeconds).ok) { mark(`pick${S.mine.pick}`); s.do('mineNextRock'); }
-    }
-    const w = oreWanted(), ks = a.ORES.filter((k) => (S.items[k] || 0) > 0 && !w[k]);
-    if (ks.length && has()) { // Sell all when nothing is kept, else one button per kind
-      if (a.ORES.every((k) => !(S.items[k] > 0) || !w[k])) go('actSellOre', menu('gemma') + cost.tapSeconds, a.ORES.slice());
-      else for (const k of ks) go('actSellOre', menu('gemma') + cost.tapSeconds, [k]);
+    for (let u; has() && (u = upsNext().find((x) => !(goldShort > 0) && S.gold - (x.cost.gold || 0) >= M.goldReserve && Object.entries(x.cost).every(([k, n]) => k === 'gold' || (S.items[k] || 0) >= n)));) {
+      if (!go('actBuyMineUp', menu('gemma') + cost.menuReadSeconds + cost.tapSeconds, u.k).ok) break;
+      mark(`${u.k}${a.mineLv(u.k)}`); s.do('mineNextRock');
     }
     spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
   }
@@ -1096,7 +1095,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
      the next room opens when the wait ends. The player looks in once a session (visitChance): gives goods nothing else
      needs and gold above goldReserve plus the price of the next purchase it is saving for, in gifts of at least
      minGiftShare of a line. Changes go through Simulation#act, so every general invariant still checks them. Room perks
-     use the game's own code: the old restoration flags (restPerk) and the cafe special (cafeSpec). */
+     use the game's own code: finished rooms (hallPerk) and the cafe special (cafeSpec). */
   const hallDay = (t) => +((t - dayStart) / DAY).toFixed(2);
   function grangeHall() {
     if (!hall || st().tut < 99) return;
@@ -1104,7 +1103,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (!hall.revealed) { if (!a.madeOnce(HALL.reveal)) return; hall.revealed = true; mark('hallRevealed'); hall.opened = s.now; }
     if (hall.ready && s.now >= hall.ready) { // the build is over: perk, thank-you, next room
       const R = HALL.rooms[hall.cur], T = HALL.thanks;
-      s.act('hallRoom', (api, S1) => { S1.lum.planks += T.planks; S1.nails += T.nails; if (R.perk) { const t = api.townSt(); (t.rest = t.rest || {})[R.perk] = 1; } return true; });
+      s.act('hallRoom', (api, S1) => { S1.lum.planks += T.planks; S1.nails += T.nails; if (R.perk) { const h = (S1.hall = S1.hall || { done: {} }); h.done[R.perk] = 1; } return true; });
       add(res.planks, 'GrangeHall', T.planks); add(res.nails, 'GrangeHall', T.nails);
       if (R.hazelNail) hall.hazelNail = R.hazelNail;
       if (R.cafe) hall.cafe = true;
@@ -1312,6 +1311,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       oreMined: tally.ore || 0,
       gemsMined: tally.gems || 0,
       pickAtEnd: (S.mine && S.mine.pick) || 0,
+      lanternAtEnd: (S.mine && S.mine.lamp) || 0,
+      sifterAtEnd: (S.mine && S.mine.sift) || 0,
       jewelryWorn: worn.length,
       jewelryBestTier: worn.length ? Math.max(...worn.map((p) => p.t)) : null,
       jewelRerolls: tally.jewelRerolls || 0,

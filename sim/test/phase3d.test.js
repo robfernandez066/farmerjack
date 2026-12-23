@@ -32,7 +32,7 @@ function rock(s, k) {
   return s.do('actMineBreak');
 }
 
-test('Market Wagon: from L19, each crate pays once, one swap a crate, sent only when full, away for its time', () => {
+test('Market: from L19, each crate pays once, one swap a crate, sent only when full, new crates the next day ET', () => {
   const early = at(18);
   assert.strictEqual(early.do('wagHere'), false);
   refused(early, 'away', 'actWagFill', 0);
@@ -51,20 +51,28 @@ test('Market Wagon: from L19, each crate pays once, one swap a crate, sent only 
   refused(s, 'swapped', 'actWagSwap', 0);
   pack(s);
   for (let i = 0; i < 3; i++) { assert.ok(s.do('actWagFill', i).ok); refused(s, 'done', 'actWagFill', i); refused(s, 'done', 'actWagSwap', i); }
-  assert.ok(s.do('actWagSend').ok); // bonus, XP, seeds and the return time are checked by the ledger
+  assert.ok(s.do('actWagSend').ok); // bonus, XP, seeds and the day are checked by the ledger
   refused(s, 'away', 'actWagSend');
   assert.strictEqual(s.do('wagHere'), false);
-  s.advance(a.WAG_AWAY - 1000);
-  assert.strictEqual(s.do('wagHere'), false);
-  s.advance(1000);
+  const day = a.dayKey();
+  while (a.dayKey() === day) { assert.strictEqual(s.do('wagHere'), false); s.advance(3600000); }
   assert.strictEqual(s.do('wagHere'), true);
 });
 
-test('wagon: a quarter less gold, full XP, and planks for the first wagon sent each day only', () => {
+test('Market: a quarter less gold, full XP, planks with every trip, and unsent crates stay past midnight', () => {
   const s = at(20), a = s.api, send = () => { s.do('wagHere'); pack(s); for (let i = 0; i < 3; i++) { const full = a.wagFull(s.st.wagon.cr[i]), r = s.do('actWagFill', i); assert.strictEqual(r.gold, Math.round(full * 0.75)); assert.strictEqual(r.xp, Math.round(full / 20)); } return s.do('actWagSend').planks; };
   assert.strictEqual(send(), 2);
-  s.advance(a.WAG_AWAY); assert.strictEqual(send(), 0);
-  s.advance(86400000); assert.strictEqual(send(), 2);
+  s.advance(86400000); assert.strictEqual(s.do('wagHere'), true);
+  const kept = JSON.stringify(s.st.wagon.cr); s.advance(86400000); s.do('wagHere'); assert.strictEqual(JSON.stringify(s.st.wagon.cr), kept);
+  assert.strictEqual(send(), 2);
+  assert.strictEqual(s.do('wagHere'), false);
+});
+
+test('Market: a farm whose wagon was away under the old 90 minute rule has crates again the next day', () => {
+  const s = at(20), a = s.api;
+  s.st.wagon = { t: a.now() + 5400000, cr: null, n: 4, pd: a.dayKey() };
+  assert.strictEqual(s.do('wagHere'), false);
+  s.advance(86400000); assert.strictEqual(s.do('wagHere'), true);
 });
 
 test('mine: from L22, the first swing costs energy, a rock breaks after the pick\'s swings and pays once', () => {
@@ -94,24 +102,32 @@ test('mine: from L22, the first swing costs energy, a rock breaks after the pick
   assert.strictEqual(s.st.mine.en, a.MEN_MAX); // never above the maximum
 });
 
-test('Gemma and picks: only ore and gems, table prices, the next pick for its full cost, a better pick needs fewer swings', () => {
-  refused(at(21), 'locked', 'actBuyPick');
+test('Gemma: every upgrade in order for its full cost, a better pick needs fewer swings, the Lantern holds more energy', () => {
+  refused(at(21), 'locked', 'actBuyMineUp', 'pick');
   const s = at(22), a = s.api;
-  refused(s, 'none', 'actSellOre', a.ORES.slice());
-  refused(s, 'unknown', 'actSellOre', ['wheat']);
-  Object.assign(s.st.items, { ore_copper: 2, ore_iron: 1, gem_ruby: 1 });
-  assert.strictEqual(s.do('actSellOre', ['ore_copper']).gold, 2 * a.GOODS.ore_copper.sell);
-  refused(s, 'none', 'actSellOre', ['ore_copper']);
-  assert.strictEqual(s.do('actSellOre', a.ORES.slice()).n, 2);
-  refused(s, 'cost', 'actBuyPick');
-  for (let p = 1; p < a.PICKS.length; p++) {
-    for (const [k, n] of Object.entries(a.PICKS[p].cost)) { if (k === 'gold') s.st.gold = n; else s.st.items[k] = n; }
-    assert.ok(s.do('actBuyPick').ok);
-    refused(s, p + 1 < a.PICKS.length ? 'cost' : 'max', 'actBuyPick');
-    s.do('mineNextRock');
-    for (let i = 1; i <= a.PICKS[p].hits; i++) assert.strictEqual(s.do('actMineHit').broke, i === a.PICKS[p].hits);
-    s.do('actMineBreak');
+  refused(s, 'unknown', 'actBuyMineUp', 'hat');
+  for (const k of a.ORES) s.st.items[k] = 0;
+  for (const [k, U] of Object.entries(a.MINE_UP)) {
+    s.st.gold = 0; refused(s, 'cost', 'actBuyMineUp', k);
+    for (let l = 1; U.cost(l); l++) {
+      for (const [i, n] of Object.entries(U.cost(l))) { if (i === 'gold') s.st.gold = n; else s.st.items[i] = n; }
+      assert.strictEqual(s.do('actBuyMineUp', k).lv, l); // the ledger checks that it took exactly the cost
+      refused(s, U.cost(l + 1) ? 'cost' : 'max', 'actBuyMineUp', k);
+      if (k !== 'pick') continue;
+      s.do('mineNextRock');
+      for (let i = 1; i <= a.PICKS[l].hits; i++) assert.strictEqual(s.do('actMineHit').broke, i === a.PICKS[l].hits);
+      s.do('actMineBreak');
+    }
   }
+  s.advance(3 * DAY); a.mineEn();
+  assert.strictEqual(s.st.mine.en, a.MEN_MAX + a.LAMP_EN * (a.LAMPS.length - 1));
+});
+
+test('Sifter: gem rocks turn up more often, the other rocks as before', () => {
+  const share = (sift) => { const s = at(22), n = {}; s.do('mineNextRock'); s.st.mine.sift = sift; for (let i = 0; i < 20000; i++) { const k = s.api.mineRoll(); n[k] = (n[k] || 0) + 1; } return n; };
+  const a = share(0), b = share(2);
+  assert.ok(Math.abs(a.gem / 20000 - 0.03) < 0.006 && Math.abs(b.gem / 20000 - 5 / 102) < 0.007, `${a.gem} ${b.gem}`);
+  assert.ok(Math.abs(b.gold / a.gold - 1) < 0.15);
 });
 
 test('Jeweler: L23, the table price, a reroll takes the piece\'s own gem and always changes the bonus', () => {
@@ -149,7 +165,7 @@ test('Museum: a built Museum, an earned trophy, once; order gold uses it', () =>
 });
 
 test('limits: impossible wagon, mine, jewelry and trophy states are reported', () => {
-  for (const break_ of [(st) => { st.wagon.cr[0].n = 0; }, (st) => { st.wagon.cr.pop(); }, (st) => { st.mine.pick = 9; }, (st) => { st.mine.rock = 'cheese'; }, (st) => { st.mine.hits = -1; },
+  for (const break_ of [(st) => { st.wagon.cr[0].n = 0; }, (st) => { st.wagon.cr.pop(); }, (st) => { st.mine.pick = 9; }, (st) => { st.mine.lamp = 5; }, (st) => { st.mine.sift = -1; }, (st) => { st.mine.rock = 'cheese'; }, (st) => { st.mine.hits = -1; },
     (st) => { st.jewel = { eq: { ring: { g: 0, k: 'nope', t: 1 } } }; }, (st) => { st.jewel = { eq: { crown: null } }; }, (st) => { st.museum = { got: { fell: 1 } }; }]) {
     const s = at(23);
     s.do('wagHere'); s.do('mineNextRock');
@@ -159,7 +175,7 @@ test('limits: impossible wagon, mine, jewelry and trophy states are reported', (
     assert.deepStrictEqual([...new Set(ids())], ['phase3d-limits'], String(break_));
   }
   const s = at(18);
-  s.st.wagon = { t: 0, n: 0, cr: [0, 1, 2].map(() => ({ k: 'wheat', n: 4, done: 0, sw: 0 })) };
+  s.st.wagon = { n: 0, cr: [0, 1, 2].map(() => ({ k: 'wheat', n: 4, done: 0, sw: 0 })) };
   s.st.jewel = { eq: { ring: { g: 0, k: 'grow', t: 1 } } };
   assert.deepStrictEqual(inv.runState({ api: s.api, st: s.st }).map((v) => v.id), ['unlock-gates', 'unlock-gates']);
 });
@@ -193,8 +209,8 @@ test('sweep: every Phase 3D rule, random arguments, random farms: no refused cal
     for (const k of [...a.ORES, ...Object.keys(a.CROPS), 'bread', 'egg', 'jam']) s.st.items[k] = pick([0, 3, 30]);
     if (R() < 0.7) { const sp = a.autoSpot('museum', 10, 18); s.do('actPlaceDeco', 'museum', sp[0] - 1, sp[1]); }
     s.st.stats = { ...s.st.stats, golden: pick([0, 10]), fell: pick([0, 250]) };
-    const calls = [() => ['actWagFill', Math.floor(R() * 4)], () => ['actWagSwap', Math.floor(R() * 4)], () => ['actWagSend'], () => ['actMineHit'], () => ['actMineBreak'], () => ['actSellOre', pick([a.ORES.slice(), ['ore_iron'], ['egg']])],
-      () => ['actBuyPick'], () => ['actMineRefill'], () => ['actJewelMake', pick([...a.JW_K, 'crown']), Math.floor(R() * 4)], () => ['actJewelReroll', pick([...a.JW_K, 'crown'])], () => ['actPlaceTrophy', pick([...a.TROPHIES.map((t) => t.id), 'nope'])]];
+    const calls = [() => ['actWagFill', Math.floor(R() * 4)], () => ['actWagSwap', Math.floor(R() * 4)], () => ['actWagSend'], () => ['actMineHit'], () => ['actMineBreak'], () => ['actBuyMineUp', pick(['pick', 'lamp', 'sift', 'hat'])],
+      () => ['actMineRefill'], () => ['actJewelMake', pick([...a.JW_K, 'crown']), Math.floor(R() * 4)], () => ['actJewelReroll', pick([...a.JW_K, 'crown'])], () => ['actPlaceTrophy', pick([...a.TROPHIES.map((t) => t.id), 'nope'])]];
     for (let i = 0; i < 80; i++) {
       const q = R();
       if (q < 0.05) { s.advance(Math.floor(R() * 3 * HOUR)); continue; }

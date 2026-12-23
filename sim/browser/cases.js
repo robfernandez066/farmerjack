@@ -8,7 +8,7 @@
    probe      JS expression read after the action for outcomes kept outside the save; the Node twin's
               `.probe` field (or its return value) must equal it
    run        JS run in the page under the constant, or `steps`: [{eval}|{click:label,nth}|{wait:ms}]
-   scene      'fish' | 'woods' | 'town' | 'mine' to travel there (under seeded randomness) after setup
+   scene      'fish' | 'woods' | 'mine' to travel there (under seeded randomness) after setup
    Keep each case to one player action. */
 /* Pinned starting state, applied to every case's save after its own `pre` (capture and parity both use it).
    - Daily quest board: the game rolls today's board at boot. Since Phase 1 that roll comes from the gameplay
@@ -37,6 +37,8 @@ function pinStart(s) {
 const BUILD_READY = `st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};`;
 /* Build mode in Remove mode, as the Remove button leaves it (page only). */
 const ERASE = `if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:null,erase:true,b:1,tab:'deco',pv:null};__G.ui.enterDeco(true)}`;
+/* Moving a building opens the farm again, where the Mayor's house (level 12 in BUILD_READY) clears the trees on its usual spot. */
+const movedB = (k, c, r) => (a) => { a.planDecor(); const res = a.actMoveBuilding(k, c, r); a.spotsSettle(); return res; };
 /* ... and with one Farm card picked. */
 const CARD = (k) => ERASE.replace('k:null,erase:true', `k:'${k}',erase:false`).replace("tab:'deco'", "tab:'farm'");
 
@@ -44,9 +46,9 @@ const CARD = (k) => ERASE.replace('k:null,erase:true', `k:'${k}',erase:false`).r
 const START = Date.parse(require('../fixtures/saves/post-tutorial.json').start) + 3600000;
 const OBJ = (prop, tap) => `const im=__G.farm.decoObjs.find(x=>x.${prop});__G.farm.${tap}(im.${prop},im)`;
 
-/* Phase 3D starting states: the Market Wagon with its crates, the mine mid-visit, gems and gold ore for the Jeweler. */
+/* Phase 3D starting states: the Market with its crates, the mine mid-visit, gems and gold ore for the Jeweler. */
 const CRATES = () => [{ k: 'wheat', n: 24, done: 0, sw: 0 }, { k: 'egg', n: 8, done: 1, sw: 0 }, { k: 'jam', n: 6, done: 0, sw: 1 }];
-const WAGON = (cr, items = {}) => (s) => { Object.assign(s, { level: 19, xp: 0, wagon: { t: 0, cr, n: 2 } }); Object.assign(s.items, items); };
+const WAGON = (cr, items = {}) => (s) => { Object.assign(s, { level: 19, xp: 0, wagon: { cr, n: 2 } }); Object.assign(s.items, items); };
 const MINE = (m, more = {}, items = {}) => (s) => { Object.assign(s, { level: 22, xp: 0, mine: { en: 50, t: START, day: DAY, adUsed: false, pick: 0, hits: 0, rock: 'copper', tot: 4, met: 1, ...m } }, more); Object.assign(s.items, items); };
 const JEWEL = (eq, gold, items) => (s) => { Object.assign(s, { level: 23, xp: 0, gold, jewel: { eq } }); Object.assign(s.items, items); };
 /* Taps the first icon-only reroll button in the open popup (it has no label to press). */
@@ -248,6 +250,16 @@ const CASES = {
     run: `__G.ui.decoTap(4,18)`,
     node: (a, st) => a.actRemoveDeco(st.deco[0]),
   },
+  'decor-place-set-piece': {
+    setup: `${BUILD_READY}st.deco=[];st.shop.own.cottage=true;__G.farm.buildDeco();${CARD('koi_pond')}`,
+    run: `__G.ui.placeDecoAt(9,10)`,
+    node: (a) => a.actPlaceDeco('koi_pond', 9, 10),
+  },
+  'decor-place-set-piece-not-owned': {
+    setup: `${BUILD_READY}st.deco=[];__G.farm.buildDeco();${CARD('koi_pond')}`,
+    run: `__G.ui.placeDecoAt(9,10)`,
+    node: (a) => a.actPlaceDeco('koi_pond', 9, 10),
+  },
   'decor-remove-beehive': {
     setup: `${BUILD_READY}st.deco=[{k:'beehive',c:3,r:18,h:0,t:Date.now()}];__G.farm.buildDeco();${ERASE}`,
     run: `__G.ui.decoTap(3,18)`,
@@ -277,7 +289,7 @@ const CASES = {
   'building-move': {
     setup: `${BUILD_READY}st.mill.built=true;st.mill.v2=1;__G.farm.buildMill()`,
     run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['mill',25.5*16,19.6*16],at(25,19));F.moveTo(at(24,17));F.moveEnd()`,
-    node: (a) => { a.planDecor(); return a.actMoveBuilding('mill', 24, 17); }, // the trees and rocks under it are cleared too
+    node: movedB('mill', 24, 17),
   },
   'sprinkler-tick': {
     setup: `${BUILD_READY}st.plots.forEach(p=>Object.assign(p,{crop:'wheat',w:false,t:0,f:false,g:0}));Object.assign(st.plots[4],{crop:null})`,
@@ -314,22 +326,22 @@ const CASES = {
   'home-move': {
     setup: `${BUILD_READY}__G.farm.buildDeco()`,
     run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['home',200,240],at(12,14));F.moveTo(at(11,21));F.moveEnd()`,
-    node: (a, st) => { a.planDecor(); return a.actMoveBuilding('home', 11, 21); },
+    node: movedB('home', 11, 21),
   },
   'pet-bed-move': {
     setup: `${BUILD_READY}__G.farm.buildDeco()`,
-    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['pet',102,330],at(6,20));F.moveTo(at(9,22));F.moveEnd()`,
-    node: (a) => { a.planDecor(); return a.actMoveBuilding('pet', 9, 22); },
+    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['pet',102,330],at(6,20));F.moveTo(at(3,22));F.moveEnd()`,
+    node: movedB('pet', 3, 22),
   },
-  'town-sign-move': {
+  'mayor-house-move': {
     setup: `${BUILD_READY}__G.farm.buildDeco()`,
-    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['town',35.2,331.2],at(2,20));F.moveTo(at(5,22));F.moveEnd()`,
-    node: (a) => { a.planDecor(); return a.actMoveBuilding('town', 5, 22); },
+    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['mayor',280,137.6],at(17,8));F.moveTo(at(13,11));F.moveEnd()`,
+    node: (a) => { a.planDecor(); return a.actMoveBuilding('mayor', 13, 11); },
   },
   'order-stand-move': {
     setup: `${BUILD_READY}__G.farm.buildDeco()`,
-    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['stand',288,233.6],at(17,14));F.moveTo(at(9,22));F.moveEnd()`,
-    node: (a) => { a.planDecor(); return a.actMoveBuilding('stand', 9, 22); },
+    run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['stand',288,233.6],at(17,14));F.moveTo(at(15,22));F.moveEnd()`,
+    node: movedB('stand', 15, 22),
   },
   /* QA, Dec 21: Pete could not leave after someone built on his spot (a step that throws fails the case) */
   'peddler-leaves-after-hop': {
@@ -340,11 +352,11 @@ const CASES = {
 };
 
 
-/* Phase 3A (Dec 20): Fish Monger boosts, journal claims and the town's board, shop and wishing well. Captured on the game
+/* Phase 3A (Dec 20): Fish Monger boosts, journal claims and the town request, Mabel's stall and the wishing well. Captured on the game
    BEFORE these moved into 04b_rules.js. Town cases start from a fixed town state (board, shop day) for the capture day. */
 const TOWN0 = (extra = '') => `st.town={day:'${DAY}',bought:{},sold:0,hello:{},wish:'',board:{k:'wheat',n:30,got:0,done:0,day:'${DAY}'}${extra}}`;
-/* Press the first button in the open town popup whose label matches `re` (shop prices and "Sell N for X" are computed). */
-const TAP = (re) => `{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(c.label&&${re}.test(c.label.text.replace(/\\u200c/g,''))&&c.visible!==false)h.push(c);w(c)})};w(__G.tu.modal);if(!h[0])throw new Error('no button ${re}');h[0].onTap()}`;
+/* Press the first button in the open panel whose text (icons left out) matches `re`: shop prices and "Sell N <gold>" are computed. */
+const TAP = (re) => `{const T=o=>typeof o.text==='string'?o.text.replace(/\\u200c/g,''):o.list?o.list.map(T).join(''):'';let h;const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(!h&&typeof c.onTap==='function'&&c.visible!==false&&${re}.test(T(c).trim()))h=c;w(c)})};w(__G.ui.modal);if(!h)throw new Error('no button ${re}');h.onTap()}`;
 const TOWN_PRE = (s) => { Object.assign(s, { level: 10, xp: 0, gold: 1000 }); };
 const TOWN_ITEMS = `Object.assign(st.items,{wheat:40,carrot:40,turnip:40,pumpkin:40,strawberry:40})`;
 Object.assign(CASES, {
@@ -364,36 +376,40 @@ Object.assign(CASES, {
     steps: [{ eval: `__G.fui.openMonger('log')` }, { wait: 400 }, { click: 'Claim', nth: 0 }],
   },
   'town-board-give-complete': {
-    pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=40`, scene: 'town',
-    steps: [{ eval: `__G.tu.openBoard()` }, { wait: 300 }, { click: 'Give 30', nth: 0 }],
+    pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=40`,
+    steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { click: 'Give 30', nth: 0 }],
   },
   'town-board-give-partial': {
-    pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=12`, scene: 'town',
-    steps: [{ eval: `__G.tu.openBoard()` }, { wait: 300 }, { click: 'Give 12', nth: 0 }],
+    pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=12`,
+    steps: [{ eval: `__G.ui.openQuests('town')` }, { wait: 300 }, { click: 'Give 12', nth: 0 }],
   },
   'town-shop-buy': {
-    pre: TOWN_PRE, setup: TOWN0(), scene: 'town',
-    steps: [{ eval: `__G.tu.openMarket()` }, { wait: 300 }, { eval: TAP('/^\\d+$/') }],
+    pre: TOWN_PRE, setup: TOWN0(),
+    steps: [{ eval: `__G.ui.openMarket()` }, { wait: 300 }, { eval: TAP('/^\\d+$/') }],
   },
   'town-shop-buy-refused-gold': {
-    pre: (s) => { TOWN_PRE(s); s.gold = 0; }, setup: TOWN0(), scene: 'town',
-    steps: [{ eval: `__G.tu.openMarket()` }, { wait: 300 }, { eval: TAP('/^\\d+$/') }],
+    pre: (s) => { TOWN_PRE(s); s.gold = 0; }, setup: TOWN0(),
+    steps: [{ eval: `__G.ui.openMarket()` }, { wait: 300 }, { eval: TAP('/^\\d+$/') }],
   },
   'town-sell-wanted': {
-    pre: TOWN_PRE, setup: `${TOWN0()};${TOWN_ITEMS}`, scene: 'town',
-    steps: [{ eval: `__G.tu.openMarket()` }, { wait: 300 }, { eval: TAP('/^Sell \\d+ for/') }],
+    pre: TOWN_PRE, setup: `${TOWN0()};${TOWN_ITEMS}`,
+    steps: [{ eval: `__G.ui.openMarket()` }, { wait: 300 }, { eval: TAP('/^Sell\\d+$/') }],
+  },
+  'mayor-greet': {
+    pre: TOWN_PRE, steps: [{ eval: `__G.ui.openMayor()` }, { wait: 300 }, { click: 'Welcome!' }, { wait: 300 }],
+    node: (a) => a.actMeetMayor(),
   },
   'town-wish': {
-    pre: TOWN_PRE, setup: TOWN0(), scene: 'town',
-    run: `__G.tu.wish()`,
+    pre: TOWN_PRE, setup: TOWN0(),
+    run: `__G.ui.wish()`,
   },
   'town-wish-pet': {
-    pre: (s) => { TOWN_PRE(s); s.pet.has = 1; }, setup: TOWN0(), scene: 'town',
-    run: `__G.tu.wish()`,
+    pre: (s) => { TOWN_PRE(s); s.pet.has = 1; }, setup: TOWN0(),
+    run: `__G.ui.wish()`,
   },
   'town-wish-refused-today': {
-    pre: TOWN_PRE, setup: TOWN0(`,wishN:1`).replace(`wish:''`, `wish:'${DAY}'`), scene: 'town',
-    run: `__G.tu.wish()`,
+    pre: TOWN_PRE, setup: TOWN0(`,wishN:1`).replace(`wish:''`, `wish:'${DAY}'`),
+    run: `__G.ui.wish()`,
   },
 });
 
@@ -467,20 +483,20 @@ Object.assign(CASES, {
     steps: [{ wait: 300 }, { eval: `__G.farm.petSpr.busy=true;__G.farm.tapDig()` }, { wait: 500 }],
   },
   'comm-deliver': {
-    pre: COMM_PRE, setup: `${TOWN0()};${COMM_ITEMS}`, scene: 'town',
-    steps: [{ eval: `__G.tu.openComm()` }, { wait: 300 }, { click: 'Deliver', nth: 0 }, { wait: 300 }],
+    pre: COMM_PRE, setup: `${TOWN0()};${COMM_ITEMS}`,
+    steps: [{ eval: `__G.ui.openComm()` }, { wait: 300 }, { click: 'Deliver', nth: 0 }, { wait: 300 }],
   },
   'comm-deliver-pet': {
-    pre: (s) => { COMM_PRE(s); s.pet.has = 1; }, setup: `${TOWN0()};${COMM_ITEMS}`, scene: 'town',
-    steps: [{ eval: `__G.tu.openComm()` }, { wait: 300 }, { click: 'Deliver', nth: 0 }, { wait: 300 }],
+    pre: (s) => { COMM_PRE(s); s.pet.has = 1; }, setup: `${TOWN0()};${COMM_ITEMS}`,
+    steps: [{ eval: `__G.ui.openComm()` }, { wait: 300 }, { click: 'Deliver', nth: 0 }, { wait: 300 }],
   },
   'comm-refused-short': {
-    pre: COMM_PRE, setup: TOWN0(), scene: 'town',
-    steps: [{ eval: `__G.tu.openComm()` }, { wait: 300 }, { click: 'Deliver', nth: 0 }],
+    pre: COMM_PRE, setup: TOWN0(),
+    steps: [{ eval: `__G.ui.openComm()` }, { wait: 300 }, { click: 'Deliver', nth: 0 }],
   },
   'comm-refused-done': {
-    pre: COMM_PRE, setup: `${TOWN0(`,comm:'${DAY}'`)};${COMM_ITEMS}`, scene: 'town',
-    steps: [{ eval: `__G.tu.openComm()` }, { wait: 300 }, { click: 'Done for today', nth: 0 }],
+    pre: COMM_PRE, setup: `${TOWN0(`,comm:'${DAY}'`)};${COMM_ITEMS}`,
+    steps: [{ eval: `__G.ui.openComm()` }, { wait: 300 }, { click: 'Done for today', nth: 0 }],
   },
   // Produce Peddler: Pete is parked mid-visit (the frozen clock never reaches his end); buttons are 'x<bundle>\n<cost>'
   'ped-buy-10': { pre: PED_PRE(), setup: PED_SET(), steps: PED_TAP(10) },
@@ -736,12 +752,12 @@ Object.assign(CASES, {
   },
   /* Phase 3D: the Market Wagon, the mine, the Jeweler and the Museum, captured on the scene code before their rules moved. */
   'wagon-arrive': {
-    pre: (s) => { Object.assign(s, { level: 19, xp: 0, wagon: { t: 9e15, cr: null, n: 0 } }); s.mill.built = true; s.mill.v2 = 1; s.coop.built = true; },
-    run: `st.wagon.t=0;__G.farm.refreshLate2(true)`,
+    pre: (s) => { Object.assign(s, { level: 19, xp: 0, wagon: { cr: null, n: 0, pd: DAY } }); s.mill.built = true; s.mill.v2 = 1; s.coop.built = true; },
+    run: `st.wagon.pd='2000-01-01';__G.farm.qbFx()`,
   },
   'wagon-fill': {
     pre: WAGON(CRATES(), { wheat: 30 }),
-    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { click: 'Fill', nth: 0 }],
+    steps: [{ eval: `__G.ui.openQuests('market')` }, { wait: 600 }, { click: 'Fill', nth: 0 }],
   },
   'wagon-fill-refused-short': {
     pre: WAGON(CRATES(), { jam: 5 }),
@@ -749,15 +765,15 @@ Object.assign(CASES, {
   },
   'wagon-swap': {
     pre: WAGON(CRATES()),
-    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { eval: REROLL_ICON }],
+    steps: [{ eval: `__G.ui.openQuests('market')` }, { wait: 600 }, { eval: REROLL_ICON }],
   },
   'wagon-send': {
     pre: WAGON(CRATES().map((c) => ({ ...c, done: 1 }))),
-    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { click: 'Send wagon' }],
+    steps: [{ eval: `__G.ui.openQuests('market')` }, { wait: 600 }, { click: 'Send crates' }],
   },
   'wagon-send-refused-unpacked': {
     pre: WAGON(CRATES()),
-    steps: [{ eval: `__G.ui.openWagon()` }, { wait: 600 }, { click: 'Send wagon' }],
+    steps: [{ eval: `__G.ui.openQuests('market')` }, { wait: 600 }, { click: 'Send crates' }],
   },
   'mine-first-hit': { pre: MINE({}), scene: 'mine', run: `__G.mw.hit()` },
   'mine-hit-refused-no-energy': { pre: MINE({ en: 5 }), scene: 'mine', run: `__G.mw.hit()` },
@@ -767,46 +783,46 @@ Object.assign(CASES, {
   'mine-break-gold-best-pick': { pre: MINE({ hits: 1, pick: 2, rock: 'gold' }), scene: 'mine', run: `__G.mw.hit()` },
   'mine-break-gem': { pre: MINE({ hits: 2, pick: 1, rock: 'gem' }), scene: 'mine', run: `__G.mw.hit()` },
   'mine-next-rock': { pre: MINE({ pick: 1 }), scene: 'mine', run: `st.mine.rock=null;__G.mw.setRock()` },
-  'mine-sell-one-kind': {
-    pre: MINE({}, {}, { ore_copper: 4, ore_iron: 3, gem_ruby: 1 }), scene: 'mine',
-    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Sell', nth: 1 }],
-  },
-  'mine-sell-all': {
-    pre: MINE({}, {}, { ore_copper: 4, ore_iron: 3, gem_ruby: 1 }), scene: 'mine',
-    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Sell all' }],
-  },
   'mine-buy-pick': {
     pre: MINE({}, { gold: 700 }, { ore_copper: 13 }), scene: 'mine',
-    steps: [{ eval: `__G.mui.openPick()` }, { wait: 600 }, { click: 'Upgrade' }],
+    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Upgrade' }],
   },
   'mine-buy-pick-refused-ore': {
     pre: MINE({ pick: 1 }, { gold: 9000 }, { ore_iron: 12, ore_gold: 3 }), scene: 'mine',
-    steps: [{ eval: `__G.mui.openPick()` }, { wait: 600 }, { click: 'Upgrade' }],
+    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Get' }],
+  },
+  'mine-buy-lamp': {
+    pre: MINE({ pick: 2 }, { gold: 700 }, { ore_copper: 16 }), scene: 'mine',
+    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
+  'mine-buy-sift': {
+    pre: MINE({ pick: 2, lamp: 4 }, { gold: 700 }, { ore_iron: 31, ore_gold: 1 }), scene: 'mine',
+    steps: [{ eval: `__G.mui.openGemma()` }, { wait: 600 }, { click: 'Upgrade' }],
   },
   'mine-ad-refill': { pre: MINE({ en: 4 }), setup: `st.dev.adSkip=true`, scene: 'mine', run: `__G.mui.adRefill()` },
   'mine-ad-refill-refused-used': { pre: MINE({ en: 4, adUsed: true }), setup: `st.dev.adSkip=true`, scene: 'mine', run: `__G.mui.adRefill()` },
   'jewel-make': {
-    pre: JEWEL({}, 600, { gem_amethyst: 3, ore_gold: 3 }), scene: 'town',
-    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'Make', nth: 0 }],
+    pre: JEWEL({}, 600, { gem_amethyst: 3, ore_gold: 3 }),
+    steps: [{ eval: `__G.ui.openJeweler()` }, { wait: 600 }, { click: 'Make', nth: 0 }],
   },
   'jewel-make-ruby': {
-    pre: JEWEL({}, 3000, { gem_ruby: 3, ore_gold: 4 }), scene: 'town',
-    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'Make', nth: 2 }],
+    pre: JEWEL({}, 3000, { gem_ruby: 3, ore_gold: 4 }),
+    steps: [{ eval: `__G.ui.openJeweler()` }, { wait: 600 }, { click: 'Make', nth: 2 }],
   },
   'jewel-make-refused-ore': {
-    pre: JEWEL({}, 3000, { gem_emerald: 3, ore_gold: 1 }), scene: 'town',
+    pre: JEWEL({}, 3000, { gem_emerald: 3, ore_gold: 1 }),
     run: `actJewelMake('ring',1)`, // the menu shows Get while ore is short
   },
   'jewel-new': {
-    pre: JEWEL({ ring: { g: 0, k: 'grow', t: 1 } }, 600, { gem_emerald: 1, ore_gold: 2 }), scene: 'town',
-    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'New' }],
+    pre: JEWEL({ ring: { g: 0, k: 'grow', t: 1 } }, 600, { gem_emerald: 1, ore_gold: 2 }),
+    steps: [{ eval: `__G.ui.openJeweler()` }, { wait: 600 }, { click: 'New' }],
   },
   'jewel-reroll': {
-    pre: JEWEL({ ring: { g: 1, k: 'grow', t: 1 } }, 0, { gem_emerald: 2, gem_ruby: 1 }), scene: 'town',
-    steps: [{ eval: `__G.tu.openJeweler()` }, { wait: 600 }, { click: 'Reroll' }],
+    pre: JEWEL({ ring: { g: 1, k: 'grow', t: 1 } }, 0, { gem_emerald: 2, gem_ruby: 1 }),
+    steps: [{ eval: `__G.ui.openJeweler()` }, { wait: 600 }, { click: 'Reroll' }],
   },
   'jewel-reroll-refused-gem': {
-    pre: JEWEL({ ring: { g: 1, k: 'grow', t: 1 } }, 0, { gem_ruby: 1 }), scene: 'town',
+    pre: JEWEL({ ring: { g: 1, k: 'grow', t: 1 } }, 0, { gem_ruby: 1 }),
     run: `actJewelReroll('ring')`, // the menu shows Get while the gem is short
   },
   'museum-place': {
@@ -957,7 +973,7 @@ const NODE = {
   'loom-make-cloth': (a, st) => a.actWsMake(DK(st, 'loom'), 'cloth'),
   'upgrade-greenhouse': (a, st) => a.actUpgrade('deco', DK(st, 'greenhouse')),
   // Phase 3D
-  'wagon-arrive': (a, st) => { st.wagon.t = 0; return a.wagHere(); },
+  'wagon-arrive': (a, st) => { st.wagon.pd = '2000-01-01'; return a.wagHere(); },
   'wagon-fill': (a) => [a.actWagFill(0), a.levelUps()],
   'wagon-fill-refused-short': (a) => a.actWagFill(2),
   'wagon-swap': (a) => a.actWagSwap(0),
@@ -970,10 +986,10 @@ const NODE = {
   'mine-break-gold-best-pick': (a) => [a.actMineHit(), a.actMineBreak()],
   'mine-break-gem': (a) => [a.actMineHit(), a.actMineBreak()],
   'mine-next-rock': (a, st) => { st.mine.rock = null; return a.mineNextRock(); },
-  'mine-sell-one-kind': (a) => a.actSellOre(['ore_iron']),
-  'mine-sell-all': (a) => a.actSellOre(a.ORES),
-  'mine-buy-pick': (a) => a.actBuyPick(),
-  'mine-buy-pick-refused-ore': (a) => a.actBuyPick(),
+  'mine-buy-pick': (a) => a.actBuyMineUp('pick'),
+  'mine-buy-pick-refused-ore': (a) => a.actBuyMineUp('pick'),
+  'mine-buy-lamp': (a) => a.actBuyMineUp('lamp'),
+  'mine-buy-sift': (a) => a.actBuyMineUp('sift'),
   'mine-ad-refill': (a) => a.actMineRefill(),
   'mine-ad-refill-refused-used': (a) => a.actMineRefill(),
   'jewel-make': (a) => a.actJewelMake('ring', 0),

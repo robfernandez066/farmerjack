@@ -1,6 +1,6 @@
 {
- "case": "mine-sell-one-kind",
- "src": "124d934198cb",
+ "case": "mine-buy-sift",
+ "src": "324b590c7227",
  "pre": "(s) => { Object.assign(s, { level: 22, xp: 0, mine: { en: 50, t: START, day: DAY, adUsed: false, pick: 0, hits: 0, rock: 'copper', tot: 4, met: 1, ...m } }, more); Object.assign(s.items, items); }",
  "steps": [
   {
@@ -10,8 +10,7 @@
    "wait": 600
   },
   {
-   "click": "Sell",
-   "nth": 1
+   "click": "Upgrade"
   }
  ],
  "scene": "mine",
@@ -22,14 +21,13 @@
    "rand": 0.001,
    "diff": [
     {
-     "path": "gold",
-     "before": 0,
-     "after": 180
+     "path": "items.ore_iron",
+     "before": 31,
+     "after": 1
     },
     {
-     "path": "items.ore_iron",
-     "before": 3,
-     "after": 0
+     "path": "mine.sift",
+     "after": 1
     }
    ],
    "errors": []
@@ -38,14 +36,13 @@
    "rand": 0.5,
    "diff": [
     {
-     "path": "gold",
-     "before": 0,
-     "after": 180
+     "path": "items.ore_iron",
+     "before": 31,
+     "after": 1
     },
     {
-     "path": "items.ore_iron",
-     "before": 3,
-     "after": 0
+     "path": "mine.sift",
+     "after": 1
     }
    ],
    "errors": []
@@ -54,14 +51,13 @@
    "rand": 0.999,
    "diff": [
     {
-     "path": "gold",
-     "before": 0,
-     "after": 180
+     "path": "items.ore_iron",
+     "before": 31,
+     "after": 1
     },
     {
-     "path": "items.ore_iron",
-     "before": 3,
-     "after": 0
+     "path": "mine.sift",
+     "after": 1
     }
    ],
    "errors": []
