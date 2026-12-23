@@ -1,0 +1,148 @@
+{
+ "case": "build-move-many-plots",
+ "src": "e09f0ca30f61",
+ "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};Object.assign(st.plots[0],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});st.deco=[{k:'sprinkler',c:st.plots[1].c,r:st.plots[1].r}];__G.farm.buildDeco()",
+ "run": "__G.deco={k:null,erase:false,b:1,tab:'farm',pv:null,sel:{x:st.plots[0],all:true,mv:true}};((a,b,c,d)=>{const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),p=at(a,b);F.grpStart({w:F.toWorld(p.x,p.y)},p);F.moveTo(at(c,d));F.moveEnd()})(10,10,10,17)",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "deco.0.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "plots.1.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "plots.2.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "plots.3.r",
+     "before": 18,
+     "after": 25
+    },
+    {
+     "path": "plots.4.r",
+     "before": 18,
+     "after": 25
+    },
+    {
+     "path": "plots.5.r",
+     "before": 18,
+     "after": 25
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "deco.0.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "plots.1.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "plots.2.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "plots.3.r",
+     "before": 18,
+     "after": 25
+    },
+    {
+     "path": "plots.4.r",
+     "before": 18,
+     "after": 25
+    },
+    {
+     "path": "plots.5.r",
+     "before": 18,
+     "after": 25
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "deco.0.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "plots.0.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "plots.1.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "plots.2.r",
+     "before": 17,
+     "after": 24
+    },
+    {
+     "path": "plots.3.r",
+     "before": 18,
+     "after": 25
+    },
+    {
+     "path": "plots.4.r",
+     "before": 18,
+     "after": 25
+    },
+    {
+     "path": "plots.5.r",
+     "before": 18,
+     "after": 25
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

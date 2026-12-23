@@ -167,6 +167,21 @@ const LEDGER = {
   actMoveBuilding: ({ st, args: [k], res }) => ({ delta: STILL, out: st.bpos && st.bpos[k] && st.bpos[k][0] === res.x && st.bpos[k][1] === res.y ? [] : [`${k} moved but its spot was not saved`] }),
   actMovePlot: ({ prev, st }) => ({ delta: [...STILL, ['plots.length', 0], ['plotStock', 0]], out: growing(prev) === growing(st) ? [] : ['a moved plot lost or changed its crop, water or timer'] }),
   actStorePlot: ({ prev, st }) => ({ delta: [...STILL, ['plots.length', -1], ['plotStock', 1]], out: growing(prev) === growing(st) ? [] : ['a stored plot took a crop with it'] }),
+  /* Dec 22, a whole group at once: a move moves nothing else, a removal refunds what its pieces would one by one, an undo takes that back. */
+  actMoveMany: ({ prev, st, args: [list], res }) => ({ delta: [...STILL, ['plots.length', 0], ['deco.length', 0], ['plotStock', 0]], out: res.n !== list.length ? [`${res.n} of ${list.length} pieces moved`] : list[0].k === 'sprinkler' || growing(prev) === growing(st) ? [] : ['a moved group lost or changed a crop'] }),
+  actRemoveMany: ({ a, prev, st, res }) => {
+    if (res.plots) return { delta: [...STILL, ['plots.length', -res.n], ['plotStock', res.n]], out: growing(prev) === growing(st) ? [] : ['stored plots took a crop with them'] };
+    const d = res.rcs[0].d, n = ladder(a, prev, d), old = [...paidOld(prev, d)];
+    let gold = 0;
+    for (let i = n; d.lad && i > n - res.n; i--) gold += old.length && i <= old.length ? old.pop() : d.costs[Math.min(i, d.costs.length) - 1];
+    if (!d.lad) gold = d.cost * res.n;
+    return { delta: d.fest ? [['gold', 0], [`festOwn.${d.k}`, res.n], ['deco.length', -res.n]] : [['gold', gold], ['lum.planks', (d.pl || 0) * res.n], ['nails', 0], ['deco.length', -res.n]], out: paidOld(st, d).length === old.length ? [] : ['the list of old-price pieces is wrong after a group removal'] };
+  },
+  actRestoreMany: ({ args: [rc] }) => {
+    if (rc.plots) return { delta: [...STILL, ['plots.length', rc.n], ['plotStock', -rc.n]] };
+    const d = rc.rcs[0].d;
+    return { delta: d.fest ? [['gold', 0], [`festOwn.${d.k}`, -rc.n], ['deco.length', rc.n]] : [['gold', -rc.gold], ['lum.planks', -rc.planks], ['deco.length', rc.n]] };
+  },
   actPlacePlot: () => ({ delta: [...STILL, ['plots.length', 1], ['plotStock', -1]] }),
   actSprinkle: ({ prev, st, res }) => {
     const wet = (s) => s.plots.filter((p) => p.crop && p.w).length;
