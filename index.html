@@ -1051,7 +1051,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261223231946';
+const FJ_BUILD='20261223233041';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1309,9 +1309,11 @@ function makeRecap(seen,pre){const st=G.st,tn=now(),away=tn-seen;if(!seen||away<
   const ripe={};st.plots.forEach(p=>{if(plotStage(p,tn)===3)ripe[p.crop]=(ripe[p.crop]||0)+1});const nR=Object.values(ripe).reduce((a,b)=>a+b,0);
   if(nR){const top=Object.keys(ripe).sort((a,b)=>ripe[b]-ripe[a])[0];rows.push({ico:'item_'+top,n:nR,t:pl(nR,'crop is','crops are')+' ripe'})}
   if(st.coop&&st.coop.built){const n=st.coop.out+st.coop.hens.filter(t=>t>0&&t<=tn).length*PEN_YIELD;if(n)rows.push({ico:'item_egg',n,t:pl(n,'egg','eggs')+' in the coop'})}
-  if(st.barn&&st.barn.built){const n=st.barn.out+st.barn.cows.filter(t=>t>0&&t<=tn).length*PEN_YIELD;if(n)rows.push({ico:'item_milk',n,t:pl(n,'bottle of milk','bottles of milk')+' in the barn'})}
+  if(st.barn&&st.barn.built){const n=st.barn.out+st.barn.cows.filter(t=>t>0&&t<=tn).length*PEN_YIELD;if(n)rows.push({ico:'item_milk',n,t:pl(n,'bottle of milk','bottles of milk')+' in the barn'});const w=(st.barn.wool||0)+(st.barn.sheep||[]).filter(t=>t>0&&t<=tn).length;if(w)rows.push({ico:'item_wool',n:w,t:w+' wool in the barn'})}
   if(st.mill.built){const n=st.mill.out+st.mill.q.filter(e=>e<=tn).length*FLOUR_N;if(n)rows.push({ico:'item_flour',n,t:pl(n,'bag of flour','bags of flour')+' ready at the Mill'})}
   if(st.kitch.built){const k=st.kitch,o={...k.out};k.q.forEach(e=>{if(e.e<=tn)o[e.r]=(o[e.r]||0)+1});RK().forEach(r=>{if(o[r])rows.push({ico:'item_'+r,n:o[r],t:pl(o[r],'jar','jars')+' of '+GOODS[r].pl+' ready'})})}
+  /* what waits in the Bakery, Creamery and Loom */
+  {const o={};(st.deco||[]).forEach(d=>{if(['bakery','creamery','loom'].includes(d.k))(d.q||[]).forEach(x=>{if(x.t<=tn)o[x.k]=(o[x.k]||0)+1})});Object.keys(o).forEach(k=>{const r=rows.find(x=>x.ico==='item_'+k);if(r)r.n+=o[k];else rows.push({ico:'item_'+k,n:o[k],t:o[k]+' '+GOODS[k].pl+' ready'})})}
   if(st.level>=FISH_UNLOCK){const f=pre?{sta:pre.fs,t:pre.ft}:st.fish,mx=fishMax(),cur=Math.min(mx,f.sta+(tn-f.t)/staMs()),g=Math.floor(cur)-Math.floor(f.sta);if(g>=10)rows.push({ico:'fish',n:cur>=mx?'Full':'+'+g,t:cur>=mx?'Fishing stamina is full':`+${g} fishing stamina`})}
   if(st.level>=LUM_UNLOCK){const l=pre?{en:pre.le,t:pre.lt}:st.lum,cur=Math.min(EN_MAX,l.en+(tn-l.t)/enMs()),g=Math.floor(cur)-Math.floor(l.en);if(g>=10)rows.push({ico:'iaxe',n:cur>=EN_MAX?'Full':'+'+g,t:cur>=EN_MAX?'Chopping energy is full':`+${g} chopping energy`})}
   /* Rob (Dec 18): no Hazel nails or daily gift tiles on Welcome back */return rows.length?{away,rows,ripe:nR}:null}
@@ -3248,6 +3250,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
         this.openModal(Math.min(this.W-u(24),u(300)),u(220),d=>{const hh=u(220);d.add(this.txt(0,-hh/2+u(30),'Replace this farm?',19,'#4a2f22',{bold:true}));d.add(this.ntxt(0,-hh/2+u(76),`Load the level ${o.level} farm with ${o.gold} gold. This farm (level ${st.level}) will be replaced.`,12,'#6a4a3a',{wrap:u(250)}));
           d.add(this.button(-u(66),hh/2-u(36),u(110),u(42),{label:'Cancel',size:15,onTap:()=>this.closeModal()}));d.add(this.button(u(66),hh/2-u(36),u(120),u(42),{label:'Load it',style:'btnG',size:15,color:'#24401a',onTap:()=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}G.loading=true;location.reload()}}))})}}))})}
 }
+/* eggs are counted in the Coop; other goods keep their one name */const countName=(k,n)=>k==='egg'&&n!==1?'Eggs':itemName(k);
 const itemName=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k;
 /* the sorts of things Remove mode takes away at once: key (actRemoveType), name, picture */
 const TYPES=[['bld','Buildings','rmBld'],['farm','Farm','rmFarm'],['deco','Decor','rmDeco'],['plot','Plots','rmPlot'],['all','Everything','rmAll']];
@@ -4082,7 +4085,7 @@ class UI extends BaseUI{
     this.openPanel({title:D.title,icon:D.icon,bodyH:u(10)+D.groups.reduce((a,g)=>a+gh(g),0)+(D.groups.length-1)*u(8),footH:u(20)+rows*ROW+(rows-1)*RG,onClose:()=>this.prodClose(),
       body:(c,b)=>{c0=c;const x0=-b.w/2+u(12),x1=b.w/2-u(12),w=x1-x0,line=v=>c.add(this.add.rectangle(0,v,w,Math.max(1,u(1)),0xcdb48c));let y=b.y0+u(6);
         D.groups.forEach((g,gi)=>{if(gi){line(y+u(2));y+=u(8)}c.add(this.ntxt(x0,y+u(23),g.head,16,g.list?B:N,{ox:0}));if(g.btn){const[l,s,go,n]=g.btn,q=this.button(x1-u(46),y+u(23),u(92),ROW,{label:l,style:s,size:14,color:s==='btnP'?'#193d21':N,onTap:once(()=>{this.closeModal(true);go()})});if(n){q.label.destroy();this.payLab(q,l,n,null,u(92),'#193d21')}c.add(q)}y+=u(48);if(!g.list)return;
-          line(y);const cy=y+u(27),cells=[this.needCell('wheat',`${g.need} Wheat`,'Have '+wheat,wheat>=g.need?'#3d6b32':'#9b432f'),this.needCell(g.out,`${g.n||1} ${itemName(g.out)}`,fmtT(g.ms),B)],sp=(w-cells[0].w-cells[1].w)/4,ar=this.txt(0,cy-u(1),'>',18,B);cells.forEach(q=>q.y=cy);cells[0].x=x0+sp;ar.x=cells[0].x+cells[0].w+sp;cells[1].x=ar.x+sp;c.add([...cells,ar]);y+=u(56);
+          line(y);const cy=y+u(27),cells=[this.needCell('wheat',`${g.need} Wheat`,'Have '+wheat,wheat>=g.need?'#3d6b32':'#9b432f'),this.needCell(g.out,`${g.n||1} ${countName(g.out,g.n||1)}`,fmtT(g.ms),B)],sp=(w-cells[0].w-cells[1].w)/4,ar=this.txt(0,cy-u(1),'>',18,B);cells.forEach(q=>q.y=cy);cells[0].x=x0+sp;ar.x=cells[0].x+cells[0].w+sp;cells[1].x=ar.x+sp;c.add([...cells,ar]);y+=u(56);
           const jw=(w-AG)/2;g.list.forEach((t,i)=>{const jx=x0+jw/2+(i%2)*(jw+AG),jy=y+AH/2+Math.floor(i/2)*(AH+AG),im=this.add.image(jx-jw/2+u(24),jy-u(g.dy||0),g.pic(i),0).setScale(this.crispSc(G.P*.5)),tx=t===0?this.txt(jx+jw/2-u(10),jy,'Hungry',14,'#9b432f',{ox:1}):this.ntxt(jx+jw/2-u(8),jy,'',14,N,{ox:1});c.add([this.slice(jx,jy,jw,AH,'card2'),im,tx]);
             if(t===0)return;const a=jx-jw/2+u(46),z=jx+jw/2-u(52),fl=this.add.rectangle(a+u(4),jy,1,u(6),0x74a958).setOrigin(0,.5);c.add([this.slice((a+z)/2,jy,z-a,u(14),'strip2'),fl]);live.push({j:{e:t,ms:g.ms},t:tx,fill:fl,len:z-a-u(8)})});y+=Math.ceil(g.list.length/2)*(AH+AG)})},
       foot:(c,b)=>{const w=b.w-u(24);let y=b.y0+u(10)+ROW/2;if(ready){this.collectBtn(c,y,w,D,ready,foot,re);y+=ROW+RG}if(rest)return;
@@ -4096,7 +4099,7 @@ class UI extends BaseUI{
   prodTick(c,F,sig,sig0,live,re){const upd=()=>{if(this.modal!==c){ev.remove();return}const X=F();if(X.fx)X.fx();if(sig(X)!==sig0){const p=this.input.activePointer;if(!(p&&p.isDown))re();return}
       live.forEach(o=>{const s=Math.max(0,Math.ceil((o.j.e-now())/1000));o.t.setText(o.j.e<=now()?'Ready':s>=3600?fmtT(s*1000):Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));if(o.fill)o.fill.width=Math.max(1,o.len*Phaser.Math.Clamp(1-(o.j.e-now())/Math.max(1,o.j.ms),0,1))})};const ev=this.time.addEvent({delay:250,loop:true,callback:upd});upd()}
   needCell(i,a,s,col,g=6){const u=v=>this.u(v),q=this.add.container(0,0),ic=this.img(0,0,'item_'+i,1);ic.x=ic.displayWidth/2;const t1=this.ntxt(ic.displayWidth+u(g),-u(9),a,14,'#493126',{ox:0}),t2=this.ntxt(t1.x,u(9),s,14,col,{ox:0});q.add([ic,t1,t2]);q.w=t1.x+Math.max(t1.width,t2.width);return q}
-  collectBtn(c,y,w,D,ready,foot,re){const q=this.button(0,y,w,this.u(44),{style:'btnA',pitch:1.1,onTap:foot('collect',()=>{const p=this.ptOf(q);D.collect();this.refreshHud();this.prodPop(p,D.done);if(this.modal===c)re()})});this.payLab(q,'Collect',ready,null,w,'#4a3324',D.done.length===1?itemName(D.done[0][0]):null);c.add(q)}
+  collectBtn(c,y,w,D,ready,foot,re){const q=this.button(0,y,w,this.u(44),{style:'btnA',pitch:1.1,onTap:foot('collect',()=>{const p=this.ptOf(q);D.collect();this.refreshHud();this.prodPop(p,D.done);if(this.modal===c)re()})});this.payLab(q,'Collect',ready,null,w,'#4a3324',D.done.length===1?countName(D.done[0][0],ready):null);c.add(q)}
   /* what was just collected floats up from the Collect button */
   prodPop(p,done){const u=v=>this.u(v),q=this.add.container(p.x,p.y).setDepth(90);let x=0;done.slice(0,4).forEach(([k,n])=>{const ic=this.img(0,0,'item_'+k,1);ic.x=x+ic.displayWidth/2;const t=this.txt(ic.x+ic.displayWidth/2+u(3),0,'+'+n,16,'#b5ec8f',{ox:0,num:true,stroke:'#3d2b2e'});q.add([ic,t]);x=t.x+t.width+u(10)});q.list.forEach(o=>o.x-=(x-u(10))/2);{const h=(x-u(10))/2+u(8);if(h*2<this.W)q.x=Phaser.Math.Clamp(q.x,h,this.W-h)}
     this.tweens.add({targets:q,y:p.y-u(46),duration:700,ease:'Quad.Out'});this.tweens.add({targets:q,alpha:0,delay:650,duration:300,onComplete:()=>q.destroy()})}
