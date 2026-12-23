@@ -75,7 +75,7 @@ Object.assign(ICON,{lk_m:['lkui',0],lk_f:['lkui',1],lk_hair:['lkui',2],lk_hat:['
 const landHas=id=>(G.st.land||[]).includes(id),inRect=(b,c,r)=>c>=b.c0&&c<=b.c1&&r>=b.r0&&r<=b.r1;
 const landMine=(c,r)=>inRect(FARM0,c,r)||LAND.some(p=>inRect(p,c,r)&&landHas(p.id));
 /* Can things stand on this tile? It is the player's, and not on the rim next to forest: one tile at the sides and the bottom, two at the top, where tall things rise. */
-const landIn=(c,r)=>landMine(c,r)&&landMine(c-1,r)&&landMine(c+1,r)&&landMine(c,r+1)&&landMine(c,r-1)&&landMine(c,r-2);
+const landIn=(c,r)=>{for(let y=r-2;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(!landMine(x,y))return false;return true};
 /* the parcels for sale now, and what the next one costs */
 const landOpen=()=>G.st.tut>=99&&G.st.level>=LAND_LV,landNext=p=>!landHas(p.id)&&(!p.by||p.by.some(landHas)),landCost=()=>LAND_COST[(G.st.land||[]).length];
 /* the smallest rectangle round all the player's land, with e more tiles where the world has them (e = sides, top, bottom) */

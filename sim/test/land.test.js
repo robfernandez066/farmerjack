@@ -68,6 +68,14 @@ test('asking about many tiles at once gives the same answers as asking one by on
   for (const d of D) { const one = all(d); assert.ok(d.sprk || one.includes('1'), d.k); assert.strictEqual(a.manyTiles(() => all(d)), one, d.k); }
 });
 
+test('the corner of the farm next to woods stays clear until the corner parcel is bought', () => {
+  const s = farm(), a = s.api, bare = { k: '_b', nonat: 1 };
+  s.do('actBuyLand', 'n'); s.do('actBuyLand', 'w');
+  assert.strictEqual(a.tileFree(0, 0, bare), false);
+  s.do('actBuyLand', 'nw');
+  assert.strictEqual(a.tileFree(0, 0, bare), true);
+});
+
 test('save and load: the same scenery, cleared and moved pieces of new land stay so', () => {
   const s = farm(), a = s.api;
   s.do('actBuyLand', 'w'); s.do('actBuyLand', 'sw');
