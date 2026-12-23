@@ -369,12 +369,52 @@ test('the Blacksmith opens on the nearest free spot when his usual one is built 
   assert.ok(s.do('actClaimLogin').ok); // runs every invariant on the settled farm
 });
 
+/* Drag to place (Rob, Dec 23): "placing of roads should be easier. Like a drag to place" */
+test('stroke: lays each free tile, skips blocked ones, stops when the gold runs out, and one undo takes it all back', () => {
+  const s = farm({ deco: [{ k: 'bench', c: 6, r: 26 }, { k: 'path_stone', c: 7, r: 26 }], gold: 22 }), a = s.api, row = (n, c = 5, r = 26) => Array.from({ length: n }, (_, i) => [c + i, r]);
+  assert.strictEqual(a.decoOf('path_gravel').cost, 5);
+  const one = s.do('actPaint', 'path_gravel', row(4)); // 7 has a path already; a path fits under the bench
+  assert.deepStrictEqual([one.n, one.gold, one.out], [3, 15, null]);
+  const two = s.do('actPaint', 'path_gravel', row(4, 9), one.rc);
+  assert.deepStrictEqual([two.n, two.gold, two.out, s.st.gold], [1, 5, 'gold', 2]);
+  assert.strictEqual(two.rc, one.rc, 'the same stroke');
+  refused(s, 'gold', 'actPaint', 'path_gravel', row(3, 12), one.rc);
+  assert.deepStrictEqual(copy(s.st.deco.filter((o) => o.k === 'path_gravel').map((o) => o.c)), [5, 6, 8, 9]);
+  assert.ok(s.do('actUnpaint', one.rc).ok);
+  assert.deepStrictEqual([s.st.gold, s.st.deco.length], [22, 2]);
+  refused(s, 'none', 'actUnpaint', one.rc);
+  const free = s.do('actPaint', 'path_dirt', row(3)); // free, and lies under paths
+  assert.deepStrictEqual([free.n, free.gold], [3, 0]);
+  s.st.deco.splice(s.st.deco.indexOf(free.made[1]), 1);
+  refused(s, 'none', 'actUnpaint', free.rc); // one of them is gone: nothing changes
+});
+
+test('stroke: plots come out of what was put away; pieces with a rising price, a limit or a size are not for a drag', () => {
+  const s = farm({ deco: [], plotStock: 2 }), a = s.api, spot = a.nearTile(18, 30, (c, r) => [0, 1, 2].every((i) => a.tileFree(c + i, r, a.PLOT_D))), n = s.st.plots.length;
+  const r = s.do('actPaint', 'plot', [0, 1, 2].map((i) => [spot[0] + i, spot[1]]));
+  assert.deepStrictEqual([r.n, r.out, s.st.plotStock, s.st.plots.length], [2, 'none', 0, n + 2]);
+  /* one of them put away and brought back by Undo is still a plot of this stroke (QA, Dec 23) */
+  const back = r.made[1], at = [back.c, back.r];
+  assert.ok(s.do('actStorePlot', back).ok);
+  assert.strictEqual(s.do('actPlacePlot', ...at, back).p, back);
+  assert.ok(s.do('actUnpaint', r.rc).ok);
+  assert.deepStrictEqual([s.st.plotStock, s.st.plots.length], [2, n]);
+  Object.assign(r, s.do('actPaint', 'plot', [0, 1, 2].map((i) => [spot[0] + i, spot[1]])));
+  s.st.seeds.wheat = 1;
+  s.sync();
+  assert.ok(s.do('actPlant', r.made[0], 'wheat').ok);
+  refused(s, 'none', 'actUnpaint', r.rc);
+  assert.deepStrictEqual([...a.DECO.filter((d) => a.canPaint(d)).map((d) => d.k)].filter((k) => { const d = a.decoOf(k); return d.lad || d.max || d.fest || d.pl || d.w > 1 || d.rows > 1 || a.decoCost(d) >= 300; }), []);
+  for (const k of ['path_dirt', 'path_stone', 'fence_h', 'flowerbed_red', 'lamppost']) assert.ok(a.canPaint(a.decoOf(k)), k);
+  for (const k of ['sprinkler', 'beehive', 'tree_apple', 'greenhouse', 'farm_pond']) refused(s, 'unknown', 'actPaint', k, [[5, 26]]);
+});
+
 test('sweep: random Build-mode calls: refusals change nothing, accepted ones keep every invariant', () => {
   let ok = 0, no = 0;
   for (let run = 0; run < 40; run++) {
     const R = createStreams(`place:${run}`).gameplay.random, pick = (l) => l[Math.floor(R() * l.length)], s = farm({}, Math.floor(R() * 7)), a = s.api;
     s.st.lum.planks = 60; s.st.seeds.wheat = 200; a.planDecor();
-    const xy = () => [Math.floor(R() * 36), Math.floor(R() * 40)], plot = () => pick(s.st.plots), rcs = [];
+    const xy = () => [Math.floor(R() * 36), Math.floor(R() * 40)], plot = () => pick(s.st.plots), rcs = [], strokes = [];
     const group = () => { const o = R() < 0.7 && pick(s.st.deco); return o ? s.st.deco.filter((x) => x.k === o.k) : s.st.plots.slice(); };
     for (let i = 0; i < 120; i++) {
       const c = pick([
@@ -385,11 +425,13 @@ test('sweep: random Build-mode calls: refusals change nothing, accepted ones kee
         () => ['actMovePlot', plot(), ...xy()], () => ['actStorePlot', plot()], () => ['actPlacePlot', ...xy()],
         () => ['actMoveMany', group(), Math.floor(R() * 5) - 2, Math.floor(R() * 5) - 2], () => ['actRemoveMany', R() < 0.8 ? group().slice(0, 3) : []],
         () => ['actRestoreMany', pick(rcs)],
+        () => { const [x, y] = xy(); return ['actPaint', pick(['plot', ...a.DECO.map((d) => d.k)]), Array.from({ length: 6 }, (_, j) => [x + j, y])]; }, () => ['actUnpaint', pick(strokes)],
         () => ['actPlant', plot(), 'wheat'], () => ['actBuyExpansion', s.st.exp],
       ])();
       s.sync();
       const b = copy(s.st), r = s.do(...c);
       if (r.ok && c[0] === 'actRemoveMany') rcs.push(r);
+      if (r.ok && c[0] === 'actPaint') strokes.push(r.rc);
       if (r.ok) ok++; else { no++; assert.deepStrictEqual(leafDiff(b, copy(s.st)), [], `run ${run}: refused ${c[0]} (${r.why}) changed the state`); }
     }
   }

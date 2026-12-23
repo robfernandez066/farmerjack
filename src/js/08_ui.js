@@ -516,8 +516,8 @@ class UI extends BaseUI{
       c.add(this.fitW(this.txt(0,-h/2+u(108),'Growing crops will be lost.',14,'#6a4a3a',{}),w-u(30)));
       const y=this.button(u(60),h/2-u(36),u(108),u(44),{label:'Accept',style:'btnR',size:16,onTap:()=>{if(this.modal!==c)return;this.tapGuard();this.closeModal(true);go()}}),n=this.button(-u(60),h/2-u(36),u(108),u(44),{label:'Decline',style:'btn',size:16,onTap:()=>this.closeModal()});c.add([y,n])},{lock:true})}
   decoUndo(sure){const st=G.st,F=G.farm,u0=this.undo||[],top=u0[u0.length-1];if(top&&top.t==='add'&&!sure&&ghGrowing(top.o).length){this.ghAsk(top.o,()=>this.decoUndo(true));return}const x=u0.pop();if(!x){Snd.nope();return}
-    /* a group move only goes back while nothing of it was moved since */const same=x.at&&x.L.every((o,i)=>o.c===x.at[i][0]&&o.r===x.at[i][1]);const res=x.t==='mv*'?same?actMoveMany(x.L,-x.dc,-x.dr):{ok:false}:x.t==='rm*'?actRestoreMany(x.rc):x.t==='add'?actRemoveDeco(x.o):x.t==='rm'?actRestoreDeco(x.rc):x.t==='plot+'?actStorePlot(x.p):actPlacePlot(x.c,x.r);if(!res.ok){Snd.nope();this.toast("Can't undo that.");this.decoSel();return}
-    if(x.t==='plot+')F.delPlot(x.p);else if(x.t==='plot-')F.addPlot(res.p,60);else if(x.t==='rm*'&&x.rc.plots)x.rc.plots.forEach(p=>F.addPlot(p,60));else if(x.t==='mv*'&&!x.L[0].k)F.plotsMoved(x.L);
+    /* a group move only goes back while nothing of it was moved since */const same=x.at&&x.L.every((o,i)=>o.c===x.at[i][0]&&o.r===x.at[i][1]);const res=x.t==='mv*'?same?actMoveMany(x.L,-x.dc,-x.dr):{ok:false}:x.t==='rm*'?actRestoreMany(x.rc):x.t==='paint'?actUnpaint(x.rc):x.t==='add'?actRemoveDeco(x.o):x.t==='rm'?actRestoreDeco(x.rc):x.t==='plot+'?actStorePlot(x.p):actPlacePlot(x.c,x.r,x.p);if(!res.ok){Snd.nope();this.toast("Can't undo that.");this.decoSel();return}
+    if(x.t==='plot+')F.delPlot(x.p);else if(x.t==='paint'&&x.rc.k==='plot')x.rc.made.forEach(p=>F.delPlot(p));else if(x.t==='plot-')F.addPlot(res.p,60);else if(x.t==='rm*'&&x.rc.plots)x.rc.plots.forEach(p=>F.addPlot(p,60));else if(x.t==='mv*'&&!x.L[0].k)F.plotsMoved(x.L);
     F.buildDeco();if(x.t==='rm')F.plotRefreshAt(x.rc.o.c,x.rc.o.r);F.drawDecoGrid();Snd.decoRemove();haptic(8);this.goldShown=st.gold;save();this.refreshHud();this.enterDeco(true)}
   openHome(){gEv('home',this);const st=G.st,t=homeTier(),nx=homeNext(),u=v=>this.u(v),IC={mill:'b_mill',coop:'b_coop',barn:'b_barn',kitch:'b_kitch'};
     if(!nx){this.openCost({title:HOME_TIERS[t].name,get:['Fully upgraded'],picH:u(160),pic:(L,y,x)=>{if(this.textures.exists('farmhouse23'))L.add(this.add.image(x,y+u(77),'farmhouse23',t).setScale(u(150)/160))}});return}
@@ -622,9 +622,22 @@ class UI extends BaseUI{
   goBuild(k){const st=G.st,it=bItem(k);if(!it)return;if(bOwned(it)){const up={mill:'openMillUp',coop:'openCoopUp',barn:'openBarnUp',kitch:'openKitchUp'}[k];if(up&&this[up])this[up]();return}if(it.lv>st.level){Snd.nope();this.toast(`${it.name} unlocks at level ${it.lv}.`);return}
     G.deco={k,erase:false,b:1,tab:bTab(k),pv:null};this.camKeep();this.enterDeco(true);G.farm.pvAuto(k);this.decoSel()}
   exitDeco(){this.tapGuard();if(G.farm&&G.farm.pvClear)G.farm.pvClear();if(G.layout)G.farm.layoutSet(false);{const cs=this.camSave,F=G.farm;this.camSave=null;if(cs&&F&&F.sys.isActive()&&G.st.cam){const c=F.cameras.main;c.zoomTo(F.zlim(cs.z),300,'Sine.easeInOut');c.pan(cs.x,cs.y,300,'Sine.easeInOut',false,(cm,p)=>{if(p>=1&&F.camMoved)F.camMoved()})}}this.undo=[];if(this.guideShown==='bld'){this.hideTut();this.guideShown=null;this.pointerTarget=null}G.deco=null;if(this.decoPanel)this.decoPanel.destroy();this.decoPanel=null;this.decoCells=null;this.decoTabB=null;this.tray=null;G.farm.layBounds();G.farm.drawDecoGrid();save();this.refreshHud();this.refreshQuick()}
-  /* can a drag lay (or in Remove mode take away) a path or road on this tile */
-  decoPaintable(c,r){const D=G.deco;if(!D||this.modal)return false;if(!D.erase){const d=D.k&&decoOf(D.k);return !!(d&&d.g)&&G.st.gold>=decoCost(d)&&tileFree(c,r,d)}
+  /* can a drag start here: lay the picked piece, or in Remove mode take a path or road away */
+  decoPaintable(c,r){const D=G.deco;if(!D||this.modal)return false;if(!D.erase){const d=D.k==='plot'?PLOT_D:D.k&&decoOf(D.k);return canPaint(d)&&tileFree(c,r,d)}
     return !!groundAt(c,r)&&!plotAt(c,r)&&!bAtTile(c,r)&&!G.st.deco.some(o=>!decoOf(o.k).g&&decoOn(o,c,r))}
+  /* one stroke of laying pieces: P = the farm's stroke, L = the tiles it came over since the last call */
+  strokeLay(P,L){const F=G.farm,D=G.deco,st=G.st;if(P.out||!D)return;const res=actPaint(P.k,L,P.rc);if(res.ok){if(!P.rc){P.rc=res.rc;(this.undo=this.undo||[]).push({t:'paint',rc:res.rc})}
+      const d=P.k==='plot'?null:decoOf(P.k);if(!d)res.made.forEach(o=>F.addPlot(o,1));else if(d.road)F.paintGround();else res.made.forEach(o=>{const s=F.decoSprite(o),sy=s.scaleY;F.decoObjs.push(s);s.setScale(s.scaleX,0);F.tweens.add({targets:s,scaleY:sy,duration:220,ease:'Back.Out'})});
+      P.snd=(P.snd||0)+1;Snd.deco(d||{k:'path_stone',g:1},P.snd);haptic(6);F.layNew=true;F.drawDecoGrid();this.refreshHud()}
+    if(res.out){P.out=res.out;Snd.nope();haptic(20)}}
+  strokeEnd(P){const F=G.farm,st=G.st,D=G.deco;F.afterBuild();F.buildGlows();if(D&&D.k==='plot'&&!st.plotStock)D.k=null;this.goldShown=st.gold;achCheck();save();this.refreshHud();if(D)this.enterDeco(true)}
+  /* what a stroke lays rides above the finger: how many so far (plots: how many are left) and what they cost, red when the gold is gone */
+  strokeChip(){const F=G.farm,P=F&&F.sys.isActive()&&F.paint,on=!!(P&&P.k&&P.n&&G.deco&&!this.modal);if(!on){if(this.pChip){this.pChip.destroy();this.pChip=null}return}
+    const u=v=>this.u(v),st=G.st,p=F.input.activePointer,plot=P.k==='plot',n=plot?st.plotStock||0:P.rc?P.rc.made.length:0,g=P.rc?P.rc.gold:0,key=[P.k,n,g,P.out].join();let c=this.pChip;
+    if(!c||c.key!==key){if(c)c.destroy();c=this.pChip=this.add.container(0,0).setDepth(60);c.key=key;const col=P.out?'#ff9a8a':'#ffffff',o={stroke:'#3d2b2e',num:true,ox:0},ic=this.bIcon(P.k,0,0),t=this.txt(0,-u(1),'x'+n,18,col,o),L=[ic,t];ic.setScale(ic.scaleX*.8);let x=ic.displayWidth;ic.x=ic.displayWidth*ic.originX;t.x=x+u(6);x=t.x+t.width;
+      if(g||P.out==='gold'){const i=this.img(0,0,'coin',.3),q=this.txt(0,-u(1),String(g),18,col,o);i.x=x+u(10)+i.displayWidth/2;q.x=i.x+i.displayWidth/2+u(4);x=q.x+q.width;L.push(i,q)}
+      L.forEach(q=>q.x-=x/2);c.hw=x/2+u(12);c.add(this.slice(0,0,c.hw*2,u(36),'chip'));c.add(L)}
+    c.setPosition(Phaser.Math.Clamp(p.x,c.hw+u(4),this.W-c.hw-u(4)),Math.max(u(80),p.y-u(72)))}
   decoTap(c,r){const st=G.st,D=G.deco;if(!D)return;const F=G.farm;
     /* the second tap of a double tap must not take what lay under the piece just removed (a sprinkler's plot, a path) */
     if(D.erase&&this.rmd&&decoOn(this.rmd.o,c,r)&&this.time.now-this.rmd.t<500)return;
@@ -634,7 +647,7 @@ class UI extends BaseUI{
     if(!D.k){const o=st.deco.find(o=>decoOn(o,c,r)&&!decoOf(o.k).g)||plotAt(c,r)||(bAtTile(c,r)?null:F.decoAt(c,r)||groundAt(c,r)),s=D.sel;if(!o&&!s)return;Snd.tap(o?1.1:.9);haptic(o?6:0);this.decoSelect(o&&!(s&&this.selList().includes(o))?o:null);return}
     {const it=bItem(D.k);if(!it)return;if(needConf(it)){if(it.lv>st.level)return;F.pvSet(D.k,c,r);Snd.tap(1.1);this.decoSel();return}}
     this.placeDecoAt(c,r)}
-  rmPlot(p){const F=G.farm,{c,r}=p,res=actStorePlot(p);if(!res.ok){Snd.nope();F.flashTile(c,r,false);return}(this.undo=this.undo||[]).push({t:'plot-',c,r});F.delPlot(p);F.emDirt.explode(8,c*T+8,r*T+8);F.afterBuild();F.drawDecoGrid();Snd.decoRemove();haptic(8);save();this.enterDeco(true)}
+  rmPlot(p){const F=G.farm,{c,r}=p,res=actStorePlot(p);if(!res.ok){Snd.nope();F.flashTile(c,r,false);return}(this.undo=this.undo||[]).push({t:'plot-',c,r,p});F.delPlot(p);F.emDirt.explode(8,c*T+8,r*T+8);F.afterBuild();F.drawDecoGrid();Snd.decoRemove();haptic(8);save();this.enterDeco(true)}
   rmPiece(o,c,r){const F=G.farm;this.ghAsk(o,()=>{const rc=actRemoveDeco(o);if(!rc.ok){Snd.nope();return}this.rmd={o,t:this.time.now};(this.undo=this.undo||[]).push({t:'rm',rc});F.buildDeco();F.drawDecoGrid();Snd.decoRemove();save();if(rc.d.fest){this.enterDeco(true);return}this.refreshHud();if(rc.d.costs)this.enterDeco(true);else this.decoSel();const s=F.toScreen(c*T+8,r*T);this.flyCoins(rc.gold,s.x,s.y)})}
   /* Remove on a selection: one piece goes at once (Undo brings it back), all of a kind ask first */
   selRemove(){const D=G.deco,S=D&&D.sel,L=this.selList();if(!L.length)return;const x=S.x;if(!S.all){if(x.k)this.rmPiece(x,x.c,x.r);else this.rmPlot(x);return}
@@ -1078,7 +1091,7 @@ class UI extends BaseUI{
     // safety: never soft-lock with no seeds, no gold, nothing growing
     if(st.tut>=99&&st.gold<2&&!Object.values(st.seeds).some(v=>v>0)&&!st.plots.some(p=>p.crop)&&Object.values(st.items).reduce((a,b)=>a+b,0)<3){st.seeds.wheat=4;save();this.refreshHud();this.toast('A kind neighbor left you 4 wheat seeds.')}
   }
-  update(){this.cropTimers();this.prodLabels();this.seedChipUpd();const tg=this.pointerTarget&&this.pointerTarget();if(tg&&!this.modalBlocks()){this.pointer.setVisible(true);this.pointerBob+=.12;this.pointer.setPosition(tg.x,tg.y+this.u(10)+Math.sin(this.pointerBob)*this.u(6))}else this.pointer.setVisible(false);
+  update(){this.cropTimers();this.prodLabels();this.seedChipUpd();this.strokeChip();const tg=this.pointerTarget&&this.pointerTarget();if(tg&&!this.modalBlocks()){this.pointer.setVisible(true);this.pointerBob+=.12;this.pointer.setPosition(tg.x,tg.y+this.u(10)+Math.sin(this.pointerBob)*this.u(6))}else this.pointer.setVisible(false);
     if(this.ghost.visible!==!!this.ghostTw)this.ghost.setVisible(!!this.ghostTw)}
   /* Rob (Dec 18): while drag-planting with seeds, the seed icon + count rides above the finger and counts down */
   seedChipUpd(){const F=G.farm,st=G.st,on=!!(F&&F.sys.isActive()&&F.dragTool&&F.seedChip&&(F.ctxTool||G.tool)==='dibber'&&!this.modal&&F.input.activePointer.isDown);if(!on){if(this.sChip)this.sChip.setVisible(false);return}
