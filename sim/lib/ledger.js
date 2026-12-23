@@ -240,9 +240,10 @@ const LEDGER = {
     const fresh = !p || !!p.done; // a done request cannot take crops, so a successful give means it rolled over first
     const out = res.done && !b.done ? ['Town Board request still open after it was paid (could be paid twice)'] : [];
     if (fresh && b.got !== res.n) out.push(`new Town Board request shows ${b.got} given, the action gave ${res.n}`);
-    const no = b.no || 1; // today's second request, only once the hall is whole
-    if (no > 1 && (no > a.BOARD_MAX || !a.hallWhole() || (fresh && (!p || p.day !== a.dayKey() || (p.no || 1) !== no - 1)))) out.push(`Town Board request ${no} out of turn`);
-    if (fresh && p && p.done && p.day === a.dayKey() && no === 1) out.push('finished Town Board request taken again on the same day');
+    const no = a.boardNo(b), was = p && a.boardNo(p); // today's second request, only once the hall is whole; 0 = left over from an earlier day
+    if (no > 1 && (no > a.BOARD_MAX || !a.hallWhole() || (fresh && (!p || p.day !== a.dayKey() || was !== no - 1)))) out.push(`Town Board request ${no} out of turn`);
+    if (!no && (!a.hallWhole() || p.day === a.dayKey())) out.push("today's Town Board request counted as an earlier day's");
+    if (fresh && p && p.done && p.day === a.dayKey() && no === 1 && was !== 0) out.push('finished Town Board request taken again on the same day');
     return { delta: [[`items.${b.k}`, -res.n], ...(fresh ? [] : [['town.board.got', res.n]]), ...(res.done ? [['gold', R.gold], ['xp', R.xp], ['lum.planks', R.planks]] : [])], out };
   },
   actTownBuy: ({ a, st, args: [id] }) => {

@@ -728,7 +728,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
          rest of the request). Other needs = orders, Hazel, feed, Mill slots. A player that plans for the request
          (plansForRequest) counts it as one of its stock targets, so the soft targets may go to it; one that does not plan
          for it gives only what is spare above the targets too. */
-      for (let i = 0; i < a.BOARD_MAX && has(); i++) { // a finished request may bring today's second one (after the Grand Reopening)
+      for (let i = 0; i <= a.BOARD_MAX && has(); i++) { // a finished request may bring today's next one (after the Grand Reopening), and one can be left over from an earlier day
         const b = s.do('boardSt'), keep = reserve(true, !!sys.board.plansForRequest);
         if (i && b.done) break;
         const left = b.n - b.got, give = Math.min(S.items[b.k] || 0, left);

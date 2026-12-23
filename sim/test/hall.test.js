@@ -118,6 +118,29 @@ test('sweep: hall rules with random arguments: no refused call changes the state
   assert.ok(no > 800 && yes > 100, `${no} refusals, ${yes} accepted`);
 });
 
+test('Town Board after the reopening: two requests a day, and one left over from an earlier day is extra', () => {
+  const s = farm(), done = Object.fromEntries(s.api.HALL.map((R) => [R.id, 1]));
+  s.st.hall = { cur: 5, g: 0, it: {}, end: 0, done, claimed: 1, fest: 1 };
+  s.st.mayor = { met: 1 };
+  Object.assign(s.st.made, { wheat: 1, carrot: 1, egg: 1, jam: 1 });
+  s.sync();
+  const give = () => { const b = s.do('boardSt'), was = { no: s.api.boardNo(b), day: b.day, k: b.k }; s.st.items[b.k] = b.n; s.sync(); const r = s.do('actBoardGive'); assert.ok(r.ok && r.done); return was; };
+  const day = () => { const l = []; while (!s.do('boardSt').done) l.push(give()); refused(s, 'done', 'actBoardGive'); return l; };
+  assert.deepStrictEqual(day().map((x) => x.no), [1, 2]);
+  s.advance(DAY);
+  give();
+  s.do('boardSt'); // today's second one is out, and stays until tomorrow
+  s.advance(DAY);
+  const l = day();
+  assert.deepStrictEqual(l.map((x) => x.no), [2, 1, 2]);
+  assert.ok(l[0].day !== l[1].day && l[1].k !== l[2].k);
+  s.advance(DAY);
+  s.do('boardSt'); // an untouched first one, left over
+  s.advance(DAY);
+  assert.deepStrictEqual(day().map((x) => x.no), [1, 1, 2]);
+  assert.deepStrictEqual(s.violations, []);
+});
+
 test('a hall that was whole before the weathervane existed gets it once, on load', () => {
   const s = farm(), done = Object.fromEntries(s.api.HALL.map((R) => [R.id, 1]));
   const load = (st) => new Simulation({ seed: 7, start: s.now, save: JSON.stringify(st), strict: true });

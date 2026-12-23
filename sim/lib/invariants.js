@@ -38,7 +38,7 @@ const DAILY_ROLLOVER = {
   'town.day': ['town.bought', 'town.sold'],
   'town.wish': ['town.wishN'],
   'town.board.day': ['town.board'],
-  'town.board.no': ['town.board'], // the second request of the day (after the Grand Reopening) is written when the board is read
+  'town.board.no': ['town.board'], // the next request of the day (after the Grand Reopening) is written when the board is read
   'mine.day': ['mine.adUsed'], // mineDaily (Phase 3D)
 };
 /* Lazy initialisation: a missing map/list created empty the first time code reads it (e.g. jb() creating fish.jc).
@@ -46,7 +46,7 @@ const DAILY_ROLLOVER = {
 const isLazyInit = (d) => d.before === undefined && d.after !== null && typeof d.after === 'object' && Object.keys(d.after).length === 0;
 /* Drop metadata, lazy-init and daily-rollover changes from a diff, leaving the gameplay changes. */
 function gameplayChanges(diff) {
-  const days = diff.filter((d) => DAILY_ROLLOVER[d.path] && (typeof d.after === 'string' || (d.path === 'town.board.no' && d.after > 1))).map((d) => d.path);
+  const days = diff.filter((d) => DAILY_ROLLOVER[d.path] && (typeof d.after === 'string' || (d.path === 'town.board.no' && d.after >= 1))).map((d) => d.path);
   const allowed = new Set(days.flatMap((k) => [k, ...DAILY_ROLLOVER[k]]));
   return diff.filter((d) => !isMetadata(d.path) && !isLazyInit(d) && ![...allowed].some((k) => d.path === k || d.path.startsWith(k + '.')));
 }
