@@ -55,7 +55,7 @@ function build(seed) {
   st.items.wool = 9; const l = own('loom'); s.do('actWsCollect', l); must(s.do('actWsMake', l, 'cloth'), 'cloth');
   s.advance(20 * MIN);
   // visitors and daily rolls the farm makes on its first tick, so they are in the save already
-  ['orderTick', 'carpTick', 'questDaily', 'wagHere', 'digSt', 'pedTick'].forEach((k) => s.do(k));
+  ['orderTick', 'carpTick', 'questDaily', 'wagHere', 'digSt', 'pedTick', 'actHallReveal'].forEach((k) => s.do(k));
   return { s, save: s.exportSave(), now: s.now, topups };
 }
 
