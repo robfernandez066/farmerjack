@@ -516,7 +516,11 @@ class UI extends BaseUI{
       c.add(this.fitW(this.txt(0,-h/2+u(108),'Growing crops will be lost.',14,'#6a4a3a',{}),w-u(30)));
       const y=this.button(u(60),h/2-u(36),u(108),u(44),{label:'Accept',style:'btnR',size:16,onTap:()=>{if(this.modal!==c)return;this.tapGuard();this.closeModal(true);go()}}),n=this.button(-u(60),h/2-u(36),u(108),u(44),{label:'Decline',style:'btn',size:16,onTap:()=>{if(this.modal!==c)return;this.tapGuard();this.closeModal()}});c.add([y,n])},{lock:true})}
   decoUndo(sure){const st=G.st,F=G.farm,u0=this.undo||[],top=u0[u0.length-1];if(top&&top.t==='add'&&!sure&&ghGrowing(top.o).length){this.ghAsk(top.o,()=>this.decoUndo(true));return}const x=u0.pop();if(!x){Snd.nope();return}
+<<<<<<< HEAD
     /* a group move only goes back while nothing of it was moved since */const same=x.at&&x.L.every((o,i)=>o.c===x.at[i][0]&&o.r===x.at[i][1]);const res=x.t==='mv*'?same?actMoveMany(x.L,-x.dc,-x.dr):{ok:false}:x.t==='rm*'?actRestoreMany(x.rc):x.t==='paint'?actUnpaint(x.rc):x.t==='add'?canStore(x.d)?actUnplaceDeco(x.rc):actRemoveDeco(x.o):x.t==='rm'?actRestoreDeco(x.rc):x.t==='plot+'?actStorePlot(x.p):actPlacePlot(x.c,x.r);if(!res.ok){Snd.nope();this.toast("Can't undo that.");this.decoSel();return}
+=======
+    /* a group move only goes back while nothing of it was moved since */const same=x.at&&x.L.every((o,i)=>o.c===x.at[i][0]&&o.r===x.at[i][1]);const res=x.t==='mv*'?same?actMoveMany(x.L,-x.dc,-x.dr):{ok:false}:x.t==='rm*'?actRestoreMany(x.rc):x.t==='paint'?actUnpaint(x.rc):x.t==='add'?actRemoveDeco(x.o):x.t==='rm'?actRestoreDeco(x.rc):x.t==='plot+'?actStorePlot(x.p):actPlacePlot(x.c,x.r,x.p);if(!res.ok){Snd.nope();this.toast("Can't undo that.");this.decoSel();return}
+>>>>>>> claude/project-thread-xqmqa3
     if(x.t==='plot+')F.delPlot(x.p);else if(x.t==='paint'&&x.rc.k==='plot')x.rc.made.forEach(p=>F.delPlot(p));else if(x.t==='plot-')F.addPlot(res.p,60);else if(x.t==='rm*'&&x.rc.plots)x.rc.plots.forEach(p=>F.addPlot(p,60));else if(x.t==='mv*'&&!x.L[0].k)F.plotsMoved(x.L);
     F.buildDeco();if(x.t==='rm')F.plotRefreshAt(x.rc.o.c,x.rc.o.r);F.drawDecoGrid();Snd.decoRemove();haptic(8);this.goldShown=st.gold;save();this.refreshHud();this.enterDeco(true)}
   openHome(){gEv('home',this);const st=G.st,t=homeTier(),nx=homeNext(),u=v=>this.u(v),IC={mill:'b_mill',coop:'b_coop',barn:'b_barn',kitch:'b_kitch'};
@@ -647,10 +651,15 @@ class UI extends BaseUI{
     if(!D.k){const o=st.deco.find(o=>decoOn(o,c,r)&&!decoOf(o.k).g)||plotAt(c,r)||(bAtTile(c,r)?null:F.decoAt(c,r)||groundAt(c,r)),s=D.sel;if(!o&&!s)return;Snd.tap(o?1.1:.9);haptic(o?6:0);this.decoSelect(o&&!(s&&this.selList().includes(o))?o:null);return}
     {const it=bItem(D.k);if(!it)return;if(needConf(it)){if(it.lv>st.level)return;F.pvSet(D.k,c,r);Snd.tap(1.1);this.decoSel();return}}
     this.placeDecoAt(c,r)}
+<<<<<<< HEAD
   rmPlot(p){const F=G.farm,{c,r}=p,res=actStorePlot(p);if(!res.ok){Snd.nope();F.flashTile(c,r,false);return}(this.undo=this.undo||[]).push({t:'plot-',c,r});F.delPlot(p);F.emDirt.explode(8,c*T+8,r*T+8);F.afterBuild();F.drawDecoGrid();Snd.decoRemove();haptic(8);save();this.enterDeco(true);const s=F.toScreen(c*T+8,r*T);this.flyStore('plot',s.x,s.y)}
   /* a piece put away flies to the Stored tab, so it is clear where it went */
   flyStore(k,x,y){const t=(this.decoTabB||{}).store;if(!t||!t.active)return;const p=this.ptOf(t),ic=this.bIcon(k,x,y).setDepth(40);this.tweens.add({targets:ic,x:p.x,y:p.y,duration:380,ease:'Quad.In',onComplete:()=>ic.destroy()})}
   rmPiece(o,c,r){const F=G.farm;this.ghAsk(o,()=>{const rc=actRemoveDeco(o);if(!rc.ok){Snd.nope();return}this.rmd={o,t:this.time.now};(this.undo=this.undo||[]).push({t:'rm',rc});F.buildDeco();F.drawDecoGrid();Snd.decoRemove();save();if(rc.d.fest||rc.store){this.enterDeco(true);const s=F.toScreen(c*T+8,r*T);this.flyStore(o.k,s.x,s.y);return}this.refreshHud();if(rc.d.costs)this.enterDeco(true);else this.decoSel();const s=F.toScreen(c*T+8,r*T);this.flyCoins(rc.gold,s.x,s.y)})}
+=======
+  rmPlot(p){const F=G.farm,{c,r}=p,res=actStorePlot(p);if(!res.ok){Snd.nope();F.flashTile(c,r,false);return}(this.undo=this.undo||[]).push({t:'plot-',c,r,p});F.delPlot(p);F.emDirt.explode(8,c*T+8,r*T+8);F.afterBuild();F.drawDecoGrid();Snd.decoRemove();haptic(8);save();this.enterDeco(true)}
+  rmPiece(o,c,r){const F=G.farm;this.ghAsk(o,()=>{const rc=actRemoveDeco(o);if(!rc.ok){Snd.nope();return}this.rmd={o,t:this.time.now};(this.undo=this.undo||[]).push({t:'rm',rc});F.buildDeco();F.drawDecoGrid();Snd.decoRemove();save();if(rc.d.fest){this.enterDeco(true);return}this.refreshHud();if(rc.d.costs)this.enterDeco(true);else this.decoSel();const s=F.toScreen(c*T+8,r*T);this.flyCoins(rc.gold,s.x,s.y)})}
+>>>>>>> claude/project-thread-xqmqa3
   /* Remove on a selection: one piece goes at once (Undo brings it back), all of a kind ask first */
   selRemove(){const D=G.deco,S=D&&D.sel,L=this.selList();if(!L.length)return;const x=S.x;if(!S.all){if(x.k)this.rmPiece(x,x.c,x.r);else this.rmPlot(x);return}
     const plot=!x.k,go=plot?L.filter(p=>!p.crop&&!plotBlocked(p)):L;if(!go.length){Snd.nope();L.forEach(p=>G.farm.flashTile(p.c,p.r,false));return}
