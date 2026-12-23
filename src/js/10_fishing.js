@@ -24,9 +24,7 @@ class FishWorld extends Phaser.Scene{
     this.add.ellipse(PLX,FEET,11,3,0x000000,.22).setDepth(DR*TS-10);
     this.pl=this.add.image(PLX-24,FEET-32,'ffarmer',FF.idle).setOrigin(0).setScale(.5).setDepth(FEET);this.pose='idle';
     // Fish Monger: stall back, Gus, stall front
-    this.stallBack=this.add.image(SX,SY,'stall',0).setOrigin(.5,1).setScale(.5).setDepth(SY-2);
-    this.mg=this.add.image(SX,SY-8,'monger',0).setOrigin(.5,1).setScale(.5).setDepth(SY-1);this.tweens.add({targets:this.mg,scaleY:.51,duration:1100,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    this.stallFront=this.add.image(SX,SY,'stall',1).setOrigin(.5,1).setScale(.5).setDepth(SY);
+    this.mg=traderStand(this,'gus',SX,SY).npc;
     this.mBub=this.add.container(SX+15,SY-42).setDepth(SY+1);this.mBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.mBub.add(this.add.image(0,-7.5,'token').setScale(.27));
     this.tweens.add({targets:this.mBub,y:SY-44,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'});
     const z=this.add.zone(SX,SY-26,48,64).setInteractive();z.on('pointerdown',p=>{p.__ui=p.downTime;
@@ -57,7 +55,6 @@ class FishWorld extends Phaser.Scene{
     this.water=this.pondWater;
     if(nl.d>0)O(this.add.rectangle(0,0,PW,PH,0x1a2550,nl.d).setOrigin(0).setDepth(8500));
     this.dockPieces.forEach((o,i)=>o.setTexture(FarmerJackFishingMaps.dockKey(loc),i===0?0:i===this.dockPieces.length-1?2:1));
-    this.stallBack.setTexture(FarmerJackFishingMaps.stallKey(loc),0);this.stallFront.setTexture(FarmerJackFishingMaps.stallKey(loc),1);
     if(unique){
       this.mapArt=FarmerJackFishingMaps.mount(this,loc,{phase:this.wf,morning:isMorn(),night:isNight()});this.water=this.mapArt.water;
     }else{
@@ -129,10 +126,10 @@ class FishUI extends BaseUI{
     // top bar
     this.backBtn=this.button(u(44),u(34),u(78),u(44),{label:'Farm',icon:'arrowL',iconScale:.55,size:14,onTap:()=>this.leave()});
     const bx=u(86),bw=Math.max(u(110),Math.min(u(150),W-u(86)-u(148)));this.staW=bw-u(32);this.staX=bx+u(26);
-    this.staBg=this.slice(bx+bw/2,u(30),bw,u(26),'bar');this.img(bx+u(12),u(30),'hookIc',.55);
-    this.staFill=this.add.rectangle(this.staX,u(30),this.staW,u(12),0x5fa8d8).setOrigin(0,.5);this.staHi=this.add.rectangle(this.staX,u(26),this.staW,u(3),0xb6e3f7).setOrigin(0,.5);
-    this.staTxt=this.txt(this.staX+this.staW/2,u(31),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});
-    this.staSub=this.ntxt(bx+u(4),u(54),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
+    this.staBg=this.slice(bx+bw/2,u(24),bw,u(26),'bar');this.img(bx+u(12),u(24),'hookIc',.55);
+    this.staFill=this.add.rectangle(this.staX,u(24),this.staW,u(12),0x5fa8d8).setOrigin(0,.5);this.staHi=this.add.rectangle(this.staX,u(20),this.staW,u(3),0xb6e3f7).setOrigin(0,.5);
+    this.staTxt=this.txt(this.staX+this.staW/2,u(25),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});
+    this.staSub=this.ntxt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.tokChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.tokIc=this.img(W-u(122),u(34),'token',.5);this.tokIc.base=this.tokIc.scaleX;this.tokTxt=this.txt(W-u(108),u(33),'0',17,'#bff3ee',{ox:0,stroke:'#3d2b2e',bold:true});this.gainWatch([[0,()=>G.st.fish.tok,W-u(90),u(56),'#bff3ee']]);
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
     // row 2: bucket, bait, refill ad (only when out of stamina), dev

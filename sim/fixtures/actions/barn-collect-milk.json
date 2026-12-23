@@ -1,6 +1,6 @@
 {
  "case": "barn-collect-milk",
- "src": "c3eedc8bf8bd",
+ "src": "87b2323bb008",
  "pre": "(s) => { Object.assign(s, { level: 11, xp: 0 }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false }); }",
  "run": "__G.farm.collectMilk()",
  "start": "2027-03-01T14:00:00.000Z",
@@ -12,31 +12,26 @@
     {
      "path": "xp",
      "before": 4100,
-     "after": 4116
+     "after": 4124
     },
     {
      "path": "items.milk",
      "before": 0,
-     "after": 2
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
+     "after": 3
     },
     {
      "path": "barn.out",
-     "before": 2,
+     "before": 3,
      "after": 0
     },
     {
      "path": "made.milk",
-     "after": 2
+     "after": 3
     },
     {
      "path": "stats",
      "after": {
-      "milk": 2
+      "milk": 3
      }
     },
     {
@@ -54,12 +49,12 @@
     {
      "path": "xp",
      "before": 4100,
-     "after": 4116
+     "after": 4124
     },
     {
      "path": "items.milk",
      "before": 0,
-     "after": 2
+     "after": 3
     },
     {
      "path": "seen",
@@ -68,17 +63,17 @@
     },
     {
      "path": "barn.out",
-     "before": 2,
+     "before": 3,
      "after": 0
     },
     {
      "path": "made.milk",
-     "after": 2
+     "after": 3
     },
     {
      "path": "stats",
      "after": {
-      "milk": 2
+      "milk": 3
      }
     },
     {
@@ -96,12 +91,12 @@
     {
      "path": "xp",
      "before": 4100,
-     "after": 4116
+     "after": 4124
     },
     {
      "path": "items.milk",
      "before": 0,
-     "after": 2
+     "after": 3
     },
     {
      "path": "seen",
@@ -110,17 +105,17 @@
     },
     {
      "path": "barn.out",
-     "before": 2,
+     "before": 3,
      "after": 0
     },
     {
      "path": "made.milk",
-     "after": 2
+     "after": 3
     },
     {
      "path": "stats",
      "after": {
-      "milk": 2
+      "milk": 3
      }
     },
     {

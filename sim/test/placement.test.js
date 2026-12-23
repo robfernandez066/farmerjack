@@ -61,155 +61,173 @@ test('prices: beehives and fruit trees each have their own rising ladder, compos
   assert.deepStrictEqual(['tree_apple', 'tree_peach', 'tree_peach', 'tree_apple', 'tree_peach', 'tree_apple'].map(buy), [...COSTS, 20000]);
   assert.deepStrictEqual(['compost', 'compost'].map(buy), [1500, 1500]);
   assert.strictEqual(s.api.decoCost(s.api.decoOf('sprinkler')), 1500);
-  assert.strictEqual(s.do('actRemoveDeco', s.st.deco.find((o) => o.k === 'beehive')).gold, 20000);
-  assert.strictEqual(s.api.decoCost(s.api.decoOf('beehive')), 20000);
+  assert.ok(s.do('actRemoveDeco', s.st.deco.find((o) => o.k === 'beehive')).ok);
+  assert.strictEqual(s.api.decoCost(s.api.decoOf('beehive')), 20000, 'one in storage still counts');
+  assert.strictEqual(buy('beehive'), 0);
 });
 
-test('beehives, fruit trees and compost: buying, removing and undoing in any order never earns gold, old-price ones included', () => {
-  const KS = ['beehive', 'tree_apple', 'tree_peach', 'compost'], WAS = { beehive: 600, tree_apple: 800, tree_peach: 1000, compost: 400 };
+test('buying, storing, placing, moving and undoing in any order: gold only comes back for what was really paid', () => {
+  const KS = ['beehive', 'tree_apple', 'tree_peach', 'compost', 'sprinkler', 'bench', 'path_gravel'];
   for (let run = 0; run < 60; run++) {
-    const R = createStreams(`ladders:${run}`).gameplay.random, old = KS.filter((k, i) => (run >> i) & 1);
-    const s = farm({ level: 20, deco: old.map((k, i) => ({ k, c: 14 + i, r: 22 })) });
-    const g0 = s.st.gold, p0 = s.st.lum.planks, undo = [];
-    for (let i = 0; i < 60; i++) {
+    const R = createStreams(`ladders:${run}`).gameplay.random, s = farm({ level: 20, deco: [{ k: 'beehive', c: 14, r: 22 }] }), g0 = s.st.gold, p0 = s.st.lum.planks, undo = [], paid = new Map();
+    for (let i = 0; i < 80; i++) {
       const dc = s.st.deco, x = R();
-      if (x < 0.45) { const k = KS[Math.floor(R() * 4)], at = s.api.autoSpot(k, 18, 22), r = at && s.do('actPlaceDeco', k, ...at); if (r && r.ok) undo.push(['actRemoveDeco', r.o]); }
-      else if (x < 0.75 && dc.length) undo.push(['actRestoreDeco', s.do('actRemoveDeco', dc[Math.floor(R() * dc.length)])]);
-      else if (undo.length) s.do(...undo.splice(R() < 0.5 ? undo.length - 1 : Math.floor(R() * undo.length), 1)[0]); // any order, not only the last one
+      if (x < 0.45) { const k = KS[Math.floor(R() * KS.length)], at = s.api.autoSpot(k, 18, 22), r = at && s.do('actPlaceDeco', k, ...at); if (r && r.ok) { undo.push(['actUnplaceDeco', r]); if (!r.from) paid.set(r.o, r.cost); } }
+      else if (x < 0.7 && dc.length) undo.push(['actRestoreDeco', s.do('actRemoveDeco', dc[Math.floor(R() * dc.length)])]);
+      else if (x < 0.8 && dc.length) { const at = s.api.autoSpot('bench', 18, 28); if (at) s.do('actMoveDeco', dc[Math.floor(R() * dc.length)], ...at); }
+      else if (undo.length) { const u = undo.splice(R() < 0.5 ? undo.length - 1 : Math.floor(R() * undo.length), 1)[0], r = s.do(...u); if (r.ok && u[0] === 'actUnplaceDeco' && !u[1].from) paid.delete(u[1].o); }
+      assert.strictEqual(s.st.gold, g0 - [...paid.values()].reduce((a, b) => a + b, 0), `run ${run}, step ${i}`);
+      assert.deepStrictEqual(new Set(s.st.deco.concat(s.st.store || [])).size, paid.size + 1);
     }
-    while (s.st.deco.length) s.do('actRemoveDeco', s.st.deco[0]);
-    assert.strictEqual(s.st.gold - g0, old.reduce((n, k) => n + WAS[k], 0), `run ${run}: ${old}`);
     assert.strictEqual(s.st.lum.planks, p0);
   }
 });
 
-test('undo of a removal is refused once its price ladder has moved, and works again when it is back', () => {
-  for (const was of [true, false]) { // an old-price hive, a new-price one
-    const s = farm(was ? { deco: [{ k: 'beehive', c: 14, r: 22 }] } : {}), g0 = s.st.gold;
-    if (!was) s.do('actPlaceDeco', 'beehive', 14, 22);
-    const rc = s.do('actRemoveDeco', s.st.deco[0]), b = s.do('actPlaceDeco', 'beehive', 16, 22);
-    refused(s, 'ladder', 'actRestoreDeco', rc);
-    s.do('actRemoveDeco', b.o);
+test('nothing stops in storage: a hive fills, a tree grows, greenhouse beds and plots ripen, the Mill grinds', () => {
+  const s = farm(), a = s.api, st = s.st, hive = { k: 'beehive', c: 14, r: 26, h: 1, t: a.now() }, tree = { k: 'tree_apple', c: 16, r: 26, p: a.now(), f: a.now() }, p = st.plots[0];
+  const spot = a.autoSpot('greenhouse', 4, 30), gh = { k: 'greenhouse', c: spot[0], r: spot[1], s: [{ k: 'coffee', t: a.now(), m: 1 }, null, null] };
+  hive.c = 18; tree.c = 20; hive.r = tree.r = 22;
+  st.deco = [hive, tree, gh]; st.level = 20; st.seeds.wheat = 1;
+  Object.assign(st.mill, { built: true, q: [a.now() + 60000], out: 0 });
+  s.sync();
+  assert.ok(s.do('actPlant', p, 'wheat').ok); s.do('actWater', p);
+  const all = s.do('actRemoveType', 'all');
+  assert.ok(all.ok);
+  assert.deepStrictEqual([st.deco.length, st.plots.length, a.bList().length], [0, 0, 0]);
+  s.advance(100 * 3600000);
+  assert.ok(s.do('actPutBack').ok);
+  a.hiveSync();
+  assert.strictEqual(hive.h, a.HIVE_CAP);
+  assert.strictEqual(a.ftStage(tree), 3);
+  assert.strictEqual(a.ghReady(gh), 1);
+  assert.strictEqual(a.plotStage(p, a.now()), 3);
+  assert.deepStrictEqual([hive.c, hive.r, tree.c, gh.c, gh.r, p.crop, st.mill.q.length, st.mill.out > 0], [18, 22, 20, ...copy(spot), 'wheat', 0, true]);
+});
+
+test('old saves: what old pieces cost is forgotten, and loading changes nothing else', () => {
+  const s = farm({ oldPaid: { sprk: [500] }, sprkLg: 1, deco: [{ k: 'sprinkler', c: 16, r: 17 }] }, 0);
+  assert.ok(!('oldPaid' in s.st) && !('sprkLg' in s.st));
+  assert.strictEqual(s.st.lum.planks, SAVE.save.lum.planks);
+});
+
+/* Leaving Build mode and Put back (Rob, Dec 23): "you cant leave the build mode or layout mode until all mandatory buildings have been placed... Everything except decorations and roads" */
+const where = (s) => copy([s.api.bList().sort(), s.st.plots.map((p) => [p.c, p.r]).sort(), s.st.deco.filter((o) => s.api.isBuild(s.api.decoOf(o.k))).map((o) => [o.k, o.c, o.r]).sort()]);
+test('Build mode closes with decorations and roads in storage, but not with anything else', () => {
+  for (const [k, must] of [['bench', 0], ['path_gravel', 0], ['beehive', 1], ['tree_apple', 1], ['compost', 1]]) {
+    const s = farm({ deco: [{ k, c: 18, r: 22 }] }), rc = s.do('actRemoveDeco', s.st.deco[0]);
+    if (!must) { assert.ok(s.do('actBuildDone').ok, k); continue; }
+    refused(s, 'waiting', 'actBuildDone');
     assert.ok(s.do('actRestoreDeco', rc).ok);
-    s.do('actRemoveDeco', s.st.deco[0]);
-    assert.strictEqual(s.st.gold - g0, was ? 600 : 0);
+    assert.ok(s.do('actBuildDone').ok);
+    assert.ok(!('lay0' in s.st) && !s.st.plots.some((p) => 'at0' in p) && !s.st.deco.some((o) => 'at0' in o), 'the noted layout is gone');
   }
+  const s = farm({ deco: [] }), a = s.api;
+  s.do('actStorePlot', s.st.plots[0]);
+  refused(s, 'waiting', 'actBuildDone');
+  assert.ok(s.do('actPlacePlot', 18, 22).ok);
+  for (const [k, x, y] of a.bList().slice()) {
+    const rc = s.do('actStoreBuilding', k);
+    assert.ok(rc.ok, k);
+    refused(s, 'waiting', 'actBuildDone');
+    refused(s, 'unbuilt', 'actStoreBuilding', k);
+    refused(s, 'unbuilt', 'actMoveBuilding', k, 5, 5);
+    const back = s.do('actPlaceBuilding', k, x, y);
+    assert.ok(back.ok, `${k} ${back.why}`);
+    assert.ok(s.do('actUnplaceBuilding', back).ok);
+    assert.ok(s.do('actPlaceBuilding', k, x, y).ok);
+    assert.ok(s.do('actBuildDone').ok);
+  }
+  refused(s, 'built', 'actPlaceBuilding', 'home', 100, 100);
 });
 
-test('old saves: a sprinkler count larger than the sprinklers on the farm cannot break refunds', () => {
-  const s = farm({ sprkLg: 5, deco: [{ k: 'sprinkler', c: 16, r: 17 }] }, 0);
-  assert.deepStrictEqual(copy(s.st.oldPaid), { sprk: [500] });
-  assert.strictEqual(s.do('actRemoveDeco', s.st.deco[0]).gold, 500);
-  assert.deepStrictEqual(copy(farm({}, 0).st.oldPaid), {});
+test('Put back: every piece returns to its own tile, or the nearest free one when something stands there', () => {
+  const s = farm({ deco: [{ k: 'beehive', c: 18, r: 22 }, { k: 'bench', c: 20, r: 22 }] }), a = s.api;
+  s.st.mill.built = true; s.sync();
+  const was = where(s), all = s.do('actRemoveType', 'all');
+  const back = s.do('actPutBack');
+  assert.deepStrictEqual([back.how, back.left], ['own', 0]);
+  assert.deepStrictEqual(where(s), was);
+  assert.ok(s.do('actLayBack', back.snap).ok); // Undo of Put back, then of the removal
+  assert.strictEqual(s.st.plots.length, 0);
+  assert.ok(s.do('actLayBack', all.snap).ok);
+  assert.deepStrictEqual(where(s), was);
+  assert.strictEqual(s.st.deco.length, 2);
+  refused(s, 'none', 'actLayBack', all.snap);
+  refused(s, 'none', 'actPutBack');
+  const hive = s.st.deco[0];
+  assert.ok(s.do('actRemoveDeco', hive).ok);
+  assert.ok(s.do('actPlaceDeco', 'bench', 18, 22).ok);
+  assert.strictEqual(s.do('actPutBack').how, 'near');
+  assert.ok(a.decoOf(hive.k) && (hive.c !== 18 || hive.r !== 22));
 });
 
-test('sprinklers: buying, removing, undoing and moving in any order never earns gold or planks', () => {
-  for (let run = 0; run < 60; run++) {
-    const R = createStreams(`sprk:${run}`).gameplay.random, old = run % 4;
-    const save = copy(SAVE.save);
-    save.deco = [[16, 17], [17, 17], [18, 18]].slice(0, old).map(([c, r]) => ({ k: 'sprinkler', c, r }));
-    const s = farm({ deco: save.deco });
-    const g0 = s.st.gold, p0 = s.st.lum.planks, undo = [];
-    assert.strictEqual(((s.st.oldPaid || {}).sprk || []).length, old);
-    for (let i = 0; i < 60; i++) {
-      const sp = s.st.deco, x = R(), pl = s.st.plots[Math.floor(R() * 52)];
-      if (x < 0.4) { const r = s.do('actPlaceDeco', 'sprinkler', pl.c, pl.r); if (r.ok) undo.push(['actRemoveDeco', r.o]); }
-      else if (x < 0.65 && sp.length) { const r = s.do('actRemoveDeco', sp[Math.floor(R() * sp.length)]); undo.push(['actRestoreDeco', r]); }
-      else if (x < 0.85 && undo.length) s.do(...undo.pop());
-      else if (sp.length) s.do('actMoveDeco', sp[Math.floor(R() * sp.length)], pl.c, pl.r);
+test('Put back never fails: a farm covered in roads and decorations, moved trees, plots laid across the old places, and pieces bought since', () => {
+  const how = {};
+  for (let run = 0; run < 40; run++) {
+    const R = createStreams(`putback:${run}`).gameplay.random, s = farm({ gold: 5000000, level: 24 }, 6), a = s.api, st = s.st, pick = (l) => l[Math.floor(R() * l.length)], xy = () => [Math.floor(R() * 36), Math.floor(R() * 40)];
+    a.planDecor();
+    st.town = st.town || {}; for (const k of ['mill', 'coop', 'barn', 'kitch']) { const at = a.autoSpot(k, ...xy()); if (at) s.do('actPlaceBuilding', k, ...a.bAt(k, ...at)); }
+    for (const k of ['greenhouse', 'museum', 'loom', 'creamery', 'beehive', 'tree_apple', 'compost', 'sprinkler', 'sprinkler']) { const at = a.autoSpot(k, ...xy()), w = a.decoOf(k).w; if (at) s.do('actPlaceDeco', k, at[0] - (w ? Math.round((w - 1) / 2) : 0), at[1]); }
+    s.st.seeds.wheat = 50; st.plots.slice(0, 20).forEach((p) => s.do('actPlant', p, 'wheat'));
+    const t = pick(['all', 'bld', 'plot', 'farm']), gone = s.do('actRemoveType', t);
+    assert.ok(gone.ok);
+    /* fill the room they left */
+    for (let i = 0; i < 25; i++) {
+      const x = R();
+      if (x < 0.3) s.do('actPlaceDeco', pick(['beehive', 'compost', 'farm_pond', 'bench', 'loom']), ...xy());
+      else if (x < 0.5 && (st.bag || []).length) s.do('actPlacePlot', ...xy());
+      else if (x < 0.7) { const k = pick(Object.keys(st.away || {}).concat('mill')); s.do('actPlaceBuilding', k, ...a.bAt(k, ...xy())); }
+      else if (x < 0.8) s.do('actMoveNat', pick(a.DECOR), ...xy());
+      else { const [c, r] = xy(); s.do('actPaint', pick(['fence_h', 'path_gravel', 'path_dirt', 'flowerbed_red']), Array.from({ length: 30 }, (_, j) => [c + (j % 6), r + Math.floor(j / 6)])); }
     }
-    while (s.st.deco.length) s.do('actRemoveDeco', s.st.deco[0]);
-    assert.ok(s.st.gold - g0 <= 500 * old, `run ${run}: earned ${s.st.gold - g0} with ${old} old sprinklers`);
-    if (!old) assert.strictEqual(s.st.gold, g0);
-    assert.strictEqual(s.st.lum.planks, p0);
+    if (run % 2) { const T = []; for (let r = 0; r < 40; r++) for (let c = 0; c < 36; c++) T.push([c, r]); s.do('actPaint', 'fence_h', T); } // every last free tile
+    if (!a.mustN()) continue;
+    const r = s.do('actPutBack');
+    assert.ok(r.ok && r.left === 0, `run ${run}: ${r.left} left (${r.how})`);
+    how[r.how] = (how[r.how] || 0) + 1;
+    const after = where(s);
+    assert.ok(s.do('actLayBack', r.snap).ok);
+    assert.ok(s.do('actPutBack').ok);
+    assert.deepStrictEqual(where(s), after, 'undone and done again: the same');
+    assert.ok(s.do('actBuildDone').ok);
   }
+  assert.ok(how.near && how.way, JSON.stringify(how));
+  if (process.env.SHOW) console.log(how);
 });
 
-test('beehives: removing and undoing gives back the hive as it was, never refilled, and it makes nothing while put away', () => {
-  const s = farm(), a = s.api, MIN = 60000, KEYS = [[0, 5], [1, 7], [a.HIVE_CAP, 0]];
-  s.st.lum.planks = 50;
-  assert.ok(s.do('actPlaceDeco', 'beehive', 18, 22).ok);
-  const o = s.st.deco[0];
-  for (const [h, min] of KEYS) { // honey waiting, minutes into the next one
-    for (const away of [0, 120]) {
-      o.h = h; o.t = a.now() - min * MIN;
-      const left = a.hiveMs(o) - (a.now() - o.t);
-      for (let i = 0; i < 3; i++) {
-        const rc = s.do('actRemoveDeco', o);
-        assert.ok(rc.ok);
-        s.advance(away * MIN);
-        assert.ok(s.do('actRestoreDeco', rc).ok);
-        a.hiveSync();
-        assert.strictEqual(o.h, h, `${h} honey, ${away} min away, undo ${i + 1}`);
-        if (h < a.HIVE_CAP) assert.strictEqual(a.hiveMs(o) - (a.now() - o.t), left);
-      }
-    }
-  }
+test('Put back at the very last: with no other way everything stands where it stood, also after the game was closed in between', () => {
+  const s = farm({ level: 20, gold: 90000000, deco: [{ k: 'beehive', c: 18, r: 22 }] }), spot = s.api.autoSpot('greenhouse', 4, 30);
+  s.st.deco.push({ k: 'greenhouse', c: spot[0], r: spot[1] });
+  const was = where(s);
+  assert.ok(s.do('actRemoveType', 'farm').ok);
+  assert.ok(s.do('actRemoveType', 'bld').ok);
+  const b = farm(copy(s.st)), a = b.api; // a new visit: only the save is left
+  assert.strictEqual(a.mustN(), s.api.mustN());
+  /* every free tile taken by things that never make way */
+  const MAX = a.decoOf('compost').max;
+  a.decoOf('compost').max = 9999;
+  for (let r = -20; r < 60; r++) for (let c = -20; c < 60; c++) if (a.tileFree(c, r, a.decoOf('compost'))) b.do('actPlaceDeco', 'compost', c, r);
+  a.decoOf('compost').max = MAX;
+  const n = b.st.deco.length, r = b.do('actPutBack');
+  assert.deepStrictEqual([r.how, r.left], ['back', 0]);
+  const now = where(b);
+  assert.deepStrictEqual([now[0], now[1]], [was[0], was[1]]);
+  assert.deepStrictEqual(now[2].filter((x) => x[0] !== 'compost'), was[2]);
+  const wait = b.st.store.length;
+  assert.ok(wait > 0 && b.st.deco.length + wait === n + 2, 'compost bought since that has no room waits, and the player may leave');
+  assert.ok(b.do('actBuildDone').ok);
+  /* placed later, such a piece counts like any other: put away again, it must be placed again */
+  for (const o of b.st.deco.filter((x) => x.k === 'compost').slice(0, 2)) assert.ok(b.do('actRemoveDeco', o).ok);
+  const opt = b.st.store.find((o) => o.opt), spots = [];
+  b.st.store = [opt];
+  b.sync();
+  for (let y = -20; y < 60 && spots.length < 1; y++) for (let x = -20; x < 60 && spots.length < 1; x++) if (a.tileFree(x, y, a.decoOf('compost'))) spots.push([x, y]);
+  assert.strictEqual(b.do('actPlaceDeco', 'compost', ...spots[0]).o, opt);
+  assert.ok(b.do('actRemoveDeco', opt).ok);
+  refused(b, 'waiting', 'actBuildDone');
 });
 
-test('beehives: a new hive makes its first honey after the normal time, placed and removed as often as you like', () => {
-  const s = farm(), a = s.api;
-  s.st.lum.planks = 50;
-  for (let i = 0; i < 3; i++) {
-    assert.ok(s.do('actPlaceDeco', 'beehive', 18, 22).ok);
-    const o = s.st.deco[0];
-    a.hiveSync();
-    s.advance(a.hiveMs(o) - 1000); a.hiveSync();
-    assert.strictEqual(o.h, 0);
-    s.advance(1000); a.hiveSync();
-    assert.strictEqual(o.h, 1);
-    assert.ok(s.do('actRemoveDeco', o).ok);
-  }
-});
-
-test('fruit trees: removing and undoing gives back the tree as it was, and it does not grow while put away', () => {
-  const s = farm(), a = s.api, MIN = 60000;
-  for (const [planted, picked] of [[3, 3], [15, 15], [40, 5], [90, 10], [90, 60]]) { // minutes ago
-    const o = { k: 'tree_apple', c: 18, r: 22, p: a.now() - planted * MIN, f: a.now() - picked * MIN };
-    s.st.deco = [o]; s.sync();
-    const stage = a.ftStage(o), age = a.now() - o.p, since = a.now() - o.f, rc = s.do('actRemoveDeco', o);
-    s.advance(120 * MIN);
-    assert.ok(s.do('actRestoreDeco', rc).ok);
-    assert.deepStrictEqual([a.ftStage(o), a.now() - o.p, a.now() - o.f], [stage, age, since]);
-  }
-});
-
-test('old saves: sprinklers stay, 2 planks each come back once, removing one gives back the 500 gold paid', () => {
-  const save = copy(SAVE.save);
-  save.deco = [{ k: 'sprinkler', c: 12, r: 25 }, { k: 'sprinkler', c: 17, r: 17 }];
-  Object.assign(save.plots.find((p) => p.c === 17 && p.r === 17), { crop: null, sk: 1 });
-  save.lum.planks = 3;
-  const s = farm({ deco: save.deco, plots: save.plots, lum: save.lum }, 0);
-  assert.strictEqual(s.st.lum.planks, 7);
-  assert.deepStrictEqual(copy(s.st.oldPaid), { sprk: [500, 500] });
-  assert.deepStrictEqual(copy(s.st.deco.map((o) => [o.c, o.r])), [[12, 25], [17, 17]]);
-  assert.ok(!s.st.plots.some((p) => 'sk' in p));
-  const again = farm(copy(s.st), 0); // loading the migrated save again pays nothing more
-  assert.strictEqual(again.st.lum.planks, 7);
-  assert.strictEqual(again.do('actRemoveDeco', again.st.deco[0]).gold, 500);
-  assert.strictEqual(again.st.lum.planks, 7);
-  assert.strictEqual(farm(copy(again.st), 0).st.lum.planks, 7);
-  // bought new after the change: a reload must not mistake it for an old one
-  const n = farm({}, 0);
-  assert.ok(n.do('actPlaceDeco', 'sprinkler', 16, 17).ok);
-  const p1 = n.st.lum.planks, m = farm(copy(n.st), 0);
-  assert.strictEqual(m.st.lum.planks, p1);
-  assert.strictEqual(m.do('actRemoveDeco', m.st.deco[0]).gold, 1500);
-});
-
-test('old saves: the count of old sprinklers becomes the list of prices paid, once, and other old pieces join it', () => {
-  const s = farm({ sprkLg: 1, deco: [{ k: 'sprinkler', c: 16, r: 17 }, { k: 'sprinkler', c: 17, r: 17 }, { k: 'tree_peach', c: 14, r: 22 }, { k: 'tree_apple', c: 15, r: 22 }, { k: 'beehive', c: 16, r: 22 }] }, 0);
-  const planks = s.st.lum.planks;
-  assert.deepStrictEqual(copy(s.st.oldPaid), { sprk: [500], tree: [800, 1000], hive: [600] });
-  assert.ok(!('sprkLg' in s.st));
-  const m = farm(copy(s.st), 0);
-  assert.deepStrictEqual(copy(m.st.oldPaid), copy(s.st.oldPaid));
-  assert.strictEqual(m.st.lum.planks, planks);
-  const gold = (k) => m.do('actRemoveDeco', m.st.deco.find((o) => o.k === k)).gold;
-  assert.deepStrictEqual([gold('sprinkler'), gold('sprinkler'), gold('tree_apple'), gold('tree_peach'), gold('beehive')], [3000, 500, 1000, 800, 600]);
-});
-
-test('plots: move with crop, water and timer; a sprinkler rides along; store only when empty; free to set down again', () => {
+test('plots: move with crop, water and timer; a sprinkler rides along; stored with what grows on them; free to set down again', () => {
   const s = farm();
   s.st.seeds.wheat = 5;
   const p = s.st.plots[0], q = s.st.plots[1];
@@ -218,15 +236,17 @@ test('plots: move with crop, water and timer; a sprinkler rides along; store onl
   assert.ok(s.do('actMovePlot', p, 18, 22).ok); // the old villager road
   assert.deepStrictEqual([p.c, p.r, p.crop, p.w, p.t], [18, 22, 'wheat', true, t]);
   refused(s, 'blocked', 'actMovePlot', p, q.c, q.r);
-  refused(s, 'crop', 'actStorePlot', p);
   s.do('actPlaceDeco', 'sprinkler', q.c, q.r);
   refused(s, 'sprinkler', 'actStorePlot', q);
   assert.ok(s.do('actMovePlot', q, 19, 22).ok);
   assert.deepStrictEqual([s.st.deco[0].c, s.st.deco[0].r], [19, 22]);
   const n = s.st.plots.length;
   assert.ok(s.do('actStorePlot', s.st.plots[5]).ok);
-  assert.strictEqual(s.st.plotStock, 1);
-  assert.ok(s.do('actPlacePlot', 20, 22).ok);
+  assert.ok(s.do('actStorePlot', p).ok);
+  assert.deepStrictEqual([s.st.bag.length, s.st.plotStock || 0], [2, 0]);
+  assert.strictEqual(s.do('actPlacePlot', 20, 22).p, p, 'the planted one goes down first');
+  assert.deepStrictEqual([p.c, p.r, p.crop, p.w, p.t], [20, 22, 'wheat', true, t]);
+  assert.ok(s.do('actPlacePlot', 18, 22).ok);
   assert.strictEqual(s.st.plots.length, n);
   refused(s, 'none', 'actPlacePlot', 21, 22);
   refused(farm({ tut: 5 }, 0), 'locked', 'actMovePlot', null, 1, 1);
@@ -369,12 +389,107 @@ test('the Blacksmith opens on the nearest free spot when his usual one is built 
   assert.ok(s.do('actClaimLogin').ok); // runs every invariant on the settled farm
 });
 
+/* Drag to place (Rob, Dec 23): "placing of roads should be easier. Like a drag to place" */
+test('stroke: lays each free tile, skips blocked ones, stops when the gold runs out, and one undo takes it all back', () => {
+  const s = farm({ deco: [{ k: 'bench', c: 6, r: 26 }, { k: 'path_stone', c: 7, r: 26 }], gold: 22 }), a = s.api, row = (n, c = 5, r = 26) => Array.from({ length: n }, (_, i) => [c + i, r]);
+  assert.strictEqual(a.decoOf('path_gravel').cost, 5);
+  const one = s.do('actPaint', 'path_gravel', row(4)); // 7 has a path already; a path fits under the bench
+  assert.deepStrictEqual([one.n, one.gold, one.out], [3, 15, null]);
+  const two = s.do('actPaint', 'path_gravel', row(4, 9), one.rc);
+  assert.deepStrictEqual([two.n, two.gold, two.out, s.st.gold], [1, 5, 'gold', 2]);
+  assert.strictEqual(two.rc, one.rc, 'the same stroke');
+  refused(s, 'gold', 'actPaint', 'path_gravel', row(3, 12), one.rc);
+  assert.deepStrictEqual(copy(s.st.deco.filter((o) => o.k === 'path_gravel').map((o) => o.c)), [5, 6, 8, 9]);
+  assert.ok(s.do('actUnpaint', one.rc).ok);
+  assert.deepStrictEqual([s.st.gold, s.st.deco.length], [22, 2]);
+  refused(s, 'none', 'actUnpaint', one.rc);
+  const free = s.do('actPaint', 'path_dirt', row(3)); // free, and lies under paths
+  assert.deepStrictEqual([free.n, free.gold], [3, 0]);
+  s.st.deco.splice(s.st.deco.indexOf(free.made[1]), 1);
+  refused(s, 'none', 'actUnpaint', free.rc); // one of them is gone: nothing changes
+});
+
+/* Storage (Rob, Dec 23): "when removing it goes to storage and doesnt refund it", "if you dont have enough road in storage it can auto reduce gold just like crops" */
+test('storage: a removed piece is kept without a refund, goes down again for free, and only then does the next one cost', () => {
+  const s = farm({ deco: [], gold: 100 }), a = s.api, d = a.decoOf('bench'), st = s.st, n = () => [st.gold, st.deco.length, (st.store || []).length];
+  st.lum.planks = 10;
+  s.sync();
+  st.gold = d.cost;
+  const [A, B, C] = Array.from({ length: 30 }, (_, i) => [2 * i, 26]).filter(([c, r]) => a.tileFree(c, r, d));
+  s.sync();
+  const buy = s.do('actPlaceDeco', 'bench', ...A), o = st.deco[0];
+  assert.deepStrictEqual(n(), [0, 1, 0]);
+  const rm = s.do('actRemoveDeco', o);
+  assert.deepStrictEqual(n(), [0, 0, 1]);
+  assert.deepStrictEqual([a.bItem('bench').cost, a.bItem('bench').own], [0, 1]);
+  const again = s.do('actPlaceDeco', 'bench', ...B); // no gold left: it is free
+  assert.strictEqual(st.deco[0], o, 'the very same piece');
+  assert.deepStrictEqual(n(), [0, 1, 0]);
+  refused(s, 'gold', 'actPlaceDeco', 'bench', ...C);
+  /* undo, step by step */
+  assert.ok(s.do('actUnplaceDeco', again).ok);
+  assert.deepStrictEqual([...n(), o.c], [0, 0, 1, A[0]]);
+  assert.ok(s.do('actRestoreDeco', rm).ok);
+  assert.deepStrictEqual([...n(), o.c, o.r], [0, 1, 0, ...A]);
+  assert.ok(s.do('actUnplaceDeco', buy).ok);
+  assert.deepStrictEqual(n(), [d.cost, 0, 0]);
+  for (const x of [buy, again]) refused(s, 'none', 'actUnplaceDeco', x);
+  refused(s, 'none', 'actRestoreDeco', rm);
+});
+
+test('storage: a stroke lays stored road first and buys the rest; undo puts each back where it came from', () => {
+  const s = farm({ deco: [5, 6, 7].map((c) => ({ k: 'path_gravel', c, r: 26 })), gold: 12 }), st = s.st, all = st.deco.slice(), row = (n, c, r) => Array.from({ length: n }, (_, i) => [c + i, r]);
+  const rm = s.do('actRemoveMany', all);
+  assert.deepStrictEqual([rm.n, st.gold, st.store.length], [3, 12, 3]);
+  const p = s.do('actPaint', 'path_gravel', row(8, 5, 28));
+  assert.deepStrictEqual([p.n, p.own, p.gold, p.out, st.gold, st.store.length], [5, 3, 10, 'gold', 2, 0]);
+  refused(s, 'none', 'actRestoreMany', rm); // they are on the farm again
+  assert.ok(s.do('actUnpaint', p.rc).ok);
+  assert.deepStrictEqual([st.gold, st.store.length, st.deco.length], [12, 3, 0]);
+  const block = s.do('actPlaceDeco', 'path_gravel', 6, 26);
+  refused(s, 'none', 'actRestoreMany', rm);
+  assert.ok(s.do('actUnplaceDeco', block).ok);
+  assert.ok(s.do('actRestoreMany', rm).ok);
+  assert.deepStrictEqual(copy(st.deco.map((o) => o.c)).sort(), [5, 6, 7]);
+  assert.strictEqual(st.store.length, 0);
+});
+
+test('storage: free pieces and prizes are not kept in it, and a saved game keeps what is', () => {
+  const s = farm({ deco: [{ k: 'path_dirt', c: 5, r: 26 }, { k: 'path_gravel', c: 6, r: 26 }], gold: 0 });
+  assert.ok(s.do('actRemoveDeco', s.st.deco[0]).ok);
+  assert.strictEqual((s.st.store || []).length, 0);
+  assert.ok(s.do('actRemoveDeco', s.st.deco[0]).ok);
+  const b = new Simulation({ seed: 3, start: s.clock ? s.clock.now() : Date.parse(SAVE.start) + 7200000, save: copy(s.st) });
+  assert.deepStrictEqual(copy(b.st.store), [{ k: 'path_gravel', c: 6, r: 26 }]);
+  assert.strictEqual(b.do('actPlaceDeco', 'path_gravel', 9, 26).cost, 0);
+});
+
+test('stroke: plots come out of what was put away; pieces with a rising price, a limit or a size are not for a drag', () => {
+  const s = farm({ deco: [], plotStock: 2 }), a = s.api, spot = a.nearTile(18, 30, (c, r) => [0, 1, 2].every((i) => a.tileFree(c + i, r, a.PLOT_D))), n = s.st.plots.length;
+  const r = s.do('actPaint', 'plot', [0, 1, 2].map((i) => [spot[0] + i, spot[1]]));
+  assert.deepStrictEqual([r.n, r.out, s.st.plotStock, s.st.plots.length], [2, 'none', 0, n + 2]);
+  /* one of them put away and brought back by Undo is still a plot of this stroke (QA, Dec 23) */
+  const back = r.made[1], at = [back.c, back.r];
+  assert.ok(s.do('actStorePlot', back).ok);
+  assert.strictEqual(s.do('actPlacePlot', ...at, back).p, back);
+  assert.ok(s.do('actUnpaint', r.rc).ok);
+  assert.deepStrictEqual([s.st.plotStock, s.st.plots.length], [2, n]);
+  Object.assign(r, s.do('actPaint', 'plot', [0, 1, 2].map((i) => [spot[0] + i, spot[1]])));
+  s.st.seeds.wheat = 1;
+  s.sync();
+  assert.ok(s.do('actPlant', r.made[0], 'wheat').ok);
+  refused(s, 'none', 'actUnpaint', r.rc);
+  assert.deepStrictEqual([...a.DECO.filter((d) => a.canPaint(d)).map((d) => d.k)].filter((k) => { const d = a.decoOf(k); return d.lad || d.max || d.fest || d.pl || d.w > 1 || d.rows > 1 || a.decoCost(d) >= 300; }), []);
+  for (const k of ['path_dirt', 'path_stone', 'fence_h', 'flowerbed_red', 'lamppost']) assert.ok(a.canPaint(a.decoOf(k)), k);
+  for (const k of ['sprinkler', 'beehive', 'tree_apple', 'greenhouse', 'farm_pond']) refused(s, 'unknown', 'actPaint', k, [[5, 26]]);
+});
+
 test('sweep: random Build-mode calls: refusals change nothing, accepted ones keep every invariant', () => {
   let ok = 0, no = 0;
   for (let run = 0; run < 40; run++) {
     const R = createStreams(`place:${run}`).gameplay.random, pick = (l) => l[Math.floor(R() * l.length)], s = farm({}, Math.floor(R() * 7)), a = s.api;
     s.st.lum.planks = 60; s.st.seeds.wheat = 200; a.planDecor();
-    const xy = () => [Math.floor(R() * 36), Math.floor(R() * 40)], plot = () => pick(s.st.plots), rcs = [];
+    const xy = () => [Math.floor(R() * 36), Math.floor(R() * 40)], plot = () => pick(s.st.plots) || { c: 1, r: 1 }, rcs = [], snaps = [], downs = [], strokes = [], puts = [], gone = [];
     const group = () => { const o = R() < 0.7 && pick(s.st.deco); return o ? s.st.deco.filter((x) => x.k === o.k) : s.st.plots.slice(); };
     for (let i = 0; i < 120; i++) {
       const c = pick([
@@ -382,21 +497,31 @@ test('sweep: random Build-mode calls: refusals change nothing, accepted ones kee
         () => ['actMoveDeco', pick(s.st.deco.concat([{ k: 'bench', c: 1, r: 1 }])), ...xy()],
         () => ['actRemoveDeco', pick(s.st.deco.concat([{ k: 'bench', c: 1, r: 1 }]))],
         () => ['actMoveBuilding', pick(Object.keys(a.BDEF)), ...xy()], () => ['actPlaceBuilding', 'mill', ...a.bAt('mill', ...xy())],
-        () => ['actMovePlot', plot(), ...xy()], () => ['actStorePlot', plot()], () => ['actPlacePlot', ...xy()],
+        () => ['actStoreBuilding', pick(Object.keys(a.BDEF))], () => ['actPlaceBuilding', ...(([k, w]) => [k, ...(R() < 0.5 && w ? w : a.bAt(k, ...xy()))])(pick(Object.entries(s.st.away || {}).concat([['coop', null]])))], () => ['actUnplaceBuilding', pick(downs)],
+        () => ['actMovePlot', plot(), ...xy()], () => ['actStorePlot', plot()], () => ['actPlacePlot', ...xy()], () => ['actUnplacePlot', pick(downs)],
+        () => (R() < 0.15 ? ['actRemoveType', pick(['bld', 'farm', 'deco', 'plot', 'all', 'x'])] : ['actBuildDone']), () => (R() < 0.4 ? ['actPutBack'] : ['actBuildDone']), () => ['actLayBack', pick(snaps)],
         () => ['actMoveMany', group(), Math.floor(R() * 5) - 2, Math.floor(R() * 5) - 2], () => ['actRemoveMany', R() < 0.8 ? group().slice(0, 3) : []],
         () => ['actRestoreMany', pick(rcs)],
+        () => { const [x, y] = xy(); return ['actPaint', pick(['plot', ...a.DECO.map((d) => d.k)]), Array.from({ length: 6 }, (_, j) => [x + j, y])]; }, () => ['actUnpaint', pick(strokes)],
+        () => ['actUnplaceDeco', pick(puts)], () => ['actRestoreDeco', pick(gone)],
         () => ['actPlant', plot(), 'wheat'], () => ['actBuyExpansion', s.st.exp],
       ])();
       s.sync();
       const b = copy(s.st), r = s.do(...c);
       if (r.ok && c[0] === 'actRemoveMany') rcs.push(r);
+      if (r.ok && r.snap) snaps.push(r.snap);
+      if (r.ok && (c[0] === 'actPlaceBuilding' || c[0] === 'actPlacePlot')) downs.push(r);
+      if (c[0] === 'actPutBack' && r.ok) assert.strictEqual(r.left, 0);
+      if (r.ok && c[0] === 'actPaint') strokes.push(r.rc);
+      if (r.ok && c[0] === 'actPlaceDeco') puts.push(r);
+      if (r.ok && c[0] === 'actRemoveDeco') gone.push(r);
       if (r.ok) ok++; else { no++; assert.deepStrictEqual(leafDiff(b, copy(s.st)), [], `run ${run}: refused ${c[0]} (${r.why}) changed the state`); }
     }
   }
   assert.ok(ok > 500 && no > 500, `${ok} accepted, ${no} refused`);
 });
 
-test('removing a greenhouse keeps ripe crops, loses growing ones without a refund, and undo brings it back empty', () => {
+test('removing a greenhouse keeps every bed as it is, and undo brings it back', () => {
   const s = farm();
   s.st.level = 19;
   const d = s.api.decoOf('greenhouse'), spot = [];
@@ -407,12 +532,11 @@ test('removing a greenhouse keeps ripe crops, loses growing ones without a refun
   const seeds = JSON.stringify(s.st.seeds), gold = s.st.gold, orchids = s.st.items.orchid || 0;
   const rc = s.do('actRemoveDeco', gh);
   assert.ok(rc.ok);
-  assert.ok(s.st.items.orchid > orchids);
-  assert.strictEqual(s.st.items.coffee || 0, 0);
+  assert.strictEqual(s.st.items.orchid || 0, orchids);
   assert.strictEqual(JSON.stringify(s.st.seeds), seeds);
   assert.strictEqual(s.st.gold, gold);
   assert.ok(s.do('actRestoreDeco', rc).ok);
-  assert.strictEqual(s.api.ghGrowing(gh).length, 0);
+  assert.deepStrictEqual([s.api.ghGrowing(gh).length, s.api.ghReady(gh)], [1, 1]);
 });
 
 test('paid set pieces: refused until the set is owned, then free, 3x3 and only one (Rob, Dec 22); removing it gives nothing back', () => {
@@ -554,38 +678,36 @@ test('group: plots move as one block with crops, water and their sprinkler', () 
   assert.strictEqual(q.crop, 'wheat');
 });
 
-test('group: a removal pays what one by one would, and its undo brings all back or nothing', () => {
-  const ps = [[4, 24], [7, 24], [10, 24]], build = () => farm({ deco: ps.map(([c, r]) => ({ k: 'beehive', c, r, h: 3, t: 1 })), oldPaid: { hive: [600] }, gold: 1000 });
-  const one = build(), s = build(), g = s.st.gold;
-  for (const o of one.st.deco.slice()) assert.ok(one.do('actRemoveDeco', o).ok);
+test('group: a removal gives no gold, and its undo brings all back or nothing', () => {
+  const ps = [[4, 24], [7, 24], [10, 24]], s = farm({ deco: ps.map(([c, r]) => ({ k: 'beehive', c, r, h: 3, t: 1 })), gold: 1000 });
   const rc = s.do('actRemoveMany', s.st.deco.slice());
-  assert.strictEqual(rc.n, 3);
-  assert.strictEqual(rc.gold, s.st.gold - g);
-  assert.strictEqual(s.st.gold, one.st.gold);
-  assert.strictEqual(s.st.deco.length, 0);
-  s.st.gold = rc.gold - 1;
-  refused(s, 'cost', 'actRestoreMany', rc);
-  s.st.gold = rc.gold + 500;
-  s.sync();
+  assert.deepStrictEqual([rc.n, s.st.gold, s.st.deco.length, s.st.store.length], [3, 1000, 0, 3]);
   assert.ok(s.do('actPlaceDeco', 'bench', ...ps[1]).ok);
   refused(s, 'blocked', 'actRestoreMany', rc);
   assert.ok(s.do('actRemoveDeco', s.st.deco[0]).ok);
   assert.ok(s.do('actRestoreMany', rc).ok);
   assert.deepStrictEqual([...s.st.deco].map((o) => [o.c, o.r, o.h]).sort((x, y) => x[0] - y[0]), ps.map(([c, r]) => [c, r, 3]));
-  assert.deepStrictEqual([...s.st.oldPaid.hive], [600]);
   refused(s, 'none', 'actRestoreMany', rc);
 });
 
-test('group: only empty plots are put away; planted ones and those under a sprinkler stay', () => {
+test('group: plots are put away with what grows on them; those under a sprinkler stay', () => {
   const s = farm({ deco: [] }), P = s.st.plots, n = P.length;
   s.st.seeds.wheat = 60;
   assert.ok(s.do('actPlant', P[0], 'wheat').ok);
   assert.ok(s.do('actPlaceDeco', 'sprinkler', P[1].c, P[1].r).ok);
-  const keep = [P[0], P[1]], rc = s.do('actRemoveMany', P.slice());
-  assert.strictEqual(rc.n, n - 2);
+  const keep = [P[1]], rc = s.do('actRemoveMany', P.slice());
+  assert.strictEqual(rc.n, n - 1);
   assert.deepStrictEqual([...s.st.plots], keep);
-  refused(s, 'crop', 'actRemoveMany', keep);
+  refused(s, 'sprinkler', 'actRemoveMany', keep);
   assert.ok(s.do('actRestoreMany', rc).ok);
   assert.strictEqual(s.st.plots.length, n);
   assert.strictEqual(s.st.plotStock || 0, 0);
+});
+
+test('storage: a stored building that opens with a first good keeps its card, even if that good was never recorded', () => {
+  const s = farm({ deco: [{ k: 'bakery', c: 18, r: 26 }], made: {} });
+  assert.ok(s.api.chainOpen('bakery'));
+  assert.ok(s.do('actRemoveDeco', s.st.deco[0]).ok);
+  assert.deepStrictEqual([s.st.deco.length, s.st.store.length, s.api.chainOpen('bakery')], [0, 1, true]);
+  assert.ok(!s.api.chainOpen('loom'));
 });

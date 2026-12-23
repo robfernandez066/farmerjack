@@ -1,0 +1,77 @@
+{
+ "case": "book-redo-bread",
+ "src": "87b2323bb008",
+ "pre": "(s) => { Object.assign(s, { level: 8, xp: 0, last: { bakery: 'bread' } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [] }); s.items.flour = 5; }",
+ "steps": [
+  {
+   "eval": "__G.ui.enterBook()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "__G.ui.bookTray.list.filter(b=>b.itemKey==='bakery')[1].onTap()"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "items.flour",
+     "before": 5,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0",
+     "after": {
+      "k": "bread",
+      "s": 1803909600000,
+      "t": 1803910200000
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "items.flour",
+     "before": 5,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0",
+     "after": {
+      "k": "bread",
+      "s": 1803909600000,
+      "t": 1803910200000
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "items.flour",
+     "before": 5,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0",
+     "after": {
+      "k": "bread",
+      "s": 1803909600000,
+      "t": 1803910200000
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

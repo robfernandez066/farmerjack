@@ -42,6 +42,10 @@ const movedB = (k, c, r) => (a) => { a.planDecor(); const res = a.actMoveBuildin
 /* ... and with one Farm card picked. */
 const CARD = (k) => ERASE.replace('k:null,erase:true', `k:'${k}',erase:false`).replace("tab:'deco'", "tab:'farm'");
 
+/* A finger drags from the middle of one tile to another (page only). */
+/* the Remove button of the question box */
+const YES = `(()=>{const f=c=>{for(const x of c.list||[]){if(x.onTap&&(x.list||[]).some(t=>t.text==='Remove')){x.onTap();return 1}if(f(x))return 1}return 0};if(!__G.ui.modal||!f(__G.ui.modal))throw new Error('no question')})()`;
+const STROKE = `((a,b,c,d)=>{const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),p=at(a,b);F.paint={c:a,r:b,n:0,x:p.x,y:p.y,k:__G.deco.k};F.paintTo(at(c,d));F.paintEnd()})`;
 /* The selected group is dragged from one tile to another (page only). */
 const GROUP = `((a,b,c,d)=>{const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),p=at(a,b);F.grpStart({w:F.toWorld(p.x,p.y)},p);F.moveTo(at(c,d));F.moveEnd()})`;
 
@@ -284,6 +288,17 @@ const CASES = {
     run: `__G.ui.decoTap(9,10)`,
     node: (a) => a.actPlaceDeco('path_dirt', 9, 10),
   },
+  /* a drag with a card picked lays the piece on every tile it passes; one Undo takes the stroke back (Dec 23) */
+  'paint-stroke': {
+    setup: `${BUILD_READY}st.gold=17;st.deco=[{k:'path_stone',c:10,r:10}];__G.farm.buildDeco();${CARD('path_gravel')}`,
+    run: `${STROKE}(8,10,14,10)`,
+    node: (a) => a.actPaint('path_gravel', [8, 9, 10, 11, 12, 13, 14].map((c) => [c, 10])),
+  },
+  'paint-undo': {
+    setup: `${BUILD_READY}st.deco=[{k:'path_stone',c:10,r:10}];__G.farm.buildDeco();${CARD('path_gravel')}`,
+    run: `${STROKE}(8,10,14,10);__G.ui.decoUndo()`,
+    node: (a) => a.actUnpaint(a.actPaint('path_gravel', [8, 9, 10, 11, 12, 13, 14].map((c) => [c, 10])).rc),
+  },
   'road-remove': {
     setup: `${BUILD_READY}st.deco=[{k:'path_dirt',c:20,r:22},{k:'path_stone',c:20,r:22}];__G.farm.buildDeco();${ERASE}`,
     run: `__G.ui.decoTap(20,22);__G.ui.rmd=null;__G.ui.decoTap(20,22)`,
@@ -309,16 +324,11 @@ const CASES = {
     run: `__G.ui.decoTap(3,18)`,
     node: (a, st) => a.actRemoveDeco(st.deco[0]),
   },
-  /* Rob, Dec 21: a greenhouse with crops growing asks first. Accept: ripe crops are kept, growing ones are lost, no seeds back */
-  'greenhouse-remove-accept': {
+  /* Rob, Dec 23: a greenhouse goes into storage with its beds as they are, so nothing is asked */
+  'greenhouse-remove': {
     setup: `${BUILD_READY}st.level=19;st.deco=[{k:'greenhouse',c:3,r:18,s:[{k:'coffee',t:Date.now()-3.6e6,m:1},{k:'orchid',t:0,m:1},null]}];__G.farm.buildDeco();${ERASE}`,
-    run: `const tap=l=>{const f=c=>{for(const x of c.list||[]){if(x.onTap&&(x.list||[]).some(t=>t.text===l)){x.onTap();return 1}if(f(x))return 1}return 0};if(!__G.ui.modal||!f(__G.ui.modal))throw new Error('no '+l+' button')};__G.ui.decoTap(3,18);if(!__G.st.deco.length)throw new Error('removed without asking');tap('Accept')`,
+    run: `__G.ui.decoTap(3,18)`,
     node: (a, st) => a.actRemoveDeco(st.deco[0]),
-  },
-  'greenhouse-remove-decline': {
-    setup: `${BUILD_READY}st.level=19;st.deco=[{k:'greenhouse',c:3,r:18,s:[{k:'coffee',t:Date.now()-3.6e6,m:1},{k:'orchid',t:0,m:1},null]}];__G.farm.buildDeco();${ERASE}`,
-    run: `const tap=l=>{const f=c=>{for(const x of c.list||[]){if(x.onTap&&(x.list||[]).some(t=>t.text===l)){x.onTap();return 1}if(f(x))return 1}return 0};if(!__G.ui.modal||!f(__G.ui.modal))throw new Error('no '+l+' button')};__G.ui.decoTap(3,18);tap('Decline')`,
-    node: () => {},
   },
   'decor-remove-festival': {
     setup: `${BUILD_READY}st.festOwn={fest_arch:0};st.deco=[{k:'fest_arch',c:3,r:18}];__G.farm.buildDeco();${ERASE}`,
@@ -326,9 +336,46 @@ const CASES = {
     node: (a, st) => a.actRemoveDeco(st.deco[0]),
   },
   'decor-undo-place': {
-    setup: `${BUILD_READY}st.deco=[{k:'fence_h',c:3,r:18},{k:'birdbath',c:5,r:18}];if(window.__D){${ERASE};__G.ui.undo=[{t:'add',o:st.deco[1],d:__D.find(d=>d.k==='birdbath')}]}`,
+    setup: `${BUILD_READY}st.deco=[{k:'fence_h',c:3,r:18},{k:'birdbath',c:5,r:18}];if(window.__D){${ERASE};{const o=st.deco[1],d=__D.find(d=>d.k==='birdbath');__G.ui.undo=[{t:'add',o,d,rc:{ok:true,o,d,cost:d.cost,planks:d.pl||0}}]}}`,
     run: `__G.ui.decoUndo()`,
-    node: (a, st) => a.actRemoveDeco(st.deco[1]),
+    node: (a, st) => { const o = st.deco[1], d = a.decoOf(o.k); return a.actUnplaceDeco({ ok: true, o, d, cost: d.cost, planks: d.pl || 0 }); },
+  },
+  /* storage (Dec 23): a stored piece goes down for free, a drag lays stored road before it buys */
+  'store-place': {
+    setup: `${BUILD_READY}st.gold=0;st.deco=[];st.store=[{k:'bench',c:3,r:18},{k:'path_gravel',c:3,r:19}];__G.farm.buildDeco();${CARD('bench')}`,
+    run: `__G.ui.placeDecoAt(9,10)`,
+    node: (a) => a.actPlaceDeco('bench', 9, 10),
+  },
+  'store-paint': {
+    setup: `${BUILD_READY}st.gold=7;st.deco=[];st.store=[{k:'path_gravel',c:3,r:18},{k:'path_gravel',c:3,r:19}];__G.farm.buildDeco();${CARD('path_gravel')}`,
+    run: `${STROKE}(8,10,14,10)`,
+    node: (a) => a.actPaint('path_gravel', [8, 9, 10, 11, 12, 13, 14].map((c) => [c, 10])),
+  },
+  'store-paint-undo': {
+    setup: `${BUILD_READY}st.gold=7;st.deco=[];st.store=[{k:'path_gravel',c:3,r:18},{k:'path_gravel',c:3,r:19}];__G.farm.buildDeco();${CARD('path_gravel')}`,
+    run: `${STROKE}(8,10,14,10);__G.ui.decoUndo()`,
+    node: (a) => a.actUnpaint(a.actPaint('path_gravel', [8, 9, 10, 11, 12, 13, 14].map((c) => [c, 10])).rc),
+  },
+  /* leaving Build mode, and everything back at once (Dec 23) */
+  'store-building': {
+    setup: `${BUILD_READY}st.mill.built=true;st.mill.v2=1;st.mill.q=[Date.now()+6e5];__G.farm.buildMill();${ERASE}`,
+    run: `__G.ui.rmBld('mill')`,
+    node: (a) => { const r = a.actStoreBuilding('mill'); a.spotsSettle(); return r; }, // the farm is drawn again: pieces new to this level settle
+  },
+  'store-building-undo': {
+    setup: `${BUILD_READY}${ERASE}`,
+    run: `__G.ui.rmBld('board');__G.ui.decoUndo()`,
+    node: (a) => { const r = a.actPlaceBuilding('board', ...a.actStoreBuilding('board').from); a.spotsSettle(); return r; },
+  },
+  'store-everything': {
+    setup: `${BUILD_READY}st.seenB={plot:1};st.deco=[{k:'beehive',c:18,r:22,h:1,t:Date.now()},{k:'bench',c:20,r:22}];Object.assign(st.plots[0],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});__G.farm.buildDeco();${ERASE}`,
+    run: `__G.ui.typeAsk('all');${YES};if(__G.ui.exitDeco())throw new Error('Build mode closed with pieces waiting')`,
+    node: (a) => a.actRemoveType('all'),
+  },
+  'store-put-back': {
+    setup: `${BUILD_READY}st.seenB={plot:1};st.deco=[{k:'beehive',c:18,r:22,h:1,t:Date.now()},{k:'bench',c:20,r:22}];__G.farm.buildDeco();${ERASE}`,
+    run: `__G.ui.typeAsk('all');${YES};__G.ui.putBack();if(!__G.ui.exitDeco())throw new Error('Build mode stays open')`,
+    node: (a) => { a.actRemoveType('all'); a.actPutBack(); return a.actBuildDone(); },
   },
   'building-move': {
     setup: `${BUILD_READY}st.mill.built=true;st.mill.v2=1;__G.farm.buildMill()`,
@@ -383,7 +430,7 @@ const CASES = {
     run: `__G.ui.decoTap(st.plots[2].c,st.plots[2].r)`,
     node: (a, st) => a.actStorePlot(st.plots[2]),
   },
-  'plot-store-refused-crop': {
+  'plot-store-planted': {
     setup: `${BUILD_READY}Object.assign(st.plots[2],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});${ERASE}`,
     run: `__G.ui.decoTap(st.plots[2].c,st.plots[2].r)`,
     node: (a, st) => a.actStorePlot(st.plots[2]),
@@ -676,15 +723,6 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); },
     run: `__G.farm.collectEggs()`,
   },
-  // the Dev menu's calmer timers: double wheat, a mark for two, a longer wait
-  'coop-feed-calm': {
-    pre: (s) => { Object.assign(s, { level: 9, xp: 0, calm: 1 }); Object.assign(s.coop, { built: true, hens: [0, 0, 0], out: 0, first: false }); s.items.wheat = 5; },
-    steps: [{ eval: `__G.ui.openCoop()` }, { wait: 600 }, { click: 'Feed' }],
-  },
-  'barn-feed-calm': {
-    pre: (s) => { Object.assign(s, { level: 11, xp: 0, calm: 1 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.items.wheat = 9; },
-    steps: [{ eval: `__G.ui.openBarn()` }, { wait: 600 }, { click: 'Feed' }],
-  },
   'barn-feed': {
     pre: (s) => { Object.assign(s, { level: 11, xp: 0 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.items.wheat = 9; },
     steps: [{ eval: `__G.ui.openBarn()` }, { wait: 600 }, { click: 'Feed' }],
@@ -727,6 +765,17 @@ Object.assign(CASES, {
   'creamery-collect': {
     pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'creamery', c: 3, r: 26, q: [{ k: 'cheese', s: 1, t: 2 }, { k: 'butter', s: 2, t: 9e15 }] }); },
     steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='creamery'))` }, { wait: 600 }, { click: 'Collect' }],
+  },
+  // the Book: its buttons do what the buildings' own menus do
+  'book-redo-bread': {
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0, last: { bakery: 'bread' } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [] }); s.items.flour = 5; },
+    steps: [{ eval: `__G.ui.enterBook()` }, { wait: 600 }, { eval: `__G.ui.bookTray.list.filter(b=>b.itemKey==='bakery')[1].onTap()` }],
+  },
+  'book-collect-all': {
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0, made: { ...s.made, flour: 1 } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false });
+      s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: 2, t: 9e15 }] }); },
+    setup: `st.mill.out=6`, // a flour count in the save itself would be read as bread from before the Bakery
+    steps: [{ eval: `__G.ui.enterBook()` }, { wait: 600 }, { eval: `__G.ui.bookAll.onTap()` }],
   },
   // building upgrades and the farmhouse
   'upgrade-mill': {
@@ -1084,8 +1133,6 @@ const NODE = {
   'coop-feed-refused-no-wheat': (a) => a.actFeedCoop(),
   'coop-collect-eggs': (a) => [a.actCollectEggs(), a.levelUps()],
   'barn-feed': (a) => a.actFeedBarn(),
-  'coop-feed-calm': (a) => a.actFeedCoop(),
-  'barn-feed-calm': (a) => a.actFeedBarn(),
   'barn-collect-milk': (a) => [a.actCollectMilk(), a.levelUps()],
   'barn-collect-milk-wool': (a) => [a.actCollectMilk(), a.levelUps()],
   'kitchen-cook-jam': (a) => a.actCook('jam'),
@@ -1095,6 +1142,8 @@ const NODE = {
   'bakery-bake-bread': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'bakery'), 'bread'),
   'creamery-make-cheese': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'creamery'), 'cheese'),
   'creamery-collect': (a, st) => [a.actWsCollect(st.deco.find((o) => o.k === 'creamery')), a.levelUps()],
+  'book-redo-bread': (a) => a.actRedo('bakery'),
+  'book-collect-all': (a) => [...['mill', 'coop', 'barn', 'bakery'].map((k) => a.actProdCollect(k)), a.levelUps()],
   'upgrade-mill': (a) => a.actUpgrade('mill'),
   'upgrade-mill-refused-planks': (a) => a.actUpgrade('mill'),
   'upgrade-mill-refused-level': (a) => a.actUpgrade('mill'),

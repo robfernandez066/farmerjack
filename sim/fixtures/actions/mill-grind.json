@@ -1,6 +1,6 @@
 {
  "case": "mill-grind",
- "src": "b8fe9f4e137e",
+ "src": "87b2323bb008",
  "pre": "(s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 14; }",
  "steps": [
   {
@@ -26,16 +26,11 @@
     },
     {
      "path": "mill.q.0",
-     "after": 1803909900000
+     "after": 1803910350000
     },
     {
      "path": "mill.first0",
-     "after": 300000
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
+     "after": 750000
     }
    ],
    "errors": []
@@ -50,16 +45,11 @@
     },
     {
      "path": "mill.q.0",
-     "after": 1803909900000
+     "after": 1803910350000
     },
     {
      "path": "mill.first0",
-     "after": 300000
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
+     "after": 750000
     }
    ],
    "errors": []
@@ -74,16 +64,11 @@
     },
     {
      "path": "mill.q.0",
-     "after": 1803909900000
+     "after": 1803910350000
     },
     {
      "path": "mill.first0",
-     "after": 300000
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
+     "after": 750000
     }
    ],
    "errors": []

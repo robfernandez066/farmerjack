@@ -128,12 +128,12 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `claims-within-earned` | Achievement and fish journal rewards never claimed beyond what was earned |
 | `valid-save` | Save version 2, plain JSON, no NaN/Infinity |
 | `nail-cap` | Gold nails bought today never pass the Blacksmith's daily cap |
-| `calm-marks` | Calmer timers: only an animal that is eating is marked as fed for two |
 | `pouch-cap` | Paid nail pouches bought in one week (from Monday midnight ET) never pass the cap of 2; the rule itself refuses them until the day's forged nails are bought (`sim/test/nail-offers.test.js`) |
 | `free-placement` | No two plots, buildings or pieces on one tile, nothing planted under a sprinkler, one road piece per tile (road may lie under anything but the pond), sane counts of put-away plots, and no more old-price pieces listed (`oldPaid`) than stand on the farm |
 | `hall` | Grange Hall rooms finished in order, nothing given beyond what the open room takes, building only once it has everything |
 | `drive` | Harvest Drive only with the hall whole, every tier at most once a week, token counts whole and never negative |
 | `museum-wings` | Museum wings: only known slots of open wings, each once, and a keepsake only from a full wing |
+| `last-recipe` | The recipe the Book remembers for Make again (`last`) is one that building can make |
 | `ribbon-book` | Blue Ribbon Book prizes only from level 24 and only known ones; the building levels it remembers (`bTop`) stay within their tables |
 | `land` | Every parcel owned is a known one, once each, corners only after a neighbour, and nothing stands on land that is not owned |
 | `plots-kept` | Plots on the farm + put away only change by the land bought |
@@ -260,6 +260,9 @@ Third step of the coverage plan: everything the player buys in Build mode that m
 **Shared rules** (`src/js/04b_rules.js`, moved from `Farm.tapHive` / `tapFruit` / `tapComp` / `tapGH`, `UI.openComp`, `UI.openGreenhouse` and `UI.openSheepBuy`, behaviour unchanged):
 `actCollectHoney(o)`, `actPickFruit(o)`, `actCompostAdd(o, k)` (up to 5 a tap), `actCompostSpread(o)`, `actGhPlant(o, k)` (one bed), `actGhCollect(o)`, `actBuySheep()`.
 `actPlaceDeco`, `actSprinkle`, `actFeedBarn`, `actCollectMilk`, `actWsMake` / `actWsCollect` (Loom) and `actUpgrade` were already shared.
+Calmer timers (Rob, Dec 23, playtested as "C2"): eggs, milk, flour and every ordinary recipe take 2.5 times as long as before; a fed hen or cow
+eats double and gives double (`HEN_FEED`, `BARN_FEED`, `PEN_YIELD`). The Loom, wool, honey and exotic recipes kept their times. `test/timers.test.js` pins
+the approved numbers and a farm with work running at the update. Batches from before this change are not comparable with later ones.
 Browser cases `hive-*`, `fruit-*`, `compost-*`, `greenhouse-*`, `sheep-*`, `barn-feed-sheep`, `loom-make-cloth` and `upgrade-greenhouse` were captured on the game before the move.
 The Greenhouse grows exotics only (Rob, Dec 22): the rules, ledger and `phase3c-limits` no longer know ordinary crops in its beds, and `loadState` hands one left in an old save back to the inventory.
 `Simulation#sync` now also runs the farm tick's `hiveSync` and `ftStage` (it does nothing without a hive or a fruit tree).
@@ -318,10 +321,6 @@ The `drive` system lets the players use the Harvest Drive with the game's own ru
 
 `--systems approved,wings` lets the players fill the Museum's wings with the game's own rules (`actWingGive`, `actWingClaim`; `WINGS`, `04_systems.js`). It needs `museum`; the first wing opens at level 26, which only the Idle Checker does not reach within 14 days. On a visit (`visitChance`) the player gives one of everything an open wing lacks and it holds beyond what orders and requests need, and claims keepsakes. A fish kind an open wing still lacks is not sold before one is given. The Golden wing fills by itself in every run that has a Museum at level 40. In `all`, not in `approved`.
 
-## Calmer timers, a test version (Dec 23)
-
-`--systems approved,calm` plays the whole run with the Dev menu's "Calmer timers" switch on (`st.calm`, `actCalm`; `CALM_X`, `CALM_N`, `03_state.js`): variant C2 of the timer study (`farmerjack-sim/timers-dec23/`). Eggs, milk, flour, the Jam Kitchen, Bakery and Creamery take 2.5 times longer; a hen or cow eats double and gives 2, with XP per item. The Loom, wool, honey, the exotic recipes and the first short batches keep their times. It is a version of the game to compare, not a habit, so it is in neither `all` nor `approved`. Not approved: Rob playtests it first.
-
 ## Calibration: recording a playtest
 
 The game has an opt-in action log (`src/js/11b_playlog.js`) for calibrating profiles. It is off unless turned on, keeps everything in this browser's localStorage under its own keys (`farmerjack.playlog.*`, never inside the save), sends nothing anywhere, and is separate from any production telemetry. When on it records rule calls with their results, level-ups, new orders and Hazel requests, taps (screen position, scene, whether a popup was open), scene changes, tutorial steps and app hide/show. It never changes gameplay (wrappers pass arguments and results straight through and draw no random numbers); `npm run browser:playlog` checks that.
@@ -375,7 +374,8 @@ runs only as-is vs calibrated on 6 seeds.
 ## Limitations (after Phase 3D)
 
 - **Still scene-only (not callable headless):** the wishing fountain's build, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; Phase 3C and 3D the Build-mode producers, the Market Wagon, the mine, the Jeweler and the Museum; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
-- **Callable, but not used by the simulated players:** moving or removing decor, moving buildings (the farmhouse, pet bed, order stand and town pieces included), greeting the Mayor (`actMeetMayor`), and moving or putting away plots (`actMoveDeco`, `actRemoveDeco`, `actRestoreDeco`, `actMoveBuilding`, `actMovePlot`, `actStorePlot`, `actPlacePlot`), and Build mode's "All": every piece of one kind moved or removed at once, and the undo (`actMoveMany`, `actRemoveMany`, `actRestoreMany`). Covered by `test/placement.test.js`.
+- **Build mode storage (Rob, Dec 23):** a bought decor piece or path that is removed goes into `st.store` (the same object, with the tile it stood on) and pays nothing back. Placing that kind takes a stored one first, for free. Undo of a placement is `actUnplaceDeco`. Free pieces (dirt road, paid sets) are not stored, prizes keep their own stock (`festOwn`). Buildings wait in `st.away` (kind and the spot they were lifted from), plots with their crops in `st.bag`. Everything keeps running while stored. `actRemoveType` stores all of one sort, `actPutBack` places all that must stand again (own tile, else the nearest free one, else decoration makes way, else the layout noted at the first lift), and `actBuildDone` refuses while something that must stand waits. Decorations and roads may stay stored. Not used by the simulated players.
+- **Callable, but not used by the simulated players:** moving or removing decor, moving buildings (the farmhouse, pet bed, order stand and town pieces included), greeting the Mayor (`actMeetMayor`), and moving or putting away plots (`actMoveDeco`, `actRemoveDeco`, `actRestoreDeco`, `actMoveBuilding`, `actMovePlot`, `actStorePlot`, `actPlacePlot`), and Build mode's "All": every piece of one kind moved or removed at once, and the undo (`actMoveMany`, `actRemoveMany`, `actRestoreMany`), and laying many pieces with one drag, with its undo (`actPaint`, `actUnpaint`). Covered by `test/placement.test.js`.
 - **Not modelled by the player:** shooting stars, decor (stamp cards included: the players collect stamps but never hand a card in), the mine's ad refill, replacing a worn piece of jewelry.
 - **Hazel catch-up (Rob, Dec 22):** a request that waited overnight counts for the day it was made, so finishing it brings today's straight away (one at most). Before this, Engaged Casual and the Optimizer finished all 14 daily requests and the Idle Checker about 9. Its player also still grinds wheat into flour before keeping Hazel's share, a player habit that costs about 0.7 requests.
 - **Gameplay rolls still on `Math.random` in scenes:** fishing bite delay and reel fish movement (`10_fishing.js`; they shape the minigame, which profiles model as a success chance), shooting-star timing (`08_ui.js` `starTick`). Everything else left on `Math.random` in scenes is visual.

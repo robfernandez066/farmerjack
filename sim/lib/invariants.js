@@ -195,11 +195,14 @@ const STATE = [
         for (let c = t[0]; c <= t[2]; c++) for (let r = t[1]; r <= t[3]; r++) { put(c, r, k); if (plots.has(`${c},${r}`)) out.push(`${k} stands on the plot at ${c},${r}`); }
       }
       if (st.plotStock != null && !(isInt(st.plotStock) && st.plotStock >= 0)) out.push(`${st.plotStock} plots put away`);
-      for (const [lad, l] of Object.entries(st.oldPaid || {})) {
-        const ds = (st.deco || []).map((o) => api.decoOf(o.k)).filter((d) => d && d.lad === lad);
-        if (l.length > ds.length) out.push(`${l.length} old-price pieces listed on the ${lad} ladder, ${ds.length} on the farm`);
-        if (!l.every((g) => api.DECO.some((d) => d.lad === lad && d.was === g))) out.push(`${lad} ladder lists old prices ${l}`);
+      /* storage (Dec 23): only pieces the player bought, each with the tile it stood on, and never one that is also on the farm */
+      for (const o of st.store || []) {
+        if (!o || !api.canStore(api.decoOf(o.k))) out.push(`${o && o.k} is in storage`);
+        else if (!isInt(o.c) || !isInt(o.r)) out.push(`stored ${o.k} forgot its tile`);
+        if ((st.deco || []).includes(o)) out.push(`${o.k} is on the farm and in storage`);
       }
+      for (const p of st.bag || []) if (!p || !isInt(p.c) || !isInt(p.r) || (st.plots || []).includes(p)) out.push('a stored plot forgot its tile, or is also on the farm');
+      for (const [k, at] of Object.entries(st.away || {})) if (!api.BDEF[k] || !Array.isArray(at) || at.length !== 2) out.push(`${k} is stored without the place it came from`);
       return out;
     },
   },
@@ -264,11 +267,6 @@ const STATE = [
     check: ({ api, st }) => { const n = st.smith && st.smith.bought; return n == null || (isInt(n) && n >= 0 && n <= api.NAIL_DAY) ? [] : [`${n} gold nails bought today (cap ${api.NAIL_DAY})`]; },
   },
   {
-    id: 'calm-marks', desc: 'Calmer timers: only an animal that is eating is marked as fed for two',
-    check: ({ st }) => [['coop', 'hens'], ['barn', 'cows']].flatMap(([b, l]) => Object.entries((st[b] || {}).x2 || {})
-      .filter(([i, v]) => v !== 1 || !(st[b][l][i] > 0)).map(([i]) => `${b} ${l} ${i} marked for two while hungry`)),
-  },
-  {
     id: 'pouch-cap', desc: 'Paid nail pouches bought in one week never pass the weekly cap',
     check: ({ api, st }) => { const p = st.shop && st.shop.pw; return !p || (isInt(p.wk) && isInt(p.n) && p.n >= 1 && p.n <= api.POUCH_WEEK) ? [] : [`pouches ${JSON.stringify(p)} (cap ${api.POUCH_WEEK} a week)`]; },
   },
@@ -329,6 +327,10 @@ const STATE = [
       for (const id of Object.keys(M.wk || {})) { const w = api.wingOf(id); if (!w) out.push(`unknown wing ${id}`); else if (!api.wingFull(w)) out.push(`the ${w.name} keepsake from a wing that is not full`); }
       return out;
     },
+  },
+  {
+    id: 'last-recipe', desc: 'The Book: the recipe remembered for Make again is one that building can make',
+    check: ({ api, st }) => Object.entries(st.last || {}).filter(([k, r]) => !(k === 'kitch' ? api.RECIPES[r] && !api.RECIPES[r].bake : k === 'greenhouse' ? api.EXO[r] : (api.decoOf(k) || {}).loom && api.wsR({ k })[r])).map(([k, r]) => `${k} remembers ${r}`),
   },
   {
     id: 'ribbon-book', desc: 'Blue Ribbon Book: prizes only from its level, each a known one; remembered building levels are whole and within their tables',
@@ -419,7 +421,7 @@ const TRANSITION = [
   {
     id: 'plots-kept', desc: 'Plots only come from land: farm plots + put-away plots change by exactly the land bought',
     check: ({ api, st, prev }) => {
-      const n = (s) => (s.plots || []).length + (s.plotStock || 0);
+      const n = (s) => (s.plots || []).length + (s.bag || []).length + (s.plotStock || 0);
       let want = n(prev);
       for (let i = prev.exp || 0; i < (st.exp || 0); i++) { const e = api.EXPANSIONS[i]; want += (e.c1 - e.c0 + 1) * (e.r1 - e.r0 + 1); }
       return n(st) === want ? [] : [`plots went ${n(prev)} -> ${n(st)}, expected ${want}`];

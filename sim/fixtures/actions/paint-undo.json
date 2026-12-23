@@ -1,0 +1,25 @@
+{
+ "case": "paint-undo",
+ "src": "b88f8c917fb7",
+ "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};st.deco=[{k:'path_stone',c:10,r:10}];__G.farm.buildDeco();if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:'path_gravel',erase:false,b:1,tab:'farm',pv:null};__G.ui.enterDeco(true)}",
+ "run": "((a,b,c,d)=>{const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),p=at(a,b);F.paint={c:a,r:b,n:0,x:p.x,y:p.y,k:__G.deco.k};F.paintTo(at(c,d));F.paintEnd()})(8,10,14,10);__G.ui.decoUndo()",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [],
+   "errors": []
+  }
+ ]
+}

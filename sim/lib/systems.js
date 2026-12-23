@@ -17,8 +17,6 @@ const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'c
   'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'land', 'drive', 'wings'];
 /* What only a paying player does (settings under `payer`). Never part of 'all' or 'approved': the baseline is a free player. */
 const PAYER = ['pouch'];
-/* Test versions of the game itself, not habits: `calm` = the Dev menu's calmer timers (Dec 23, for Rob's playtest; not approved). Never part of 'all' or 'approved'. */
-const VARIANTS = ['calm'];
 const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
 /* Baselines (Rob, Dec 20):
    - 'none' stays the historical regression baseline (Phase 2B / PR 7 player).
@@ -35,7 +33,7 @@ function parseSystems(v) {
   if (v == null || v === 'none' || (Array.isArray(v) && !v.length)) return [];
   const raw = Array.isArray(v) ? v : String(v).split(',').map((x) => x.trim()).filter(Boolean);
   const list = raw.flatMap((x) => (x === 'all' ? SYSTEMS : x === 'approved' ? APPROVED : [x]));
-  for (const k of list) if (![...SYSTEMS, ...PAYER, ...VARIANTS].includes(k)) throw new Error(`unknown system ${k} (${[...SYSTEMS, ...PAYER, ...VARIANTS].join(' | ')})`);
+  for (const k of list) if (![...SYSTEMS, ...PAYER].includes(k)) throw new Error(`unknown system ${k} (${[...SYSTEMS, ...PAYER].join(' | ')})`);
   return [...new Set(list)].sort();
 }
 
@@ -105,7 +103,7 @@ function systemsFor(profileId, enabled) {
   const ids = parseSystems(enabled);
   if (!ids.length) return {};
   const f = loadSystems(profileId);
-  return Object.fromEntries(ids.map((k) => [k, f.systems[k] || f.payer[k] || {}]));
+  return Object.fromEntries(ids.map((k) => [k, f.systems[k] || f.payer[k]]));
 }
 
-module.exports = { SYSTEMS, PAYER, VARIANTS, APPROVED, parseSystems, loadSystems, systemsFor, checkSystems };
+module.exports = { SYSTEMS, PAYER, APPROVED, parseSystems, loadSystems, systemsFor, checkSystems };
