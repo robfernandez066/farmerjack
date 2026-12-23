@@ -728,12 +728,15 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
          rest of the request). Other needs = orders, Hazel, feed, Mill slots. A player that plans for the request
          (plansForRequest) counts it as one of its stock targets, so the soft targets may go to it; one that does not plan
          for it gives only what is spare above the targets too. */
-      const b = s.do('boardSt'), keep = reserve(true, !!sys.board.plansForRequest);
-      const left = b.n - b.got, give = Math.min(S.items[b.k] || 0, left);
-      if (!b.done && give >= Math.min(left, sys.board.minGive || 1) && (S.items[b.k] || 0) - give >= (keep[b.k] || 0)) {
-        const r = go('actBoardGive', cost.menuOpenSeconds + cost.tapSeconds);
-        if (r.ok && r.done) { add(tally, 'boards', 1); mark('firstBoard'); lvUp(); }
-      } else spend(Math.min(cost.menuOpenSeconds, Math.max(0, budget / SEC))); // read it, nothing to give yet
+      for (let i = 0; i < a.BOARD_MAX && has(); i++) { // a finished request may bring today's second one (after the Grand Reopening)
+        const b = s.do('boardSt'), keep = reserve(true, !!sys.board.plansForRequest);
+        if (i && b.done) break;
+        const left = b.n - b.got, give = Math.min(S.items[b.k] || 0, left);
+        if (!b.done && give >= Math.min(left, sys.board.minGive || 1) && (S.items[b.k] || 0) - give >= (keep[b.k] || 0)) {
+          const r = go('actBoardGive', cost.menuOpenSeconds + cost.tapSeconds);
+          if (r.ok && r.done) { add(tally, 'boards', 1); mark('firstBoard'); lvUp(); } else break;
+        } else { if (!i) spend(Math.min(cost.menuOpenSeconds, Math.max(0, budget / SEC))); break; } // read it, nothing to give yet
+      }
     }
     if (go_.shop && has()) {
       const keep = reserve(), want = a.townWant();

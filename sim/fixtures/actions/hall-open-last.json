@@ -1,0 +1,221 @@
+{
+ "case": "hall-open-last",
+ "src": "2054078f2a7d",
+ "pre": "(s) => { TOWN_PRE(s); s.made = { ...(s.made || {}), jam: 1 }; s.hall = hall; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openHall()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(typeof c.onTap==='function'&&c.visible!==false&&(c.label&&/^Open the room$/.test(c.label.text.replace(/\\u200c/g,''))))h.push(c);w(c)})};w(__G.ui.modal);if(!h[0])throw new Error('no button /^Open the room$/');h[0].onTap()}"
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "nails",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 0,
+     "after": 5
+    },
+    {
+     "path": "hall.cur",
+     "before": 4,
+     "after": 5
+    },
+    {
+     "path": "hall.g",
+     "before": 180000,
+     "after": 0
+    },
+    {
+     "path": "hall.it.bread",
+     "before": 100
+    },
+    {
+     "path": "hall.it.butter",
+     "before": 80
+    },
+    {
+     "path": "hall.it.cornbread",
+     "before": 60
+    },
+    {
+     "path": "hall.it.muffin",
+     "before": 50
+    },
+    {
+     "path": "hall.end",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "hall.done.bruno",
+     "after": 1
+    },
+    {
+     "path": "hall.fest",
+     "after": 1803996000000
+    },
+    {
+     "path": "festOwn",
+     "after": {
+      "vane": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "nails",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 0,
+     "after": 5
+    },
+    {
+     "path": "hall.cur",
+     "before": 4,
+     "after": 5
+    },
+    {
+     "path": "hall.g",
+     "before": 180000,
+     "after": 0
+    },
+    {
+     "path": "hall.it.bread",
+     "before": 100
+    },
+    {
+     "path": "hall.it.butter",
+     "before": 80
+    },
+    {
+     "path": "hall.it.cornbread",
+     "before": 60
+    },
+    {
+     "path": "hall.it.muffin",
+     "before": 50
+    },
+    {
+     "path": "hall.end",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "hall.done.bruno",
+     "after": 1
+    },
+    {
+     "path": "hall.fest",
+     "after": 1803996000000
+    },
+    {
+     "path": "festOwn",
+     "after": {
+      "vane": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "nails",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 0,
+     "after": 5
+    },
+    {
+     "path": "hall.cur",
+     "before": 4,
+     "after": 5
+    },
+    {
+     "path": "hall.g",
+     "before": 180000,
+     "after": 0
+    },
+    {
+     "path": "hall.it.bread",
+     "before": 100
+    },
+    {
+     "path": "hall.it.butter",
+     "before": 80
+    },
+    {
+     "path": "hall.it.cornbread",
+     "before": 60
+    },
+    {
+     "path": "hall.it.muffin",
+     "before": 50
+    },
+    {
+     "path": "hall.end",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "hall.done.bruno",
+     "after": 1
+    },
+    {
+     "path": "hall.fest",
+     "after": 1803996000000
+    },
+    {
+     "path": "festOwn",
+     "after": {
+      "vane": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

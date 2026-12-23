@@ -16,6 +16,7 @@ const GUIDES={
   smith:{s:[{t:'You can now upgrade your tools!',wp:()=>[FORGE_X,FORGE_Y-34],ev:'smith'}],end:'Greta forges nails and sturdier tools for your farm.'},
   mayor:{s:[{t:'You can now meet Mayor Maple!',wp:()=>{const v=G.farm&&G.farm.mayor;return v&&v.ready?[v.x,v.y-24]:null},ok:()=>mayorMet(),ev:'mayor'},{/* the note waits until her house is up */dl:2200,ok:()=>true,ev:'mayorUp'}],end:"Mabel's stall and the wishing well are on your farm now. Town requests wait on the quest board."},
   hall:{c:()=>!!G.st.hall,s:[{t:'You can now restore the Grange Hall!',wp:()=>[TPOS.hall[0],TPOS.hall[1]-24],ev:'hall'}],end:'Bring gold and goods to bring the old hall back to life, one room at a time.'},
+  /* b_: the Build list scrolls to it */b_vane:{c:()=>(G.st.festOwn||{})[HALL_GIFT]>0,s:[{t:'You can now place the Golden Weathervane!',at:u=>u.bldPt(HALL_GIFT),ev:'built_'+HALL_GIFT,deco:1}],end:'A gift from the whole town, for bringing the hall back to life.'},
   comm:{s:[{t:'You can now take on big orders!',wp:()=>[TPOS.stall[0]-8,TPOS.stall[1]-20],ev:'market'}],end:'Mabel takes big orders at her stall and pays extra for them.'},
   fount:{s:[{t:'You can now restore the wishing fountain!',wp:()=>[TPOS.well[0],TPOS.well[1]-20],ev:'fount'}],end:'Fix up the old fountain and it grants an extra wish each day.'},
   jewel:{s:[{t:'You can now create jewelry!',wp:()=>[TPOS.jewel[0],TPOS.jewel[1]-20],ev:'jewel'}],end:'Opal crafts jewelry from your gems to help your farm grow.'},

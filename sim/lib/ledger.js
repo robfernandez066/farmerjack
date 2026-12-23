@@ -148,7 +148,8 @@ const LEDGER = {
   // the finished room pays once: its flag is set and the next room is up
   actHallOpen: ({ a, prev, st }) => {
     const R = a.HALL[prev.hall.cur];
-    return { delta: [['lum.planks', a.HALL_THANKS.planks], ['nails', a.HALL_THANKS.nails], ['gold', 0], ['hall.cur', 1]], out: !prev.hall.done[R.id] && st.hall.done[R.id] && !st.hall.end && prev.hall.end <= a.now() ? [] : [`${R.id} opened out of turn`] };
+    const last = prev.hall.cur === a.HALL.length - 1; // the last room starts the Grand Reopening and gives the weathervane, once
+    return { delta: [['lum.planks', a.HALL_THANKS.planks], ['nails', a.HALL_THANKS.nails], ['gold', 0], ['hall.cur', 1], [`festOwn.${a.HALL_GIFT}`, last ? 1 : 0]], out: last !== (st.hall.fest === a.now() + a.HALL_FEST) ? ['the Grand Reopening did not start with the last room'] : !prev.hall.done[R.id] && st.hall.done[R.id] && !st.hall.end && prev.hall.end <= a.now() ? [] : [`${R.id} opened out of turn`] };
   },
   actCafeSell: ({ a, prev, st, res }) => {
     const sold = (s) => (s.town && s.town.cafeDay === a.dayKey() ? s.town.cafeN || 0 : 0);
@@ -239,7 +240,9 @@ const LEDGER = {
     const fresh = !p || !!p.done; // a done request cannot take crops, so a successful give means it rolled over first
     const out = res.done && !b.done ? ['Town Board request still open after it was paid (could be paid twice)'] : [];
     if (fresh && b.got !== res.n) out.push(`new Town Board request shows ${b.got} given, the action gave ${res.n}`);
-    if (fresh && p && b.day === p.day && b.k === p.k && b.n === p.n && p.done) out.push('finished Town Board request taken again on the same day');
+    const no = b.no || 1; // today's second request, only once the hall is whole
+    if (no > 1 && (no > a.BOARD_MAX || !a.hallWhole() || (fresh && (!p || p.day !== a.dayKey() || (p.no || 1) !== no - 1)))) out.push(`Town Board request ${no} out of turn`);
+    if (fresh && p && p.done && p.day === a.dayKey() && no === 1) out.push('finished Town Board request taken again on the same day');
     return { delta: [[`items.${b.k}`, -res.n], ...(fresh ? [] : [['town.board.got', res.n]]), ...(res.done ? [['gold', R.gold], ['xp', R.xp], ['lum.planks', R.planks]] : [])], out };
   },
   actTownBuy: ({ a, st, args: [id] }) => {

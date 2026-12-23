@@ -61,6 +61,14 @@ test('all five rooms: partial gifts, the build wait, one payment each, perks, th
   }
   assert.ok(Math.abs(a.hallPerk('gold') - 0.05) < 1e-9 && Math.abs(a.hallPerk('xp') - 0.05) < 1e-9 && Math.abs(a.hallPerk('fr') - 0.1) < 1e-9);
   assert.strictEqual(a.hazelNails({ nails: 2 }), 3);
+  // the Grand Reopening: a day of festival, one weathervane to place, two Town Board requests a day
+  assert.ok(a.hallWhole() && a.hallFest() && a.hallLook() === 6);
+  assert.strictEqual(s.st.festOwn.vane, 1);
+  const spot = a.autoSpot('vane', 12, 20);
+  assert.ok(s.do('actPlaceDeco', 'vane', ...spot).ok);
+  refused(s, 'none', 'actPlaceDeco', 'vane', ...a.autoSpot('vane', 14, 20));
+  s.advance(a.HALL_FEST + 1000);
+  assert.ok(!a.hallFest() && a.hallLook() === 5);
   const k = a.cafeSpec();
   s.st.items[k] = 3; s.sync();
   const g = s.st.gold;
@@ -70,6 +78,23 @@ test('all five rooms: partial gifts, the build wait, one payment each, perks, th
   s.st.items[k] = 9; s.sync();
   assert.strictEqual(s.do('actCafeSell').n, 2);
   refused(s, 'today', 'actCafeSell');
+});
+
+test('Town Board: one request a day, two different ones after the Grand Reopening', () => {
+  for (const whole of [false, true]) {
+    const s = farm(), a = s.api;
+    s.st.made = { ...s.st.made, jam: 1, wheat: 1, carrot: 1, egg: 1, bread: 1 };
+    s.sync(); s.do('actHallReveal');
+    if (whole) { s.st.hall = { cur: a.HALL.length, g: 0, it: {}, end: 0, done: Object.fromEntries(a.HALL.map((r) => [r.id, 1])), fest: a.now() - 1 }; s.sync(); }
+    for (let day = 0; day < 3; day++) {
+      const seen = [];
+      for (let i = 0; i < (whole ? 2 : 1); i++) { const b = s.do('boardSt'); seen.push(b.k); s.st.items[b.k] = b.n; s.sync(); assert.ok(s.do('actBoardGive').done); }
+      assert.strictEqual(new Set(seen).size, seen.length);
+      s.st.items[s.do('boardSt').k] = 99; s.sync();
+      refused(s, 'done', 'actBoardGive');
+      s.advance(DAY);
+    }
+  }
 });
 
 test('sweep: hall rules with random arguments: no refused call changes the state', () => {
