@@ -133,6 +133,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `hall` | Grange Hall rooms finished in order, nothing given beyond what the open room takes, building only once it has everything |
 | `drive` | Harvest Drive only with the hall whole, every tier at most once a week, token counts whole and never negative |
 | `museum-wings` | Museum wings: only known slots of open wings, each once, and a keepsake only from a full wing |
+| `last-recipe` | The recipe the Book remembers for Make again (`last`) is one that building can make |
 | `ribbon-book` | Blue Ribbon Book prizes only from level 24 and only known ones; the building levels it remembers (`bTop`) stay within their tables |
 | `land` | Every parcel owned is a known one, once each, corners only after a neighbour, and nothing stands on land that is not owned |
 | `plots-kept` | Plots on the farm + put away only change by the land bought |

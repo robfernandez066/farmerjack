@@ -766,6 +766,17 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'creamery', c: 3, r: 26, q: [{ k: 'cheese', s: 1, t: 2 }, { k: 'butter', s: 2, t: 9e15 }] }); },
     steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='creamery'))` }, { wait: 600 }, { click: 'Collect' }],
   },
+  // the Book: its buttons do what the buildings' own menus do
+  'book-redo-bread': {
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0, last: { bakery: 'bread' } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [] }); s.items.flour = 5; },
+    steps: [{ eval: `__G.ui.enterBook()` }, { wait: 600 }, { eval: `__G.ui.bookTray.list.filter(b=>b.itemKey==='bakery')[1].onTap()` }],
+  },
+  'book-collect-all': {
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0, made: { ...s.made, flour: 1 } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false });
+      s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: 2, t: 9e15 }] }); },
+    setup: `st.mill.out=6`, // a flour count in the save itself would be read as bread from before the Bakery
+    steps: [{ eval: `__G.ui.enterBook()` }, { wait: 600 }, { eval: `__G.ui.bookAll.onTap()` }],
+  },
   // building upgrades and the farmhouse
   'upgrade-mill': {
     pre: (s) => { Object.assign(s, { level: 8, xp: 0, gold: 250, nails: 1 }); Object.assign(s.mill, { built: true, tut: 99, first: false, lv: 0 }); s.lum.planks = 3; },
@@ -1131,6 +1142,8 @@ const NODE = {
   'bakery-bake-bread': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'bakery'), 'bread'),
   'creamery-make-cheese': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'creamery'), 'cheese'),
   'creamery-collect': (a, st) => [a.actWsCollect(st.deco.find((o) => o.k === 'creamery')), a.levelUps()],
+  'book-redo-bread': (a) => a.actRedo('bakery'),
+  'book-collect-all': (a) => [...['mill', 'coop', 'barn', 'bakery'].map((k) => a.actProdCollect(k)), a.levelUps()],
   'upgrade-mill': (a) => a.actUpgrade('mill'),
   'upgrade-mill-refused-planks': (a) => a.actUpgrade('mill'),
   'upgrade-mill-refused-level': (a) => a.actUpgrade('mill'),

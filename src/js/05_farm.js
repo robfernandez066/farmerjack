@@ -85,7 +85,7 @@ class Farm extends Phaser.Scene{
   layBounds(){const c=this.cameras.main;if(!G.layout){this.camBounds();return}const v=this.layOpen(),b=landBox(),z=c.zoom,px=Math.max(0,(v.w/z-b.w)/2),py=Math.max(0,(v.h/z-b.h)/2);c.setBounds(b.x-px,b.y-py-v.top/z,b.w+px*2,b.h+py*2+(v.top+v.bot)/z)}
   /* the view stays on the player's land and a strip of forest round it, so no dark gutters at the edge. Build's tray covers the bottom of the screen: that
      much more room at the bottom, so the last rows can be brought above it */
-  camBounds(){const b=landBox(LAND_EDGE),c=this.cameras.main;c.setBounds(b.x,b.y,b.w,b.h+(G.deco&&!G.layout?(G.ui.decoPH||0)/c.zoom:0))}
+  camBounds(){const b=landBox(LAND_EDGE),c=this.cameras.main;c.setBounds(b.x,b.y,b.w,b.h+((G.deco||(G.ui&&G.ui.book))&&!G.layout?(G.ui.decoPH||0)/c.zoom:0))}
   /* the boxes: [color, first column, first row, columns, rows, name, icon key] */
   layList(){const st=G.st,m=this.moving,pv=G.deco&&G.deco.pv,out=[],B=(k,t,o)=>out.push([BSMALL[k]?0xc79bf0:0xf2b04a,t[0],t[1],t[2]-t[0]+1,t[3]-t[1]+1,LAY_NAME[k]||bItem(k).name,k,o]),
       D=(k,c,r,o)=>{const d=decoOf(k),h=d.rows||1;out.push([d.g?0xd8c8a4:isBuild(d)?0x74cf8c:0xf4a6c8,c,r-h+1,d.w||1,h,d.name,/* a road is many single tiles: no icon on each */d.road?null:k,o])};
@@ -342,7 +342,7 @@ class Farm extends Phaser.Scene{
   edgeFrom(p){this.edge={p,x:p.x,y:p.y,go:false}}
   update(t,dt){if(G.layout){if(G.deco)this.layoutTick();else this.layoutSet(false)}/* a finger lifted over a button or panel: the UI scene on top keeps that event, so the farm notices it here */const h=this.fmHeld;if(h&&!h.isDown)this.fmLift(h);
     const e=this.edge;if(!e)return;const p=e.p;if(!(this.moving||this.pvDrag||this.paint)){this.edge=null;return}if(!p.isDown){this.edge=null;this.pu(p);return}if(!G.st.cam)return;if(!e.go&&Math.hypot(p.x-e.x,p.y-e.y)<14*G.S)return;e.go=true;
-    const S=G.S,W=this.scale.width,H=this.scale.height,z=52*S,push=(v,a,b)=>v<a+z?-Math.min(1,(a+z-v)/z):v>b-z?Math.min(1,(v-b+z)/z):0,vx=push(p.x,0,W),vy=push(p.y,62*S,H-(G.deco?G.ui.decoPH||0:0));if(!vx&&!vy)return;
+    const S=G.S,W=this.scale.width,H=this.scale.height,z=52*S,push=(v,a,b)=>v<a+z?-Math.min(1,(a+z-v)/z):v>b-z?Math.min(1,(v-b+z)/z):0,vx=push(p.x,0,W),vy=push(p.y,62*S,H-(G.deco||G.ui.book?G.ui.decoPH||0:0));if(!vx&&!vy)return;
     const c=this.cameras.main,k=230*S*Math.min(dt,50)/1000/c.zoom,x=c.clampX(c.scrollX+vx*k),y=c.clampY(c.scrollY+vy*k);if(x===c.scrollX&&y===c.scrollY)return;c.scrollX=x;c.scrollY=y;c.preRender();this.camMoved();if(this.moving)this.moveTo(p);else if(this.paint)this.paintTo(p);else this.pvDragTo(p)}
   moveEnd(){const st=G.st,m=this.moving;if(!m)return;this.moving=null;if(m.g){this.grpEnd(m);return}const ks=m.o&&m.d.sprk&&tileFree(m.c,m.r,m.d)?cropsUnder([m.o],m.c-m.o.c,m.r-m.o.r):[];G.movO=G.movB=G.movP=G.movN=null;if(m.fp)m.fp.destroy();if(m.gh)m.gh.destroy();if(this.decoGrid)this.decoGrid.clear();
     if(ks.length){/* a sprinkler over a crop: back where it was until the player says yes */const {o,c,r}=m;this.buildDeco();if(G.deco)this.drawDecoGrid();G.ui.sprkAsk(ks,1,()=>{if(!actMoveDeco(o,c,r).ok){Snd.nope();return}Snd.deco(m.d,1);haptic();this.buildDeco();this.plotRefreshAt(c,r);if(G.deco)this.drawDecoGrid();save()});return}

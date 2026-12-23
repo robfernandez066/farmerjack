@@ -149,6 +149,16 @@ const LEDGER = {
       out: (prev.deco[i].q || []).filter((x) => x.t <= a.now()).length === res.got.length ? [] : ['Loom/Creamery/Bakery: finished goods left behind or collected twice'],
     };
   },
+  /* The Book: collecting takes exactly what was ready in that building and leaves nothing behind; Make again is one batch of the building's own rule */
+  actProdCollect: ({ a, st, args: [k], res }) => ({
+    delta: [...res.got.map(([i, n]) => [`items.${i}`, n]), ['xp', res.got.reduce((s, [i, n]) => s + (a.GOODS[i] || a.EXO[i]).xp * n, 0)], ['gold', 0]],
+    out: res.got.length && !a.prodState(k).done.length ? [] : [`${k}: goods left behind, or nothing collected`],
+  }),
+  actRedo: (x) => {
+    const { st, args: [k], res } = x, o = st.deco.find((d) => d.k === k), i = res.item;
+    const [rule, args, r] = { mill: ['actBake', []], coop: ['actFeedCoop', []], barn: ['actFeedBarn', []], kitch: ['actCook', [i]], greenhouse: ['actGhPlant', [o, i], { ...res, k: i }] }[k] || ['actWsMake', [o, i]];
+    return LEDGER[rule]({ ...x, args, res: r || res });
+  },
   actCollectEggs: ({ a, prev, st }) => ({ delta: [['items.egg', prev.coop.out], ['xp', a.GOODS.egg.xp * prev.coop.out]], out: st.coop.out ? ['coop tray not emptied (could be collected twice)'] : [] }),
   actCollectMilk: ({ a, prev, st }) => {
     const m = Math.max(0, prev.barn.out), w = prev.barn.wool || 0;
