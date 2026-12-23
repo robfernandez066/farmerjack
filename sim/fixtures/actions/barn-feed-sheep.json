@@ -1,6 +1,6 @@
 {
  "case": "barn-feed-sheep",
- "src": "56512549ffd6",
+ "src": "87b2323bb008",
  "pre": "(s) => { Object.assign(s, { level: 21, xp: 0 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false, sheep: [0, 0], wool: 0 }); s.items.wheat = 11; }",
  "steps": [
   {
@@ -22,25 +22,20 @@
     {
      "path": "items.wheat",
      "before": 11,
-     "after": 3
+     "after": 1
     },
     {
      "path": "barn.cows.0",
      "before": 0,
-     "after": 1803909960000
+     "after": 1803910500000
     },
     {
      "path": "barn.cows.1",
      "before": 0,
-     "after": 1803909960000
+     "after": 1803910500000
     },
     {
      "path": "barn.sheep.0",
-     "before": 0,
-     "after": 1803910200000
-    },
-    {
-     "path": "barn.sheep.1",
      "before": 0,
      "after": 1803910200000
     },
@@ -57,25 +52,20 @@
     {
      "path": "items.wheat",
      "before": 11,
-     "after": 3
+     "after": 1
     },
     {
      "path": "barn.cows.0",
      "before": 0,
-     "after": 1803909960000
+     "after": 1803910500000
     },
     {
      "path": "barn.cows.1",
      "before": 0,
-     "after": 1803909960000
+     "after": 1803910500000
     },
     {
      "path": "barn.sheep.0",
-     "before": 0,
-     "after": 1803910200000
-    },
-    {
-     "path": "barn.sheep.1",
      "before": 0,
      "after": 1803910200000
     },
@@ -92,25 +82,20 @@
     {
      "path": "items.wheat",
      "before": 11,
-     "after": 3
+     "after": 1
     },
     {
      "path": "barn.cows.0",
      "before": 0,
-     "after": 1803909960000
+     "after": 1803910500000
     },
     {
      "path": "barn.cows.1",
      "before": 0,
-     "after": 1803909960000
+     "after": 1803910500000
     },
     {
      "path": "barn.sheep.0",
-     "before": 0,
-     "after": 1803910200000
-    },
-    {
-     "path": "barn.sheep.1",
      "before": 0,
      "after": 1803910200000
     },

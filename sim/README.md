@@ -260,6 +260,9 @@ Third step of the coverage plan: everything the player buys in Build mode that m
 **Shared rules** (`src/js/04b_rules.js`, moved from `Farm.tapHive` / `tapFruit` / `tapComp` / `tapGH`, `UI.openComp`, `UI.openGreenhouse` and `UI.openSheepBuy`, behaviour unchanged):
 `actCollectHoney(o)`, `actPickFruit(o)`, `actCompostAdd(o, k)` (up to 5 a tap), `actCompostSpread(o)`, `actGhPlant(o, k)` (one bed), `actGhCollect(o)`, `actBuySheep()`.
 `actPlaceDeco`, `actSprinkle`, `actFeedBarn`, `actCollectMilk`, `actWsMake` / `actWsCollect` (Loom) and `actUpgrade` were already shared.
+Calmer timers (Rob, Dec 23, playtested as "C2"): eggs, milk, flour and every ordinary recipe take 2.5 times as long as before; a fed hen or cow
+eats double and gives double (`HEN_FEED`, `BARN_FEED`, `PEN_YIELD`). The Loom, wool, honey and exotic recipes kept their times. `test/timers.test.js` pins
+the approved numbers and a farm with work running at the update. Batches from before this change are not comparable with later ones.
 Browser cases `hive-*`, `fruit-*`, `compost-*`, `greenhouse-*`, `sheep-*`, `barn-feed-sheep`, `loom-make-cloth` and `upgrade-greenhouse` were captured on the game before the move.
 The Greenhouse grows exotics only (Rob, Dec 22): the rules, ledger and `phase3c-limits` no longer know ordinary crops in its beds, and `loadState` hands one left in an old save back to the inventory.
 `Simulation#sync` now also runs the farm tick's `hiveSync` and `ftStage` (it does nothing without a hive or a fruit tree).

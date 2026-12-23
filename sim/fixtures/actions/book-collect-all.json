@@ -1,6 +1,6 @@
 {
  "case": "book-collect-all",
- "src": "2d3df91410ca",
+ "src": "87b2323bb008",
  "pre": "(s) => { Object.assign(s, { level: 13, xp: 0, made: { ...s.made, flour: 1 } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false });\n      s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: 2, t: 9e15 }] }); }",
  "setup": "st.mill.out=6",
  "steps": [
@@ -23,7 +23,7 @@
     {
      "path": "xp",
      "before": 7400,
-     "after": 7452
+     "after": 7472
     },
     {
      "path": "items.bread",
@@ -33,12 +33,12 @@
     {
      "path": "items.egg",
      "before": 0,
-     "after": 3
+     "after": 5
     },
     {
      "path": "items.milk",
      "before": 0,
-     "after": 2
+     "after": 3
     },
     {
      "path": "items.flour",
@@ -69,7 +69,7 @@
     },
     {
      "path": "coop.out",
-     "before": 3,
+     "before": 5,
      "after": 0
     },
     {
@@ -78,13 +78,8 @@
      "after": 0
     },
     {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
-    },
-    {
      "path": "barn.out",
-     "before": 2,
+     "before": 3,
      "after": 0
     },
     {
@@ -94,11 +89,11 @@
     },
     {
      "path": "made.egg",
-     "after": 3
+     "after": 5
     },
     {
      "path": "made.milk",
-     "after": 2
+     "after": 3
     },
     {
      "path": "made.bread",
@@ -107,8 +102,8 @@
     {
      "path": "stats",
      "after": {
-      "egg": 3,
-      "milk": 2,
+      "egg": 5,
+      "milk": 3,
       "bread": 1
      }
     },
@@ -127,7 +122,7 @@
     {
      "path": "xp",
      "before": 7400,
-     "after": 7452
+     "after": 7472
     },
     {
      "path": "items.bread",
@@ -137,12 +132,12 @@
     {
      "path": "items.egg",
      "before": 0,
-     "after": 3
+     "after": 5
     },
     {
      "path": "items.milk",
      "before": 0,
-     "after": 2
+     "after": 3
     },
     {
      "path": "items.flour",
@@ -173,7 +168,7 @@
     },
     {
      "path": "coop.out",
-     "before": 3,
+     "before": 5,
      "after": 0
     },
     {
@@ -182,13 +177,8 @@
      "after": 0
     },
     {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
-    },
-    {
      "path": "barn.out",
-     "before": 2,
+     "before": 3,
      "after": 0
     },
     {
@@ -198,11 +188,11 @@
     },
     {
      "path": "made.egg",
-     "after": 3
+     "after": 5
     },
     {
      "path": "made.milk",
-     "after": 2
+     "after": 3
     },
     {
      "path": "made.bread",
@@ -211,8 +201,8 @@
     {
      "path": "stats",
      "after": {
-      "egg": 3,
-      "milk": 2,
+      "egg": 5,
+      "milk": 3,
       "bread": 1
      }
     },
@@ -231,7 +221,7 @@
     {
      "path": "xp",
      "before": 7400,
-     "after": 7452
+     "after": 7472
     },
     {
      "path": "items.bread",
@@ -241,12 +231,12 @@
     {
      "path": "items.egg",
      "before": 0,
-     "after": 3
+     "after": 5
     },
     {
      "path": "items.milk",
      "before": 0,
-     "after": 2
+     "after": 3
     },
     {
      "path": "items.flour",
@@ -277,7 +267,7 @@
     },
     {
      "path": "coop.out",
-     "before": 3,
+     "before": 5,
      "after": 0
     },
     {
@@ -286,13 +276,8 @@
      "after": 0
     },
     {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
-    },
-    {
      "path": "barn.out",
-     "before": 2,
+     "before": 3,
      "after": 0
     },
     {
@@ -302,11 +287,11 @@
     },
     {
      "path": "made.egg",
-     "after": 3
+     "after": 5
     },
     {
      "path": "made.milk",
-     "after": 2
+     "after": 3
     },
     {
      "path": "made.bread",
@@ -315,8 +300,8 @@
     {
      "path": "stats",
      "after": {
-      "egg": 3,
-      "milk": 2,
+      "egg": 5,
+      "milk": 3,
       "bread": 1
      }
     },

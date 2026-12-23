@@ -20,7 +20,7 @@ Object.assign(UI.prototype,{
     last.forEach(o=>parts.push([o]));let X=0;const all=[];parts.forEach((p,i)=>{if(i)X+=G_;p.forEach((o,j)=>{if(j)X+=g;const W=o.__nt?o.width:o.displayWidth;o.x=o.__nt?X:X+W*(o.originX||0);o.y=o.__nt?y:y+((o.originY||.5)-.5)*o.displayHeight;X+=W;all.push(o)})});
     const L=this.add.container(0,0,all);all.forEach(o=>o.x-=X/2);if(X>w){L.setScale(w/X);L.y=y*(1-w/X)}c.add(L);return L},
   buildBook(){const B=this.book,u=v=>this.u(v),list=this.bookList(),ready=list.reduce((a,s)=>a+(s.k==='compost'||s.away?0:s.done.reduce((p,d)=>p+d[1],0)),0),
-      kinds=s=>{const m={};s.jobs.forEach(([k])=>m[k]=(m[k]||0)+1);return Object.entries(m)},
+      kinds=s=>{const m={};s.jobs.forEach(([k,,n])=>m[k]=(m[k]||0)+(n||1));return Object.entries(m)},
       key=JSON.stringify([this.W,this.H,list.map(s=>[s.k,s.away,kinds(s),s.done,s.again,s.k==='compost'&&this.compFill()])]);
     if(this.pressed&&this.bookPanel)return;if(key===B.key&&this.bookPanel&&this.bookPanel.active){this.bookTimes();return}B.key=key;if(this.bookTray&&this.bookTray.scene)B.at=this.bookTray.pos();if(this.bookPanel)this.bookPanel.destroy();
     const CH=u(BOOK_CH),w=Math.min(this.W-u(16),u(420)),h=u(HDR_H)+u(10)+CH+u(10)+u(5),pc=this.bookPanel=this.add.container(this.W/2,this.H-u(8)-h/2).setDepth(6),Q=this.q2(),hy=-h/2+u(HDR_H/2),x0=-w/2+u(12),x1=w/2-u(12),g=u(6),N='#493126',G2='#193d21',GR='#807765',S=u(44);pc.y0=pc.y;this.decoPH=h+u(8);

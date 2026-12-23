@@ -1,6 +1,6 @@
 {
  "case": "coop-collect-eggs",
- "src": "c3eedc8bf8bd",
+ "src": "87b2323bb008",
  "pre": "(s) => { Object.assign(s, { level: 9, xp: 0 }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); }",
  "run": "__G.farm.collectEggs()",
  "start": "2027-03-01T14:00:00.000Z",
@@ -12,32 +12,27 @@
     {
      "path": "xp",
      "before": 2000,
-     "after": 2018
+     "after": 2030
     },
     {
      "path": "items.egg",
      "before": 0,
-     "after": 3
+     "after": 5
     },
     {
      "path": "coop.out",
-     "before": 3,
+     "before": 5,
      "after": 0
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
     },
     {
      "path": "made.egg",
      "before": 1,
-     "after": 4
+     "after": 6
     },
     {
      "path": "stats",
      "after": {
-      "egg": 3
+      "egg": 5
      }
     },
     {
@@ -53,32 +48,27 @@
     {
      "path": "xp",
      "before": 2000,
-     "after": 2018
+     "after": 2030
     },
     {
      "path": "items.egg",
      "before": 0,
-     "after": 3
+     "after": 5
     },
     {
      "path": "coop.out",
-     "before": 3,
+     "before": 5,
      "after": 0
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
     },
     {
      "path": "made.egg",
      "before": 1,
-     "after": 4
+     "after": 6
     },
     {
      "path": "stats",
      "after": {
-      "egg": 3
+      "egg": 5
      }
     },
     {
@@ -94,32 +84,27 @@
     {
      "path": "xp",
      "before": 2000,
-     "after": 2018
+     "after": 2030
     },
     {
      "path": "items.egg",
      "before": 0,
-     "after": 3
+     "after": 5
     },
     {
      "path": "coop.out",
-     "before": 3,
+     "before": 5,
      "after": 0
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
     },
     {
      "path": "made.egg",
      "before": 1,
-     "after": 4
+     "after": 6
     },
     {
      "path": "stats",
      "after": {
-      "egg": 3
+      "egg": 5
      }
     },
     {

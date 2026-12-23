@@ -1,6 +1,6 @@
 {
  "case": "creamery-make-cheese",
- "src": "2d3df91410ca",
+ "src": "87b2323bb008",
  "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); Object.assign(s.barn, { built: true }); s.deco.push({ k: 'creamery', c: 3, r: 26 }); s.items.milk = 5; }",
  "setup": "const o=st.deco.find(o=>o.k==='creamery');o.q=o.q||[]",
  "steps": [
@@ -31,13 +31,8 @@
      "after": {
       "k": "cheese",
       "s": 1803909600000,
-      "t": 1803910320000
+      "t": 1803911400000
      }
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
     },
     {
      "path": "last",
@@ -61,13 +56,8 @@
      "after": {
       "k": "cheese",
       "s": 1803909600000,
-      "t": 1803910320000
+      "t": 1803911400000
      }
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
     },
     {
      "path": "last",
@@ -91,13 +81,8 @@
      "after": {
       "k": "cheese",
       "s": 1803909600000,
-      "t": 1803910320000
+      "t": 1803911400000
      }
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
     },
     {
      "path": "last",

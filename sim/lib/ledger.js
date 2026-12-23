@@ -125,9 +125,9 @@ const LEDGER = {
   },
 
   /* ---- Phase 2B ---- */
-  actFeedCoop: ({ prev, st, res }) => {
+  actFeedCoop: ({ a, prev, st, res }) => {
     const fed = st.coop.hens.filter((t, i) => t > 0 && !(prev.coop.hens[i] > 0)).length;
-    return { delta: [['items.wheat', -fed]], out: fed === res.n ? [] : [`coop: ${fed} hens started, rule says ${res.n}`] };
+    return { delta: [['items.wheat', -fed * a.HEN_FEED]], out: fed === res.n ? [] : [`coop: ${fed} hens started, rule says ${res.n}`] };
   },
   actFeedBarn: ({ a, prev, st, res }) => {
     const cows = st.barn.cows.filter((t, i) => t > 0 && !(prev.barn.cows[i] > 0)).length;

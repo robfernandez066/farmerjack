@@ -140,7 +140,7 @@ const nailPrice=()=>{shopDaily();return NAIL_PRICES[Math.min(G.st.smith.bought,N
 function freshKitch(){return{built:false,q:[],out:{honeycake:0,jam:0,preserve:0,custard:0,stew:0,pie:0,cheese:0,butter:0},first:true}}
 /* ---- recipe book (round 6): every recipe in the game, in the order the player meets them ---- */
 const BOOK=[{r:'bread',b:'bake'},{r:'jam',b:'kitch'},{r:'preserve',b:'kitch'},{r:'stew',b:'kitch'},{r:'pie',b:'bake'},{r:'custard',b:'kitch',need:'coop'},{r:'butter',b:'cream'},{r:'cheese',b:'cream'},{r:'honeycake',b:'bake',need:'hive'},{r:'cornbread',b:'bake'},{r:'bpie',b:'bake'},{r:'muffin',b:'bake',need:'coop'},{r:'soap',b:'kitch',need:'hive'}];
-function bookInfo(e){if(e.b==='cream')return creamInfo(e);if(e.b==='bake')return bakeInfo(e);const st=G.st,mill=e.b==='mill',R=mill?{name:GOODS.flour.name,need:{wheat:FLOUR_WHEAT}}:RECIPES[e.r],ms=mill?millMs():Math.round(R.ms*(1-jb('moonfin')-pb('prod')));
+function bookInfo(e){if(e.b==='cream')return creamInfo(e);if(e.b==='bake')return bakeInfo(e);const st=G.st,mill=e.b==='mill',R=mill?{name:GOODS.flour.name,need:{wheat:FLOUR_WHEAT}}:RECIPES[e.r],ms=mill?millMs():Math.round(R.ms*kitchMul()*(1-jb('moonfin')-pb('prod')));
   let hint=null;if(mill&&!st.mill.built)hint=`Build the Mill (level ${MILL_UNLOCK})`;else if(!mill&&R.lv&&st.level<R.lv)hint=`Reach level ${R.lv}`;else if(!mill&&R.learn&&!learned(e.r))hint=`${vill(R.learn).name} teaches this at 3 hearts`;else if(!mill&&!st.kitch.built)hint=`Build the Jam Kitchen (level ${KITCH_UNLOCK})`;
   else if(e.need==='coop'&&!st.coop.built)hint=`Build the chicken coop (level ${COOP_UNLOCK})`;else if(e.need==='barn'&&!st.barn.built)hint=`Build the dairy barn (level ${BARN_UNLOCK})`;else if(e.need==='hive'&&!(st.deco||[]).some(o=>o.k==='beehive')&&!(st.items.honey>0))hint=`Place a beehive (Build, level ${HIVE_LV})`;else if(e.need==='gh'&&!hasGH()&&!Object.keys(R.need).some(i=>EXO[i]&&st.items[i]>0))hint='Build the Greenhouse';
   const can=!hint&&(mill?(st.items.wheat||0)>=FLOUR_WHEAT&&st.mill.q.length<millSlots():kitchCan(e.r));
@@ -223,7 +223,7 @@ function pigSync(){const p=pigSt(),tn=now();if(p.n>=TRUF_CAP){p.t=tn;return p}co
 /* workshop pieces (Loom, Creamery) and the Greenhouse level up too */
 const WS_UP=[{slots:2,mul:1},{slots:3,mul:1,planks:2,nails:1,gold:400,lvl:0},{slots:3,mul:.75,planks:5,nails:3,gold:1000,lvl:0},{slots:4,mul:.6,planks:10,nails:6,gold:2200,lvl:0}];
 const GH_UP=[{y:3,mul:1},{y:4,mul:1,planks:3,nails:2,gold:800,lvl:0},{y:4,mul:.75,planks:6,nails:4,gold:1600,lvl:0},{y:5,mul:.6,planks:12,nails:8,gold:3000,lvl:0}];
-const CREAM_R={cheese:{need:{milk:3},ms:720000},butter:{need:{milk:2},ms:360000}};
+const CREAM_R={cheese:{need:{milk:3},ms:1800000},butter:{need:{milk:2},ms:900000}};
 /* Bakery (Rob, Dec 20): free, 3 slots, no tiers. Recipes are the RECIPES flagged bake:1; each unlocks as listed in the design review */
 const bakeKnown=r=>{const R=RECIPES[r],st=G.st;if(!R||!R.bake)return false;if(R.first&&!madeOnce(R.first))return false;if(EXO_R.includes(r)&&!hasGH())return false;return learned(r)};
 const bakeR=()=>{const o={};Object.keys(RECIPES).forEach(r=>{if(bakeKnown(r))o[r]=RECIPES[r]});return o},bakeryObj=()=>(G.st.deco||[]).find(o=>o.k==='bakery'),hasBakery=()=>!!bakeryObj();
@@ -243,13 +243,13 @@ window.__BLD={COOP_UP,BARN_UP,WS_UP,GH_UP,BOOK,bookInfo,creamObj,HOME_TIERS:()=>
 function freshBarn(){return{built:false,cows:Array(BARN_COWS).fill(0),out:0,first:true}}
 /* Sheep (Dec 15, Rob): barn add-on at L21, 2 sheep eat wheat and grow wool for the Loom. Numbers are guesses. */
 const SHEEP_UNLOCK=21,SHEEP_COST={gold:1200,planks:6,nails:2},SHEEP_N=2,SHEEP_FEED=2,WOOL_MS=600000;
-function barnSync(){const b=G.st.barn,tn=now();let n=0,w=0;b.cows=b.cows.map(t=>{if(t>0&&t<=tn){n++;return 0}return t});b.out+=n;if(b.sheep){b.sheep=b.sheep.map(t=>{if(t>0&&t<=tn){w++;return 0}return t});b.wool=(b.wool||0)+w}if(n||w)save();return n}
+function barnSync(){const b=G.st.barn,tn=now();let n=0,w=0;b.cows=b.cows.map(t=>{if(t>0&&t<=tn){n+=PEN_YIELD;return 0}return t});b.out+=n;if(b.sheep){b.sheep=b.sheep.map(t=>{if(t>0&&t<=tn){w++;return 0}return t});b.wool=(b.wool||0)+w}if(n||w)save();return n}
 const barnHungry=()=>G.st.barn.cows.filter(t=>t===0).length+(G.st.barn.sheep||[]).filter(t=>t===0).length,barnAll=()=>G.st.barn.cows.length+(G.st.barn.sheep||[]).length,barnReady=()=>G.st.barn.out>0||(G.st.barn.wool||0)>0;
 function barnFeed(){const st=G.st,b=st.barn;barnSync();let n=0;b.cows=b.cows.map(t=>{if(t===0&&(st.items.wheat||0)>=BARN_FEED){st.items.wheat-=BARN_FEED;n++;const ms=Math.round(MILK_MS*barnUp().mul*(1-jb('moonfin')-pb('prod')));b.first=false;return now()+ms}return t});if(b.sheep)b.sheep=b.sheep.map(t=>{if(t===0&&(st.items.wheat||0)>=SHEEP_FEED){st.items.wheat-=SHEEP_FEED;n++;const ms=Math.round(WOOL_MS*(1-pb('prod')));b.sfirst=true;/* Rob (Dec 20): the first wool takes the normal time */return now()+ms}return t});if(n)save();return n}
 function freshCoop(){return{built:false,hens:Array(COOP_HENS).fill(0),out:0,first:true}}
-function coopSync(){const c=G.st.coop,tn=now();let n=0;c.hens=c.hens.map(t=>{if(t>0&&t<=tn){n++;return 0}return t});c.out+=n;if(n)save();return n}
+function coopSync(){const c=G.st.coop,tn=now();let n=0;c.hens=c.hens.map(t=>{if(t>0&&t<=tn){n+=PEN_YIELD;return 0}return t});c.out+=n;if(n)save();return n}
 const coopHungry=()=>G.st.coop.hens.filter(t=>t===0).length;
-function coopFeed(){const st=G.st,c=st.coop;coopSync();let n=0;c.hens=c.hens.map(t=>{if(t===0&&(st.items.wheat||0)>0){st.items.wheat--;n++;const ms=Math.round(EGG_MS*coopUp().mul*(1-jb('moonfin')-pb('prod')));/* Rob (Dec 20): the first egg takes the normal time */c.first=false;return now()+ms}return t});if(n)save();return n}
+function coopFeed(){const st=G.st,c=st.coop;coopSync();let n=0;c.hens=c.hens.map(t=>{if(t===0&&(st.items.wheat||0)>=HEN_FEED){st.items.wheat-=HEN_FEED;n++;const ms=Math.round(EGG_MS*coopUp().mul*(1-jb('moonfin')-pb('prod')));/* Rob (Dec 20): the first egg takes the normal time */c.first=false;return now()+ms}return t});if(n)save();return n}
 function kitchSync(){const k=G.st.kitch,tn=now();let n=0;while(k.q.length&&k.q[0].e<=tn){const q=k.q.shift();k.out[q.r]=(k.out[q.r]||0)+1;n++}if(n)save();return n}
 const RK=()=>Object.keys(RECIPES),kitchOut=()=>{const o=G.st.kitch.out;return RK().reduce((a,r)=>a+(o[r]||0),0)};
 const kitchCan=r=>{const st=G.st,k=st.kitch;return !RECIPES[r].bake&&k.q.length<kitchSlots()&&Object.entries(RECIPES[r].need).every(([i,n])=>(st.items[i]||0)>=n)};
@@ -259,8 +259,8 @@ function kitchAdd(r){const st=G.st,k=st.kitch;kitchSync();if(!kitchCan(r))return
 function makeRecap(seen,pre){const st=G.st,tn=now(),away=tn-seen;if(!seen||away<RECAP_MIN_MS||st.tut<99)return null;const rows=[],pl=(n,a,b)=>n+' '+(n===1?a:b);
   const ripe={};st.plots.forEach(p=>{if(plotStage(p,tn)===3)ripe[p.crop]=(ripe[p.crop]||0)+1});const nR=Object.values(ripe).reduce((a,b)=>a+b,0);
   if(nR){const top=Object.keys(ripe).sort((a,b)=>ripe[b]-ripe[a])[0];rows.push({ico:'item_'+top,n:nR,t:pl(nR,'crop is','crops are')+' ripe'})}
-  if(st.coop&&st.coop.built){const n=st.coop.out+st.coop.hens.filter(t=>t>0&&t<=tn).length;if(n)rows.push({ico:'item_egg',n,t:pl(n,'egg','eggs')+' in the coop'})}
-  if(st.barn&&st.barn.built){const n=st.barn.out+st.barn.cows.filter(t=>t>0&&t<=tn).length;if(n)rows.push({ico:'item_milk',n,t:pl(n,'bottle of milk','bottles of milk')+' in the barn'})}
+  if(st.coop&&st.coop.built){const n=st.coop.out+st.coop.hens.filter(t=>t>0&&t<=tn).length*PEN_YIELD;if(n)rows.push({ico:'item_egg',n,t:pl(n,'egg','eggs')+' in the coop'})}
+  if(st.barn&&st.barn.built){const n=st.barn.out+st.barn.cows.filter(t=>t>0&&t<=tn).length*PEN_YIELD;if(n)rows.push({ico:'item_milk',n,t:pl(n,'bottle of milk','bottles of milk')+' in the barn'})}
   if(st.mill.built){const n=st.mill.out+st.mill.q.filter(e=>e<=tn).length*FLOUR_N;if(n)rows.push({ico:'item_flour',n,t:pl(n,'bag of flour','bags of flour')+' ready at the Mill'})}
   if(st.kitch.built){const k=st.kitch,o={...k.out};k.q.forEach(e=>{if(e.e<=tn)o[e.r]=(o[e.r]||0)+1});RK().forEach(r=>{if(o[r])rows.push({ico:'item_'+r,n:o[r],t:pl(o[r],'jar','jars')+' of '+GOODS[r].pl+' ready'})})}
   if(st.level>=FISH_UNLOCK){const f=pre?{sta:pre.fs,t:pre.ft}:st.fish,mx=fishMax(),cur=Math.min(mx,f.sta+(tn-f.t)/staMs()),g=Math.floor(cur)-Math.floor(f.sta);if(g>=10)rows.push({ico:'fish',n:cur>=mx?'Full':'+'+g,t:cur>=mx?'Fishing stamina is full':`+${g} fishing stamina`})}

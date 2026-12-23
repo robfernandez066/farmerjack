@@ -1,6 +1,6 @@
 {
  "case": "bakery-bake-bread",
- "src": "2d3df91410ca",
+ "src": "87b2323bb008",
  "pre": "(s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [] }); s.items.flour = 5; }",
  "steps": [
   {
@@ -30,7 +30,7 @@
      "after": {
       "k": "bread",
       "s": 1803909600000,
-      "t": 1803909840000
+      "t": 1803910200000
      }
     },
     {
@@ -60,7 +60,7 @@
      "after": {
       "k": "bread",
       "s": 1803909600000,
-      "t": 1803909840000
+      "t": 1803910200000
      }
     },
     {
@@ -90,7 +90,7 @@
      "after": {
       "k": "bread",
       "s": 1803909600000,
-      "t": 1803909840000
+      "t": 1803910200000
      }
     },
     {

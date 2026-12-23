@@ -1,6 +1,6 @@
 {
  "case": "kitchen-cook-jam",
- "src": "2d3df91410ca",
+ "src": "87b2323bb008",
  "pre": "(s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.kitch, { built: true, q: [], first: false }); s.items.strawberry = 7; }",
  "steps": [
   {
@@ -28,15 +28,10 @@
      "after": 4
     },
     {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
-    },
-    {
      "path": "kitch.q.0",
      "after": {
       "r": "jam",
-      "e": 1803910200000
+      "e": 1803911100000
      }
     },
     {
@@ -57,15 +52,10 @@
      "after": 4
     },
     {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
-    },
-    {
      "path": "kitch.q.0",
      "after": {
       "r": "jam",
-      "e": 1803910200000
+      "e": 1803911100000
      }
     },
     {
@@ -86,15 +76,10 @@
      "after": 4
     },
     {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
-    },
-    {
      "path": "kitch.q.0",
      "after": {
       "r": "jam",
-      "e": 1803910200000
+      "e": 1803911100000
      }
     },
     {

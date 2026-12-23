@@ -159,7 +159,7 @@ function actBuyAxe(){const st=G.st,l=st.lum,nx=AXES[l.axe+1];if(!nx||st.gold<nx.
 /* ---- production buildings (were the Feed / Cook / Make buttons and Farm.collectEggs / collectMilk / collectKitch,
    Farm.tapLoom). Feeding and cooking already lived in 03_state (coopFeed, barnFeed, kitchAdd, wsAdd, millAdd); these
    wrap them with the rule contract so a refusal says why. ---- */
-function actFeedCoop(){const st=G.st;if(!st.coop||!st.coop.built)return{ok:false,why:'unbuilt'};const n=coopFeed();return n?{ok:true,n}:{ok:false,why:(st.items.wheat||0)<1?'wheat':'full'}}
+function actFeedCoop(){const st=G.st;if(!st.coop||!st.coop.built)return{ok:false,why:'unbuilt'};const n=coopFeed();return n?{ok:true,n}:{ok:false,why:(st.items.wheat||0)<HEN_FEED?'wheat':'full'}}
 function actFeedBarn(){const st=G.st;if(!st.barn||!st.barn.built)return{ok:false,why:'unbuilt'};const n=barnFeed();return n?{ok:true,n}:{ok:false,why:(st.items.wheat||0)<BARN_FEED?'wheat':'full'}}
 /* Mill: grind FLOUR_WHEAT wheat into FLOUR_N flour (Dec 20; was 3 wheat into 1 bread) */
 function actBake(){const st=G.st;if(!st.mill.built)return{ok:false,why:'unbuilt'};return millAdd()?{ok:true}:{ok:false,why:(st.items.wheat||0)<FLOUR_WHEAT?'wheat':'full'}}
@@ -336,13 +336,13 @@ function actGhCollect(o){if(!placedAs(o,'gh'))return{ok:false,why:'unbuilt'};if(
 const PRODS=['mill','coop','barn','kitch','bakery','creamery','loom','greenhouse','beehive','fruit','compost'];
 const prodObjs=k=>(G.st.deco||[]).filter(o=>k==='fruit'?decoOf(o.k).fruit:o.k===k),
   prodStored=k=>(G.st.store||[]).some(o=>k==='fruit'?decoOf(o.k).fruit:o.k===k);
-/* what building k is doing, or null when the player has none: jobs = [[item, end time]], soonest first; done = [[item, how many]]; again = what Make again
+/* what building k is doing, or null when the player has none: jobs = [[item, end time, how many it gives (none = 1)]], soonest first; done = [[item, how many]]; again = what Make again
    makes and whether it can right now; away = it is in storage */
 function prodState(k){const st=G.st,tn=now(),jobs=[],done={},add=(i,n)=>{if(n>0)done[i]=(done[i]||0)+n},wheat=st.items.wheat||0;let again=null,away=false;
   if(BDEF[k]){if(!st[k]||!st[k].built)return null;away=bAway(k);
-    if(k==='mill'){millSync();st.mill.q.forEach(e=>jobs.push(['flour',e]));add('flour',st.mill.out);again={k:'flour',ok:st.mill.q.length<millSlots()&&wheat>=FLOUR_WHEAT}}
-    else if(k==='coop'){coopSync();st.coop.hens.forEach(t=>{if(t>0)jobs.push(['egg',t])});add('egg',st.coop.out);again={k:'egg',ok:coopHungry()>0&&wheat>0}}
-    else if(k==='barn'){barnSync();const b=st.barn,cow=b.cows.includes(0),sh=(b.sheep||[]).includes(0);b.cows.forEach(t=>{if(t>0)jobs.push(['milk',t])});(b.sheep||[]).forEach(t=>{if(t>0)jobs.push(['wool',t])});add('milk',b.out);add('wool',b.wool||0);
+    if(k==='mill'){millSync();st.mill.q.forEach(e=>jobs.push(['flour',e,FLOUR_N]));add('flour',st.mill.out);again={k:'flour',ok:st.mill.q.length<millSlots()&&wheat>=FLOUR_WHEAT}}
+    else if(k==='coop'){coopSync();st.coop.hens.forEach(t=>{if(t>0)jobs.push(['egg',t,PEN_YIELD])});add('egg',st.coop.out);again={k:'egg',ok:coopHungry()>0&&wheat>=HEN_FEED}}
+    else if(k==='barn'){barnSync();const b=st.barn,cow=b.cows.includes(0),sh=(b.sheep||[]).includes(0);b.cows.forEach(t=>{if(t>0)jobs.push(['milk',t,PEN_YIELD])});(b.sheep||[]).forEach(t=>{if(t>0)jobs.push(['wool',t])});add('milk',b.out);add('wool',b.wool||0);
       const c=cow&&wheat>=BARN_FEED,s=sh&&wheat>=SHEEP_FEED;again={k:!c&&(s||(sh&&!cow))?'wool':'milk',ok:c||s}}
     else{kitchSync();const q=st.kitch.q,o=st.kitch.out;q.forEach(x=>jobs.push([x.r,x.e]));RK().forEach(r=>add(r,o[r]||0));const r=(st.last||{}).kitch||(q.length?q[q.length-1].r:null);if(r)again={k:r,ok:kitchShown(r)&&kitchCan(r)}}}
   else{const L=prodObjs(k),o=L[0];if(!o){if(!prodStored(k))return null;away=true}
