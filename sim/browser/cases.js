@@ -377,6 +377,12 @@ const CASES = {
     run: `__G.ui.typeAsk('all');${YES};__G.ui.putBack();if(!__G.ui.exitDeco())throw new Error('Build mode stays open')`,
     node: (a) => { a.actRemoveType('all'); a.actPutBack(); return a.actBuildDone(); },
   },
+  /* sprinklers and decorations may stay stored: Build mode closes with them in storage */
+  'store-sprinkler': {
+    setup: `${BUILD_READY}st.seenB={plot:1};st.deco=[{k:'sprinkler',c:st.plots[0].c,r:st.plots[0].r},{k:'bench',c:20,r:22}];__G.farm.buildDeco();${ERASE}`,
+    run: `st.deco.slice().forEach(o=>__G.ui.rmPiece(o,o.c,o.r));if(!__G.ui.exitDeco())throw new Error('Build mode stays open')`,
+    node: (a, st) => { st.deco.slice().forEach((o) => a.actRemoveDeco(o)); return a.actBuildDone(); },
+  },
   'building-move': {
     setup: `${BUILD_READY}st.mill.built=true;st.mill.v2=1;__G.farm.buildMill()`,
     run: `__G.deco={k:null,erase:false,b:1,tab:'bld',pv:null};const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStartB(['mill',25.5*16,19.6*16],at(25,19));F.moveTo(at(24,17));F.moveEnd()`,

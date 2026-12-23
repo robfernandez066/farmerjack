@@ -16,7 +16,7 @@ class FishWorld extends Phaser.Scene{
     const PI={reeds:0,reeds_small:1,pond_rock:2,lily_pad_flower:3};
     if(0)FPROPS.forEach(([k,c,r])=>{const s=this.add.image(c*TS+8,(r+1)*TS,'fprops',PI[k]).setScale(.5).setOrigin(.5,1).setDepth(k==='lily_pad_flower'?-974:(r+1)*TS);
       if(k.startsWith('reeds'))this.tweens.add({targets:s,angle:{from:-3,to:3},duration:1700+Math.random()*900,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*1500})});
-    FDECOR.forEach(d=>{const s=this.add.image(d.x,d.y,d.k).setOrigin(.5,1).setDepth(d.y);this.pondBase.push(s);if(d.k.startsWith('tree'))this.tweens.add({targets:s,scaleX:{from:1,to:1.03},duration:2200+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})});
+    FDECOR.forEach(d=>{const s=this.add.image(d.x,d.y,d.k).setOrigin(.5,1).setDepth(d.y);this.pondBase.push(s);castShade(this,s,d.k.startsWith('tree')?{grow:[5,2]}:{});if(d.k.startsWith('tree'))this.tweens.add({targets:s,scaleX:{from:1,to:1.03},duration:2200+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})});
     for(let i=0;i<10;i++){const m=this.add.image(Math.random()*PW,40+Math.random()*(PH-40),'px').setDepth(9000).setTint(0xfff3a6).setAlpha(0);this.tweens.add({targets:m,alpha:{from:0,to:.8},y:'-=10',x:'+='+(Math.random()*10-5),duration:2600,yoyo:true,repeat:-1,delay:Math.random()*4000})}
     // dock (walkable middle of each 32x64 frame sits on row DR)
     this.dockPieces=[];for(let c=DC0;c<=DC1;c++)this.dockPieces.push(this.add.image(c*TS,DR*TS-8,'fdock',c===DC0?0:c===DC1?2:1).setOrigin(0).setScale(.5).setDepth(DR*TS-20));
