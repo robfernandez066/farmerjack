@@ -55,3 +55,14 @@ test('player: the ad nail and the pouch are used, booked and capped; a pouch is 
     assert.throws(() => checkSystems(c, 'optimizer'), new RegExp(path));
   }
 });
+
+test('test store: a pouch refused at the last moment gives nothing and says so', () => {
+  const s = at('2027-03-03T17:00:00Z'), n = s.st.nails;
+  assert.strictEqual(s.api.grantProduct('nails'), false);
+  assert.strictEqual(s.st.nails, n);
+});
+
+test('top bar gold: full up to a million, then rounded down', () => {
+  const { goldStr } = at('2027-03-03T17:00:00Z').api;
+  assert.deepStrictEqual([999999, 1000000, 1499999, 14999999, 999999999, 1e9, 2345678901].map((x) => goldStr(x)), ['999999', '1.00M', '1.49M', '14.9M', '999M', '1.00B', '2.34B']);
+});
