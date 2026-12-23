@@ -150,22 +150,27 @@ const shadeOf=d=>d.k.startsWith('tree')?'tree':'small';
    the art, grown a little to the sides and down, so it fits a round foot, a wide wall or two thin legs alike and never sits apart from it. It then
    follows its sprite: place, frame, mirror, fade and hiding; and goes when the sprite goes. Never give it to a piece in hand (those are off the ground).
    o.grow = [sideways, down] in world px where the art's own size says too little (a trunk under a wide crown); o.tile = the piece joins its neighbours,
-   so the shadow stops at the picture's edge; o.oval = [w,h] for small animals; o.y = the ground line while the sprite hops */
+   so the shadow stops at the picture's edge; o.oval = [w,h] for small animals; o.y = the ground line while the sprite hops;
+   o.still = scenery that never changes; o.skip = a frame that is only bare ground */
 const SHADE_A=.22,SHADE_PIC={};
 function shadePic(sc,im,px,o){const f=im.frame,src=f.source.image,k='shd_'+im.texture.key+'|'+f.name+'|'+px+(o.grow||'')+(o.tile?'t':''),was=SHADE_PIC[k];if(was&&was.src===src)return was;
   const w=f.cutWidth,h=f.cutHeight,W=Math.ceil(w/px),H=Math.ceil(h/px),on=new Uint8Array(W*H);let x0=W,x1=-1,bot=-1;
   try{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(src,f.cutX,f.cutY,w,h,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
     for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>100){const a=i/px|0,b=j/px|0;on[b*W+a]=1;if(a<x0)x0=a;if(a>x1)x1=a;if(b>bot)bot=b}}catch(e){bot=-1}
   if(bot<0)return SHADE_PIC[k]={src,k:null};
-  const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v))),n=x1-x0+1,band=cl(n*.12,2,6),[rx,ry]=o.grow||[cl(n*.08,1,4),cl(n*.05,1,3)],P=8,g=new PG(W+P*2,band+P*2);
-  for(let b=bot-band+1;b<=bot;b++)for(let a=0;a<W;a++)if(b>=0&&on[b*W+a])for(let j=-ry;j<=ry;j++)for(let i=-rx;i<=rx;i++)if((i/(rx+.5))**2+(j/(ry+.5))**2<=1&&!(o.tile&&(a+i<0||a+i>=W)))g.set(a+i+P,b-bot+band-1+j+P,'#000000');
+  /* loose bits in the art (tufts, crumbs, a leaf) lie on the ground themselves: only what hangs together with the piece casts a shadow */
+  const id=new Int32Array(W*H),size=[0];for(let i=0;i<on.length;i++)if(on[i]&&!id[i]){const c=size.length,q=[i];id[i]=c;let m=0;while(q.length){const j=q.pop(),a=j%W;m++;for(let y=-1;y<2;y++)for(let x=-1;x<2;x++){const n=j+y*W+x;if(a+x>=0&&a+x<W&&n>=0&&n<on.length&&on[n]&&!id[n]){id[n]=c;q.push(n)}}}size.push(m)}
+  const big=Math.max(...size)*.06,foot=new Array(W).fill(-1);x0=W;x1=-1;bot=-1;for(let i=0;i<on.length;i++)if(size[id[i]]>=big&&on[i]){const a=i%W,b=i/W|0;foot[a]=b;if(a<x0)x0=a;if(a>x1)x1=a;if(b>bot)bot=b}
+  /* a column stands on the ground when its lowest pixel is near the lowest one of all; eaves, arms and branches don't */
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v))),n=x1-x0+1,band=cl(n*.2,2,9),[rx,ry]=o.grow||[cl(n*.09,2,4),cl(n*.06,2,3)],P=8,g=new PG(W+P*2,band+P*2);
+  foot.forEach((b,a)=>{if(b<=bot-band)return;for(let y=Math.max(b-1,bot-band+1);y<=b;y++)for(let j=-ry;j<=ry;j++)for(let i=-rx;i<=rx;i++)if((i/(rx+.5))**2+(j/(ry+.5))**2<=1&&!(o.tile&&(a+i<0||a+i>=W)))g.set(a+i+P,y-bot+band-1+j+P,'#000000')});
   g.tex(sc,k);return SHADE_PIC[k]={src,k,ox:(im.originX*W+P)/g.w,/* from the sprite's own origin down to the top of this picture */top:bot-band+1-P,H,oy:im.originY}}
 function castShade(sc,im,o={}){const rest=Math.abs(im.scaleX),px=Math.max(1,Math.round(1/rest)),sh=o.oval?sc.add.ellipse(im.x,im.y,o.oval[0],o.oval[1],0x000000,SHADE_A):sc.add.image(im.x,im.y,'__DEFAULT').setOrigin(0,0);/* the pond's, woods' and mine's ground lies at -1000 */sh.setDepth(sc.groundImg?-4000:-900);let was=null,pic=null;
   const tick=()=>{if(o.oval){sh.setPosition(im.x,(o.y?o.y():im.y)-.5).setVisible(im.visible&&!im.flying);return}
     if(im.frame!==was){was=im.frame;pic=shadePic(sc,im,px,o);if(pic.k)sh.setTexture(pic.k)}
-    const v=!!pic.k&&im.visible;sh.setVisible(v);if(!v)return;const k=px*rest;/* 1, or a hair off it where the art's scale is odd */
+    const v=!!pic.k&&im.visible&&im.frame.name!==o.skip;sh.setVisible(v);if(!v)return;const k=px*rest;/* 1, or a hair off it where the art's scale is odd */
     sh.setOrigin(im.flipX?1-pic.ox:pic.ox,0).setFlipX(im.flipX).setScale(im.scaleX/rest*k,k).setAlpha(SHADE_A*im.alpha).setPosition(im.x,im.y+(pic.top-im.originY*pic.H)*k)};
-  tick();sc.events.on('postupdate',tick);im.once('destroy',()=>{sc.events.off('postupdate',tick);sh.destroy()});return sh}
+  tick();if(o.still)return sh;sc.events.on('postupdate',tick);im.once('destroy',()=>{sc.events.off('postupdate',tick);sh.destroy()});return sh}
 /* Dirt Road pixels. has(c,r) = is there road on this tile. The edge waves with the world position and joins on to neighbours, so tiles side by side
    read as one soft-edged road; a road three or more tiles wide keeps a wider grass verge, like the farm's own road. */
 function roadOn(has,x,y){const c=x>>4,r=y>>4;if(!has(c,r))return false;const run=(dc,dr)=>{let n=1;for(let i=1;i<3&&has(c+dc*i,r+dr*i);i++)n++;for(let i=1;i<3&&has(c-dc*i,r-dr*i);i++)n++;return n},
