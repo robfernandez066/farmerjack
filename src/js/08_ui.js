@@ -273,8 +273,8 @@ class UI extends BaseUI{
   boardPanel(tab,o){const u=v=>this.u(v),day=dayKey(),tabs=[['day','Daily'],...(townOpen()?[['town','Town']]:[]),...(wagOpen()?[['market','Market']]:[])],two=tabs.length>1,TH=two?u(52):0;
     const left=()=>{const et=new Date(new Date(now()).toLocaleString('en-US',{timeZone:'America/New_York'})),m=Math.ceil((86400-(et.getHours()*3600+et.getMinutes()*60+et.getSeconds()))/60);return `${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`};
     const c0=this.openPanel({title:two?'Quest Board':'Daily Quests',icon:'icBoard',rw:u(62),bodyH:u(24)+TH+o.h,footH:o.foot,foot:o.footer,onClose:()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})},body:(c,b)=>{
-      if(two)this.tabRow(c,b,b.y0+u(34),tabs,tab,k=>{this.closeModal(true);this.still(()=>this.openQuests(k))}).forEach(t=>{if(t.tabKey==='market')this.qTab=t});
-      o.body(c,{...b,y0:b.y0+u(12)+TH})}});
+      /* the body first: a scrolling list (Market) covers what is above it, so tabs made before it took no taps */o.body(c,{...b,y0:b.y0+u(12)+TH});
+      if(two)this.tabRow(c,b,b.y0+u(34),tabs,tab,k=>{this.closeModal(true);this.still(()=>this.openQuests(k))}).forEach(t=>{if(t.tabKey==='market')this.qTab=t});}});
     if(!c0)return;/* a locked popup is up: this one waits its turn */gEv('board',this);const x=c0.xBtn,t=this.ntxt(x.x-u(30),x.y-u(1),left(),14,'#e9cfa0',{ox:1});c0.add(t);
     const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(!t.scene||this.modal!==c0){ev.remove();return}if(dayKey()!==day){ev.remove();o.re();return}t.setText(left())}})}
   /* a villager's order (menu redesign): who and hearts in the header, what they say, one row per item (all rows must be covered to give), what it pays */
