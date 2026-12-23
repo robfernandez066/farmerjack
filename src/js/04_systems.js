@@ -119,21 +119,19 @@ function tileFree(c,r,d){const st=G.st,W=d.w||1,H=d.rows||1,X=G.tix,D=X?null:(st
 /* Free tiles the game itself leaves alone when it picks a spot (previews, critters, pet digs): the dirt road, the farmhouse's
    front walk and land that is not bought yet. The player can still build there. */
 function quietTile(c,r){const [hc,hr]=bCell('home',HOME_X,HOME_Y);return !roadAt(c,r)&&!(Math.abs(c-hc)<=1&&r>hr&&r<=hr+6)&&!EXPANSIONS.some((e,i)=>i>=(G.st.exp||0)&&c>=e.c0&&c<=e.c1&&r>=e.r0&&r<=e.r1)}
-/* What the next one costs. Pieces with a price ladder (lad) get dearer with each one of that ladder owned; the last price
+/* ---- Build mode storage (Rob, Dec 23): a piece the player takes away waits, the very same one with all it holds and the tile it stood on, and goes down
+   again for free. Nothing stops meanwhile: every timer runs on the clock. st.store = placed pieces, st.bag = plots with their crops, st.away = buildings.
+   Free pieces (dirt road, paid sets) have nothing to keep, prizes have their own stock (festOwn), so have plots that never found a tile (plotStock). ---- */
+const canStore=d=>!!d&&d!==PLOT_D&&!d.fest&&(isBuild(d)||!!(d.cost||d.pl)),storedN=k=>(G.st.store||[]).reduce((n,o)=>n+(o.k===k),0),
+  /* how many of k wait to be placed, whatever stock they are in */waitN=k=>k==='plot'?(G.st.bag||[]).length+(G.st.plotStock||0):BDEF[k]?+bAway(k):(decoOf(k)||{}).fest?(G.st.festOwn||{})[k]||0:storedN(k),
+  /* Rob: everything except decorations and roads must be placed again before Build mode closes: how many still wait */mustDeco=o=>isBuild(decoOf(o.k))&&!o.opt,
+  mustN=()=>{const st=G.st;return Object.keys(st.away||{}).length+(st.store||[]).filter(mustDeco).length+(st.bag||[]).length};
+/* The plots in storage, in the order they go down: planted ones first, crop by crop, the ripest of each first; then the empty ones. */
+const bagOrder=()=>{const i=k=>k?Object.keys(CROPS).indexOf(k):99;return[...(G.st.bag||[])].sort((a,b)=>i(a.crop)-i(b.crop)||(b.g||0)-(a.g||0)||(a.t||0)-(b.t||0))};
+/* What the next one costs. Pieces with a price ladder (lad) get dearer with each one of that ladder owned, in storage or placed; the last price
    repeats. Apple and peach trees share one ladder (Rob, Dec 22). */
-/* Build mode storage (Rob, Dec 23): a piece the player takes away waits in st.store, the very same piece with its last tile, and goes down again for free.
-   Free pieces (dirt road, paid sets) have nothing to keep, prizes have their own stock (festOwn), plots theirs (plotStock). */
-const canStore=d=>!!d&&d!==PLOT_D&&!d.fest&&!isBuild(d)&&!!(d.cost||d.pl),storedN=k=>(G.st.store||[]).reduce((n,o)=>n+(o.k===k),0),
-  /* how many of k wait to be placed, whatever stock they are in */waitN=k=>k==='plot'?G.st.plotStock||0:(decoOf(k)||{}).fest?(G.st.festOwn||{})[k]||0:storedN(k);
-const ladN=l=>(G.st.deco||[]).filter(o=>(decoOf(o.k)||{}).lad===l).length;
+const ladN=l=>(G.st.deco||[]).concat(G.st.store||[]).filter(o=>(decoOf(o.k)||{}).lad===l).length;
 const decoCost=d=>d.lad?d.costs[Math.min(ladN(d.lad),d.costs.length-1)]:d.cost;
-/* Pieces bought before the ladders: st.oldPaid[lad] lists the gold really paid for each. They fill the lowest price steps, so
-   while only those are left a removal gives back one of these; otherwise it gives back the dearest step owned. Buying and
-   removing in any order can never earn gold. */
-const oldPaid=d=>{const l=d.lad&&G.st.oldPaid[d.lad]||[];return ladN(d.lad)<=l.length?l:[]};
-/* Where a ladder stands: pieces owned and how many of them are old-price ones. */
-const ladAt=d=>d.lad?ladN(d.lad)+'/'+(G.st.oldPaid[d.lad]||[]).length:'';
-const decoRefund=d=>{if(!d.lad)return d.cost;const l=oldPaid(d);return l.length?l[l.length-1]:d.costs[Math.min(ladN(d.lad),d.costs.length)-1]};
 /* ---- Farmhouse milestones (Rob): tap the house for tiered goals; finishing a tier upgrades the house [numbers are guesses] ---- */
 const SPRK_R=2/* Rob (Dec 21): waters 5x5, was 4 = 9x9 */,HOME_UNLOCK=3,HOME_GOLD=.05;
 const hS=k=>(G.st.stats||{})[k]||0,maxHearts=()=>Math.max(0,...VILLS.map(v=>hearts(v.id))),bestTool=()=>Math.max(0,...Object.values(G.st.smith.tools||{})),riverFish=()=>Object.keys(FISH).filter(k=>FISH[k].loc==='river'&&(G.st.fish.log||{})[k]>0).length;
@@ -163,6 +161,8 @@ const natKind=d=>d.k.startsWith('tree')?'tree':d.k;
 const natHere=(c,r)=>DECOR.find(d=>natKind(d) in CLEAR_COST&&Math.floor(d.x/T)===c&&Math.floor(d.y/T)===r);
 /* the building (or bin, board, stand...) whose footprint covers a tile */
 const bAtTile=(c,r)=>bList().find(([k,x,y])=>{const t=bTiles(k,x,y);return c>=t[0]&&c<=t[2]&&r>=t[1]&&r<=t[3]});
+/* ... or whose picture rises over it */
+const bArtAt=(c,r)=>bList().find(([k,x,y])=>{const b=bBox(k,x,y),X=c*T+8,Y=r*T+8;return X>=b[0]&&X<=b[2]&&Y>=b[1]&&Y<=y});
 /* Can this tree, bush, rock, stump or fence piece stand on tile c,r (Rob, Dec 22: scenery moves too). Like any piece it needs a free tile, and a tree must not hide a
    plot, a building or a piece behind it: the same tiles those may not be placed on. */
 function natFree(d,c,r){const m=G.movN;G.movN=d;let ok=tileFree(c,r,{k:'_n'});if(ok&&natKind(d)==='tree')for(let rr=r-3;ok&&rr<=r;rr++)for(let cc=c-1;cc<=c+1;cc++)if(landIn(cc,rr)&&!tileFree(cc,rr,{k:'_n',nonat:1}))ok=false;G.movN=m;return ok}

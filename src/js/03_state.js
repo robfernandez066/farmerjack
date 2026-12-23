@@ -45,11 +45,7 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
   if(!s.shop)s.shop={day:'',ads:0,own:{}};if(!s.shop.own)s.shop.own={};if(!s.smith)s.smith=freshSmith();if(!s.kitch)s.kitch=freshKitch();if(!s.coop)s.coop=freshCoop();if(!s.friend)s.friend={};if(s.level>1&&s.xp<xpFor(s.level))s.xp=xpFor(s.level);if(!s.deco)s.deco=[];if(!s.barn)s.barn=freshBarn();['custard','stew','pie','cheese','butter','cornbread','bpie','muffin','soap','mocha','cocoacake','vpud','bouquet'].forEach(k=>{if(s.kitch.out[k]==null)s.kitch.out[k]=0});['jam','preserve','egg','custard','stew','pie','milk','cheese','butter','honey','honeycake','apple','peach','cornbread','bpie','muffin','truffle','soap','wool','cloth','rug','sweater','coffee','cocoa','vanilla','orchid','mocha','cocoacake','vpud','bouquet'].forEach(k=>{if(s.items[k]==null)s.items[k]=0});if(s.kitch&&s.kitch.out&&s.kitch.out.honeycake==null)s.kitch.out.honeycake=0;if(!s.fish)s.fish=freshFish(s.toff||0);if(!s.lum)s.lum=freshLum(s.toff||0);if(!Number.isFinite(s.lum.planks))s.lum.planks=0;/* saves from the old Mill build panel can hold null planks (NaN); null nails are reset to 0 above */['bag','log'].forEach(b=>Object.keys(s.fish[b]).forEach(k=>{if(!FISH[k])delete s.fish[b][k]}));
   /* Free placement (Dec 21): whether a sprinkler blocks a plot is worked out from the sprinkler itself, not stored. */
   (s.plots||[]).forEach(p=>{delete p.sk});
-  /* Pieces bought before their price ladder: note what was paid, once (oldPaid being set is the guard, so it is always set). sprkLg was the count of
-     such sprinklers; those from before it also give back their 2 planks. */
-  if(!s.oldPaid){const old={};s.deco.forEach(o=>{const d=decoOf(o.k);if(d&&d.lad)(old[d.lad]=old[d.lad]||[]).push(d.was)});
-    if(old.sprk){if(s.sprkLg==null)s.lum.planks+=old.sprk.length*2;else old.sprk.length=Math.min(old.sprk.length,s.sprkLg)}
-    Object.values(old).forEach(l=>l.sort((a,b)=>a-b));s.oldPaid=old;delete s.sprkLg}
+  /* nothing gives gold back any more (Rob, Dec 23), so what old pieces cost needs no list */delete s.oldPaid;delete s.sprkLg;
   /* The Greenhouse grows exotics only (Rob, Dec 22): an ordinary crop left in a bed from before that goes to the inventory */
   /* The town moved onto the farm (Rob, Dec 22): the town sign is gone */
   if(s.bpos)delete s.bpos.town;
