@@ -85,3 +85,38 @@ test('profiles that skip a system never touch it', () => {
   assert.ok(!r.milestones.kitchBuilt && !r.milestones.creameryBuilt && !r.milestones.firstQuestClaim && !r.milestones.firstToolUpgrade);
   assert.ok(!r.economy.spent.nails);
 });
+
+/* Rob, Dec 23: Hazel comes before the feed and the Mill, and the Mill leaves the hall its wheat. */
+const { postTut } = require('./helpers');
+const { systemsFor } = require('../lib/systems');
+function millFarm(items) {
+  const s = postTut(), S = s.st;
+  Object.assign(S, { level: 14, xp: s.api.xpFor(14), gold: 5000 });
+  S.mill.built = true;
+  Object.assign(S.made, { flour: 1, carrot: 1 });
+  for (const p of S.plots) Object.assign(p, { crop: null, w: false, t: 0 });
+  for (const k in S.items) S.items[k] = 0;
+  Object.assign(S.items, items);
+  s.sync();
+  return s;
+}
+const from = (s) => ({ start: new Date(s.now).toISOString(), save: JSON.parse(JSON.stringify(s.st)) });
+
+test("Hazel's complete request is handed in before the Mill takes its wheat", () => {
+  const s = millFarm({ wheat: 24, carrot: 20 }), seen = [];
+  s.st.carp.req = { lines: [{ k: 'item', id: 'wheat', n: 20 }, { k: 'item', id: 'carrot', n: 20 }], gold: 120, xp: 200, nails: 2, day: s.api.dayKey() };
+  runPlayer({ seed: 1, profile: loadProfile('idle-checker'), days: 1, from: from(s), onAction: (rule, r) => { if (r && r.ok && (rule === 'actHazel' || rule === 'actBake')) seen.push(rule); } });
+  assert.strictEqual(seen[0], 'actHazel', seen.join(' '));
+});
+
+test('the Mill leaves the wheat the open hall room still takes, and grinds what is over', () => {
+  const s = millFarm({ wheat: 120 }), low = [];
+  s.st.made.jam = 1;
+  assert.ok(s.do('actHallReveal').ok);
+  let bakes = 0;
+  const onAction = (rule, r, m, sim) => { if (rule !== 'actBake' || !r.ok) return; bakes++; const left = sim.api.hallNeed('wheat') - sim.api.hallGot('wheat'); if (sim.st.items.wheat < left) low.push([sim.st.items.wheat, left]); };
+  const run = (got) => { s.st.hall.it.wheat = got; bakes = 0; runPlayer({ seed: 1, profile: loadProfile('idle-checker'), days: 1, systems: systemsFor('idle-checker', 'approved'), from: from(s), onAction }); return bakes; };
+  run(0);
+  assert.ok(run(290) > 0, 'grinds again once the room has nearly all of it');
+  assert.deepStrictEqual(low, []);
+});
