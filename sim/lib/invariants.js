@@ -268,6 +268,24 @@ const STATE = [
     check: ({ api, st }) => { const p = st.shop && st.shop.pw; return !p || (isInt(p.wk) && isInt(p.n) && p.n >= 1 && p.n <= api.POUCH_WEEK) ? [] : [`pouches ${JSON.stringify(p)} (cap ${api.POUCH_WEEK} a week)`]; },
   },
   {
+    id: 'land', desc: 'New land: known parcels, once each, corners after a neighbour, and nothing stands on land that is not owned',
+    check: ({ api, st }) => {
+      const out = [], own = st.land || [];
+      own.forEach((id, i) => {
+        const p = api.LAND.find((q) => q.id === id);
+        if (!p) out.push(`unknown parcel ${id}`);
+        else if (own.indexOf(id) !== i) out.push(`parcel ${id} twice`);
+        else if (p.by && !p.by.some((q) => own.slice(0, i).includes(q))) out.push(`corner ${id} without a neighbour`);
+      });
+      const on = (c, r, what) => { if (!api.landMine(c, r)) out.push(`${what} on land that is not owned (${c},${r})`); };
+      (st.plots || []).forEach((p) => on(p.c, p.r, 'a plot'));
+      (st.deco || []).forEach((o) => { const d = api.decoOf(o.k); if (d) for (const c of [o.c, o.c + (d.w || 1) - 1]) for (const r of [o.r, o.r - (d.rows || 1) + 1]) on(c, r, o.k); });
+      api.bList().forEach(([k, x, y]) => { const t = api.bTiles(k, x, y); on(t[0], t[1], k); on(t[2], t[3], k); });
+      Object.values(st.moved || {}).forEach(([c, r]) => on(c, r, 'moved scenery'));
+      return out;
+    },
+  },
+  {
     id: 'hall', desc: 'Grange Hall: rooms finished in order, nothing given beyond what the open room takes, building only when it has everything',
     check: ({ api, st }) => {
       const h = st.hall, out = [];

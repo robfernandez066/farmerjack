@@ -98,6 +98,15 @@ const CASES = {
   },
   'buy-expansion': { setup: `st.gold=100`, run: `__G.ui.buyExpansion(0)` },
   'buy-expansion-refused': { setup: `st.gold=5`, run: `__G.ui.buyExpansion(0)` },
+  'land-buy': { // the first parcel (north): 5,000 gold, its scenery joins the farm
+    pre: (s) => { Object.assign(s, { level: 11, xp: 0, exp: 6 }); }, setup: `st.gold=5400`, run: `__G.ui.buyLand('n')`,
+  },
+  'land-buy-corner': { // the second one, a corner next to the first
+    pre: (s) => { Object.assign(s, { level: 11, xp: 0, exp: 6, land: ['n'] }); }, setup: `st.gold=10000`, run: `__G.ui.buyLand('nw')`,
+  },
+  'land-buy-refused': { // a corner without a neighbour
+    pre: (s) => { Object.assign(s, { level: 11, xp: 0, exp: 6 }); }, setup: `st.gold=99999`, run: `__G.ui.buyLand('nw')`,
+  },
   'buy-expansion-planks': {
     pre: (s) => { Object.assign(s, { level: 10, xp: 0, exp: 4, gold: 700 }); s.lum.planks = 6; },
     run: `__G.ui.buyExpansion(4)`,
@@ -428,7 +437,8 @@ Object.assign(CASES, {
     steps: [{ eval: `__G.ui.openMarket()` }, { wait: 300 }, { eval: TAP('/^Sell\\d+$/') }],
   },
   'mayor-greet': {
-    pre: TOWN_PRE, steps: [{ eval: `__G.ui.openMayor()` }, { wait: 300 }, { click: 'Welcome!' }, { wait: 300 }],
+    pre: (s) => { TOWN_PRE(s); s.gdone = { ...(s.gdone || {}), mayor: 1 }; }, // her hint is done, so its timing is not part of the case
+    steps: [{ eval: `__G.ui.openMayor()` }, { wait: 300 }, { click: 'Welcome!' }, { wait: 300 }],
     node: (a) => a.actMeetMayor(),
   },
   'hall-reveal': {
@@ -634,7 +644,8 @@ Object.assign(CASES, {
     steps: [{ eval: `__G.ui.openKitchen()` }, { wait: 600 }, { clickNear: ['Cook', 'Strawberry Jam'] }],
   },
   'kitchen-collect': {
-    pre: (s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.kitch, { built: true, q: [{ r: 'jam', e: 1 }], first: false }); s.kitch.out.preserve = 2; },
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.kitch, { built: true, q: [{ r: 'jam', e: 1 }], first: false }); s.kitch.out.preserve = 2;
+      s.hall = { cur: 0, g: 0, it: {}, end: 0, done: {} }; s.cleared = [...new Set([...(s.cleared || []), 'tree0@296,158', 'tree1@282,174', 'bush@311,142', 'tree0@392,142', 'tree1@359,126', 'tree0@326,174'])]; }, // the hall is already there, or the first jam would reveal it in the same second
     run: `__G.farm.collectKitch()`,
   },
   'mill-grind': {
@@ -927,6 +938,9 @@ const NODE = {
   'harvest-double-chance': (a, st) => [a.actHarvest(P0(st)), a.levelUps()],
   'harvest-golden-levelup': (a, st) => [a.actHarvest(P0(st)), a.levelUps()],
   'harvest-refused-unripe': (a, st) => a.actHarvest(P0(st)),
+  'land-buy': (a) => a.actBuyLand('n'),
+  'land-buy-corner': (a) => a.actBuyLand('nw'),
+  'land-buy-refused': (a) => a.actBuyLand('nw'),
   'buy-expansion': (a) => a.actBuyExpansion(0),
   'buy-expansion-refused': (a) => a.actBuyExpansion(0),
   'buy-expansion-planks': (a) => a.actBuyExpansion(4),

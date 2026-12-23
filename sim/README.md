@@ -131,6 +131,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `pouch-cap` | Paid nail pouches bought in one week (from Monday midnight ET) never pass the cap of 2 |
 | `free-placement` | No two plots, buildings or pieces on one tile, nothing planted under a sprinkler, one road piece per tile (road may lie under anything but the pond), sane counts of put-away plots, and no more old-price pieces listed (`oldPaid`) than stand on the farm |
 | `hall` | Grange Hall rooms finished in order, nothing given beyond what the open room takes, building only once it has everything |
+| `land` | Every parcel owned is a known one, once each, corners only after a neighbour, and nothing stands on land that is not owned |
 | `plots-kept` | Plots on the farm + put away only change by the land bought |
 | `xp-level-monotonic` | XP and level never go down |
 | `no-duplicate-rewards` | Claimed quests, quest chest, achievement tiers, journal tiers, daily gift never become claimable again |
@@ -300,6 +301,10 @@ Two resources can hold up one purchase at the same time, so delays of different 
 ## The Old Grange Hall (Dec 22)
 
 The `hall` system lets the players restore the hall with the game's own rules (`actHallReveal`, `actHallGive`, `actHallOpen`, `actCafeSell`; rooms in `HALL`, `03_state.js`). It is part of `all` and, since Rob approved it on Dec 22, of `approved`. Once a session (`visitChance`) the player opens a finished room, sells the cafe's daily special, answers the second Town Board request once the hall is whole, and gives goods nothing else needs plus gold above `goldReserve` and the price of the next purchase. `plansGoods`, `plotShare` and `buildsForGoods` say how far they plan crops and buildings for it. Reports: `hall<Room>Day` (day each room was opened), `hallTotalDays`, `hallGoldGiven`.
+
+## Land for sale (Dec 23)
+
+`--systems approved,land` lets the players buy the eight parcels around the farm with the game's own rule (`actBuyLand`; parcels in `LAND`, prices in `LAND_COST`, `00_config.js`). It is part of `all`, not of `approved` until Rob approves a new baseline. Land comes last in a session: the player buys the next parcel (`landNext`, the game's own order rule) once the gold left stays above `goldReserve` and the price of the next purchase. The simulated players do not build on the new land, so the runs measure land as a gold sink only. Reports: `landParcels`, `land<n>Day` (day each parcel was bought), `landGold`, and 'new land' in the spending table.
 
 ## Calibration: recording a playtest
 

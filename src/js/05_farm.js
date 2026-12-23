@@ -28,13 +28,13 @@ const pondAt=()=>{const o=(G.st.deco||[]).find(o=>o.k==='farm_pond');return o&&[
 class Farm extends Phaser.Scene{
   constructor(){super('farm')}
   create(){
-    G.farm=this;const st=G.st;G.movO=G.movB=G.movP=G.movN=null;applyBpos();spotsSettle();dropCleared();{const h=DECOR.find(d=>d.k==='house');if(h){h.x=HOME_X;h.y=HOME_Y}}if(G.groundKey!==groundKey())bakeGround(this);if(bakeryMigrate())save();
+    G.farm=this;const st=G.st;G.movO=G.movB=G.movP=G.movN=null;applyBpos();spotsSettle();dropCleared();{const h=DECOR.find(d=>d.k==='house');if(h){h.x=HOME_X;h.y=HOME_Y}}if(bakeryMigrate())save();
     // scene.restart (Start over) reuses this object: drop references to objects destroyed by the old run
     this.hallTill=0;this.vil=null;this.carp=null;this.ped=null;this.mayor=null;this.moving=null;this.vSpots={};this.edge=null;this.fmHeld=null;this.fmTill=0;this.fmJob=null;this.fmJobT=null;this.fmPath=null;this.fmTw=null;this.fmFt=null;this.fmBusy=0;this.binBub=null;this.qb=null;this.qbBub=null;this.coopObjs=[];this.coopBub=null;this.coopSpr=null;this.hens=[];this.coopAnim=null;this.millAnim=null;this.millObjs=[];this.millBub=null;this.millBar=null;this.millSpr=null;this.millBody=null;this.millSite=null;this.millBuilding=false;this.sign=null;this.lateObjs=[];this.kitchBub=null;this.lateAnim=null;this.kitchBuilding=false;this.dragTool=false;this.ctxTool=null;
-    this.groundImg=this.layShow(this.add.image(0,0,'ground').setOrigin(0).setDepth(-10000));this.decorImgs=[];this.wxKey=null;
-    this.roadImg=null;this.pondObjs=[];DECOR.forEach(d=>{const s=this.add.image(d.x,d.y,d.k).setOrigin(.5,1).setDepth(d.y);d.spr=s;d.sh=null;if(d.k!=='house'){this.layShow(s);if(d.k!=='fence')d.sh=this.layShow(this.add.image(d.x,d.y-1,natShade(this,d.k.startsWith('tree'),seasonIdx())).setDepth(-9900))}if(d.k==='house'){this.houseSpr=s;this.buildHome()}if(d.k.startsWith('tree')||d.k==='bush')this.decorImgs.push({d,s})});this.applySeason();this.nightRect=this.add.rectangle(0,0,WW,WH,0x1a2550,0).setOrigin(0).setDepth(8500);this.glows=[];this.glowA=0;
+    this.groundImg=this.layShow(this.add.image(WORLD.c0*T,WORLD.r0*T,seasonGround(this,seasonIdx())).setOrigin(0).setDepth(-10000));this.decorImgs=[];this.wxKey=null;
+    this.roadImg=this.roadOn=null;this.pondObjs=[];this.woodObjs=[];this.landSigns={};DECOR.forEach(d=>this.natSpr(d));this.applySeason();this.nightRect=this.add.rectangle(WORLD.c0*T,WORLD.r0*T,(WORLD.c1-WORLD.c0+1)*T,(WORLD.r1-WORLD.r0+1)*T,0x1a2550,0).setOrigin(0).setDepth(8500);this.glows=[];this.glowA=0;
     // fireflies / magic motes
-    for(let i=0;i<10;i++){const m=this.add.image(Math.random()*WW,Math.random()*WH,'px').setDepth(9000).setTint(0xfff3a6).setAlpha(0);this.tweens.add({targets:m,alpha:{from:0,to:.8},y:'-=10',x:'+='+(Math.random()*10-5),duration:2600,yoyo:true,repeat:-1,delay:Math.random()*4000})}
+    const b0=landBox();for(let i=0;i<10;i++){const m=this.add.image(b0.x+Math.random()*b0.w,b0.y+Math.random()*b0.h,'px').setDepth(9000).setTint(0xfff3a6).setAlpha(0);this.tweens.add({targets:m,alpha:{from:0,to:.8},y:'-=10',x:'+='+(Math.random()*10-5),duration:2600,yoyo:true,repeat:-1,delay:Math.random()*4000})}
     const at0=G.fmAt&&G.st.tut>=99&&this.fmRest(...G.fmAt)?this.fmTake(...G.fmAt):null,fs=at0||this.spotFor('fm',STOP_X-20,PATH_Y,1)/* moving a building redraws the farm: he stays where he was */,fm=this.add.image(fs.x,fs.y,'farmer',0).setScale(.5).setOrigin(.5,1).setDepth(fs.y);this.fmY=fs.y; /* Rob: farmer stands where villagers stop, facing them */this.fmSh=this.add.ellipse(fm.x,fm.y-1,10,3,0x000000,.2).setDepth(-4000);this.farmer=fm;this.fmBreathe();this.farmerLife();
     this.pmap=new Map();this.vis=new Map();
     st.plots.forEach(p=>this.addPlot(p,false));
@@ -47,7 +47,7 @@ class Farm extends Phaser.Scene{
     this.emGreen=this.add.particles(0,0,'pGreen',{speed:{min:25,max:70},angle:{min:200,max:340},gravityY:150,lifespan:500,emitting:false}).setDepth(8000);
     this.emSpark=this.add.particles(0,0,'pSpark',{speed:{min:10,max:40},lifespan:600,scale:{start:1,end:0},emitting:false}).setDepth(8001);
     this.emHeart=this.add.particles(0,0,'heart',{speed:{min:15,max:30},angle:{min:240,max:300},gravityY:-20,lifespan:900,scale:{start:.7,end:.3},alpha:{start:1,end:0},emitting:false}).setDepth(8001);
-    const cam=this.cameras.main;cam.setBounds(0,0,WW,WH);/* FJ-005: bounds = painted ground, no dark gutters at the map edge */cam.setRoundPixels(false);
+    const cam=this.cameras.main;this.camBounds();cam.setRoundPixels(false);
     if(!G.viewSet){G.viewSet=1;this.openView();if(G.st.moreOpen)G.st.moreOpen=false}else this.fit();
     if(!G.visHook){G.visHook=1;document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const f=G.farm;if(!f||!f.scene.isActive())return;G.st.moreOpen=false;if(G.ui&&!G.ui.modal&&G.ui.refreshHud)G.ui.refreshHud();f.openView()})} /* Rob: opening or reopening the game starts with the menu collapsed and the farm centered */
     this.ptrs=new Map();
@@ -71,7 +71,7 @@ class Farm extends Phaser.Scene{
     if(on){G.layout=true;this.layCam={x:c.midPoint.x,y:c.midPoint.y,z:c.zoom};this.layView=null;this.layHid=new Set();this.events.on('addedtoscene',this.layHide,this);
       const show=new Set([this.groundImg,this.decoGrid,this.pvF,...this.weeds,...DECOR.filter(d=>d.k!=='house').map(d=>d.spr)]);this.children.list.forEach(o=>{if(!show.has(o))this.layHide(o)});this.layoutTick();return}
     G.layout=false;const b=this.layCam;this.events.off('addedtoscene',this.layHide,this);this.layHid.forEach(o=>{o.cameraFilter&=~c.id});this.layObjs().forEach(o=>o.destroy());this.layCam=this.layView=this.layHid=this.layG=this.layV=this.layQ=null;this.layT=[];
-    c.setBackgroundColor(this.layBg);c.setBounds(0,0,WW,WH);c.setZoom(this.zlim(b.z));c.centerOn(b.x,b.y)}
+    c.setBackgroundColor(this.layBg);this.camBounds();c.setZoom(this.zlim(b.z));c.centerOn(b.x,b.y)}
   /* what moves goes unseen by the camera, also when it is added later (a scene event). Its own visible and alpha stay untouched, so nothing
      else has to be put back. layShow is for the few things that stay: scenery, the tile grid, footprints and the boxes themselves */
   layHide(o){const id=this.cameras.main.id;if(o.cameraFilter&id)return;o.cameraFilter|=id;this.layHid.add(o)}
@@ -80,7 +80,9 @@ class Farm extends Phaser.Scene{
   /* the part of the screen between the top bar and the Build panel */
   layOpen(){const top=62*G.S,bot=G.ui.decoPH||0,c=this.cameras.main;return{top,bot,w:c.width,h:c.height-top-bot}}
   /* room past the map edge, so every tile can be brought into the open part and a farm smaller than the screen sits in its middle */
-  layBounds(){const c=this.cameras.main;if(!G.layout)return;const v=this.layOpen(),z=c.zoom,px=Math.max(0,(v.w/z-WW)/2),py=Math.max(0,(v.h/z-WH)/2);c.setBounds(-px,-py-v.top/z,WW+px*2,WH+py*2+(v.top+v.bot)/z)}
+  layBounds(){const c=this.cameras.main;if(!G.layout)return;const v=this.layOpen(),b=landBox(),z=c.zoom,px=Math.max(0,(v.w/z-b.w)/2),py=Math.max(0,(v.h/z-b.h)/2);c.setBounds(b.x-px,b.y-py-v.top/z,b.w+px*2,b.h+py*2+(v.top+v.bot)/z)}
+  /* the view stays on the player's land and a strip of forest round it, so no dark gutters at the edge */
+  camBounds(){const b=landBox(LAND_EDGE);this.cameras.main.setBounds(b.x,b.y,b.w,b.h)}
   /* the boxes: [color, first column, first row, columns, rows, name, icon key] */
   layList(){const st=G.st,m=this.moving,pv=G.deco&&G.deco.pv,out=[],B=(k,t,o)=>out.push([BSMALL[k]?0xc79bf0:0xf2b04a,t[0],t[1],t[2]-t[0]+1,t[3]-t[1]+1,LAY_NAME[k]||bItem(k).name,k,o]),
       D=(k,c,r,o)=>{const d=decoOf(k),h=d.rows||1;out.push([d.g?0xd8c8a4:isBuild(d)?0x74cf8c:0xf4a6c8,c,r-h+1,d.w||1,h,d.name,/* a road is many single tiles: no icon on each */d.road?null:k,o])};
@@ -94,10 +96,10 @@ class Farm extends Phaser.Scene{
   layIcon(k,x,y,s){let im;const g=bGhost(k);if(g&&!bItem(k)){im=this.add.image(x,y,g[0],k==='home'?homeTier():g[1]==='v6'?V6F.idle:g[1]);im.setScale(s/Math.max(im.width,im.height))}
     else{const i=G.ui.bIcon(k,0,0),q=G.ui.img(0,0,'b_mill',1);im=this.add.image(x,y,i.texture.key,i.frame.name).setOrigin(i.originX,i.originY).setScale(i.scaleX*s/q.displayWidth);i.destroy();q.destroy()}return im}
   /* each frame: redraw the boxes only when a piece changed (layNew, or the carried or previewed one is on another tile), refit the labels only when the zoom did */
-  layoutTick(){const m=this.moving,pv=G.deco.pv,z=this.cameras.main.zoom,bot=G.ui.decoPH,at=m&&m.gh?m.c*1e3+m.r*2+(m.ok?1:0):pv?1e6+pv.c*1e3+pv.r*2+(pv.ok?1:0):-1,fresh=!this.layG||!this.layG.scene;
+  layoutTick(){const m=this.moving,pv=G.deco.pv,z=this.cameras.main.zoom,bot=G.ui.decoPH,at=m&&m.gh?['m',m.c,m.r,m.ok].join():pv?['p',pv.c,pv.r,pv.ok].join():'',fresh=!this.layG||!this.layG.scene;
     if(fresh){/* just switched on, or the farm was redrawn */const S=o=>this.layShow(o);this.layT=[];this.layBg=this.cameras.main.backgroundColor.rgba;this.layGk=null;
-      this.layV=S(this.add.rectangle(-2000,-2000,WW+4000,WH+4000,0xf3efdc,.42).setOrigin(0).setDepth(8800));this.layG=S(this.add.graphics().setDepth(8900));
-      /* the tiles as a faint checkerboard: thin lines drop out when zoomed far out */const q=this.layQ=S(this.add.graphics().setDepth(8850)).fillStyle(0x3f5f30,.13);for(let r=0;r<WH/T;r++)for(let c=r%2;c<WW/T;c+=2)q.fillRect(c*T,r*T,T,T)}
+      this.layV=S(this.add.rectangle(WORLD.c0*T-2000,WORLD.r0*T-2000,(WORLD.c1-WORLD.c0)*T+4000,(WORLD.r1-WORLD.r0)*T+4000,0xf3efdc,.42).setOrigin(0).setDepth(8800));this.layG=S(this.add.graphics().setDepth(8900));
+      /* the tiles as a faint checkerboard: thin lines drop out when zoomed far out */const q=this.layQ=S(this.add.graphics().setDepth(8850)).fillStyle(0x3f5f30,.13);const b=landBox();for(let r=b.r0;r<=b.r1;r++)for(let c=b.c0;c<=b.c1;c++)if((c+r)%2===0&&landMine(c,r))q.fillRect(c*T,r*T,T,T)}
     /* past the map edge: this season's grass */const gk=this.groundImg.texture.key;if(gk!==this.layGk){this.layGk=gk;const p=this.textures.getPixel(4,4,gk);this.cameras.main.setBackgroundColor(p?p.color:0x7fae5a)}
     const redraw=fresh||this.layNew||at!==this.layAt;if(redraw){this.layNew=false;this.layAt=at;this.layDraw()}
     if(redraw||z!==this.layZ||bot!==this.layBot){this.layZ=z;this.layBot=bot;this.layBounds();this.layT.forEach(t=>this.layFit(t,z))}}
@@ -112,7 +114,7 @@ class Farm extends Phaser.Scene{
     const n=[nm,nm2].find(o=>o&&Math.max(o.displayWidth,sz.displayWidth)<=bw-2&&o.displayHeight+sz.displayHeight<=bh-1);
     if(n){const H=n.displayHeight+sz.displayHeight;n.setVisible(true).y=cy-H/2+n.displayHeight/2;sz.setVisible(true).setPosition(cx,cy+H/2-sz.displayHeight/2);return}
     const s=Math.min(bh-1,18*G.S/z),all=s+sz.displayWidth,both=all<=bw-1;ic.setVisible(true).setScale(t.ic0*s).x=both?cx-all/2+s/2:cx;if(both)sz.setVisible(true).setPosition(cx+all/2-sz.displayWidth/2,cy)}
-  zlim(z){/* FJ-005: never zoom out past the map edge, so no green gutters on wide screens */const c=this.cameras.main,v=G.layout&&this.layOpen(),lo=v?/* the whole farm */Math.min(v.w/WW,v.h/WH):Math.max(G.z0*.45,c.width/WW,c.height/WH);return Phaser.Math.Clamp(z,lo,Math.max(lo,G.z0*1.6))}
+  zlim(z){/* FJ-005: never zoom out past the map edge, so no green gutters on wide screens */const c=this.cameras.main,v=G.layout&&this.layOpen(),b=landBox(v?[0,0,0]:Array(3).fill(LAND_EDGE[0])),lo=v?/* the whole farm */Math.min(v.w/b.w,v.h/b.h):Math.max(G.z0*ZOOM_MIN,c.width/b.w,c.height/b.h);return Phaser.Math.Clamp(z,lo,Math.max(lo,G.z0*1.6))}
   toWorld(sx,sy){const c=this.cameras.main;return{x:c.scrollX+c.width/2+(sx-c.width/2)/c.zoom,y:c.scrollY+c.height/2+(sy-c.height/2)/c.zoom}}
   toScreen(wx,wy){const c=this.cameras.main;return{x:(wx-c.scrollX-c.width/2)*c.zoom+c.width/2,y:(wy-c.scrollY-c.height/2)*c.zoom+c.height/2}}
   zoomAt(z,sx,sy){const c=this.cameras.main,w=this.toWorld(sx,sy);z=this.zlim(z);c.setZoom(z);this.layBounds();c.scrollX=w.x-c.width/2-(sx-c.width/2)/z;c.scrollY=w.y-c.height/2-(sy-c.height/2)/z;this.camMoved()}
@@ -146,7 +148,7 @@ class Farm extends Phaser.Scene{
     s.setInteractive(new Phaser.Geom.Rectangle(4,2,24,28),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',ptr=>{ptr.__ui=ptr.downTime;if(G.ui.modal||G.deco)return;this.petTap()});
     {const b=O(this.add.image(artMid(bed)-7.5,Math.min(artTop(bed),artTop(s))-BUB_GAP,'bubble').setOrigin(0,1).setDepth(9001));this.tweens.add({targets:b,y:b.y-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.petBub=b;b.setVisible(!p.has||petCanLevel())}
     if(!this.petAnim)this.petAnim=this.time.addEvent({delay:900,loop:true,callback:()=>this.petStep()});
-    if(arrive){/* the new pet trots in from the path and hops into its bed */s.setPosition(Math.min(WW-8,PET_X+70),PET_Y+PATH_Y-BDEF.pet[1]);s.sh.setPosition(s.x,s.y);this.petWalk(PET_X,PET_Y,()=>{s.dir=0;this.petF(5);const h=this.add.image(s.x,s.y-16,'hearts8',0).setScale(.6).setDepth(9002);this.tweens.add({targets:h,y:h.y-10,alpha:0,duration:900,onComplete:()=>h.destroy()});Snd.heart&&Snd.heart()},22);return}
+    if(arrive){/* the new pet trots in from the path and hops into its bed */s.setPosition(Math.min((landBox().c1+1)*T-8,PET_X+70),PET_Y+PATH_Y-BDEF.pet[1]);s.sh.setPosition(s.x,s.y);this.petWalk(PET_X,PET_Y,()=>{s.dir=0;this.petF(5);const h=this.add.image(s.x,s.y-16,'hearts8',0).setScale(.6).setDepth(9002);this.tweens.add({targets:h,y:h.y-10,alpha:0,duration:900,onComplete:()=>h.destroy()});Snd.heart&&Snd.heart()},22);return}
     this.petStep()}
   petF(c){const s=this.petSpr;if(s&&s.active)s.setFrame(s.dir*6+c)}
   petStep(){const s=this.petSpr;if(!s||!s.active||s.busy)return;const nl=nightLevel(),r=Math.random();
@@ -210,9 +212,13 @@ class Farm extends Phaser.Scene{
     /* Rob (Dec 18): spring petals stay but very sparse: a few single petals drift in UI.buildWeather instead of the full-map overlay */
     if(si===2&&has('leaf21')){let n=0;this.decorImgs.forEach(({d,s:sp})=>{if(n>=8||!d.k.startsWith('tree'))return;n++;A(this.add.image(d.x+(n%2?9:-9),d.y+1,'leaf21',n%2).setOrigin(.5,1).setScale(.5).setDepth(d.y-1))})}
     if(si===3&&has('snowman21')){if(tileFree(23,16,{k:'_life'}))A(this.add.image(23.7*T,16*T+13,'snowman21').setOrigin(.5,1).setScale(.5).setDepth(16*T+13));DECOR.forEach(d=>{if(d.k==='fence')A(this.add.image(d.x,d.y-15,'lant21').setOrigin(.5,0).setScale(.5).setDepth(d.y+1))})}}
-  applySeason(){const si=seasonIdx();this.groundImg.setTexture(seasonGround(this,si));DECOR.forEach(d=>{if(d.sh&&d.sh.scene)d.sh.setTexture(natShade(this,d.k.startsWith('tree'),si))});this.seasonDress(si);if(this.lifeObjs&&this.lifeSi!==si){this.lifeSi=si;this.buildLife()}
-    this.decorImgs.forEach(({d,s})=>{this.tweens.killTweensOf(s);if(d.k==='bush'){s.setTexture('bush8',si).setOrigin(.5,22/32).setScale(.5);return}
-      s.setTexture('trees8',si).setOrigin(.5,84/96).setScale(.62);this.tweens.add({targets:s,scaleX:{from:.62,to:.62*1.03},duration:2200+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})})}
+  applySeason(){const si=seasonIdx();this.groundImg.setTexture(seasonGround(this,si));DECOR.forEach(d=>{if(d.sh&&d.sh.scene)d.sh.setTexture(natShade(this,shadeOf(d),si))});this.woodObjs.forEach(o=>o.art?o.setTexture(o.art+si):o.wood?o.setFrame(si):o.shade&&o.setTexture(natShade(this,'wood',si)));this.seasonDress(si);if(this.lifeObjs&&this.lifeSi!==si){this.lifeSi=si;this.buildLife()}
+    this.decorImgs.forEach(o=>this.natDress(o,si))}
+  /* one tree, bush, rock, stump, fence piece or the farmhouse on the farm, with its shadow */
+  natSpr(d){const s=this.add.image(d.x,d.y,d.k).setOrigin(.5,1).setDepth(d.y),sh=()=>this.add.image(d.x,d.y-1,natShade(this,shadeOf(d),seasonIdx())).setDepth(-9900);d.spr=s;d.sh=null;if(d.k==='house'){d.sh=sh();this.houseSpr=s;this.buildHome();return}this.layShow(s);if(d.k!=='fence')d.sh=this.layShow(sh());
+    if(d.k.startsWith('tree')||d.k==='bush'){const o={d,s};this.decorImgs.push(o);return o}}
+  natDress({d,s},si){this.tweens.killTweensOf(s);if(d.k==='bush'){s.setTexture('bush8',si).setOrigin(.5,22/31).setScale(.5);return}
+      s.setTexture('trees8',si).setOrigin(.5,84/96).setScale(.62);this.tweens.add({targets:s,scaleX:{from:.62,to:.62*1.03},duration:2200+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})}
   // festival days: flags strung along the top edge of the farm path
   // dark tint over the world + warm glows on windows, buildings and lampposts
   ensureGlowTex(){if(this.textures.exists('glow'))return;const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,214,140,0.95)');g.addColorStop(.35,'rgba(255,180,90,0.45)');g.addColorStop(1,'rgba(255,160,60,0)');x.fillStyle=g;x.fillRect(0,0,64,64);this.textures.addCanvas('glow',cv)}
@@ -223,8 +229,8 @@ class Farm extends Phaser.Scene{
   updateNight(){if(!this.nightRect)return;const n=nightLevel(),col=n.dusk>0?Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(0x1a2550),Phaser.Display.Color.ValueToColor(0xff8a3c),100,Math.round(n.dusk*100)):null;
     this.nightRect.setFillStyle(col?Phaser.Display.Color.GetColor(col.r,col.g,col.b):0x1a2550,n.d+(n.dusk>0?.08*n.dusk:0));const ga=Math.min(1,n.d/NIGHT_A)*.85;if(Math.abs(ga-this.glowA)>.01||!this.glows.length){this.glowA=ga;if(!this.glows.length&&ga>0)this.buildGlows();this.glows.forEach(g=>g.setAlpha(ga))}}
   /* ---- farm life (Rob, Dec 15): ground decor + birds, squirrel, rabbit, butterflies, ducks in the empty space ---- */
-  lifeFree(c,r){if(c<2||r<3||c>33||r>37)return false;try{return quietTile(c,r)&&tileFree(c,r,{k:'_life'})&&tileFree(c,r,{k:'_life',g:1})}catch(e){return false}}
-  lifeSpot(R){for(let i=0;i<40;i++){const c=1+Math.floor(R()*34),r=2+Math.floor(R()*37);if(this.lifeFree(c,r))return [c,r]}return null}
+  lifeFree(c,r){try{return quietTile(c,r)&&tileFree(c,r,{k:'_life'})&&tileFree(c,r,{k:'_life',g:1})}catch(e){return false}}
+  lifeSpot(R){const b=landBox();for(let i=0;i<40;i++){const c=b.c0+1+Math.floor(R()*(b.cols-2)),r=b.r0+2+Math.floor(R()*(b.rows-3));if(this.lifeFree(c,r))return [c,r]}return null}
   buildLife(){(this.lifeObjs||[]).forEach(o=>o.destroy());this.lifeObjs=[];if(!this.textures.exists('bird23'))return;const L=o=>{this.lifeObjs.push(o);return o},R=rng(23),si=seasonIdx();
     // ground decor: flowers, tufts, mushrooms, berry bushes, mossy logs (fixed spots, skips anything the player has built)
     const kinds=si===3?[4,5,7,4,5]:[0,1,2,4,5,3,6,7,4,5,0,1];for(let i=0;i<26;i++){const sp=this.lifeSpot(R);if(!sp)continue;const [c,r]=sp,f=kinds[i%kinds.length],x=c*T+8+Math.floor(R()*6-3),y=r*T+14;L(this.add.image(x,y,'gdeco23',f).setOrigin(.5,26/32).setScale(.5).setDepth(y-2).setTint(si===3?0xdfe8f5:0xffffff))}
@@ -240,7 +246,7 @@ class Farm extends Phaser.Scene{
       rb.on('pointerdown',q=>{q.__ui=q.downTime;if(G.ui.modal||G.deco)return;hop(4)});L(this.time.addEvent({delay:2200,loop:true,callback:()=>{const r=Math.random();if(r<.35)hop(1+Math.floor(Math.random()*3));else if(r<.6&&!rb.hop){rb.setFrame(3);this.time.delayedCall(300,()=>rb.active&&!rb.hop&&rb.setFrame(0))}}}))}}
     // butterflies around the flowers (not in winter, not at night)
     if(si!==3)for(let i=0;i<3;i++){const p=spot();if(!p)continue;const bf=L(this.add.image(p.x,p.y-10,'bfly23',i*2).setScale(.5).setDepth(9000));bf.row=i;let f=0;L(this.time.addEvent({delay:140,loop:true,callback:()=>{f^=1;bf.setFrame(bf.row*2+f);bf.setVisible(!isNight())}}));
-      const wander=()=>{if(!bf.active)return;const tx=Phaser.Math.Clamp(bf.x+(Math.random()-.5)*60,20,WW-20),ty=Phaser.Math.Clamp(bf.y+(Math.random()-.5)*40,40,WH-20);this.tweens.add({targets:bf,x:tx,y:ty,duration:2600+Math.random()*1800,ease:'Sine.InOut',onComplete:wander})};wander()}
+      const wander=()=>{if(!bf.active)return;const b=landBox(),tx=Phaser.Math.Clamp(bf.x+(Math.random()-.5)*60,b.x+20,b.x+b.w-20),ty=Phaser.Math.Clamp(bf.y+(Math.random()-.5)*40,b.y+40,b.y+b.h-20);this.tweens.add({targets:bf,x:tx,y:ty,duration:2600+Math.random()*1800,ease:'Sine.InOut',onComplete:wander})};wander()}
     // ducks on the pond (not in winter)
     const po=pondAt();if(si!==3&&po)for(let i=0;i<2;i++){const [px,py]=po,dk=L(this.add.image(px,py,'duck23',i*3).setScale(.5).setDepth(py+6));let f=0,a=i*Math.PI;L(this.time.addEvent({delay:400,loop:true,callback:()=>{f^=1;if(Math.random()<.04){dk.setFrame(i*3+2);return}dk.setFrame(i*3+f)}}));
       L(this.time.addEvent({delay:50,loop:true,callback:()=>{a+=.004*(i?1:-1);const nx=px+Math.cos(a)*30,ny=py+2+Math.sin(a)*14;dk.setFlipX(nx<dk.x);dk.setPosition(nx,ny)}}))}
@@ -248,11 +254,15 @@ class Farm extends Phaser.Scene{
   birdFly(b,to){if(!b.active||b.flying||!to)return;b.flying=1;b.setFlipX(to.x<b.x);let f=0;const ev=this.time.addEvent({delay:90,loop:true,callback:()=>{f^=1;b.active&&b.setFrame(b.row*5+3+f)}});b.setDepth(9000);const mx=(b.x+to.x)/2,my=Math.min(b.y,to.y)-40,o={t:0},x0=b.x,y0=b.y;
     this.tweens.add({targets:o,t:1,duration:1400,ease:'Sine.InOut',onUpdate:()=>{const t=o.t;b.setPosition((1-t)*(1-t)*x0+2*(1-t)*t*mx+t*t*to.x,(1-t)*(1-t)*y0+2*(1-t)*t*my+t*t*to.y)},onComplete:()=>{ev.remove();b.flying=0;if(b.active){b.setFrame(b.row*5);b.setDepth(b.y)}}})}
   buildDeco(){this.layNew=true;(this.decoObjs||[]).forEach(o=>o.destroy());this.decoObjs=[];(G.st.deco||[]).forEach(o=>{if(o!==G.movO&&!decoOf(o.k).road)this.decoObjs.push(this.decoSprite(o))});this.paintGround();this.buildGlows();if(this.refreshHives)this.refreshHives();if(this.lifeObjs&&!this.moving)this.buildLife();if(!this.moving)this.afterBuild()}
-  /* the road is one picture under everything that stands on the farm, painted again when a road tile came, went or moved. The pond's glints follow the pond */
-  paintGround(){const ts=G.st.deco.filter(o=>o!==G.movO&&decoOf(o.k).road),k=ts.map(o=>o.c*64+o.r).sort((a,b)=>a-b).join();
-    if(k!==this.roadKey||!this.roadImg){this.roadKey=k;const cs=WW/T,rs=WH/T,m=new Uint8Array(cs*rs),tiles=[];ts.forEach(o=>m[o.r*cs+o.c]=1);
-      /* nothing can be placed on the outermost tiles, so a road that reaches them runs on off the farm */const cl=(v,a,b)=>v<a?a:v>b?b:v,has=(c,r)=>!!m[cl(r,2,rs-2)*cs+cl(c,1,cs-2)];for(let r=0;r<rs;r++)for(let c=0;c<cs;c++)if(has(c,r))tiles.push([c,r]);
-      paintRoad(new PG(WW,WH),has,tiles).tex(this,'road');if(this.roadImg)this.roadImg.destroy();this.roadImg=this.add.image(0,0,'road').setOrigin(0).setDepth(-9800)}
+  /* The road is one picture under everything that stands on the farm. When a road tile came, went or moved, only the tiles near it are painted again (an edge
+     looks two tiles far). Nothing can be placed on the rim of the player's land, so a road that leads up to it runs on into the forest or off the map. The pond's
+     glints follow the pond. */
+  paintGround(){const X=-WORLD.c0*T,Y=-WORLD.r0*T,K=(c,r)=>c*4096+r,on=new Map(),old=this.roadOn,ts=G.st.deco.filter(o=>o!==G.movO&&decoOf(o.k).road);ts.forEach(o=>on.set(K(o.c,o.r),[o.c,o.r]));
+    ts.forEach(o=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{if(roadAt(o.c-a,o.r-b))for(let i=1;i<LAND_EDGE[1]+2;i++){const c=o.c+a*i,r=o.r+b*i;if(landIn(c,r))break;on.set(K(c,r),[c,r])}}));
+    const dirty=new Map(),mark=([c,r])=>{for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)dirty.set(K(c+a,r+b),[c+a,r+b])};on.forEach((t,k)=>{if(!old||!old.has(k))mark(t)});if(old)old.forEach((t,k)=>{if(!on.has(k))mark(t)});
+    if(!old||dirty.size){const w=(WORLD.c1-WORLD.c0+1)*T,h=(WORLD.r1-WORLD.r0+1)*T;if(!this.textures.exists('road'))this.textures.createCanvas('road',w,h);else if(!old)this.textures.get('road').getContext().clearRect(0,0,w,h);
+      const tx=this.textures.get('road'),x=tx.getContext(),has=(c,r)=>on.has(K(c,r)),memo=new Map();dirty.forEach(([c,r],k)=>{x.clearRect(c*T+X,r*T+Y,T,T);if(!on.has(k)||!inRect(WORLD,c,r))return;const g=paintRoad(new PG(T,T),has,[[c,r]],c*T,r*T,memo),im=x.createImageData(T,T);
+        g.d.forEach((h,i)=>{if(h){const v=hexrgb(h);im.data.set([v[0],v[1],v[2],255],i*4)}});x.putImageData(im,c*T+X,r*T+Y)});tx.refresh();this.roadOn=on;if(!old||[...dirty.values()].some(([c,r])=>!landMine(c,r)))this.buildWoods();if(!this.roadImg)this.roadImg=this.add.image(-X,-Y,'road').setOrigin(0).setDepth(-9800)}
     const po=pondAt(),pk=po&&G.st.deco.find(o=>o.k==='farm_pond')!==G.movO?po.join():'';if(pk===this.pondKey&&this.pondObjs.length)return;this.pondKey=pk;this.pondObjs.forEach(o=>{this.tweens.killTweensOf(o);o.destroy()});this.pondObjs=[];if(!pk)return;
     for(let i=0;i<7;i++){const gl=this.add.image(po[0]-35+Math.random()*70,po[1]-18+Math.random()*36,'glint').setDepth(-5289).setAlpha(0);this.pondObjs.push(gl);this.tweens.add({targets:gl,alpha:{from:0,to:.9},x:'+=3',duration:1400,yoyo:true,repeat:-1,delay:Math.random()*3000,hold:300,repeatDelay:Math.random()*2500})}}
   decoSprite(o){const d=decoOf(o.k),x=o.c*T+8,y=o.r*T+8;if(d.shape)return this.add.image((o.c+d.w/2)*T,(o.r+1)*T,d.sh).setOrigin(.5,1).setDepth(-5290);if(d.g)return this.add.image(x,y,d.sh,d.f).setScale(.5).setDepth(-5300);const h=d.h||48;if(d.an)return setAnim(this,d,(o.c+d.w/2)*T,(o.r+1)*T).setScale(.5).setOrigin(.5,d.foot).setDepth(o.r*T+15);
@@ -262,7 +272,8 @@ class Farm extends Phaser.Scene{
   drawDecoGrid(){this.layNew=true;if(!this.decoGrid)this.decoGrid=this.layShow(this.add.graphics().setDepth(9000));const g=this.decoGrid;g.clear();const D=G.deco;if(!D)return;
     if(D.erase){g.fillStyle(0xff7a6a,.35);(G.st.deco||[]).forEach(o=>{const d=decoOf(o.k);if(d.shape){d.shape.forEach((n,i)=>g.fillRect((o.c+(d.w-n)/2)*T+1,(o.r-d.rows+1+i)*T,n*T-2,T));return}const n=d.set?d.rows:1;g.fillRect(o.c*T+1,(o.r-n+1)*T+1,(d.w||1)*T-2,n*T-2)});g.fillStyle(0xff7a6a,.2);G.st.plots.forEach(p=>{if(!p.crop&&!plotBlocked(p))g.fillRect(p.c*T+1,p.r*T+1,T-2,T-2)});return}
     const d=D.k==='plot'?PLOT_D:decoOf(D.k);if(!d){const it=D.k&&bItem(D.k);if(it&&it.bld)this.freeGrid(g,bPiece(it.k));return}if(d.sprk){g.fillStyle(0x6ec8ff,.18);(G.st.deco||[]).forEach(o=>{if(decoOf(o.k).sprk)g.fillRect((o.c-SPRK_R)*T,(o.r-SPRK_R)*T,(SPRK_R*2+1)*T,(SPRK_R*2+1)*T)})}this.freeGrid(g,d)}
-  freeGrid(g,d){/* Rob: on winter snow the white grid vanished, so snow gets a blue grid with an outline */const snow=seasonIdx()===3;g.fillStyle(snow?0x3b7be0:0xffffff,snow?.3:.16);g.lineStyle(1,snow?0x1f4fa8:0xffffff,snow?.6:.32);if(d.shape){/* a big round piece: the tiles it could cover, once each */const on=new Set();for(let r=2;r<WH/T-1;r++)for(let c=1;c<WW/T-1;c++)if(tileFree(c,r,d))for(let i=0;i<d.rows;i++)for(let j=0;j<d.w;j++)if(decoCov(d,c,r,c+j,r-i))on.add((r-i)*64+c+j);on.forEach(k=>{const c=k%64,r=(k-c)/64;g.fillRect(c*T+1,r*T+1,T-2,T-2);g.strokeRect(c*T+1.5,r*T+1.5,T-3,T-3)});return}for(let r=2;r<WH/T-1;r++)for(let c=1;c<WW/T-1;c++)if(tileFree(c,r,d)){g.fillRect(c*T+1,r*T+1,(d.w||1)*T-2,T-2);g.strokeRect(c*T+1.5,r*T+1.5,(d.w||1)*T-3,T-3)}}
+  freeGrid(g,d){/* Rob: on winter snow the white grid vanished, so snow gets a blue grid with an outline */const snow=seasonIdx()===3;g.fillStyle(snow?0x3b7be0:0xffffff,snow?.3:.16);g.lineStyle(1,snow?0x1f4fa8:0xffffff,snow?.6:.32);const b=landBox(),box=(c,r,w)=>{g.fillRect(c*T+1,r*T+1,w*T-2,T-2);g.strokeRect(c*T+1.5,r*T+1.5,w*T-3,T-3)},each=fn=>manyTiles(()=>{for(let r=b.r0;r<=b.r1;r++)for(let c=b.c0;c<=b.c1;c++)if(tileFree(c,r,d))fn(c,r)});
+    if(d.shape){/* a big round piece: the tiles it could cover, once each */const on=new Map();each((c,r)=>{for(let i=0;i<d.rows;i++)for(let j=0;j<d.w;j++)if(decoCov(d,c,r,c+j,r-i))on.set((c+j)+','+(r-i),[c+j,r-i])});on.forEach(([c,r])=>box(c,r,1));return}each((c,r)=>box(c,r,d.w||1))}
   decoAt(c,r){/* placed piece under a tile (tall pieces also answer for the tiles above them) */const st=G.st,D=G.deco;let best=null;(st.deco||[]).forEach(o=>{const d=decoOf(o.k);if(!d)return;if(d.g&&!D)return;if(d.shape){if(decoOn(o,c,r)&&!best)best=o;return}const up=G.layout?(d.rows||1)-1:d.fruit?3:d.g?0:d.gh||d.rows>2?2:1;if(c>=o.c&&c<o.c+(d.w||1)&&r<=o.r&&r>=o.r-up&&(!best||o.r>best.r||(!d.g&&decoOf(best.k).g)))best=o});return best}
   /* Rob: press and hold moves anything, in Build mode or not. A still finger for 450ms runs go(); lifting it sooner runs tap(). */
   holdSet(p,o,tap,go){clearTimeout(this.holdT);const h0=this.hold;if(h0&&h0.p!==p&&h0.p.isDown)this.ptrs.set(h0.p.id,{x:h0.p.x,y:h0.p.y});/* second finger: pd turns it into a pinch */const h={o,p,x:p.x,y:p.y,tap};this.hold=h;this.holdT=setTimeout(()=>{if(this.hold===h&&!this.moving&&p.isDown&&!G.ui.modal)go()},450)}
@@ -613,7 +624,29 @@ class Farm extends Phaser.Scene{
     const at=this.spotFor('sign',sx,sy,1),locked=G.st.level<e.lvl;const s=this.add.image(at.x,at.y,locked?'signL':'sign').setOrigin(.5,1).setDepth(at.y);this.sign=s;s.spot=at;s.ex=G.st.exp;
     s.setInteractive(new Phaser.Geom.Rectangle(-6,-6,28,30),Phaser.Geom.Rectangle.Contains);
     s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tweens.add({targets:s,scaleY:.85,scaleX:1.12,duration:70,yoyo:true});Snd.tap(.85);haptic();G.ev.emit('signTap',s.ex)})}
-  refreshSign(){this.buildExpansionArea()}
+  refreshSign(){this.buildExpansionArea();this.buildWoods()}
+  /* Where a parcel's signpost stands: at the middle of its side next to the player's land, moved along to where no tree on the farm hides it. */
+  landSpot(p){const n=p.by?LAND.find(q=>p.by.includes(q.id)&&landHas(q.id)):FARM0,side=n.c0>p.c1?[p.c1,null]:n.c1<p.c0?[p.c0,null]:n.r0>p.r1?[null,p.r1]:[null,p.r0],[a,b]=side[0]==null?[p.c0,p.c1]:[p.r0,p.r1],mid=(a+b)>>1;
+    const at=i=>side[0]==null?[i,side[1]]:[side[0],i],ok=([c,r])=>!DECOR.some(d=>d.k.startsWith('tree')&&Math.abs(d.x-c*T-8)<26&&d.y>r*T&&d.y<r*T+70)&&!(this.roadOn&&[-1,0,1].some(k=>this.roadOn.has((c+k)*4096+r)));
+    for(let i=0;i<=(b-a)/2-2;i++)for(const j of[mid+i,mid-i])if(ok(at(j)))return at(j);return at(mid)}
+  /* Woods over the strip of land in view that the player does not own: the deep part is one canopy (3 x 3 tiles a picture), and toward the farm it breaks up into
+     single trees, so there is no straight edge. A road that leads into it stays open. Each parcel that can be bought now has a "For sale" sign in a small clearing. */
+  buildWoods(){this.woodObjs.forEach(o=>o.destroy());this.woodObjs=[];this.landSigns={};const b=landBox(LAND_EDGE.map(n=>n+2)),si=seasonIdx(),W=o=>{this.woodObjs.push(o);return this.layShow(o)},signs=landOpen()?LAND.filter(landNext).map(p=>[p,...this.landSpot(p)]):[],
+      road=(c,r)=>!!this.roadOn&&this.roadOn.has(c*4096+r),any=(c0,r0,c1,r1,f)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)if(f(c,r))return true;return false},
+      deep=new Set(),cell=(c,r)=>deep.has(Math.floor(c/3)+','+Math.floor(r/3));
+    for(let r=WORLD.r0;r<=WORLD.r1;r+=3)for(let c=WORLD.c0;c<=WORLD.c1;c+=3)if(c<=b.c1&&c+2>=b.c0&&r<=b.r1&&r+2>=b.r0&&!any(c-2,r-2,c+4,r+4,landMine)&&!any(c-1,r-1,c+3,r+4,road)&&!signs.some(([,sc,sr])=>sc>c-3&&sc<c+5&&sr<=r+2&&sr>r-5))deep.add(c/3+','+r/3);
+    const put=(k,c,r,y,d)=>{const o=W(this.add.image(c*T,y,k+si).setOrigin(0,k==='wood36'?0:1).setScale(.5).setDepth(d));Object.assign(o,{wood:1,art:k,c:c+1,r:r+1})};
+    deep.forEach(k=>{const [c,r]=k.split(',').map(n=>n*3);put('wood36',c,r,r*T,-9930);if(!cell(c,r+3)&&r+3<=WORLD.r1)put('woodrim36',c,r,(r+3)*T+14,-9929);/* bushes round its other sides */const bush=(x,y)=>{const n=roadHash(x,y,7),o=W(this.add.image(x+n*6-3,y+n*8-4,'bush8',si).setOrigin(.5,22/31).setScale(.5+n*.2).setDepth(-9928+y/1e4));Object.assign(o,{wood:1,c:c+1,r:r+1})};
+      for(let i=4;i<50;i+=9){if(!cell(c,r-3))bush(c*T+i,r*T+5);if(!cell(c-3,r))bush(c*T+1,r*T+i);if(!cell(c+3,r))bush(c*T+47,r*T+i)}});
+    for(let y=b.y+10,i=0;y<b.y+b.h+30;y+=17,i++)for(let x=b.x+(i%2?14:0),j=0;x<b.x+b.w+12;x+=27,j++){const h=s=>roadHash(x,y,s),tx=x+h(1)*10-5,ty=y+h(2)*8-4,c=Math.floor(tx/T),r=Math.floor((ty-2)/T);if([-6,6].some(k=>[2,28].some(q=>landMine(Math.floor((tx+k)/T),Math.floor((ty-q)/T)))))continue;/* 28 px: no canopy over the last row things can stand on */
+      if(cell(c,r)&&cell(c,r-2)&&cell(c-1,r)&&cell(c+1,r))continue;if(any(c-1,r-2,c+1,r,road))continue;if(signs.some(([,sc,sr])=>Math.abs(sc*T+8-tx)<30&&ty>sr*T-10&&ty<sr*T+74))continue;
+      const s=.56+h(3)*.12,sh=W(this.add.image(tx,ty-2,natShade(this,'wood',si)).setDepth(-9940)),o=W(this.add.image(tx,ty,'trees8',si).setOrigin(.5,84/96).setScale(h(4)<.5?-s:s,s).setDepth(ty));sh.shade=1;Object.assign(o,{wood:1,c,r,sh})}
+    signs.forEach(([p,c,r])=>{const s=W(this.add.image(c*T+8,r*T+13,'landsign36').setScale(.75).setOrigin(.5,1).setDepth(r*T+13));this.landSigns[p.id]=s;s.setInteractive(new Phaser.Geom.Rectangle(-4,-4,40,40),Phaser.Geom.Rectangle.Contains);
+      s.on('pointerdown',q=>{q.__ui=q.downTime;if(G.ui.modal||G.deco)return;this.tweens.add({targets:s,scaleY:.64,scaleX:.84,duration:70,yoyo:true});Snd.tap(.85);haptic();G.ui.openLand(p.id)})})}
+  /* a parcel was bought (actBuyLand): the view goes there, the forest poofs away from the sign outward, and its own trees and rocks are left standing */
+  landBought(id){const p=LAND.find(q=>q.id===id),s=this.landSigns[id]||{x:(p.c0+p.c1)/2*T,y:(p.r0+p.r1)/2*T},all=this.woodObjs.filter(o=>o.wood&&inRect(p,o.c,o.r)),mine=all.filter(o=>!o.art);this.camBounds();this.panTo(Phaser.Math.Clamp(s.x,(p.c0+4)*T,(p.c1-3)*T),Phaser.Math.Clamp(s.y,(p.r0+4)*T,(p.r1-3)*T),null,700);
+    let far=0;const when=o=>300+Math.hypot(o.x-s.x,o.y-s.y)*2.2;all.forEach(o=>{if(o.art)this.tweens.add({targets:o,alpha:0,duration:350,delay:when(o),onStart:()=>this.emGreen.explode(8,o.x+24,o.y+(o.originY?-20:20))})});mine.forEach(o=>{const d=when(o);far=Math.max(far,d);this.tweens.add({targets:o,scaleY:0,scaleX:o.scaleX*1.2,duration:220,delay:d,ease:'Back.In',onComplete:()=>this.emGreen.explode(3,o.x,o.y-8)});if(o.sh)this.tweens.add({targets:o.sh,alpha:0,duration:300,delay:d})});[0,1,2,3].forEach(i=>this.time.delayedCall(350+i*(far/4),()=>Snd.pop()));
+    this.time.delayedCall(far+260,()=>{DECOR.forEach(d=>{if(!d.spr||!d.spr.scene){const o=this.natSpr(d);if(o)this.natDress(o,seasonIdx())}});this.roadOn=null;this.paintGround();this.buildWoods();this.seasonDress(seasonIdx());if(this.lifeObjs)this.buildLife();gEv('landUp',G.ui)})}
   /* land: the result of actBuyExpansion / expandLand (04b_rules.js); new land comes with starter seeds for every new plot */
   expand(land=expandLand()){const i=land.i,n=land.seeds,cb=land.carrots;
     this.time.delayedCall(900,()=>{G.ui.refreshHud();G.ui.toast(`You've received ${n} wheat seeds${cb?` and ${cb} carrot seeds`:''}!`)});let d=0;

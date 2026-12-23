@@ -147,6 +147,11 @@
       "plotShare": 0.5,
       "minGiftShare": 0.1,
       "goldReserve": 3000
+    },
+    "land": {
+      "_about": "New land around the farm (LAND, from L11): visitChance = chance per session to look at the signposts; buys the next parcel, in the table's order, when the gold is there above goldReserve plus the price of the next purchase. After the hall, which takes spare gold first.",
+      "visitChance": 0.7,
+      "goldReserve": 3000
     }
   },
   "payer": {
