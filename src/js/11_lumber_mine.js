@@ -3,18 +3,18 @@ class LumWorld extends Phaser.Scene{
   constructor(){super('lum')}
   create(){G.lw=this;this.time.addEvent({delay:1000,loop:true,callback:()=>seaApply(this,SEA_TEX.lum)});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.lum));this.felling=false;this.growing=false;this.nextSwing=0;const l=G.st.lum;
     this.add.image(0,0,'forestGround').setOrigin(0).setDepth(-1000);
-    LDECOR.forEach(d=>{const [sh,fr,oy]=LPROP[d.k],s=this.add.image(d.x,d.y,sh,fr).setOrigin(.5,oy).setScale(.5).setDepth(d.y);if(sh==='lbg')this.tweens.add({targets:s,scaleX:{from:.5,to:.515},duration:2400+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})});
+    LDECOR.forEach(d=>{const [sh,fr,oy]=LPROP[d.k],s=this.add.image(d.x,d.y,sh,fr).setOrigin(.5,oy).setScale(.5).setDepth(d.y);castShade(this,s,{still:1,...(sh==='lbg'?{grow:[5,2]}:{})});if(sh==='lbg')this.tweens.add({targets:s,scaleX:{from:.5,to:.515},duration:2400+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})});
     for(let i=0;i<12;i++){const m=this.add.image(Math.random()*LW,30+Math.random()*(LH-40),'px').setDepth(9000).setTint(0xfff3a6).setAlpha(0);this.tweens.add({targets:m,alpha:{from:0,to:.8},y:'-=10',x:'+='+(Math.random()*10-5),duration:2800,yoyo:true,repeat:-1,delay:Math.random()*4000})}
     // Oakley's stall: back, Oakley, front, log pile, speech bubble
     this.npc=traderStand(this,'oakley',LSX,LSY).npc;
-    this.add.image(LSX+28,LSY+6,'lprops',6).setOrigin(.5,.84).setScale(.5).setDepth(LSY+6);
+    castShade(this,this.add.image(LSX+28,LSY+6,'lprops',6).setOrigin(.5,.84).setScale(.5).setDepth(LSY+6),{still:1});
     this.sBub=this.add.container(LSX+16,LSY-44).setDepth(LSY+1);this.sBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.sBub.add(this.add.image(0,-7.5,'litems',1).setScale(.32));
     this.tweens.add({targets:this.sBub,y:LSY-46,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'});
     this.shopZone=this.add.zone(LSX,LSY-22,40,46).setInteractive();this.shopZone.on('pointerdown',p=>{p.__ui=p.downTime;const lu=G.lui;if(!lu||lu.modal||lu.blocking)return;
       this.tweens.add({targets:this.npc,scaleY:.44,scaleX:.56,duration:70,yoyo:true});Snd.tap(.9);haptic();lu.tryShop()});
     if(G.st.level>=PIG_UNLOCK&&this.textures.exists('pig21'))this.makePig();
     // the choppable tree, its stump and hit pips
-    this.tree=this.add.image(TRX,TRY,'ltree',TF.idle).setOrigin(.5,80/96).setScale(.5).setDepth(TRY);
+    this.tree=this.add.image(TRX,TRY,'ltree',TF.idle).setOrigin(.5,80/96).setScale(.5).setDepth(TRY);castShade(this,this.tree,{grow:[5,2],skip:TF.dug});
     this.pips=[0,1,2].map(i=>this.add.image(TRX+(i-1)*8,TRY-46,'pip0').setDepth(9100).setVisible(false));
     this.glowFx=this.add.particles(0,0,'pGlow',{x:{min:TRX-14,max:TRX+14},y:{min:TRY-38,max:TRY-14},speedY:{min:-12,max:-4},lifespan:1400,alpha:{start:1,end:0},frequency:180,emitting:false}).setDepth(TRY+5);
     // farmer + axe (placeholder: v1 farmer facing right with a swinging axe)
@@ -107,7 +107,7 @@ class MineWorld extends Phaser.Scene{
     this.shopZone=this.add.zone(MSX,MSY-22,48,46).setInteractive();this.shopZone.on('pointerdown',p=>{p.__ui=p.downTime;const mu=G.mui;if(!mu||mu.modal)return;this.tweens.add({targets:this.npc,scaleY:.44,scaleX:.56,duration:70,yoyo:true});Snd.tap(.9);haptic();mu.openGemma()});
     // the rock + farmer
     [[26,190,.32],[170,122,.28],[158,214,.34],[60,232,.26],[196,176,.3],[10,140,.28],[110,250,.3],[100,112,.24]].forEach(([x,y,s])=>{if(this.textures.exists('orerock22'))this.add.image(x,y,'orerock22',3).setOrigin(.5,.9).setScale(s).setDepth(y-10).setAlpha(.9)}); /* Rob: the mine looked empty, so rubble piles fill it */
-    this.add.ellipse(MRX,MRY,34,7,0x000000,.3).setDepth(-900);this.rock=this.add.image(MRX,MRY+4,'orerock22',0).setOrigin(.5,.9).setScale(.5).setDepth(MRY);
+    this.rock=this.add.image(MRX,MRY+4,'orerock22',0).setOrigin(.5,.9).setScale(.5).setDepth(MRY);castShade(this,this.rock);
     this.pips=[0,1,2,3].map(i=>this.add.image(MRX+(i-1.5)*8,MRY-36,'pip0').setDepth(9100).setVisible(false));
     this.add.ellipse(MPX,MRY,11,3,0x000000,.22).setDepth(-900);const fk=this.textures.exists('fmine22')?'fmine22':'lfarmer';this.pl=this.add.image(MPX,MRY+1,fk,0).setScale(.5).setOrigin(.5,1).setDepth(MRY+1);
     this.emChip=this.add.particles(0,0,'pDust',{speed:{min:40,max:110},angle:{min:190,max:330},gravityY:300,lifespan:550,tint:0x9a8a80,emitting:false}).setDepth(950);
