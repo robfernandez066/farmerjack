@@ -44,6 +44,7 @@ const CARD = (k) => ERASE.replace('k:null,erase:true', `k:'${k}',erase:false`).r
 
 /* Phase 3C: the capture's clock (capture-actions.js START), and a tap on the placed piece the farm drew for `prop`. */
 const START = Date.parse(require('../fixtures/saves/post-tutorial.json').start) + 3600000;
+const WEEK = Math.floor((Date.parse(DAY + 'T00:00:00Z') / 864e5 + 3) / 7); // weekKey() on that day
 const OBJ = (prop, tap) => `const im=__G.farm.decoObjs.find(x=>x.${prop});__G.farm.${tap}(im.${prop},im)`;
 
 /* Phase 3D starting states: the Market with its crates, the mine mid-visit, gems and gold ore for the Jeweler. */
@@ -671,6 +672,23 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.smith.bought = 6; },
     steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 600 }, { eval: `__G.ui.buyNailGold()` }],
   },
+  // the paid pouch (test store, no charge) and the daily ad nail
+  'smith-pouch': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; },
+    steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 900 }, { clickChild: '$0.99' }, { wait: 900 }, { clickChild: 'Buy$0.99' }],
+  },
+  'smith-pouch-capped': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.shop.pw = { wk: WEEK, n: 2 }; },
+    steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 900 }, { click: 'Sold out' }, { wait: 900 }, { clickChild: 'Buy$0.99' }],
+  },
+  'smith-nail-ad': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.shop.own = { adSkip: true }; },
+    steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 900 }, { click: 'Claim' }],
+  },
+  'smith-nail-ad-used': {
+    pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 900, nails: 0 }); s.smith.intro = true; s.shop.own = { adSkip: true }; s.shop.nailAd = DAY; },
+    steps: [{ eval: `__G.ui.openSmith('nails')` }, { wait: 900 }, { click: 'Used' }],
+  },
   'smith-upgrade-tool': {
     pre: (s) => { Object.assign(s, { level: 12, xp: 0, gold: 800, nails: 2 }); s.smith.intro = true; },
     steps: [{ eval: `__G.ui.openSmith('tools')` }, { wait: 600 }, { eval: `__G.ui.upgradeTool('can')` }],
@@ -935,6 +953,10 @@ const NODE = {
   'smith-buy-nail': (a) => a.actBuyNail(),
   'smith-buy-nail-fourth': (a) => a.actBuyNail(),
   'smith-buy-nail-refused-daily-cap': (a) => a.actBuyNail(),
+  'smith-pouch': (a) => a.actBuyPouch(),
+  'smith-pouch-capped': (a) => a.actBuyPouch(),
+  'smith-nail-ad': (a) => a.actNailAd(),
+  'smith-nail-ad-used': (a) => a.actNailAd(),
   'smith-upgrade-tool': (a) => a.actUpgradeTool('can'),
   'smith-upgrade-tool-refused-nails': (a) => a.actUpgradeTool('scythe'),
   'quest-claim': (a) => a.actClaimQuest(1),

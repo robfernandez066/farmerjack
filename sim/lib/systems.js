@@ -5,6 +5,7 @@
    Phase 3C systems (Dec 22), the Build-mode producers: sprinklers (sprk), compost bins (comp), beehives (hive), fruit
    trees (fruit), the greenhouse (gh), sheep and the Loom (sheep).
    Phase 3D systems (Dec 22): the Market Wagon (wagon), the mine and its picks (mine), the Jeweler (jewel), the Museum (museum).
+   Dec 22: the daily ad nail at the Blacksmith (nailAd); the paid nail pouch (pouch) is a payer's habit, see PAYER.
    Each is switched on separately, per batch, and each profile says how often and how well that kind of player uses
    it (config/systems/<profile>.json). The profile files themselves stay unchanged. No system listed = the historical
    player (Phase 2B / PR 7 behaviour, no extra random draws), kept for regression comparisons. */
@@ -13,10 +14,12 @@ const path = require('path');
 const DIR = path.join(__dirname, '..', 'config', 'systems');
 
 const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped', 'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep',
-  'wagon', 'mine', 'jewel', 'museum'];
+  'wagon', 'mine', 'jewel', 'museum', 'nailAd'];
 /* PROPOSED features the game does not have yet, for pacing tests only (config/proposals/). Never part of 'all' or
    'approved': a batch must name them. Their player settings sit under `proposed` in the same files. */
 const PROPOSED = ['hall'];
+/* What only a paying player does (settings under `payer`). Never part of 'all' or 'approved' either: the baseline is a free player. */
+const PAYER = ['pouch'];
 const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
 /* Baselines (Rob, Dec 20):
    - 'none' stays the historical regression baseline (Phase 2B / PR 7 player).
@@ -32,7 +35,7 @@ function parseSystems(v) {
   if (v == null || v === 'none' || (Array.isArray(v) && !v.length)) return [];
   const raw = Array.isArray(v) ? v : String(v).split(',').map((x) => x.trim()).filter(Boolean);
   const list = raw.flatMap((x) => (x === 'all' ? SYSTEMS : x === 'approved' ? APPROVED : [x]));
-  for (const k of list) if (!SYSTEMS.includes(k) && !PROPOSED.includes(k)) throw new Error(`unknown system ${k} (${[...SYSTEMS, ...PROPOSED].join(' | ')})`);
+  for (const k of list) if (![...SYSTEMS, ...PROPOSED, ...PAYER].includes(k)) throw new Error(`unknown system ${k} (${[...SYSTEMS, ...PROPOSED, ...PAYER].join(' | ')})`);
   return [...new Set(list)].sort();
 }
 
@@ -78,6 +81,8 @@ function checkSystems(f, id) {
   if (!((S.mine || {}).rockSeconds >= 0)) errs.push(`systems ${id}: mine.rockSeconds must be >= 0`);
   nn('jewel', 'targetTier', 'rerollsPerVisit', 'goldReserve');
   if (!((S.jewel || {}).targetTier <= 9)) errs.push(`systems ${id}: jewel.targetTier must be a tier 0..9 (F..SSS+)`);
+  if (!((S.nailAd || {}).adSeconds >= 0)) errs.push(`systems ${id}: nailAd.adSeconds must be >= 0`);
+  if (!p01(((f.payer || {}).pouch || {}).visitChance)) errs.push(`systems ${id}: pouch.visitChance must be 0..1`);
   const h = (f.proposed || {}).hall || {};
   for (const k of ['visitChance', 'plotShare', 'minGiftShare']) if (!p01(h[k])) errs.push(`systems ${id}: hall.${k} must be 0..1`);
   for (const k of ['plansGoods', 'buildsForGoods']) if (typeof h[k] !== 'boolean') errs.push(`systems ${id}: hall.${k} must be true or false`);
@@ -98,7 +103,7 @@ function systemsFor(profileId, enabled) {
   const ids = parseSystems(enabled);
   if (!ids.length) return {};
   const f = loadSystems(profileId);
-  return Object.fromEntries(ids.map((k) => [k, f.systems[k] || f.proposed[k]]));
+  return Object.fromEntries(ids.map((k) => [k, f.systems[k] || f.proposed[k] || f.payer[k]]));
 }
 
-module.exports = { SYSTEMS, PROPOSED, APPROVED, parseSystems, loadSystems, systemsFor, checkSystems };
+module.exports = { SYSTEMS, PROPOSED, PAYER, APPROVED, parseSystems, loadSystems, systemsFor, checkSystems };
