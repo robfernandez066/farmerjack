@@ -215,7 +215,7 @@ function actPlacePlot(c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locke
    it is checked; its pieces keep their distances, so they can't be in each other's way. */
 function groupFits(list,dc,dr){const st=G.st,deco=st.deco,plots=st.plots,S=new Set(list),ride=o=>o.k==='sprinkler'&&plots.some(p=>S.has(p)&&p.c===o.c&&p.r===o.r);
   st.deco=deco.filter(o=>!S.has(o)&&!ride(o));st.plots=plots.filter(p=>!S.has(p));try{return list.map(x=>tileFree(x.c+dc,x.r+dr,x.k?decoOf(x.k):PLOT_D))}finally{st.deco=deco;st.plots=plots}}
-const inFarm=list=>Array.isArray(list)&&list.length>0&&new Set(list).size===list.length&&(list.every(x=>(G.st.deco||[]).includes(x))||list.every(x=>G.st.plots.includes(x)));
+const inFarm=list=>Array.isArray(list)&&list.length>0&&new Set(list).size===list.length&&(list.every(x=>(G.st.deco||[]).includes(x))||list.every(x=>G.st.plots.includes(x)))&&list.every(x=>x.k===list[0].k);/* one kind only */
 /* Shift the group: every piece fits or nothing moves. Free. Everything keeps what it holds, and a plot takes its sprinkler along;
    a sprinkler that lands on a planted plot costs that crop, as when it moves alone. */
 function actMoveMany(list,dc,dr){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!inFarm(list))return{ok:false,why:'unknown'};if(!dc&&!dr)return{ok:false,why:'same'};if(!groupFits(list,dc,dr).every(x=>x))return{ok:false,why:'blocked'};
@@ -224,6 +224,7 @@ function actMoveMany(list,dc,dr){const st=G.st;if(st.tut<99)return{ok:false,why:
    The result is the receipt actRestoreMany needs. */
 function actRemoveMany(list){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!inFarm(list))return{ok:false,why:'unknown'};
   if(!list[0].k){const ps=list.filter(p=>actStorePlot(p).ok);return ps.length?{ok:true,n:ps.length,plots:ps,gold:0,planks:0}:{ok:false,why:'crop'}}
+  /* actRemoveDeco refuses only a locked farm, a piece that is not placed (both checked above) or an unknown kind, so none can refuse halfway */if(!decoOf(list[0].k))return{ok:false,why:'unknown'};
   const rcs=list.map(o=>actRemoveDeco(o));return{ok:true,n:rcs.length,rcs,gold:rcs.reduce((a,x)=>a+x.gold,0),planks:rcs.reduce((a,x)=>a+x.planks,0)}}
 /* Undo of actRemoveMany: all of it comes back, at what it paid out, or nothing does. */
 function actRestoreMany(rc){const st=G.st;if(!rc||!rc.ok||rc.back)return{ok:false,why:'none'};

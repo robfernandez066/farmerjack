@@ -507,6 +507,10 @@ test('group: all of a road moves together or not at all, and the undo is the sam
   refused(s, 'unknown', 'actMoveMany', [...L, { k: 'path_dirt', c: 1, r: 1 }], 1, 0);
   refused(s, 'unknown', 'actMoveMany', [L[0], L[0]], 1, 0);
   refused(s, 'unknown', 'actMoveMany', [], 1, 0);
+  const mixed = [L[0], s.st.deco.find((o) => o.k === 'farm_pond')]; // one kind at a time
+  refused(s, 'unknown', 'actMoveMany', mixed, 1, 0);
+  refused(s, 'unknown', 'actRemoveMany', mixed);
+  refused(s, 'unknown', 'actRemoveMany', [L[0], { ...L[1] }]); // one bad piece: none of them go
   assert.ok(s.do('actMoveMany', L, -1, 0).ok);
   assert.deepStrictEqual(at(), road.map((o) => [o.c, o.r]));
 });
