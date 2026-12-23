@@ -235,7 +235,10 @@ function pay(c){const st=G.st;if(!canPay(c))return false;st.lum.planks-=c.planks
 function bTier(k){const st=G.st;if(k==='mill')return st.mill.built?(st.mill.lv||0)+1:0;if(k==='kitch')return st.kitch.built?(st.kitch.lv||0)+1:0;if(k==='coop')return st.coop.built?(st.coop.lv||0)+1:0;if(k==='barn')return st.barn&&st.barn.built?(st.barn.lv||0)+1:0;
   const o=(st.deco||[]).find(o=>o.k===k);return o?(o.lv||0)+1:0}
 const B_NAME={mill:'Mill',kitch:'Jam Kitchen',coop:'Coop',barn:'Barn',creamery:'Creamery',loom:'Loom'};
-function wsAdd(o,k){const st=G.st,r=wsR(o)[k];o.q=o.q||[];if(!r||o.q.length>=wsUp(o).slots||!Object.entries(r.need).every(([n,q])=>(st.items[n]||0)>=q))return false;Object.entries(r.need).forEach(([n,q])=>st.items[n]-=q);const last=o.q.reduce((m,x)=>Math.max(m,x.t),now());{const s0=Math.max(now(),last),fast=o.k==='bakery'&&k==='bread'&&!o.f1;if(o.k==='bakery'&&k==='bread')o.f1=1;o.q.push({k,s:s0,t:s0+(fast?BAKE_FIRST_MS:Math.round(r.ms*wsUp(o).mul*(1-pb('prod'))))})}save();return true}/* the first loaf is quick (forced tutorial step) */
+/* the last recipe started in each building, for the Book's Make again (Rob, Dec 23) */
+const madeLast=(b,k)=>{(G.st.last=G.st.last||{})[b]=k};
+const wsCan=(o,k)=>{const r=wsR(o)[k];return !!r&&(o.q||[]).length<wsUp(o).slots&&Object.entries(r.need).every(([n,q])=>(G.st.items[n]||0)>=q)};
+function wsAdd(o,k){const st=G.st,r=wsR(o)[k];o.q=o.q||[];if(!wsCan(o,k))return false;madeLast(o.k,k);Object.entries(r.need).forEach(([n,q])=>st.items[n]-=q);const last=o.q.reduce((m,x)=>Math.max(m,x.t),now());{const s0=Math.max(now(),last),fast=o.k==='bakery'&&k==='bread'&&!o.f1;if(o.k==='bakery'&&k==='bread')o.f1=1;o.q.push({k,s:s0,t:s0+(fast?BAKE_FIRST_MS:Math.round(r.ms*wsUp(o).mul*(1-pb('prod'))))})}save();return true}/* the first loaf is quick (forced tutorial step) */
 window.__BLD={COOP_UP,BARN_UP,WS_UP,GH_UP,BOOK,bookInfo,creamObj,HOME_TIERS:()=>HOME_TIERS};
 function freshBarn(){return{built:false,cows:Array(BARN_COWS).fill(0),out:0,first:true}}
 /* Sheep (Dec 15, Rob): barn add-on at L21, 2 sheep eat wheat and grow wool for the Loom. Numbers are guesses. */
@@ -251,7 +254,7 @@ function kitchSync(){const k=G.st.kitch,tn=now();let n=0;while(k.q.length&&k.q[0
 const RK=()=>Object.keys(RECIPES),kitchOut=()=>{const o=G.st.kitch.out;return RK().reduce((a,r)=>a+(o[r]||0),0)};
 const kitchCan=r=>{const st=G.st,k=st.kitch;return !RECIPES[r].bake&&k.q.length<kitchSlots()&&Object.entries(RECIPES[r].need).every(([i,n])=>(st.items[i]||0)>=n)};
 function prodText(b){/* FJ-011: time left on the item in the oven */const st=G.st,tl=e=>{const s=Math.max(0,Math.ceil((e-now())/1000));return s<60?s+'s':Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};if(b==='mill'){const n=st.mill.q.length;if(!n)return '';return 'Flour '+tl(st.mill.q[0])+(n>1?` (1 of ${n})`:'')}const q=st.kitch.q,n=q.length;if(!n)return '';return (RECIPES[q[0].r]&&RECIPES[q[0].r].name||GOODS[q[0].r]&&GOODS[q[0].r].name||q[0].r)+' '+tl(q[0].e)+(n>1?` (1 of ${n})`:'')}
-function kitchAdd(r){const st=G.st,k=st.kitch;kitchSync();if(!kitchCan(r))return false;Object.entries(RECIPES[r].need).forEach(([i,n])=>st.items[i]-=n);const tn=now(),last=k.q.length?k.q[k.q.length-1].e:tn;k.q.push({r,e:Math.max(tn,last)+Math.round(RECIPES[r].ms*kitchMul()*(1-jb('moonfin')-pb('prod')))});k.first=false;save();return true}
+function kitchAdd(r){const st=G.st,k=st.kitch;kitchSync();if(!kitchCan(r))return false;madeLast('kitch',r);Object.entries(RECIPES[r].need).forEach(([i,n])=>st.items[i]-=n);const tn=now(),last=k.q.length?k.q[k.q.length-1].e:tn;k.q.push({r,e:Math.max(tn,last)+Math.round(RECIPES[r].ms*kitchMul()*(1-jb('moonfin')-pb('prod')))});k.first=false;save();return true}
 // ---- welcome-back summary: what is ready now, worked out from timestamps so it is right whatever already synced ----
 function makeRecap(seen,pre){const st=G.st,tn=now(),away=tn-seen;if(!seen||away<RECAP_MIN_MS||st.tut<99)return null;const rows=[],pl=(n,a,b)=>n+' '+(n===1?a:b);
   const ripe={};st.plots.forEach(p=>{if(plotStage(p,tn)===3)ripe[p.crop]=(ripe[p.crop]||0)+1});const nR=Object.values(ripe).reduce((a,b)=>a+b,0);

@@ -1,0 +1,82 @@
+'use strict';
+/* The Book (Rob, Dec 23): collecting and Make again from its cards do exactly what the buildings' own menus do, and refuse without changing anything. */
+const test = require('node:test');
+const assert = require('node:assert');
+const { postTut } = require('./helpers');
+
+const copy = (x) => JSON.parse(JSON.stringify(x));
+const PLACES = { bakery: [2, 30], creamery: [8, 30], loom: [14, 30], greenhouse: [2, 36], beehive: [20, 30], tree_apple: [24, 34], compost: [8, 36] };
+function farm(set) {
+  const s = postTut(), st = s.st, n = s.api.now();
+  Object.assign(st, { level: 28, xp: s.api.xpFor(28), gold: 5000 });
+  for (const k of ['mill', 'coop', 'barn', 'kitch']) st[k].built = true;
+  st.barn.sheep = [0, 0];
+  for (const [k, [c, r]] of Object.entries(PLACES)) st.deco.push({ k, c, r, ...(['bakery', 'creamery', 'loom'].includes(k) ? { q: [] } : {}) });
+  Object.assign(st.items, { wheat: 60, flour: 30, milk: 20, wool: 20, strawberry: 20 });
+  if (set) set(st, n, (k) => st.deco.find((o) => o.k === k));
+  s.sync();
+  return s;
+}
+const full = () => farm((st, n, at) => {
+  st.mill.out = 6; st.coop.out = 2; st.barn.out = 1; st.barn.wool = 2; st.kitch.out.jam = 2;
+  at('bakery').q = [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: n, t: n + 9e5 }]; at('creamery').q = [{ k: 'cheese', s: 1, t: 2 }]; at('loom').q = [{ k: 'cloth', s: 1, t: 2 }];
+  at('greenhouse').s = [{ k: 'cocoa', t: 1, m: 1 }, null, null, null]; Object.assign(at('beehive'), { h: 2, t: n }); Object.assign(at('tree_apple'), { p: n - 9e7, f: n - 9e7 });
+});
+const OWN = {
+  mill: ['actCollectFlour'], coop: ['actCollectEggs'], barn: ['actCollectMilk'], kitch: ['actCollectKitchen'], bakery: ['actWsCollect', 'bakery'], creamery: ['actWsCollect', 'creamery'],
+  loom: ['actWsCollect', 'loom'], greenhouse: ['actGhCollect', 'greenhouse'], beehive: ['actCollectHoney', 'beehive'], fruit: ['actPickFruit', 'tree_apple'],
+};
+const piece = (s, k) => (k ? [s.st.deco.find((o) => o.k === k)] : []);
+
+test('collecting from the Book equals collecting at each building', () => {
+  for (const [k, [rule, on]] of Object.entries(OWN)) {
+    const a = full(), b = full();
+    assert.ok(a.do('actProdCollect', k).ok, k); assert.ok(b.do(rule, ...piece(b, on)).ok, k);
+    assert.deepStrictEqual(copy(a.st), copy(b.st), k);
+    assert.strictEqual(a.do('actProdCollect', k).why, 'none', k + ' twice');
+  }
+});
+
+test('Make again equals starting the same recipe in the menu', () => {
+  const last = { kitch: 'jam', bakery: 'bread', creamery: 'cheese', loom: 'cloth', greenhouse: 'coffee' };
+  const own = { mill: ['actBake'], coop: ['actFeedCoop'], barn: ['actFeedBarn'], kitch: ['actCook', 'jam'] };
+  for (const k of ['mill', 'coop', 'barn', ...Object.keys(last)]) {
+    const mk = () => farm((st) => { st.last = copy(last); }), a = mk(), b = mk();
+    assert.ok(a.do('actRedo', k).ok, k);
+    const [rule, ...args] = own[k] || [k === 'greenhouse' ? 'actGhPlant' : 'actWsMake', ...piece(b, k), last[k]];
+    assert.ok(b.do(rule, ...args).ok, k);
+    assert.deepStrictEqual(copy(a.st), copy(b.st), k);
+  }
+});
+
+test('the last recipe is remembered with the save; grey means the rule refuses and nothing changes', () => {
+  const s = farm(), no = (k, why) => { s.sync(); const was = JSON.stringify(s.st), r = s.do('actRedo', k); assert.deepStrictEqual([r.ok, r.why], [false, why], k); assert.strictEqual(JSON.stringify(s.st), was, k); };
+  for (const k of ['kitch', 'bakery', 'greenhouse', 'beehive', 'fruit', 'compost']) { assert.ok(!(s.api.prodState(k).again || {}).ok); no(k, 'none'); }
+  assert.ok(s.do('actWsMake', ...piece(s, 'bakery'), 'bread').ok); assert.ok(s.do('actCook', 'jam').ok);
+  assert.deepStrictEqual(copy(s.st.last), { bakery: 'bread', kitch: 'jam' });
+  while (s.api.prodState('bakery').again.ok) assert.ok(s.do('actRedo', 'bakery').ok);
+  no('bakery', 'cant'); // every slot is busy, or no flour
+  s.st.items.wheat = 0; for (const k of ['mill', 'coop', 'barn']) { assert.strictEqual(s.api.prodState(k).again.ok, false); no(k, 'cant'); }
+  s.st.items.strawberry = 0; no('kitch', 'cant');
+  no('nothing', 'unbuilt');
+});
+
+test('the Barn feeds whoever the wheat is enough for', () => {
+  const s = farm((st) => { st.barn.cows = [9e15, 9e15]; }), a = s.api;
+  assert.deepStrictEqual(copy(a.prodState('barn').again), { k: 'wool', ok: true });
+  s.st.barn.cows = [0, 9e15]; assert.strictEqual(a.prodState('barn').again.k, a.BARN_FEED <= 60 ? 'milk' : 'wool');
+  s.st.items.wheat = Math.min(a.BARN_FEED, a.SHEEP_FEED) - 1; assert.strictEqual(a.prodState('barn').again.ok, false);
+});
+
+test('a building in storage shows as stored: no collecting, no Make again', () => {
+  const s = full();
+  assert.ok(s.do('actStoreBuilding', 'mill').ok); assert.ok(s.do('actRemoveDeco', ...piece(s, 'bakery')).ok);
+  for (const k of ['mill', 'bakery']) { assert.strictEqual(s.api.prodState(k).away, true); assert.strictEqual(s.do('actProdCollect', k).why, 'stored'); assert.strictEqual(s.do('actRedo', k).why, 'stored'); }
+  const t = postTut(); assert.strictEqual(t.api.prodState('mill'), null); assert.strictEqual(t.api.prodState('beehive'), null);
+});
+
+test('jobs are listed soonest first with the time of the next one', () => {
+  const s = farm((st, n, at) => { at('bakery').q = [{ k: 'pie', s: n, t: n + 9e5 }, { k: 'bread', s: n, t: n + 6e4 }]; Object.assign(at('beehive'), { h: 1, t: n }); }), a = s.api;
+  assert.deepStrictEqual(copy(a.prodState('bakery').jobs.map((j) => j[0])), ['bread', 'pie']);
+  assert.strictEqual(a.prodState('beehive').jobs[0][1], a.now() + a.hiveMs(piece(s, 'beehive')[0]));
+});
