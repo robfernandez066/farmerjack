@@ -17,6 +17,7 @@
 | 06_guides.js | Post-tutorial hint guides (GUIDES engine) |
 | 07_baseui.js | BaseUI: shared HUD, popups, buttons, guide drawing |
 | 08_ui.js | UI scene: farm HUD and every farm menu |
+| 08b_book.js | The Book: tray of production building cards (collect, make again, go to the building) |
 | 09_town.js | Maple Town world + HUD |
 | 10_fishing.js | Fishing world, reel minigame, Fish Monger |
 | 11_lumber_mine.js | Forest, mine, their HUDs and shops |

@@ -1,0 +1,333 @@
+{
+ "case": "book-collect-all",
+ "src": "2d3df91410ca",
+ "pre": "(s) => { Object.assign(s, { level: 13, xp: 0, made: { ...s.made, flour: 1 } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false });\n      s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: 2, t: 9e15 }] }); }",
+ "setup": "st.mill.out=6",
+ "steps": [
+  {
+   "eval": "__G.ui.enterBook()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "__G.ui.bookAll.onTap()"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 7400,
+     "after": 7452
+    },
+    {
+     "path": "items.bread",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "items.egg",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "items.milk",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "items.flour",
+     "after": 6
+    },
+    {
+     "path": "deco.0.q.0.k",
+     "before": "bread",
+     "after": "pie"
+    },
+    {
+     "path": "deco.0.q.0.s",
+     "before": 1,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0.t",
+     "before": 2,
+     "after": 9000000000000000
+    },
+    {
+     "path": "deco.0.q.1",
+     "before": {
+      "k": "pie",
+      "s": 2,
+      "t": 9000000000000000
+     }
+    },
+    {
+     "path": "coop.out",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "mill.out",
+     "before": 6,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "barn.out",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "made.flour",
+     "before": 1,
+     "after": 7
+    },
+    {
+     "path": "made.egg",
+     "after": 3
+    },
+    {
+     "path": "made.milk",
+     "after": 2
+    },
+    {
+     "path": "made.bread",
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "egg": 3,
+      "milk": 2,
+      "bread": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 7400,
+     "after": 7452
+    },
+    {
+     "path": "items.bread",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "items.egg",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "items.milk",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "items.flour",
+     "after": 6
+    },
+    {
+     "path": "deco.0.q.0.k",
+     "before": "bread",
+     "after": "pie"
+    },
+    {
+     "path": "deco.0.q.0.s",
+     "before": 1,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0.t",
+     "before": 2,
+     "after": 9000000000000000
+    },
+    {
+     "path": "deco.0.q.1",
+     "before": {
+      "k": "pie",
+      "s": 2,
+      "t": 9000000000000000
+     }
+    },
+    {
+     "path": "coop.out",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "mill.out",
+     "before": 6,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "barn.out",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "made.flour",
+     "before": 1,
+     "after": 7
+    },
+    {
+     "path": "made.egg",
+     "after": 3
+    },
+    {
+     "path": "made.milk",
+     "after": 2
+    },
+    {
+     "path": "made.bread",
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "egg": 3,
+      "milk": 2,
+      "bread": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 7400,
+     "after": 7452
+    },
+    {
+     "path": "items.bread",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "items.egg",
+     "before": 0,
+     "after": 3
+    },
+    {
+     "path": "items.milk",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "items.flour",
+     "after": 6
+    },
+    {
+     "path": "deco.0.q.0.k",
+     "before": "bread",
+     "after": "pie"
+    },
+    {
+     "path": "deco.0.q.0.s",
+     "before": 1,
+     "after": 2
+    },
+    {
+     "path": "deco.0.q.0.t",
+     "before": 2,
+     "after": 9000000000000000
+    },
+    {
+     "path": "deco.0.q.1",
+     "before": {
+      "k": "pie",
+      "s": 2,
+      "t": 9000000000000000
+     }
+    },
+    {
+     "path": "coop.out",
+     "before": 3,
+     "after": 0
+    },
+    {
+     "path": "mill.out",
+     "before": 6,
+     "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "barn.out",
+     "before": 2,
+     "after": 0
+    },
+    {
+     "path": "made.flour",
+     "before": 1,
+     "after": 7
+    },
+    {
+     "path": "made.egg",
+     "after": 3
+    },
+    {
+     "path": "made.milk",
+     "after": 2
+    },
+    {
+     "path": "made.bread",
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "egg": 3,
+      "milk": 2,
+      "bread": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
