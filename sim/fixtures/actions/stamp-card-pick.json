@@ -1,10 +1,10 @@
 {
  "case": "stamp-card-pick",
- "src": "530a53c2e2b2",
- "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.seenB = {}; s.shop.stamps = 20; s.shop.stampGot = 6; s.festOwn = { stamp_cat: 1 }; }",
+ "src": "1969ef99c454",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.shop.stamps = 20; s.shop.stampGot = 6; s.festOwn = { stamp_cat: 1 }; }",
  "steps": [
   {
-   "eval": "__G.ui.openStamps('stamp_cat')"
+   "eval": "__G.ui.goBuild=()=>{};__G.ui.openStamps('stamp_cat')"
   },
   {
    "wait": 900
