@@ -195,6 +195,12 @@ const STATE = [
         for (let c = t[0]; c <= t[2]; c++) for (let r = t[1]; r <= t[3]; r++) { put(c, r, k); if (plots.has(`${c},${r}`)) out.push(`${k} stands on the plot at ${c},${r}`); }
       }
       if (st.plotStock != null && !(isInt(st.plotStock) && st.plotStock >= 0)) out.push(`${st.plotStock} plots put away`);
+      /* storage (Dec 23): only pieces the player bought, each with the tile it stood on, and never one that is also on the farm */
+      for (const o of st.store || []) {
+        if (!o || !api.canStore(api.decoOf(o.k))) out.push(`${o && o.k} is in storage`);
+        else if (!isInt(o.c) || !isInt(o.r)) out.push(`stored ${o.k} forgot its tile`);
+        if ((st.deco || []).includes(o)) out.push(`${o.k} is on the farm and in storage`);
+      }
       for (const [lad, l] of Object.entries(st.oldPaid || {})) {
         const ds = (st.deco || []).map((o) => api.decoOf(o.k)).filter((d) => d && d.lad === lad);
         if (l.length > ds.length) out.push(`${l.length} old-price pieces listed on the ${lad} ladder, ${ds.length} on the farm`);

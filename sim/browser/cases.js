@@ -339,9 +339,25 @@ const CASES = {
     node: (a, st) => a.actRemoveDeco(st.deco[0]),
   },
   'decor-undo-place': {
-    setup: `${BUILD_READY}st.deco=[{k:'fence_h',c:3,r:18},{k:'birdbath',c:5,r:18}];if(window.__D){${ERASE};__G.ui.undo=[{t:'add',o:st.deco[1],d:__D.find(d=>d.k==='birdbath')}]}`,
+    setup: `${BUILD_READY}st.deco=[{k:'fence_h',c:3,r:18},{k:'birdbath',c:5,r:18}];if(window.__D){${ERASE};{const o=st.deco[1],d=__D.find(d=>d.k==='birdbath');__G.ui.undo=[{t:'add',o,d,rc:{ok:true,o,d,cost:d.cost,planks:d.pl||0}}]}}`,
     run: `__G.ui.decoUndo()`,
-    node: (a, st) => a.actRemoveDeco(st.deco[1]),
+    node: (a, st) => { const o = st.deco[1], d = a.decoOf(o.k); return a.actUnplaceDeco({ ok: true, o, d, cost: d.cost, planks: d.pl || 0 }); },
+  },
+  /* storage (Dec 23): a stored piece goes down for free, a drag lays stored road before it buys */
+  'store-place': {
+    setup: `${BUILD_READY}st.gold=0;st.deco=[];st.store=[{k:'bench',c:3,r:18},{k:'path_gravel',c:3,r:19}];__G.farm.buildDeco();${CARD('bench')}`,
+    run: `__G.ui.placeDecoAt(9,10)`,
+    node: (a) => a.actPlaceDeco('bench', 9, 10),
+  },
+  'store-paint': {
+    setup: `${BUILD_READY}st.gold=7;st.deco=[];st.store=[{k:'path_gravel',c:3,r:18},{k:'path_gravel',c:3,r:19}];__G.farm.buildDeco();${CARD('path_gravel')}`,
+    run: `${STROKE}(8,10,14,10)`,
+    node: (a) => a.actPaint('path_gravel', [8, 9, 10, 11, 12, 13, 14].map((c) => [c, 10])),
+  },
+  'store-paint-undo': {
+    setup: `${BUILD_READY}st.gold=7;st.deco=[];st.store=[{k:'path_gravel',c:3,r:18},{k:'path_gravel',c:3,r:19}];__G.farm.buildDeco();${CARD('path_gravel')}`,
+    run: `${STROKE}(8,10,14,10);__G.ui.decoUndo()`,
+    node: (a) => a.actUnpaint(a.actPaint('path_gravel', [8, 9, 10, 11, 12, 13, 14].map((c) => [c, 10])).rc),
   },
   'building-move': {
     setup: `${BUILD_READY}st.mill.built=true;st.mill.v2=1;__G.farm.buildMill()`,

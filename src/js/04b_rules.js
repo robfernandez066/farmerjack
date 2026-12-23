@@ -179,21 +179,27 @@ function actCollectKitchen(){const st=G.st,k=st.kitch;if(!k||!k.built)return{ok:
 
 /* ---- Build-mode decor (was the state half of UI.placeDecoAt): Creamery, Loom, sprinklers, hives, trees, decor. ---- */
 function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.k==='bakery'&&!st.mill.built)return{ok:false,why:'locked'};/* it bakes the Mill's flour */if(!setOwned(d))return{ok:false,why:'set'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
+  /* a stored one first (the one put away last), for free */
+  if(storedN(k)){const L=st.store;let i=L.length-1;while(L[i].k!==k)i--;const o=L.splice(i,1)[0],from=[o.c,o.r];o.c=c;o.r=r;st.deco.push(o);return{ok:true,o,d,cost:0,planks:0,lost:null,from}}
   const cost=decoCost(d);if(st.gold<cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
   if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};st.deco.push(o);const lost=d.sprk?clearPlot(c,r):null;
   return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost}}
+/* Undo of a placement: rc is what actPlaceDeco gave. A stored piece goes back into storage, a bought one gives back what it cost. */
+function actUnplaceDeco(rc){const st=G.st,i=rc&&rc.ok&&!rc.back?st.deco.indexOf(rc.o):-1;if(i<0||!canStore(rc.d))return{ok:false,why:'none'};st.deco.splice(i,1);rc.back=1;if(rc.from)toStore(rc.o,rc.from);else{st.gold+=rc.cost;st.lum.planks+=rc.planks}return{ok:true,o:rc.o,d:rc.d,gold:rc.cost,planks:rc.planks}}
+/* put piece o in storage; at = the tile it remembers (the one it stood on) */
+function toStore(o,at){if(at){o.c=at[0];o.r=at[1]}(G.st.store=G.st.store||[]).push(o)}
 /* ---- laying many at once with one drag (Rob, Dec 23). What a drag can lay: one tile, one fixed price, no limit. Everything whose price climbs or that
    needs a careful spot is placed one by one. ---- */
 const canPaint=d=>!!d&&(d===PLOT_D||!((d.w||1)>1||(d.rows||1)>1||d.lad||d.max||d.fest||d.pl||needConf(bItem(d.k))));
-/* Lay piece k on these tiles in turn: a tile where it can't go is skipped, and it stops when the gold (or, for plots, what was put away) runs out: out says why.
+/* Lay piece k on these tiles in turn: a tile where it can't go is skipped, and stored ones go first, and it stops when the gold (or, for plots, what was put away) runs out: out says why.
    rc = the receipt of the same stroke so far, which grows; actUnpaint takes the whole stroke back. */
 function actPaint(k,tiles,rc){const st=G.st,d=k==='plot'?PLOT_D:decoOf(k);if(!canPaint(d))return{ok:false,why:'unknown'};if(rc&&(rc.k!==k||rc.back))return{ok:false,why:'none'};
-  const made=[];let gold=0,why='blocked',out=null;for(const [c,r] of tiles){const x=d===PLOT_D?actPlacePlot(c,r):actPlaceDeco(k,c,r);if(x.ok){made.push(x.o||x.p);gold+=x.cost||0;continue}if(x.why==='blocked')continue;why=x.why;if(why==='gold'||why==='none')out=why;break}
-  if(!made.length)return{ok:false,why,out};rc=rc||{k,made:[],gold:0};rc.made.push(...made);rc.gold+=gold;return{ok:true,k,n:made.length,made,gold,out,rc}}
-/* Undo of a stroke: every piece of it goes, and exactly what it cost comes back. All of it, or nothing. */
+  const made=[],from=[];let gold=0,why='blocked',out=null;for(const [c,r] of tiles){const x=d===PLOT_D?actPlacePlot(c,r):actPlaceDeco(k,c,r);if(x.ok){made.push(x.o||x.p);if(x.from)from.push([x.o,x.from]);gold+=x.cost||0;continue}if(x.why==='blocked')continue;why=x.why;if(why==='gold'||why==='none')out=why;break}
+  if(!made.length)return{ok:false,why,out};rc=rc||{k,made:[],from:[],gold:0};rc.made.push(...made);rc.from.push(...from);rc.gold+=gold;return{ok:true,k,n:made.length,own:from.length,made,gold,out,rc}}
+/* Undo of a stroke: every piece of it goes, stored ones back into storage, and exactly what the rest cost comes back. All of it, or nothing. */
 function actUnpaint(rc){const st=G.st;if(!rc||rc.back||!rc.made||!rc.made.length)return{ok:false,why:'none'};const plot=rc.k==='plot',L=plot?st.plots:st.deco,S=new Set(rc.made);
   if(!rc.made.every(o=>L.includes(o)&&!(plot&&(o.crop||plotBlocked(o)))))return{ok:false,why:'none'};
-  for(let i=L.length-1;i>=0;i--)if(S.has(L[i]))L.splice(i,1);if(plot)st.plotStock=(st.plotStock||0)+S.size;st.gold+=rc.gold;rc.back=1;return{ok:true,n:S.size,gold:rc.gold}}
+  for(let i=L.length-1;i>=0;i--)if(S.has(L[i]))L.splice(i,1);if(plot)st.plotStock=(st.plotStock||0)+S.size;[...rc.from].reverse().forEach(([o,at])=>toStore(o,at));st.gold+=rc.gold;rc.back=1;return{ok:true,n:S.size,gold:rc.gold}}
 /* A sprinkler landing on a plot: whatever grows there is gone, crop and seed (Rob, Dec 21: no refund). Returns the lost crop. */
 function clearPlot(c,r){const p=plotAt(c,r);if(!p)return null;const k=p.crop;p.crop=null;p.last=null;p.w=false;p.t=0;p.g=0;return k}
 /* what grows where these sprinklers would land when they shift by dc,dr: the crops clearPlot would take */
@@ -204,17 +210,17 @@ function actMoveDeco(o,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'lock
 /* Move a tree, bush, rock, stump or fence piece (d = its DECOR entry) to tile c,r. Free. */
 function actMoveNat(d,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!d||!DECOR.includes(d)||!(natKind(d) in CLEAR_COST))return{ok:false,why:'unknown'};
   if(Math.floor(d.x/T)===c&&Math.floor(d.y/T)===r)return{ok:false,why:'same'};if(!natFree(d,c,r))return{ok:false,why:'blocked'};(st.moved=st.moved||{})[d.id]=[c,r];[d.x,d.y]=natXY(d,c,r);return{ok:true}}
-/* Take a placed piece away: full refund (price ladders: decoRefund). A greenhouse hands over ripe crops; those still growing are
+/* Take a placed piece away. What the player bought goes into storage, no refund (Rob, Dec 23); farm pieces still pay back in full (price ladders: decoRefund). A greenhouse hands over ripe crops; those still growing are
    lost with no refund, and the game asks first (Rob, Dec 21).
    The result is the receipt actRestoreDeco needs to undo it. */
-function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const i=(st.deco||[]).indexOf(o);if(i<0)return{ok:false,why:'unbuilt'};const d=decoOf(o.k),gold=d.fest?0:decoRefund(d),planks=d.fest?0:(d.pl||0),old=oldPaid(d).length>0;
+function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const i=(st.deco||[]).indexOf(o);if(i<0)return{ok:false,why:'unbuilt'};const d=decoOf(o.k),keep=canStore(d);if(keep){st.deco.splice(i,1);toStore(o);return{ok:true,o,d,gold:0,planks:0,old:false,lad:'',at:now(),store:[o.c,o.r]}}const gold=d.fest?0:decoRefund(d),planks=d.fest?0:(d.pl||0),old=oldPaid(d).length>0;
   if(bigPiece(d)){st.bTop=st.bTop||{};st.bTop[o.k]=bBest(o.k)}/* the Blue Ribbon Book keeps what it reached */st.deco.splice(i,1);if(d.gh&&o.s){ghCollect(o);o.s=null}
   if(d.fest){st.festOwn=st.festOwn||{};st.festOwn[d.k]=(st.festOwn[d.k]||0)+1}else{st.gold+=gold;st.lum.planks+=planks;if(old)st.oldPaid[d.lad].pop()}
   return{ok:true,o,d,gold,planks,old,lad:ladAt(d),at:now()}}
 /* Undo a removal: rc is the result actRemoveDeco gave. Pays back exactly what that removal refunded, so it is refused
    ('ladder') while its price ladder stands anywhere else than right after the removal. A beehive comes back with the
    honey and progress it had, a fruit tree with its growth and fruit: their clocks stood still while they were away. */
-function actRestoreDeco(rc){const st=G.st;if(!rc||!rc.ok||rc.back||st.deco.includes(rc.o))return{ok:false,why:'none'};const {o,d}=rc;if(ladAt(d)!==rc.lad)return{ok:false,why:'ladder'};if(!tileFree(o.c,o.r,d))return{ok:false,why:'blocked'};if(d.fest?!((st.festOwn||{})[d.k]>0):st.gold<rc.gold||st.lum.planks<rc.planks)return{ok:false,why:'cost'};
+function actRestoreDeco(rc){const st=G.st;if(!rc||!rc.ok||rc.back||st.deco.includes(rc.o))return{ok:false,why:'none'};const {o,d}=rc;if(rc.store){const i=(st.store||[]).indexOf(o);if(i<0)return{ok:false,why:'none'};if(!tileFree(...rc.store,d))return{ok:false,why:'blocked'};st.store.splice(i,1);[o.c,o.r]=rc.store;st.deco.push(o);rc.back=1;return{ok:true,o}}if(ladAt(d)!==rc.lad)return{ok:false,why:'ladder'};if(!tileFree(o.c,o.r,d))return{ok:false,why:'blocked'};if(d.fest?!((st.festOwn||{})[d.k]>0):st.gold<rc.gold||st.lum.planks<rc.planks)return{ok:false,why:'cost'};
   if(d.fest)st.festOwn[d.k]--;else{st.gold-=rc.gold;st.lum.planks-=rc.planks;if(rc.old)st.oldPaid[d.lad].push(rc.gold)}{const away=now()-rc.at;if(d.hive&&o.t)o.t+=away;if(d.fruit&&o.p!=null){o.p+=away;o.f+=away}}st.deco.push(o);rc.back=1;if(d.sprk)clearPlot(o.c,o.r);return{ok:true,o}}
 /* Move a building (farmhouse, bin and quest board included) so its anchor tile (bCell) is c,r. */
 function actMoveBuilding(k,c,r,keep){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};const c0=bCell(k,b[1],b[2]);if(c0[0]===c&&c0[1]===r)return{ok:false,why:'same'};
@@ -246,11 +252,11 @@ function actRemoveMany(list){const st=G.st;if(st.tut<99)return{ok:false,why:'loc
   if(!list[0].k){const ps=list.filter(p=>actStorePlot(p).ok);return ps.length?{ok:true,n:ps.length,plots:ps,gold:0,planks:0}:{ok:false,why:'crop'}}
   /* actRemoveDeco refuses only a locked farm, a piece that is not placed (both checked above) or an unknown kind, so none can refuse halfway */if(!decoOf(list[0].k))return{ok:false,why:'unknown'};
   const rcs=list.map(o=>actRemoveDeco(o));return{ok:true,n:rcs.length,rcs,gold:rcs.reduce((a,x)=>a+x.gold,0),planks:rcs.reduce((a,x)=>a+x.planks,0)}}
-/* Undo of actRemoveMany: all of it comes back, at what it paid out, or nothing does. */
+/* Undo of actRemoveMany: all of it comes back, out of storage or at what it paid out, or nothing does. */
 function actRestoreMany(rc){const st=G.st;if(!rc||!rc.ok||rc.back)return{ok:false,why:'none'};
   if(rc.plots){if((st.plotStock||0)<rc.n)return{ok:false,why:'none'};if(!manyTiles(()=>rc.plots.every(p=>tileFree(p.c,p.r,PLOT_D))))return{ok:false,why:'blocked'};st.plotStock-=rc.n;st.plots.push(...rc.plots);rc.back=1;return{ok:true,n:rc.n}}
-  const last=rc.rcs[rc.n-1],d=last.d;if(ladAt(d)!==last.lad)return{ok:false,why:'ladder'};if(d.fest?!((st.festOwn||{})[d.k]>=rc.n):st.gold<rc.gold||st.lum.planks<rc.planks)return{ok:false,why:'cost'};
-  if(!manyTiles(()=>rc.rcs.every(x=>tileFree(x.o.c,x.o.r,x.d))))return{ok:false,why:'blocked'};[...rc.rcs].reverse().forEach(x=>actRestoreDeco(x));rc.back=1;return{ok:true,n:rc.n}}
+  const last=rc.rcs[rc.n-1],d=last.d,S=last.store?new Set(st.store):null;if(S&&!rc.rcs.every(x=>S.has(x.o)))return{ok:false,why:'none'};if(ladAt(d)!==last.lad)return{ok:false,why:'ladder'};if(d.fest?!((st.festOwn||{})[d.k]>=rc.n):st.gold<rc.gold||st.lum.planks<rc.planks)return{ok:false,why:'cost'};
+  if(!manyTiles(()=>rc.rcs.every(x=>tileFree(...(x.store||[x.o.c,x.o.r]),x.d))))return{ok:false,why:'blocked'};[...rc.rcs].reverse().forEach(x=>actRestoreDeco(x));rc.back=1;return{ok:true,n:rc.n}}
 /* Sprinklers water the dry crops around them (SPRK_R tiles each way). Returns the plots watered. (was half of Farm.sprinkle) */
 function actSprinkle(tn=now()){const st=G.st,sp=(st.deco||[]).filter(o=>o.k==='sprinkler'),plots=[];if(sp.length)st.plots.forEach(p=>{if(!p.crop||p.w||p.f||plotStage(p,tn)===3)return;const o=sp.find(o=>Math.abs(o.c-p.c)<=SPRK_R&&Math.abs(o.r-p.r)<=SPRK_R);if(!o)return;p.w=true;p.t=tn;o.fx=1;plots.push(p)});
   return plots.length?{ok:true,plots}:{ok:false,why:'none'}}

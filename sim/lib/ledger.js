@@ -12,6 +12,9 @@ const plotsOf = (s) => s.plots.length + (s.plotStock || 0); // on the farm + put
 
 const ladder = (a, s, d) => (s.deco || []).filter((o) => d.lad && (a.decoOf(o.k) || {}).lad === d.lad).length; // owned pieces on d's price ladder
 const paidOld = (s, d) => (d.lad && (s.oldPaid || {})[d.lad]) || []; // what was paid for those bought before the ladders
+/* pieces of kind k waiting in storage; stock() = the storage must hold n more of them than before */
+const inStore = (s, k) => (s.store || []).filter((o) => o.k === k).length;
+const stock = (prev, st, k, n) => (inStore(st, k) - inStore(prev, k) === n && (st.store || []).length - (prev.store || []).length === n ? [] : [`storage of ${k} went ${inStore(prev, k)} -> ${inStore(st, k)}, expected ${n >= 0 ? '+' : ''}${n}`]);
 /* what no move may touch, and every planted plot's crop, water and timer whatever its tile */
 const STILL = [['gold', 0], ['xp', 0], ['lum.planks', 0], ['nails', 0]];
 const growing = (s) => JSON.stringify(s.plots.filter((p) => p.crop).map((p) => [p.crop, p.w, p.t, p.g || 0]).sort());
@@ -143,13 +146,20 @@ const LEDGER = {
   },
   actPlaceDeco: ({ a, prev, st, args: [k, c, r], res }) => {
     const d = a.decoOf(k);
+    if (inStore(prev, k)) return { delta: [...STILL, ['deco.length', 1]], out: [...stock(prev, st, k, -1), ...(res.cost || res.planks ? ['a stored piece was paid for again'] : [])] };
     const cost = d.lad ? d.costs[Math.min(ladder(a, prev, d), d.costs.length - 1)] : d.cost; // the price step for the next one
     const p = d.sprk && st.plots.find((x) => x.c === c && x.r === r);
     const out = !d.sprk ? [] : !p ? ['sprinkler placed off the plots'] : p.crop ? ['sprinkler placed but the crop under it is still growing'] : [];
+    out.push(...stock(prev, st, k, 0));
     if (JSON.stringify(prev.oldPaid || {}) !== JSON.stringify(st.oldPaid || {})) out.push('buying a piece changed the list of old-price ones');
     return { delta: d.fest ? [[`festOwn.${k}`, -1], ['deco.length', 1]] : [['gold', -cost], ['lum.planks', -(d.pl || 0)], ['deco.length', 1]], out: out.concat(res.cost === (d.fest ? 0 : cost) ? [] : [`reports ${res.cost} paid, table price ${cost}`]) };
   },
-  /* Dec 21, free placement. Moves and plots never move a resource; a removal refunds exactly what the table says. */
+  /* Undo of a placement: a stored piece goes back into storage, a bought one gives back its price */
+  actUnplaceDeco: ({ a, prev, st, args: [rc], res }) => {
+    const d = a.decoOf(rc.o.k), own = !!rc.from;
+    return { delta: [['gold', own ? 0 : d.cost], ['lum.planks', own ? 0 : d.pl || 0], ['nails', 0], ['xp', 0], ['deco.length', -1]], out: [...stock(prev, st, d.k, own ? 1 : 0), ...(res.gold === rc.cost ? [] : ['an undone placement paid back another amount'])] };
+  },
+  /* Dec 21, free placement. Moves and plots never move a resource. Dec 23: what was bought goes into storage and pays nothing; a farm piece refunds exactly what the table says. */
   actMoveDeco: () => ({ delta: [...STILL, ['deco.length', 0], ['plots.length', 0]] }),
   actMoveNat: ({ prev, st }) => ({ delta: [...STILL, ['deco.length', 0], ['plots.length', 0]], out: JSON.stringify(prev.cleared || []) === JSON.stringify(st.cleared || []) ? [] : ['moving scenery cleared something'] }),
   actHallReveal: ({ st }) => ({ delta: [...STILL, ['plots.length', 0], ['deco.length', 0]], out: st.hall && st.hall.cur === 0 && !st.hall.end ? [] : ['the hall did not start at its first room'] }),
@@ -188,25 +198,28 @@ const LEDGER = {
   actMoveMany: ({ prev, st, args: [list], res }) => ({ delta: [...STILL, ['plots.length', 0], ['deco.length', 0], ['plotStock', 0]], out: res.n !== list.length ? [`${res.n} of ${list.length} pieces moved`] : list[0].k === 'sprinkler' || growing(prev) === growing(st) ? [] : ['a moved group lost or changed a crop'] }),
   actRemoveMany: ({ a, prev, st, res }) => {
     if (res.plots) return { delta: [...STILL, ['plots.length', -res.n], ['plotStock', res.n]], out: growing(prev) === growing(st) ? [] : ['stored plots took a crop with them'] };
+    if (a.canStore(res.rcs[0].d)) return { delta: [...STILL, ['deco.length', -res.n]], out: stock(prev, st, res.rcs[0].d.k, res.n) };
     const d = res.rcs[0].d, n = ladder(a, prev, d), old = [...paidOld(prev, d)];
     let gold = 0;
     for (let i = n; d.lad && i > n - res.n; i--) gold += old.length && i <= old.length ? old.pop() : d.costs[Math.min(i, d.costs.length) - 1];
     if (!d.lad) gold = d.cost * res.n;
     return { delta: d.fest ? [['gold', 0], [`festOwn.${d.k}`, res.n], ['deco.length', -res.n]] : [['gold', gold], ['lum.planks', (d.pl || 0) * res.n], ['nails', 0], ['deco.length', -res.n]], out: paidOld(st, d).length === old.length ? [] : ['the list of old-price pieces is wrong after a group removal'] };
   },
-  actRestoreMany: ({ args: [rc] }) => {
+  actRestoreMany: ({ prev, st, args: [rc] }) => {
     if (rc.plots) return { delta: [...STILL, ['plots.length', rc.n], ['plotStock', -rc.n]] };
     const d = rc.rcs[0].d;
+    if (rc.rcs[0].store) return { delta: [...STILL, ['deco.length', rc.n]], out: stock(prev, st, d.k, -rc.n) };
     return { delta: d.fest ? [['gold', 0], [`festOwn.${d.k}`, -rc.n], ['deco.length', rc.n]] : [['gold', -rc.gold], ['lum.planks', -rc.planks], ['deco.length', rc.n]] };
   },
-  /* a drag that lays many: each piece at its one price, plots from what was put away */
-  actPaint: ({ a, args: [k], res }) => {
-    const plot = k === 'plot', out = res.gold !== (plot ? 0 : res.n * a.bItem(k).cost) ? [`${res.n} x ${k} cost ${res.gold}`] : [];
+  /* a drag that lays many: stored ones first, the rest at their one price; plots from what was put away */
+  actPaint: ({ a, prev, st, args: [k], res }) => {
+    const plot = k === 'plot', own = plot ? 0 : Math.min(res.n, inStore(prev, k)), out = plot ? [] : stock(prev, st, k, -own);
+    if (res.gold !== (plot ? 0 : (res.n - own) * a.decoOf(k).cost)) out.push(`${res.n} x ${k}, ${own} of them stored, cost ${res.gold}`);
     return { delta: [...STILL.slice(1), ['gold', -res.gold], ['deco.length', plot ? 0 : res.n], ['plots.length', plot ? res.n : 0], ['plotStock', plot ? -res.n : 0]], out };
   },
-  actUnpaint: ({ args: [rc], res }) => {
+  actUnpaint: ({ prev, st, args: [rc], res }) => {
     const plot = rc.k === 'plot';
-    return { delta: [...STILL.slice(1), ['gold', res.gold], ['deco.length', plot ? 0 : -res.n], ['plots.length', plot ? -res.n : 0], ['plotStock', plot ? res.n : 0]], out: res.gold === rc.gold ? [] : ['a stroke paid back another amount'] };
+    return { delta: [...STILL.slice(1), ['gold', res.gold], ['deco.length', plot ? 0 : -res.n], ['plots.length', plot ? -res.n : 0], ['plotStock', plot ? res.n : 0]], out: [...(plot ? [] : stock(prev, st, rc.k, rc.from.length)), ...(res.gold === rc.gold ? [] : ['a stroke paid back another amount'])] };
   },
   actPlacePlot: () => ({ delta: [...STILL, ['plots.length', 1], ['plotStock', -1]] }),
   actSprinkle: ({ prev, st, res }) => {
@@ -214,12 +227,13 @@ const LEDGER = {
     return { delta: STILL, out: wet(st) - wet(prev) === res.plots.length ? [] : [`sprinklers watered ${wet(st) - wet(prev)} plots, the action says ${res.plots.length}`] };
   },
   actRemoveDeco: ({ a, prev, st, res }) => {
+    if (a.canStore(res.d)) return { delta: [...STILL, ['deco.length', -1]], out: stock(prev, st, res.d.k, 1) };
     const d = res.d, n = ladder(a, prev, d), l = paidOld(prev, d), old = l.length > 0 && n <= l.length;
     const gold = !d.lad ? d.cost : old ? Math.max(...l) : d.costs[Math.min(n, d.costs.length) - 1];
     const left = paidOld(st, d).length === l.length - (old ? 1 : 0) ? [] : ['the list of old-price pieces is wrong after a removal'];
     return { delta: d.fest ? [['gold', 0], [`festOwn.${d.k}`, 1], ['deco.length', -1]] : [['gold', gold], ['lum.planks', d.pl || 0], ['nails', 0], ['deco.length', -1]], out: left };
   },
-  actRestoreDeco: ({ prev, st, args: [rc] }) => ({
+  actRestoreDeco: ({ prev, st, args: [rc] }) => (rc.store ? { delta: [...STILL, ['deco.length', 1]], out: stock(prev, st, rc.d.k, -1) } : {
     delta: rc.d.fest ? [['gold', 0], [`festOwn.${rc.d.k}`, -1], ['deco.length', 1]] : [['gold', -rc.gold], ['lum.planks', -rc.planks], ['deco.length', 1]],
     out: paidOld(st, rc.d).length === paidOld(prev, rc.d).length + (rc.old ? 1 : 0) ? [] : ['the list of old-price pieces is wrong after an undo'],
   }),

@@ -389,6 +389,61 @@ test('stroke: lays each free tile, skips blocked ones, stops when the gold runs 
   refused(s, 'none', 'actUnpaint', free.rc); // one of them is gone: nothing changes
 });
 
+/* Storage (Rob, Dec 23): "when removing it goes to storage and doesnt refund it", "if you dont have enough road in storage it can auto reduce gold just like crops" */
+test('storage: a removed piece is kept without a refund, goes down again for free, and only then does the next one cost', () => {
+  const s = farm({ deco: [], gold: 100 }), a = s.api, d = a.decoOf('bench'), st = s.st, n = () => [st.gold, st.deco.length, (st.store || []).length];
+  st.lum.planks = 10;
+  s.sync();
+  st.gold = d.cost;
+  const [A, B, C] = Array.from({ length: 30 }, (_, i) => [2 * i, 26]).filter(([c, r]) => a.tileFree(c, r, d));
+  s.sync();
+  const buy = s.do('actPlaceDeco', 'bench', ...A), o = st.deco[0];
+  assert.deepStrictEqual(n(), [0, 1, 0]);
+  const rm = s.do('actRemoveDeco', o);
+  assert.deepStrictEqual([rm.gold, rm.planks, ...n()], [0, 0, 0, 0, 1]);
+  assert.deepStrictEqual([a.bItem('bench').cost, a.bItem('bench').own], [0, 1]);
+  const again = s.do('actPlaceDeco', 'bench', ...B); // no gold left: it is free
+  assert.strictEqual(st.deco[0], o, 'the very same piece');
+  assert.deepStrictEqual(n(), [0, 1, 0]);
+  refused(s, 'gold', 'actPlaceDeco', 'bench', ...C);
+  /* undo, step by step */
+  assert.ok(s.do('actUnplaceDeco', again).ok);
+  assert.deepStrictEqual([...n(), o.c], [0, 0, 1, A[0]]);
+  assert.ok(s.do('actRestoreDeco', rm).ok);
+  assert.deepStrictEqual([...n(), o.c, o.r], [0, 1, 0, ...A]);
+  assert.ok(s.do('actUnplaceDeco', buy).ok);
+  assert.deepStrictEqual(n(), [d.cost, 0, 0]);
+  for (const x of [buy, again]) refused(s, 'none', 'actUnplaceDeco', x);
+  refused(s, 'none', 'actRestoreDeco', rm);
+});
+
+test('storage: a stroke lays stored road first and buys the rest; undo puts each back where it came from', () => {
+  const s = farm({ deco: [5, 6, 7].map((c) => ({ k: 'path_gravel', c, r: 26 })), gold: 12 }), st = s.st, all = st.deco.slice(), row = (n, c, r) => Array.from({ length: n }, (_, i) => [c + i, r]);
+  const rm = s.do('actRemoveMany', all);
+  assert.deepStrictEqual([rm.gold, st.gold, st.store.length], [0, 12, 3]);
+  const p = s.do('actPaint', 'path_gravel', row(8, 5, 28));
+  assert.deepStrictEqual([p.n, p.own, p.gold, p.out, st.gold, st.store.length], [5, 3, 10, 'gold', 2, 0]);
+  refused(s, 'none', 'actRestoreMany', rm); // they are on the farm again
+  assert.ok(s.do('actUnpaint', p.rc).ok);
+  assert.deepStrictEqual([st.gold, st.store.length, st.deco.length], [12, 3, 0]);
+  const block = s.do('actPlaceDeco', 'path_gravel', 6, 26);
+  refused(s, 'none', 'actRestoreMany', rm);
+  assert.ok(s.do('actUnplaceDeco', block).ok);
+  assert.ok(s.do('actRestoreMany', rm).ok);
+  assert.deepStrictEqual(copy(st.deco.map((o) => o.c)).sort(), [5, 6, 7]);
+  assert.strictEqual(st.store.length, 0);
+});
+
+test('storage: free pieces and prizes are not kept in it, and a saved game keeps what is', () => {
+  const s = farm({ deco: [{ k: 'path_dirt', c: 5, r: 26 }, { k: 'path_gravel', c: 6, r: 26 }], gold: 0 });
+  assert.ok(s.do('actRemoveDeco', s.st.deco[0]).ok);
+  assert.strictEqual((s.st.store || []).length, 0);
+  assert.ok(s.do('actRemoveDeco', s.st.deco[0]).ok);
+  const b = new Simulation({ seed: 3, start: s.clock ? s.clock.now() : Date.parse(SAVE.start) + 7200000, save: copy(s.st) });
+  assert.deepStrictEqual(copy(b.st.store), [{ k: 'path_gravel', c: 6, r: 26 }]);
+  assert.strictEqual(b.do('actPlaceDeco', 'path_gravel', 9, 26).cost, 0);
+});
+
 test('stroke: plots come out of what was put away; pieces with a rising price, a limit or a size are not for a drag', () => {
   const s = farm({ deco: [], plotStock: 2 }), a = s.api, spot = a.nearTile(18, 30, (c, r) => [0, 1, 2].every((i) => a.tileFree(c + i, r, a.PLOT_D))), n = s.st.plots.length;
   const r = s.do('actPaint', 'plot', [0, 1, 2].map((i) => [spot[0] + i, spot[1]]));
@@ -407,7 +462,7 @@ test('sweep: random Build-mode calls: refusals change nothing, accepted ones kee
   for (let run = 0; run < 40; run++) {
     const R = createStreams(`place:${run}`).gameplay.random, pick = (l) => l[Math.floor(R() * l.length)], s = farm({}, Math.floor(R() * 7)), a = s.api;
     s.st.lum.planks = 60; s.st.seeds.wheat = 200; a.planDecor();
-    const xy = () => [Math.floor(R() * 36), Math.floor(R() * 40)], plot = () => pick(s.st.plots), rcs = [], strokes = [];
+    const xy = () => [Math.floor(R() * 36), Math.floor(R() * 40)], plot = () => pick(s.st.plots), rcs = [], strokes = [], puts = [], gone = [];
     const group = () => { const o = R() < 0.7 && pick(s.st.deco); return o ? s.st.deco.filter((x) => x.k === o.k) : s.st.plots.slice(); };
     for (let i = 0; i < 120; i++) {
       const c = pick([
@@ -419,12 +474,15 @@ test('sweep: random Build-mode calls: refusals change nothing, accepted ones kee
         () => ['actMoveMany', group(), Math.floor(R() * 5) - 2, Math.floor(R() * 5) - 2], () => ['actRemoveMany', R() < 0.8 ? group().slice(0, 3) : []],
         () => ['actRestoreMany', pick(rcs)],
         () => { const [x, y] = xy(); return ['actPaint', pick(['plot', ...a.DECO.map((d) => d.k)]), Array.from({ length: 6 }, (_, j) => [x + j, y])]; }, () => ['actUnpaint', pick(strokes)],
+        () => ['actUnplaceDeco', pick(puts)], () => ['actRestoreDeco', pick(gone)],
         () => ['actPlant', plot(), 'wheat'], () => ['actBuyExpansion', s.st.exp],
       ])();
       s.sync();
       const b = copy(s.st), r = s.do(...c);
       if (r.ok && c[0] === 'actRemoveMany') rcs.push(r);
       if (r.ok && c[0] === 'actPaint') strokes.push(r.rc);
+      if (r.ok && c[0] === 'actPlaceDeco') puts.push(r);
+      if (r.ok && c[0] === 'actRemoveDeco') gone.push(r);
       if (r.ok) ok++; else { no++; assert.deepStrictEqual(leafDiff(b, copy(s.st)), [], `run ${run}: refused ${c[0]} (${r.why}) changed the state`); }
     }
   }

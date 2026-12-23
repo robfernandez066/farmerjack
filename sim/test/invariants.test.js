@@ -35,6 +35,7 @@ const BAD = {
   'free-placement (decor on a plot)': (st) => { st.deco = [{ k: 'bench', c: st.plots[0].c, r: st.plots[0].r }]; },
   'free-placement (crop under a sprinkler)': (st) => { st.deco = [{ k: 'sprinkler', c: st.plots[0].c, r: st.plots[0].r }]; st.plots[0].crop = 'wheat'; },
   'free-placement (bad plot stock)': (st) => { st.plotStock = -1; },
+  'free-placement (a sprinkler in storage)': (st) => { st.store = [{ k: 'sprinkler', c: 1, r: 1 }]; },
   'free-placement (more old sprinklers than sprinklers)': (st) => { st.oldPaid = { sprk: [500, 500] }; },
   'nail-cap': (st) => { st.smith.bought = 7; },
   'valid-save': (st) => { st.gold2 = Infinity; },
