@@ -1,0 +1,131 @@
+{
+ "case": "store-sprinkler",
+ "src": "2834d4daedb7",
+ "setup": "st.tut=99;st.level=12;st.xp=0;st.gold=1000;st.lum.planks=10;st.nextOrder=9e15;st.carp.intro=true;st.achSeen={level:2};st.login={last:'',n:0};st.seenB={plot:1};st.deco=[{k:'sprinkler',c:st.plots[0].c,r:st.plots[0].r},{k:'bench',c:20,r:22}];__G.farm.buildDeco();if(__G.ui.enterDeco&&__G.farm.toScreen(0,0).x!=null&&document.querySelector&&document.querySelector('canvas')){__G.deco={k:null,erase:true,b:1,tab:'deco',pv:null};__G.ui.enterDeco(true)}",
+ "run": "st.deco.slice().forEach(o=>__G.ui.rmPiece(o,o.c,o.r));if(!__G.ui.exitDeco())throw new Error('Build mode stays open')",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "deco.0",
+     "before": {
+      "k": "sprinkler",
+      "c": 16,
+      "r": 17
+     }
+    },
+    {
+     "path": "deco.1",
+     "before": {
+      "k": "bench",
+      "c": 20,
+      "r": 22
+     }
+    },
+    {
+     "path": "store",
+     "after": [
+      {
+       "k": "sprinkler",
+       "c": 16,
+       "r": 17
+      },
+      {
+       "k": "bench",
+       "c": 20,
+       "r": 22
+      }
+     ]
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "deco.0",
+     "before": {
+      "k": "sprinkler",
+      "c": 16,
+      "r": 17
+     }
+    },
+    {
+     "path": "deco.1",
+     "before": {
+      "k": "bench",
+      "c": 20,
+      "r": 22
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "store",
+     "after": [
+      {
+       "k": "sprinkler",
+       "c": 16,
+       "r": 17
+      },
+      {
+       "k": "bench",
+       "c": 20,
+       "r": 22
+      }
+     ]
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "deco.0",
+     "before": {
+      "k": "sprinkler",
+      "c": 16,
+      "r": 17
+     }
+    },
+    {
+     "path": "deco.1",
+     "before": {
+      "k": "bench",
+      "c": 20,
+      "r": 22
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "store",
+     "after": [
+      {
+       "k": "sprinkler",
+       "c": 16,
+       "r": 17
+      },
+      {
+       "k": "bench",
+       "c": 20,
+       "r": 22
+      }
+     ]
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
