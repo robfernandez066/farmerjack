@@ -163,6 +163,8 @@ function townSt(){const st=G.st;if(!st.town)st.town={day:'',bought:{},sold:0,wis
 const wishLeft=()=>{const t=G.st.town||{};return t.wish!==dayKey()||(t.wishN||0)<(t.fount?2:1)},
   wantLeft=()=>{const t=G.st.town||{};return (t.day===dayKey()?t.sold:0)<T_WANT_MAX&&(G.st.items[townWant()]||0)>0},
   boardReady=()=>{const b=G.st.town&&G.st.town.board;return !!b&&!b.done&&(G.st.items[b.k]||0)>=b.n-b.got};
+/* the town request takes items bit by bit: true while the player holds any of them */
+const boardGives=()=>{const b=G.st.town&&G.st.town.board;return !!b&&!b.done&&(G.st.items[b.k]||0)>0};
 /* Mayor Maple (Rob, Dec 22): st.mayor={met}. Her house is a building site until she has been greeted; past her level it is up anyway, so a farm that already had the town finds it built */
 const mayorMet=()=>!!(G.st.mayor&&G.st.mayor.met),mayorHome=()=>mayorMet()||G.st.level>TOWN_UNLOCK;
 /* The Old Grange Hall (Rob, Dec 22; numbers from the balance review): five rooms, restored one at a time in this order. Each takes gold and goods, bit by bit,
@@ -186,6 +188,12 @@ function hallPerk(k){const d=G&&G.st&&G.st.hall&&G.st.hall.done;if(!d)return 0;l
    the last tier DRIVE_EXTRA buys decor-only tokens, as often as the player likes. One tier token buys one of DRIVE_MAT; DRIVE_DECO = Drive decor and its price in
    tokens of either kind. st.hall.drive = {wk, n: tiers given in week wk, tok: tier tokens, dtok: decor-only tokens}. Tokens never expire. */
 const DRIVE=[{gold:10000,tok:1},{gold:25000,tok:2},{gold:50000,tok:3}],DRIVE_EXTRA=100000,DRIVE_MAT={nails:2,planks:2},DRIVE_DECO={drive_table:3,drive_sundial:4,drive_picnic:5,drive_can:6,drive_cart:8,drive_arch:10};
+/* How much of k (a good, or 'gold') the Grange Hall panel would give to the open room right now. Gold goes a tenth of the room's price at a time */
+const hallGives=k=>{const st=G.st,R=hallRoom();if(!R||st.hall.end)return 0;const left=hallNeed(k)-hallGot(k),q=k==='gold'?Math.min(left,R.gold/10):Math.min(left,st.items[k]||0);return k==='gold'&&st.gold<q?0:Math.max(0,q)};
+/* this week's next Drive tier can be paid. Not the repeating step after the tiers: it never runs out, so its mark would never go away */
+const drivePays=()=>{if(!driveOpen())return false;const R=DRIVE[driveSt().n];return !!R&&G.st.gold>=R.gold};
+/* the hall takes something the player has (the red dot) */
+const hallTakes=()=>{const R=hallRoom();return R?['gold',...Object.keys(R.goods)].some(k=>hallGives(k)>0):drivePays()};
 /* ms until the week ends, Monday midnight ET */
 function driveLeft(){const et=new Date(new Date(now()).toLocaleString('en-US',{timeZone:'America/New_York'}));return(7-(dayIdx()+3)%7)*864e5-((et.getHours()*60+et.getMinutes())*60+et.getSeconds())*1e3}
 const driveOpen=()=>hallWhole()&&!hallFest(),driveSt=()=>{const d=(G.st.hall||{}).drive||{};return{n:d.wk===weekKey()?d.n:0,tok:d.tok||0,dtok:d.dtok||0}};

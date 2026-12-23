@@ -434,6 +434,7 @@ function makeFishArt(sc){
   ic('arrowL',s=>s.map(['....w.....','...ww.....','..wwwwwwww','.wwwwwwwww','..wwwwwwww','...ww.....','....w.....'],{w:'wt'},1,2),12,11);
   ic('hookIc',s=>{s.rect(5,1,1,8,'m1');s.rect(6,1,1,8,'m2');s.line(5,9,3,11,'m1');s.line(6,9,4,12,'m2');s.line(2,11,1,8,'m1');s.set(1,7,'m3');s.ell(5.5,1.5,1.4,1.2,'red')},10,14);
   ic('bait',s=>{s.ell(6,7,3.5,2.2,'pink');s.ell(6,7,1.5,1,'#f6b0d0');s.line(9,7,11,5,'m1');s.set(3,6,'k');s.set(10,2,'go3').set(11,3,'go3').set(9,3,'go3')},13,12);
+  /* an idle production building: three small z's going up. Drawn at half scale, like the building art */ic('zzz',s=>{const z=(x,y,n)=>{for(let i=0;i<n;i++)s.set(x+i,y,'#f4f1ff').set(x+i,y+n-1,'#f4f1ff');for(let i=1;i<n-1;i++)s.rect(x+n-2-i,y+i,2,1,'#f4f1ff')};z(1,13,7);z(9,7,6);z(16,1,5)},22,21);
   ic('dot',s=>{s.ell(4,4,3.4,3.4,'red');s.set(3,2,'#f6b0a2')},9,9);
   ic('bubble0',s=>{s.rect(1,1,13,9,'wt');s.rect(0,2,15,7,'wt');s.rect(4,10,3,1,'wt');s.rect(4,11,2,1,'wt');s.set(4,12,'wt')},15,14);
   {const s=new PG(17,7);for(let a=0;a<Math.PI*2;a+=.08)s.set(8+Math.cos(a)*7.5,3+Math.sin(a)*2.6,'wa3');s.tex(sc,'ring')}
