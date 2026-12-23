@@ -12,7 +12,7 @@ const SAVE = require('../fixtures/saves/post-tutorial.json');
 const COSTS = [1500, 3000, 6000, 12000, 20000]; // Rob, Dec 21
 const copy = (x) => JSON.parse(JSON.stringify(x));
 function farm(set = {}, land = 6) {
-  const save = Object.assign(copy(SAVE.save), { level: 20, gold: 200000 }, set);
+  const save = Object.assign(copy(SAVE.save), { level: 20, gold: 200000, grass: 1 }, set);
   const s = new Simulation({ seed: 3, start: Date.parse(SAVE.start) + 3600000, save });
   s.st.xp = Math.max(s.st.xp, s.api.xpFor(s.st.level));
   for (let i = s.st.exp; i < land; i++) s.api.expandLand();
@@ -233,7 +233,7 @@ test('plots: move with crop, water and timer; a sprinkler rides along; store onl
 });
 
 test('buildings: the farmhouse, bin, board and Mill move anywhere free, keep the save field, and never overlap', () => {
-  const s = farm();
+  const s = farm({ deco: [{ k: 'farm_pond', c: 22, r: 30 }] });
   s.st.mill.built = true;
   for (const [k, c, r] of [['home', 18, 23], ['bin', 12, 21], ['board', 11, 13], ['mill', 12, 18]]) {
     const res = s.do('actMoveBuilding', k, c, r);
@@ -430,4 +430,62 @@ test('the Bakery needs a built Mill', () => {
   const s = farm();
   s.st.mill.built = false;
   refused(s, 'locked', 'actPlaceDeco', 'bakery', ...s.api.autoSpot('bakery', 18, 26));
+});
+
+/* The grass field (Rob, Dec 22): the road and the pond that were painted into the ground are pieces, and scenery moves. */
+const kinds = (s, k) => s.st.deco.filter((o) => o.k === k).length;
+test('grass field: old saves get the old road and pond once, and what the player had stays', () => {
+  const bench = { k: 'bench', c: 5, r: 22 }, old = farm({ grass: undefined, deco: [bench], cleared: ['rock@25,590'] });
+  assert.strictEqual(kinds(old, 'path_dirt'), 34 * 3 + 3 * 7);
+  assert.strictEqual(kinds(old, 'farm_pond'), 1);
+  assert.deepStrictEqual(copy(old.st.deco.find((o) => o.k === 'bench')), bench);
+  assert.deepStrictEqual(copy(old.st.cleared), ['rock@25,590']);
+  assert.strictEqual(old.st.gold, 200000);
+  // loaded again, or with the road taken away, nothing comes back
+  assert.strictEqual(kinds(farm(copy(old.st)), 'path_dirt'), 34 * 3 + 3 * 7);
+  assert.strictEqual(farm(Object.assign(copy(old.st), { deco: [] })).st.deco.length, 0);
+  // the walk to the door is only laid where the door still is
+  assert.strictEqual(kinds(farm({ grass: undefined, deco: [], bpos: { home: [200, 300] } }), 'path_dirt'), 34 * 3);
+});
+
+test('grass field: road is free, lies under plots, buildings and paths, one to a tile, and never on the pond', () => {
+  const s = farm({ deco: [{ k: 'farm_pond', c: 22, r: 30 }] }), p = s.st.plots[0], g = s.st.gold;
+  refused(s, 'blocked', 'actPlaceDeco', 'path_dirt', p.c, p.r);
+  assert.ok(s.do('actPlaceDeco', 'path_dirt', 8, 21).ok);
+  assert.strictEqual(s.st.gold, g);
+  refused(s, 'blocked', 'actPlaceDeco', 'path_dirt', 8, 21);
+  assert.ok(s.do('actPlaceDeco', 'path_stone', 8, 21).ok);
+  assert.ok(s.do('actPlaceDeco', 'bench', 8, 21).ok);
+  refused(s, 'blocked', 'actPlaceDeco', 'path_dirt', 25, 28);
+  assert.ok(s.do('actPlaceDeco', 'path_dirt', 22, 30).ok, 'the corner of the pond is grass');
+  assert.ok(s.do('actPlaceDeco', 'path_dirt', 9, 24).ok);
+  assert.ok(s.do('actMovePlot', p, 9, 24).ok);
+  s.sync();
+  assert.ok(s.do('actRemoveDeco', s.st.deco.find((o) => o.k === 'path_dirt')).ok);
+});
+
+test('grass field: the one pond moves, is put away and comes back for free', () => {
+  const s = farm({ deco: [{ k: 'farm_pond', c: 22, r: 30 }] }, 0), g = s.st.gold;
+  refused(s, 'max', 'actPlaceDeco', 'farm_pond', 14, 24);
+  assert.ok(s.do('actMoveDeco', s.st.deco[0], 23, 29).ok);
+  assert.ok(s.do('actRemoveDeco', s.st.deco[0]).ok);
+  assert.ok(s.do('actPlaceDeco', 'farm_pond', 22, 30).ok);
+  assert.strictEqual(s.st.gold, g);
+});
+
+test('grass field: scenery moves only to free tiles, stays moved after a load, and clearing forgets it', () => {
+  const s = farm({ deco: [] }), a = s.api;
+  const rock = a.DECOR.find((d) => d.k === 'rock'), p = s.st.plots[0], at = [Math.floor(rock.x / 16), Math.floor(rock.y / 16)];
+  refused(s, 'blocked', 'actMoveNat', rock, p.c, p.r);
+  refused(s, 'same', 'actMoveNat', rock, ...at);
+  refused(s, 'blocked', 'actPlaceDeco', 'path_stone', ...at);
+  assert.ok(s.do('actMoveNat', rock, 12, 11).ok);
+  refused(s, 'blocked', 'actPlaceDeco', 'bench', 12, 11);
+  assert.ok(s.do('actPlaceDeco', 'path_stone', ...at).ok, 'the tile it left is free');
+  const again = farm(copy(s.st));
+  const r2 = again.api.DECOR.find((d) => d.id === rock.id);
+  assert.deepStrictEqual([Math.floor(r2.x / 16), Math.floor(r2.y / 16)], [12, 11]);
+  a.natClear([rock.id]);
+  assert.ok(!s.st.moved[rock.id] && s.st.cleared.includes(rock.id));
+  refused(farm({ tut: 5 }, 0), 'locked', 'actMoveNat', rock, 1, 1);
 });

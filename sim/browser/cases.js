@@ -261,6 +261,32 @@ const CASES = {
     run: `__G.ui.placeDecoAt(9,10)`,
     node: (a) => a.actPlaceDeco('koi_pond', 9, 10),
   },
+  /* the grass field (Dec 22): road, pond and scenery are pieces */
+  'road-place': {
+    setup: `${BUILD_READY}st.deco=[];__G.farm.buildDeco();${CARD('path_dirt')}`,
+    run: `__G.ui.decoTap(9,10)`,
+    node: (a) => a.actPlaceDeco('path_dirt', 9, 10),
+  },
+  'road-remove': {
+    setup: `${BUILD_READY}st.deco=[{k:'path_dirt',c:20,r:22},{k:'path_stone',c:20,r:22}];__G.farm.buildDeco();${ERASE}`,
+    run: `__G.ui.decoTap(20,22);__G.ui.rmd=null;__G.ui.decoTap(20,22)`,
+    node: (a, st) => { a.actRemoveDeco(st.deco[1]); return a.actRemoveDeco(st.deco[0]); },
+  },
+  'pond-move': {
+    setup: `${BUILD_READY}st.deco=[{k:'farm_pond',c:22,r:30}];__G.farm.buildDeco()`,
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8);F.moveStart(st.deco[0],at(25,28));F.moveTo(at(26,27));F.moveEnd()`,
+    node: (a, st) => a.actMoveDeco(st.deco[0], 23, 29),
+  },
+  'scenery-move': {
+    setup: `${BUILD_READY}`,
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),d=__DEC.find(x=>x.k==='rock');F.moveStartN(d,at(Math.floor(d.x/16),Math.floor(d.y/16)));F.moveTo(at(12,11));F.moveEnd()`,
+    node: (a) => a.actMoveNat(a.DECOR.find((x) => x.k === 'rock'), 12, 11),
+  },
+  'scenery-move-refused': {
+    setup: `${BUILD_READY}`,
+    run: `const F=__G.farm,at=(c,r)=>F.toScreen(c*16+8,r*16+8),d=__DEC.find(x=>x.k==='tree0');F.moveStartN(d,at(Math.floor(d.x/16),Math.floor(d.y/16)));F.moveTo(at(17,19));F.moveEnd()`,
+    node: (a) => a.actMoveNat(a.DECOR.find((x) => x.k === 'tree0'), 17, 19), // it would hide the plots behind it
+  },
   'decor-remove-beehive': {
     setup: `${BUILD_READY}st.deco=[{k:'beehive',c:3,r:18,h:0,t:Date.now()}];__G.farm.buildDeco();${ERASE}`,
     run: `__G.ui.decoTap(3,18)`,
@@ -293,14 +319,14 @@ const CASES = {
     node: movedB('mill', 24, 17),
   },
   'sprinkler-tick': {
-    setup: `${BUILD_READY}st.plots.forEach(p=>Object.assign(p,{crop:'wheat',w:false,t:0,f:false,g:0}));Object.assign(st.plots[4],{crop:null})`,
+    setup: `${BUILD_READY}st.plots.forEach(p=>Object.assign(p,{crop:'wheat',w:false,t:0,f:false,g:0}));Object.assign(st.plots[4],{crop:null});st.deco=[]`,
     // the sprinkler goes in here, not in setup, or the farm's own quarter-second tick would water before the capture starts
     run: `st.deco=[{k:'sprinkler',c:st.plots[4].c,r:st.plots[4].r}];__G.farm.sprinkle(Date.now())`,
     node: (a, st) => { st.deco = [{ k: 'sprinkler', c: st.plots[4].c, r: st.plots[4].r }]; return a.actSprinkle(a.now()); },
   },
   /* Dec 21: things Build mode could not do before. Captured on the new scene code, then compared with the rule alone. */
   'sprinkler-place-on-crop': {
-    setup: `${BUILD_READY}st.gold=5000;Object.assign(st.plots[4],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});${CARD('sprinkler')}`,
+    setup: `${BUILD_READY}st.gold=5000;st.deco=[];Object.assign(st.plots[4],{crop:'wheat',w:true,t:Date.now(),f:false,g:0});${CARD('sprinkler')}`,
     run: `__G.farm.pvSet('sprinkler',st.plots[4].c,st.plots[4].r);__G.ui.decoConfirm()`,
     node: (a, st) => a.actPlaceDeco('sprinkler', st.plots[4].c, st.plots[4].r),
   },
@@ -346,7 +372,7 @@ const CASES = {
   },
   /* QA, Dec 21: Pete could not leave after someone built on his spot (a step that throws fails the case) */
   'peddler-leaves-after-hop': {
-    setup: `${BUILD_READY}st.gold=5000;${CARD('bench')}`,
+    setup: `${BUILD_READY}st.gold=5000;st.deco=[];${CARD('bench')}`,
     run: `const F=__G.farm;F.spawnPed(true);const v=F.ped,c=v.spot.c;__G.ui.placeDecoAt(c,22);if(v.spot.c===c&&v.spot.r===22)throw new Error('Pete did not step aside');F.pedLeave();if(F.ped)throw new Error('Pete is still here')`,
     node: (a) => a.actPlaceDeco('bench', 24, 22),
   },
