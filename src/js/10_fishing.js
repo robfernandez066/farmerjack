@@ -55,7 +55,6 @@ class FishWorld extends Phaser.Scene{
     this.water=this.pondWater;
     if(nl.d>0)O(this.add.rectangle(0,0,PW,PH,0x1a2550,nl.d).setOrigin(0).setDepth(8500));
     this.dockPieces.forEach((o,i)=>o.setTexture(FarmerJackFishingMaps.dockKey(loc),i===0?0:i===this.dockPieces.length-1?2:1));
-    this.stallBack.setTexture(FarmerJackFishingMaps.stallKey(loc),0);this.stallFront.setTexture(FarmerJackFishingMaps.stallKey(loc),1);
     if(unique){
       this.mapArt=FarmerJackFishingMaps.mount(this,loc,{phase:this.wf,morning:isMorn(),night:isNight()});this.water=this.mapArt.water;
     }else{
