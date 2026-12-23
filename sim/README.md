@@ -130,6 +130,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `nail-cap` | Gold nails bought today never pass the Blacksmith's daily cap |
 | `pouch-cap` | Paid nail pouches bought in one week (from Monday midnight ET) never pass the cap of 2 |
 | `free-placement` | No two plots, buildings or pieces on one tile, nothing planted under a sprinkler, one road piece per tile (road may lie under anything but the pond), sane counts of put-away plots, and no more old-price pieces listed (`oldPaid`) than stand on the farm |
+| `hall` | Grange Hall rooms finished in order, nothing given beyond what the open room takes, building only once it has everything |
 | `plots-kept` | Plots on the farm + put away only change by the land bought |
 | `xp-level-monotonic` | XP and level never go down |
 | `no-duplicate-rewards` | Claimed quests, quest chest, achievement tiers, journal tiers, daily gift never become claimable again |
@@ -296,9 +297,9 @@ A shortage is what the first purchase the player could not afford lacked. The re
 
 Two resources can hold up one purchase at the same time, so delays of different resources do not add up.
 
-## Proposed Grange Hall (sim only, not in the game)
+## The Old Grange Hall (Dec 22)
 
-`config/proposals/grange-hall.json` holds the proposed rooms (gold, goods, build wait, thank-you). `--systems approved,hall` lets the players use them, to test pacing before the feature is built. It is never part of `all` or `approved`; its settings sit under `proposed` in the systems files. The model reuses the game's own perk code (old restoration flags, cafe special). It has no rule, ledger entry or browser case because the game has none yet: when the hall ships, delete the proposal file and call the shared rules instead (`test/hall-proposal.test.js` fails as a reminder once the game defines `HALL`).
+`--systems approved,hall` lets the players restore the hall with the game's own rules (`actHallReveal`, `actHallGive`, `actHallOpen`, `actCafeSell`; rooms in `HALL`, `03_state.js`). It is part of `all`, not of `approved` until Rob approves a new baseline. Once a session (`visitChance`) the player opens a finished room, sells the cafe's daily special, and gives goods nothing else needs plus gold above `goldReserve` and the price of the next purchase. `plansGoods`, `plotShare` and `buildsForGoods` say how far they plan crops and buildings for it. Reports: `hall<Room>Day` (day each room was opened), `hallTotalDays`, `hallGoldGiven`.
 
 ## Calibration: recording a playtest
 
@@ -388,3 +389,5 @@ runs only as-is vs calibrated on 6 seeds.
 - **Proposed Grange Hall (Dec 22, 42 days, 5 seeds, uncalibrated; run at the first amounts, 300,000 gold and 150 bread, before Rob's 450,000 gold and 100 bread):** median day each room was done, counting its build wait: Engaged Casual 7, 13, 21, 30 and about 47 (3 of 5 runs had funded room 5 by day 42); Optimizer 4, 9, 14, 21, 32; Idle Checker 28 and 42 for the first two (3 of 5 runs), later rooms not reached. After room 1 the gold is given within a day or two for the two active profiles, so goods and build waits set the pace: pumpkins, strawberry jam and bread for Engaged Casual, wheat then strawberries for the Idle Checker. Levels do not move.
 
 - **Proposed Grange Hall at 450,000 gold (Dec 22, 42 days, 5 seeds, uncalibrated; on the game with the wagon and Hazel changes):** median day each room was done: Engaged Casual 8, 13, 20, 30, 45 (all 5 runs had funded room 5 by day 42); Optimizer 4.5, 9, 14, 21, 31. Goods and build waits still set the pace: from Walt's room on, the gold is usually given within a day. Unspent gold at day 42 falls from 1,127,000 to 533,000 for Engaged Casual. The Idle Checker no longer finishes room 1. Over 20 seeds, 1 run does; with the Hazel catch-up undone, 9 do. Hazel now asks more often and this player serves her before the hall, so the room stays short of wheat. Not acted on. Reports: `farmerjack-sim/hall-450k-42d/`.
+
+- **The Grange Hall in the game (Dec 22, 42 days, 5 seeds, uncalibrated; the game's own rules):** the same pace as the proposal. Median day each room was opened: Engaged Casual 8, 13, 20, 29, and room 5 funded by about day 42 (4 of 5 runs); Optimizer 4.5, 9, 13.5, 20, 30.5. Both give all 450,000 gold. The Idle Checker still does not finish room 1: it lacks wheat (67 to 185 of 300), which goes to Hazel and the Mill first. Reports: `farmerjack-sim/hall-game-dec22/`.
