@@ -54,6 +54,14 @@ const LEDGER = {
     const n = (e.c1 - e.c0 + 1) * (e.r1 - e.r0 + 1);
     return { delta: [['gold', -e.cost], ['lum.planks', -(e.pl || 0)], ['exp', 1]], out: plotsOf(st) - plotsOf(prev) === n ? [] : [`expansion ${i} added ${plotsOf(st) - plotsOf(prev)} plots, table says ${n}`] };
   },
+  // new land: the ladder's price by how many parcels were owned; its own trees and rocks join the farm, nothing else moves
+  actBuyLand: ({ a, prev, st, args: [id], res }) => {
+    const n = (prev.land || []).length, p = a.LAND.find((q) => q.id === id);
+    return { delta: [['gold', -a.LAND_COST[n]], ['plots.length', 0], ['deco.length', 0]], out: [
+      ...(res.cost === a.LAND_COST[n] && (st.land || []).length === n + 1 && st.land[n] === id ? [] : [`parcel ${id}: cost ${res.cost}, owned ${st.land}`]),
+      ...((prev.land || []).includes(id) ? [`parcel ${id} bought twice`] : []),
+      ...(!p.by || p.by.some((q) => (prev.land || []).includes(q)) ? [] : [`corner ${id} bought without a neighbour`])] };
+  },
   actPlaceBuilding: ({ a, st, args: [k] }) => ({ delta: [['gold', -a.bItem(k).cost]], out: st[k].built ? [] : [`${k} paid for but not built`] }),
   // Dec 20: the Mill grinds flour (bread is baked in the Bakery through actWsMake / actWsCollect)
   actCollectFlour: ({ a, prev, st }) => ({

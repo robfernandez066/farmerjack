@@ -36,6 +36,7 @@ const METRICS = [
   ['museumDay', 'Museum placed (day)', 'info'], ['trophiesPlaced', 'Trophies placed', 'info'],
   ['hallRevealedDay', 'Grange Hall revealed (day)', 'info'], ['hallRoseDay', 'Room 1, Rose, done (day)', 'info'], ['hallPipDay', 'Room 2, Pip, done (day)', 'info'], ['hallWaltDay', 'Room 3, Walt, done (day)', 'info'],
   ['hallFernDay', 'Room 4, Fern, done (day)', 'info'], ['hallBrunoDay', 'Room 5, Bruno, done (day)', 'info'], ['hallTotalDays', 'Whole restoration (days from reveal)', 'info'], ['hallGoldGiven', 'Gold given to the hall', 'info'],
+  ['landParcels', 'Parcels of land bought', 'info'], ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`land${n}Day`, `Parcel ${n} bought (day)`, 'info']), ['landGold', 'Gold spent on land', 'info'],
   ['deadlocks', 'Runs with a deadlock', 'sum'], ['invalidStates', 'Invalid states', 'sum'],
 ];
 const { APPROVED } = require('../lib/systems');

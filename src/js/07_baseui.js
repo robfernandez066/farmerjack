@@ -72,7 +72,7 @@ class BaseUI extends Phaser.Scene{
   twoLine(x,y,s,size,col,mw,brk){const one=this.ntxt(x,y,s,size,col,{ox:0});if(one.width<=mw)return[one];one.destroy();const m=brk?s.indexOf(brk)+brk.length-1:s.lastIndexOf(' ',Math.ceil(s.length/2)+3),dy=this.u(size*.68);if(m<1)return[this.fitW(this.ntxt(x,y,s,size,col,{ox:0}),mw)];
     return[s.slice(0,m),s.slice(m+1)].map((t,i)=>this.fitW(this.ntxt(x,y+(i?dy:-dy),t,size,col,{ox:0}),mw))}
   /* Cost panel (menu redesign, Dec 22): every build, upgrade and repair in one look: what you get, what it takes, one button.
-     o: {title, icon, get:[left, right in green], rows:costList rows or goal rows {ic, t, v, n, go}, pay:[gold, xp] given back, pic(c,y) + picH, note, verb, fn, tutKey, lock, onClose}.
+     o: {title, icon, get:[left, right in green], rows:costList rows or goal rows {ic, t, v, n, go}, pay:[gold, xp] given back, pic(c,y) + picH, note, verb, fn, onBtn (given that button), tutKey, lock, onClose}.
      The rule behind fn checks the price again, so the button only needs to look right */
   openCost(o){const u=v=>this.u(v),N='#493126',RH=u(56),RG=u(6),GH=u(44),rows=o.rows||[],ok=rows.every(r=>r.t!=null?r.v>=r.n:r[3]>=r[2]),H=(o.get?GH+RG:0)+rows.length*(RH+RG)+(o.pay?GH+RG:0)+(o.picH||0)-RG;let c0=null;
     const once=fn=>()=>{/* a second tap while the panel fades out does nothing */if(this.modal===c0)fn()};
@@ -85,7 +85,7 @@ class BaseUI extends Phaser.Scene{
           if(good)L.add(this.img(x1-u(26),cy,'recOk',1));else if(btn)L.add(this.button(x1-u(8)-u(38),cy,u(76),GH,{label:goal?'Go':'Get',size:16,style:'btnN',color:N,onTap:once(()=>this.goSrc(go))}));else if(goal)L.add(this.txt(x1-u(14),cy,`${have}/${need}`,16,'#9b432f',{ox:1,num:true}));y+=RH+RG});
         if(o.pay){const ps=[['coin','+'+o.pay[0]],['star',`+${o.pay[1]} XP`]].map(([k,s])=>[this.img(0,y+GH/2,k,1),this.ntxt(0,y+GH/2,s,16,'#3d6b32',{ox:0})]),bw=(W-RG)/2;ps.forEach(([i,t],n)=>{const bx=x0+bw/2+n*(bw+RG),w=i.displayWidth+u(7)+t.width;i.x=bx-w/2+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(7);L.add([this.slice(bx,y+GH/2,bw,GH,'strip2'),i,t])})}
         if(!fits)L.refresh()},
-      foot:o.fn?(c,b)=>{const q=this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:o.verb,size:16,style:ok?'btnP':'btnD',color:ok?'#193d21':'#807765',pitch:1.2,onTap:once(o.fn)});/* a greyed button ignores taps; the rule behind fn refuses too */q.enabled=ok;if(o.tutKey)q.tutKey=o.tutKey;c.add(q)}:null})}
+      foot:o.fn?(c,b)=>{const q=this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:o.verb,size:16,style:ok?'btnP':'btnD',color:ok?'#193d21':'#807765',pitch:1.2,onTap:once(o.fn)});/* a greyed button ignores taps; the rule behind fn refuses too */q.enabled=ok;if(o.tutKey)q.tutKey=o.tutKey;if(o.onBtn)o.onBtn(q);c.add(q)}:null})}
   gainWatch(list){/* Rob: gold, XP and tokens get the same +n popup as logs */const base=()=>list.forEach(w=>w.v=w[1]());base();this.events.on('wake',base);this.time.addEvent({delay:250,loop:true,callback:()=>list.forEach(w=>{const v=w[1]();if(v>w.v)this.gainPop(w[2],w[3],v-w.v,w[4]);w.v=v})})}
   gainPop(x,y,n,col='#b5ec8f'){/* Rob: quick repeat gains add up in one popup instead of stacking */const u=v=>this.u(v),key=Math.round(x)+','+Math.round(y),M=this._gp||(this._gp={}),o=M[key];
     if(o&&o.t.active&&typeof n==='number'&&typeof o.n==='number'){o.n+=n;o.t.setText('+'+o.n);this.tweens.killTweensOf(o.t);o.t.setAlpha(1).setY(y+u(5)).setScale(1.25);this.tweens.add({targets:o.t,scale:1,duration:160,ease:'Quad.Out'});o.fade();return}

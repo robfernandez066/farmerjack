@@ -1,7 +1,7 @@
 {
  "case": "mayor-greet",
- "src": "98db1f57f420",
- "pre": "(s) => { Object.assign(s, { level: 10, xp: 0, gold: 1000 }); }",
+ "src": "32bc8342dfb3",
+ "pre": "(s) => { TOWN_PRE(s); s.gdone = { ...(s.gdone || {}), mayor: 1 }; }",
  "steps": [
   {
    "eval": "__G.ui.openMayor()"
@@ -32,12 +32,6 @@
      "after": {
       "met": 1
      }
-    },
-    {
-     "path": "gdone",
-     "after": {
-      "mayor": 1
-     }
     }
    ],
    "errors": []
@@ -55,12 +49,6 @@
      "after": {
       "met": 1
      }
-    },
-    {
-     "path": "gdone",
-     "after": {
-      "mayor": 1
-     }
     }
    ],
    "errors": []
@@ -77,12 +65,6 @@
      "path": "mayor",
      "after": {
       "met": 1
-     }
-    },
-    {
-     "path": "gdone",
-     "after": {
-      "mayor": 1
      }
     }
    ],

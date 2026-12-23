@@ -92,6 +92,9 @@ function actSellBin(k,n){const st=G.st;if(!binSells(k))return{ok:false,why:'unse
 
 /* ---- land and buildings (were UI.buyExpansion + Farm.expand, UI.placeBld) ---- */
 /* Only the next piece of land (the farm shows one sign, for st.exp), once its level is reached. */
+/* Buy a parcel of land (LAND): any parcel next to the player's land, at the next price on the ladder. Its trees and rocks join the farm. */
+function actBuyLand(id){const st=G.st,p=LAND.find(q=>q.id===id);if(!p||landHas(id))return{ok:false,why:p?'owned':'unknown'};if(!landOpen())return{ok:false,why:'level'};if(!landNext(p))return{ok:false,why:'order'};const cost=landCost();if(st.gold<cost)return{ok:false,why:'cost'};
+  st.gold-=cost;st.land=(st.land||[]).concat(id);planLand([id]);return{ok:true,id,cost,n:st.land.length}}
 function actBuyExpansion(i){const st=G.st,e=EXPANSIONS[i];if(!e||i!==st.exp)return{ok:false,why:'order'};if(st.level<e.lvl)return{ok:false,why:'level'};if(st.gold<e.cost||st.lum.planks<(e.pl||0))return{ok:false,why:'cost'};st.gold-=e.cost;st.lum.planks-=(e.pl||0);return{ok:true,cost:e.cost,planks:e.pl||0,...expandLand()}}
 /* The next expansion's plots, plus starter seeds for each new plot. A plot whose usual tile is taken lands on the nearest free
    one; with nowhere to go it waits in Build mode (plotStock). */
@@ -214,7 +217,7 @@ function actPlacePlot(c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locke
 /* Which pieces of the group fit when all of it shifts by dc,dr: one true or false each. The group itself is off the farm while
    it is checked; its pieces keep their distances, so they can't be in each other's way. */
 function groupFits(list,dc,dr){const st=G.st,deco=st.deco,plots=st.plots,S=new Set(list),ride=o=>o.k==='sprinkler'&&plots.some(p=>S.has(p)&&p.c===o.c&&p.r===o.r);
-  st.deco=deco.filter(o=>!S.has(o)&&!ride(o));st.plots=plots.filter(p=>!S.has(p));try{return list.map(x=>tileFree(x.c+dc,x.r+dr,x.k?decoOf(x.k):PLOT_D))}finally{st.deco=deco;st.plots=plots}}
+  st.deco=deco.filter(o=>!S.has(o)&&!ride(o));st.plots=plots.filter(p=>!S.has(p));try{return manyTiles(()=>list.map(x=>tileFree(x.c+dc,x.r+dr,x.k?decoOf(x.k):PLOT_D)))}finally{st.deco=deco;st.plots=plots}}
 const inFarm=list=>Array.isArray(list)&&list.length>0&&new Set(list).size===list.length&&(list.every(x=>(G.st.deco||[]).includes(x))||list.every(x=>G.st.plots.includes(x)))&&list.every(x=>x.k===list[0].k);/* one kind only */
 /* Shift the group: every piece fits or nothing moves. Free. Everything keeps what it holds, and a plot takes its sprinkler along;
    a sprinkler that lands on a planted plot costs that crop, as when it moves alone. */
@@ -228,9 +231,9 @@ function actRemoveMany(list){const st=G.st;if(st.tut<99)return{ok:false,why:'loc
   const rcs=list.map(o=>actRemoveDeco(o));return{ok:true,n:rcs.length,rcs,gold:rcs.reduce((a,x)=>a+x.gold,0),planks:rcs.reduce((a,x)=>a+x.planks,0)}}
 /* Undo of actRemoveMany: all of it comes back, at what it paid out, or nothing does. */
 function actRestoreMany(rc){const st=G.st;if(!rc||!rc.ok||rc.back)return{ok:false,why:'none'};
-  if(rc.plots){if((st.plotStock||0)<rc.n)return{ok:false,why:'none'};if(!rc.plots.every(p=>tileFree(p.c,p.r,PLOT_D)))return{ok:false,why:'blocked'};st.plotStock-=rc.n;st.plots.push(...rc.plots);rc.back=1;return{ok:true,n:rc.n}}
+  if(rc.plots){if((st.plotStock||0)<rc.n)return{ok:false,why:'none'};if(!manyTiles(()=>rc.plots.every(p=>tileFree(p.c,p.r,PLOT_D))))return{ok:false,why:'blocked'};st.plotStock-=rc.n;st.plots.push(...rc.plots);rc.back=1;return{ok:true,n:rc.n}}
   const last=rc.rcs[rc.n-1],d=last.d;if(ladAt(d)!==last.lad)return{ok:false,why:'ladder'};if(d.fest?!((st.festOwn||{})[d.k]>=rc.n):st.gold<rc.gold||st.lum.planks<rc.planks)return{ok:false,why:'cost'};
-  if(!rc.rcs.every(x=>tileFree(x.o.c,x.o.r,x.d)))return{ok:false,why:'blocked'};[...rc.rcs].reverse().forEach(x=>actRestoreDeco(x));rc.back=1;return{ok:true,n:rc.n}}
+  if(!manyTiles(()=>rc.rcs.every(x=>tileFree(x.o.c,x.o.r,x.d))))return{ok:false,why:'blocked'};[...rc.rcs].reverse().forEach(x=>actRestoreDeco(x));rc.back=1;return{ok:true,n:rc.n}}
 /* Sprinklers water the dry crops around them (SPRK_R tiles each way). Returns the plots watered. (was half of Farm.sprinkle) */
 function actSprinkle(tn=now()){const st=G.st,sp=(st.deco||[]).filter(o=>o.k==='sprinkler'),plots=[];if(sp.length)st.plots.forEach(p=>{if(!p.crop||p.w||p.f||plotStage(p,tn)===3)return;const o=sp.find(o=>Math.abs(o.c-p.c)<=SPRK_R&&Math.abs(o.r-p.r)<=SPRK_R);if(!o)return;p.w=true;p.t=tn;o.fx=1;plots.push(p)});
   return plots.length?{ok:true,plots}:{ok:false,why:'none'}}

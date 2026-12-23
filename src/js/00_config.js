@@ -155,7 +155,14 @@ const now=()=>Date.now()+((G&&G.st&&G.st.toff)||0);
    the simulator and the browser tests plug in their own seeded or scripted generator. */
 const grand=()=>(G.rng?G.rng():Math.random());
 const ICON={dibber:['items',0],can:['items',1],scythe:['items',2],item_turnip:['items',3],item_carrot:['items',4],item_wheat:['items',5]};
-const T=16, WW=36*T, WH=40*T, PATH_Y=22*T+11, STOP_X=20.5*T;
+const T=16, PATH_Y=22*T+11, STOP_X=20.5*T;
+/* The land, in tiles (first column, first row, last column, last row). FARM0 is the farm everyone starts with; the 8 parcels of LAND lie around it, so new land has
+   negative or larger tile numbers and nothing in a save ever moves (Rob, Dec 22). A corner (by) needs one of its two neighbours first. The price goes by how many
+   parcels are owned, not by which one: LAND_COST, a gold sink sized by the balance review. */
+const WORLD={c0:-12,r0:-12,c1:47,r1:51},FARM0={c0:0,r0:0,c1:35,r1:39},LAND_LV=11,LAND_COST=[5000,10000,20000,40000,80000,150000,250000,400000];
+const LAND=[{id:'n',c0:0,r0:-12,c1:35,r1:-1},{id:'s',c0:0,r0:40,c1:35,r1:51},{id:'w',c0:-12,r0:0,c1:-1,r1:39},{id:'e',c0:36,r0:0,c1:47,r1:39},
+  {id:'nw',c0:-12,r0:-12,c1:-1,r1:-1,by:['n','w']},{id:'ne',c0:36,r0:-12,c1:47,r1:-1,by:['n','e']},{id:'sw',c0:-12,r0:40,c1:-1,r1:51,by:['s','w']},{id:'se',c0:36,r0:40,c1:47,r1:51,by:['s','e']}];
+const LAND_EDGE=[4,8,7]/* tiles of forest in view past the player's own land: at the sides, the top and the bottom, where the bars cover some */,ZOOM_MIN=.3/* furthest zoom-out, as a part of the base zoom (Rob, Dec 22) */;
 const INIT_PLOTS=[];for(let r=17;r<=18;r++)for(let c=16;c<=18;c++)INIT_PLOTS.push([c,r]);
 const EXPANSIONS=[
   {c0:16,c1:18,r0:19,r1:20,cost:20,lvl:2},

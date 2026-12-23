@@ -1,7 +1,7 @@
 {
  "case": "kitchen-collect",
- "src": "c3eedc8bf8bd",
- "pre": "(s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.kitch, { built: true, q: [{ r: 'jam', e: 1 }], first: false }); s.kitch.out.preserve = 2; }",
+ "src": "32bc8342dfb3",
+ "pre": "(s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.kitch, { built: true, q: [{ r: 'jam', e: 1 }], first: false }); s.kitch.out.preserve = 2;\n      s.hall = { cur: 0, g: 0, it: {}, end: 0, done: {} }; s.cleared = [...new Set([...(s.cleared || []), 'tree0@296,158', 'tree1@282,174', 'bush@311,142', 'tree0@392,142', 'tree1@359,126', 'tree0@326,174'])]; }",
  "run": "__G.farm.collectKitch()",
  "start": "2027-03-01T14:00:00.000Z",
  "save": "fixtures/saves/post-tutorial.json",

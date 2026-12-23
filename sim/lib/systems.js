@@ -5,7 +5,7 @@
    Phase 3C systems (Dec 22), the Build-mode producers: sprinklers (sprk), compost bins (comp), beehives (hive), fruit
    trees (fruit), the greenhouse (gh), sheep and the Loom (sheep).
    Phase 3D systems (Dec 22): the Market Wagon (wagon), the mine and its picks (mine), the Jeweler (jewel), the Museum (museum).
-   Dec 22: the Grange Hall (hall); the daily ad nail at the Blacksmith (nailAd); the paid nail pouch (pouch) is a payer's habit, see PAYER.
+   Dec 22: the Grange Hall (hall); the 8 parcels of new land (land); the daily ad nail at the Blacksmith (nailAd); the paid nail pouch (pouch) is a payer's habit, see PAYER.
    Each is switched on separately, per batch, and each profile says how often and how well that kind of player uses
    it (config/systems/<profile>.json). The profile files themselves stay unchanged. No system listed = the historical
    player (Phase 2B / PR 7 behaviour, no extra random draws), kept for regression comparisons. */
@@ -14,7 +14,7 @@ const path = require('path');
 const DIR = path.join(__dirname, '..', 'config', 'systems');
 
 const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped', 'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep',
-  'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall'];
+  'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'land'];
 /* What only a paying player does (settings under `payer`). Never part of 'all' or 'approved': the baseline is a free player. */
 const PAYER = ['pouch'];
 const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
@@ -85,6 +85,7 @@ function checkSystems(f, id) {
   for (const k of ['visitChance', 'plotShare', 'minGiftShare']) if (!p01(h[k])) errs.push(`systems ${id}: hall.${k} must be 0..1`);
   for (const k of ['plansGoods', 'buildsForGoods']) if (typeof h[k] !== 'boolean') errs.push(`systems ${id}: hall.${k} must be true or false`);
   if (!(Number.isInteger(h.goldReserve) && h.goldReserve >= 0)) errs.push(`systems ${id}: hall.goldReserve must be a whole number >= 0`);
+  nn('land', 'goldReserve');
   require('./config').scanSettings(f, `systems ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));
   return f;

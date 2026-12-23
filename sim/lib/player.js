@@ -62,7 +62,7 @@ const SPEND = {
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
   actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls', actPedBuy: 'Produce Peddler',
   actGhPlant: 'exotic seeds', actBuySheep: 'sheep',
-  actBuyMineUp: 'mine upgrades', actJewelMake: 'jewelry', actHallGive: 'Grange Hall',
+  actBuyMineUp: 'mine upgrades', actJewelMake: 'jewelry', actHallGive: 'Grange Hall', actBuyLand: 'new land',
 };
 /* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
 const SRC = (rule) => rule.replace(/^act/, '');
@@ -1137,6 +1137,21 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
   }
 
+  /* ---------- new land ----------
+     Looked at once a session (visitChance), last of all: the next parcel, in the table's order, for gold above goldReserve plus
+     the price of the next purchase. */
+  function buyLand() {
+    if (!sys.land || !a.landOpen() || once.has('land')) return;
+    once.add('land');
+    if (!chance(sys.land.visitChance)) return;
+    area = 'building';
+    for (const p of a.LAND.filter(a.landNext)) {
+      if (goldShort > 0 || st().gold - a.landCost() < sys.land.goldReserve + nextGold || !has()) return;
+      const r = go('actBuyLand', menu('land') + cost.tapSeconds, p.id);
+      if (r.ok) mark(`land${r.n}`);
+    }
+  }
+
   /* ---------- session calendar (ET): first session at the save's start time, then check-ins over the active hours ---------- */
   const slots = [];
   for (let d = 0; d < days; d++) {
@@ -1167,7 +1182,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) buyProducers(); if (has()) museum(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler();
+      farm(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) buyProducers(); if (has()) museum(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
@@ -1317,6 +1332,11 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     HALL.forEach((R, i) => { metrics[`hall${hallName(R)}Day`] = at(i); });
     metrics.hallTotalDays = last == null ? null : +(last - hall.rooms[0].openedDay).toFixed(2);
     metrics.hallGoldGiven = spent['Grange Hall'] || 0;
+  }
+  if (sys.land) {
+    metrics.landParcels = (S.land || []).length;
+    a.LAND.forEach((_, i) => { metrics[`land${i + 1}Day`] = m(`land${i + 1}`, 'day'); });
+    metrics.landGold = spent['new land'] || 0;
   }
   for (const v of Object.values(mile)) delete v.t;
   const round = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +(v / MIN).toFixed(2)]));
