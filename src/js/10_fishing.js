@@ -24,9 +24,7 @@ class FishWorld extends Phaser.Scene{
     this.add.ellipse(PLX,FEET,11,3,0x000000,.22).setDepth(DR*TS-10);
     this.pl=this.add.image(PLX-24,FEET-32,'ffarmer',FF.idle).setOrigin(0).setScale(.5).setDepth(FEET);this.pose='idle';
     // Fish Monger: stall back, Gus, stall front
-    this.stallBack=this.add.image(SX,SY,'stall',0).setOrigin(.5,1).setScale(.5).setDepth(SY-2);
-    this.mg=this.add.image(SX,SY-8,'monger',0).setOrigin(.5,1).setScale(.5).setDepth(SY-1);this.tweens.add({targets:this.mg,scaleY:.51,duration:1100,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    this.stallFront=this.add.image(SX,SY,'stall',1).setOrigin(.5,1).setScale(.5).setDepth(SY);
+    this.mg=traderStand(this,'gus',SX,SY).npc;
     this.mBub=this.add.container(SX+15,SY-42).setDepth(SY+1);this.mBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.mBub.add(this.add.image(0,-7.5,'token').setScale(.27));
     this.tweens.add({targets:this.mBub,y:SY-44,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'});
     const z=this.add.zone(SX,SY-26,48,64).setInteractive();z.on('pointerdown',p=>{p.__ui=p.downTime;
