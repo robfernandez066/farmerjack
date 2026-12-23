@@ -1116,7 +1116,7 @@ class UI extends BaseUI{
     if(st.tut===6){const ps=st.plots.slice(0,6);if(ps.every(p=>plotStage(p)===3))this.setStep(7);else{const left=Math.max(0,Math.ceil(Math.max(...ps.map(p=>(p.t+TUT_GROW*1000-now())/1000)))); if(this.tutBox.tt)this.tutBox.tt.setText(`Your wheat is growing... ${left}s`)}}
     if(st.tut===12&&G.farm.panAmt>40){this.setStep(13)}
     if(st.tut>=99&&!this.modal&&!this.leaving){const m=st.mill;if((m.tut===3&&!m.q.length&&!m.out)||(m.tut===1&&m.built))this.millGuide(2);else if(m.tut===3)this.millGuide(4);if(st.level>=MILL_UNLOCK&&!m.built&&m.tut===0)this.millGuide(1);else if(m.tut>0&&m.tut<99&&this.guideShown!==m.tut&&this.guideShown!=='woods')this.millGuide(m.tut);
-      if(m.tut===4&&m.out>0)this.millGuide(5);if(m.tut===4&&this.tutBox.tt&&m.q.length)this.tutBox.tt.setText(`Baking your first bread... ${Math.max(0,Math.ceil((m.q[0]-now())/1000))}s`)}
+      if(m.tut===4&&m.out>0)this.millGuide(5);if(m.tut===4&&this.tutBox.tt&&m.q.length)this.tutBox.tt.setText(`Grinding your first flour... ${Math.max(0,Math.ceil((m.q[0]-now())/1000))}s`)}
     // safety: never soft-lock with no seeds, no gold, nothing growing
     if(st.tut>=99&&st.gold<2&&!Object.values(st.seeds).some(v=>v>0)&&!st.plots.some(p=>p.crop)&&Object.values(st.items).reduce((a,b)=>a+b,0)<3){st.seeds.wheat=4;save();this.refreshHud();this.toast('A kind neighbor left you 4 wheat seeds.')}
   }
