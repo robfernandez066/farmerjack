@@ -42,6 +42,14 @@ const dropOf = (a, k) => { const r = a.G.rng; a.G.rng = () => 0.99; try { return
 /* a jewelry piece the Jeweler can roll from gem g */
 const badPiece = (a, p, g) => !p || p.g !== g || p.k === 'mat' || !a.PASSIVES[p.k] || !(Number.isInteger(p.t) && p.t >= 0 && p.t < a.PTIERS.length);
 
+/* A friend's goods come exactly when their points pass 400, 800, ... beyond the last heart, and are something the player can make. */
+const giftProblems = (a, prev, st, who, gift) => {
+  const past = (s) => Math.floor(Math.max(0, ((s.friend || {})[who] || 0) - a.HEART_PTS[4]) / a.GIFT_PTS);
+  const due = past(st) - past(prev);
+  if (due !== (gift ? 1 : 0)) return [`${gift ? 1 : 0} letters with goods from ${who}, ${due} due`];
+  return gift && !a.canMake(gift.k) ? [`${gift.k} sent, which the player cannot make`] : [];
+};
+
 /* Each entry: (ctx) => list of expected [path, delta] pairs and extra problem strings.
    ctx = {a: game api, prev: state before, st: state after, args, res} */
 const LEDGER = {
@@ -62,13 +70,15 @@ const LEDGER = {
       out: [
         ...(st.order ? ['order still open after it was paid (could be paid twice)'] : []),
         // a new heart pays nothing here: it puts one letter each in the mailbox, behind the ones already there
-        ...(JSON.stringify(st.mail || []) === JSON.stringify([...(prev.mail || []), ...((res.fr && res.fr.ups) || []).map((h) => ({ who: o.who, h }))]) ? [] : ['the letters in the mailbox are not the old ones plus one per new heart']),
+        // and one with goods for every GIFT_PTS points past the last heart
+        ...(JSON.stringify(st.mail || []) === JSON.stringify([...(prev.mail || []), ...((res.fr && res.fr.ups) || []).map((h) => ({ who: o.who, h })), ...(res.fr && res.fr.gift ? [{ who: o.who, ...res.fr.gift }] : [])]) ? [] : ['the letters in the mailbox are not the old ones plus one per new heart or gift']),
+        ...giftProblems(a, prev, st, o.who, res.fr && res.fr.gift),
       ],
     };
   },
-  // the oldest letter: that heart's gift (FR_GIFTS, given by giveGift), and the letter is used up
+  // the oldest letter: that heart's gift (FR_GIFTS, given by giveGift) or a friend's goods, and the letter is used up
   actOpenLetter: ({ a, prev, st }) => {
-    const m = prev.mail[0], g = a.FR_GIFTS[m.who][m.h - 1];
+    const m = prev.mail[0], g = m.k ? { items: { [m.k]: m.n } } : a.FR_GIFTS[m.who][m.h - 1];
     return {
       delta: [['gold', g.gold || 0], ['xp', g.xp || 0], ...Object.entries(g.items || {}).map(([k, n]) => [`items.${k}`, n]), ...Object.entries(g.seeds || {}).map(([k, n]) => [`seeds.${k}`, n])],
       out: JSON.stringify(st.mail) === JSON.stringify(prev.mail.slice(1)) ? [] : ['the opened letter is still in the mailbox (could be paid twice)'],

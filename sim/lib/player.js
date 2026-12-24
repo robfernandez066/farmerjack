@@ -457,7 +457,12 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   /* The letters in the mailbox (Dash, Dec 24): every player takes all that wait, right after the crops. */
   function letters() {
     area = 'orders';
-    while (has() && a.mailN()) if (go('actOpenLetter', menu('mail') + cost.tapSeconds).ok) { lvUp(); mark('firstLetter'); } else return;
+    while (has() && a.mailN()) {
+      const r = go('actOpenLetter', menu('mail') + cost.tapSeconds);
+      if (!r.ok) return;
+      lvUp(); mark('firstLetter');
+      if (r.k) { mark('firstGift'); add(tally, 'giftLetters', 1); add(tally, 'giftItems', r.n); add(tally, 'giftValue', r.n * a.ITEM(r.k).sell); }
+    }
   }
 
   function orders() {
@@ -1390,6 +1395,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     });
   }
   if (sys.wings) Object.assign(metrics, { wingItems: tally.wingGiven || 0, wingsFull: tally.wingsFull || 0, wingPantryDay: m('wing_pantry', 'day'), wingFishDay: m('wing_fish', 'day'), wingMineDay: m('wing_mine', 'day'), wingGreenhouseDay: m('wing_greenhouse', 'day'), wingGoldenDay: m('wing_golden', 'day') });
+  Object.assign(metrics, { giftLetters: tally.giftLetters || 0, giftItems: tally.giftItems || 0, giftValue: tally.giftValue || 0, firstGiftDay: m('firstGift', 'day') });
   if (sys.nailAd) metrics.nailAds = tally.nailAds || 0;
   if (sys.pouch) metrics.nailPouches = tally.pouches || 0;
   // the Grange Hall. Days are calendar days since the start (0 = midnight of day 1)

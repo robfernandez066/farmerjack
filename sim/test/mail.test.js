@@ -46,3 +46,42 @@ test('the checks catch a letter without its heart, a letter twice, and a gift pa
   const prev = copy(s.st), st = copy(s.st);
   assert.match(checkLedger({ api: a, prev, st, step: { rule: 'actOpenLetter', label: 'l', args: [], res: { ok: true }, result: true } }).join(), /still in the mailbox/);
 });
+
+/* Goods from friends at max hearts (Rob, Dec 24) */
+test('every 400 points past the last heart bring one letter with goods, paid once when it is opened', () => {
+  const s = farm({ friend: { granny: 780 } }), a = s.api;
+  s.st.mill.built = true;
+  assert.strictEqual(order(s, 'granny').fr.gift, undefined, '790 or 795: not yet');
+  const { gift } = order(s, 'granny').fr;
+  assert.ok(a.canMake(gift.k)); assert.strictEqual(gift.n, a.ITEM(gift.k).sell >= 500 ? 2 : 3);
+  assert.deepStrictEqual(copy(s.st.mail), [{ who: 'granny', ...gift }]);
+  assert.strictEqual(order(s, 'granny').fr.gift, undefined, 'the next is 400 points on');
+  const before = copy(s.st), r = s.do('actOpenLetter');
+  assert.deepStrictEqual([r.k, (s.st.items[r.k] || 0) - (before.items[r.k] || 0), s.st.gold, s.st.xp], [gift.k, gift.n, before.gold, before.xp]);
+  assert.strictEqual(s.do('actOpenLetter').why, 'none');
+  s.st.friend.granny = 1195; assert.ok(order(s, 'granny').fr.gift, 'again at 1200');
+});
+
+test('no goods the player cannot make, Greenhouse crops only with a Greenhouse, crops while there is nothing else', () => {
+  const s = farm(), a = s.api;
+  s.st.kitch.built = false; s.st.mill.built = false;
+  assert.ok(a.giftGoods().length && a.giftGoods().every((k) => a.CROPS[k] && a.canMake(k)));
+  s.st.deco.push({ k: 'greenhouse', c: 0, r: 0, s: [] });
+  assert.ok(Object.keys(a.EXO).every((k) => a.giftGoods().includes(k)));
+  s.st.mill.built = true;
+  for (const k of ['flour', 'egg', 'milk', 'wool', 'wheat']) assert.ok(!a.giftGoods().includes(k), k);
+});
+
+test('an old farm with points saved up gets one letter, once, and keeps what counts toward the next', () => {
+  const s = farm({ friend: { granny: 1500, kid: 5190, baker: 900 } }), a = s.api;
+  a.giftCatchUp(); a.giftCatchUp();
+  assert.strictEqual(a.mailN(), 1); assert.strictEqual(s.st.mail[0].who, 'kid');
+  s.sync(); assert.ok(order(s, 'kid').fr.gift, '12 x 400 past the last heart');
+  const none = farm({ friend: { granny: 799 } }); none.api.giftCatchUp(); assert.strictEqual(none.api.mailN(), 0);
+});
+
+test('the checks catch goods from a friend below max hearts and a wrong amount', () => {
+  const s = farm({ friend: { baker: 400, kid: 30 } }), a = s.api, bad = (mail) => JSON.stringify(runState({ api: a, st: Object.assign(copy(s.st), { mail }) }));
+  assert.match(bad([{ who: 'kid', k: 'jam', n: 3 }]), /not at max hearts/);
+  assert.match(bad([{ who: 'baker', k: 'rug', n: 3 }]), /3 rug in a letter/);
+});
