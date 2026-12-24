@@ -103,3 +103,30 @@ test('jobs are listed soonest first with the time of the next one', () => {
   assert.deepStrictEqual(copy(a.prodState('bakery').jobs.map((j) => j[0])), ['bread', 'pie']);
   assert.strictEqual(a.prodState('beehive').jobs[0][1], a.now() + a.hiveMs(piece(s, 'beehive')[0]));
 });
+
+test('the dot on the Book button shows exactly while the Book has something to collect', () => {
+  const same = (s, on, why) => {
+    const a = s.api, before = copy(s.st), got = a.PRODS.map((k) => a.prodReady(k));
+    assert.deepStrictEqual(copy(s.st), before, 'looking changes nothing');
+    const want = a.PRODS.map((k) => { const p = a.prodState(k); return !!p && !p.away && p.done.length > 0; });
+    assert.deepStrictEqual([...got], [...want], why); assert.strictEqual(got.some(Boolean), on, why);
+  };
+  const s = full(); same(s, true, 'everything is ready');
+  for (const k of s.api.PRODS) { assert.ok(s.do('actProdCollect', k).ok, k); assert.strictEqual(s.api.prodReady(k), false, k); }
+  same(s, false, 'all collected');
+  // each building alone: off while it works, on once its time has passed, also when the game was closed meanwhile
+  const soon = {
+    mill: (st, t) => { st.mill.q = [t]; }, coop: (st, t) => { st.coop.hens[0] = t; }, barn: (st, t) => { st.barn.cows[0] = t; }, kitch: (st, t) => { st.kitch.q = [{ r: 'jam', e: t }]; },
+    bakery: (st, t, at, n) => { at('bakery').q = [{ k: 'bread', s: n, t }]; }, loom: (st, t, at, n) => { at('loom').q = [{ k: 'cloth', s: n, t }]; },
+    beehive: (st, t, at, n) => { Object.assign(at('beehive'), { h: 0, t: n }); }, greenhouse: (st, t, at, n) => { at('greenhouse').s = [{ k: 'cocoa', t: n, m: 1 }, null, null, null]; },
+  };
+  const idle = (st, n, at) => { st.mill.q = []; st.mill.out = 0; Object.assign(at('beehive'), { h: 0, t: n }); Object.assign(at('tree_apple'), { p: n, f: n }); };
+  for (const [k, set] of Object.entries(soon)) {
+    const w = farm((st, n, at) => { idle(st, n, at); set(st, n + 6e4, at, n); });
+    same(w, false, k + ' still working');
+    w.clock.advance(2 * 864e5); assert.strictEqual(w.api.prodReady(k), true, k); same(w, true, k + ' finished');
+  }
+  // compost and buildings in storage never count
+  const c = farm((st, n, at) => { idle(st, n, at); st.mill.out = 5; st.deco.push({ k: 'compost', c: 28, r: 30, ct: 1 }); });
+  assert.ok(c.do('actStoreBuilding', 'mill').ok); same(c, false, 'stored mill and compost');
+});

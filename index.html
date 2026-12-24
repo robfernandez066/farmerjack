@@ -7,14 +7,91 @@
 <link rel="apple-touch-icon" href="sprites/app/icon180.png?v=2"><link rel="icon" sizes="32x32" href="sprites/app/icon32.png?v=2"><link rel="icon" sizes="192x192" href="sprites/app/icon192.png?v=2"><link rel="manifest" href="sprites/app/manifest.json?v=2">
 <meta name="claude:search" content="FarmerJack is a cozy pixel-art farming game prototype for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Tiny5&family=VT323&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="sprites/v45/welcome.webp" fetchpriority="high">
 <style>
 #g,#g canvas{touch-action:none;-webkit-touch-callout:none;-ms-touch-action:none}html,body{margin:0;height:100%;background:#2e4a2c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #g{position:fixed;inset:0}
 #g canvas{display:block}
-#load{position:fixed;inset:0;display:grid;place-items:center;color:#f6e7c8;font:22px 'Tiny5',monospace}
+/* Welcome screen (Rob's art, Dec 23). z-index 50: the update card (98) and the error note (99) stay on top. --lq is the picture at 18x32, seen until the real one arrives and beside it on wide screens */
+#load{--lq:url(data:image/webp;base64,UklGRgIBAABXRUJQVlA4IPYAAAAwBwCdASoSACAAPrVMn0mnJKKhMAgA4BaJbACdMoR+J+g3I+qvT0HgAIWyejJ4PvVgJH26ibjBHW2IdjGXkJOnNAAA/udWa/vQbEuyLmrYqs/criNkbDWLK5kZfxbSWSBnqcgzGf/P9JT9xpBaO++87+SEM9om6P3YxVe56kXa4rNOS/3yhSJyCGME/hcB3nljCMMZJ3wK1S4+Wd4KYy0JPXx6814ym8qhBK9FDckIaGcgFbjxkdytLi+kEzUXUNpHzMnXSAFLpJ4AdgVtfTeOJ3i8RFAid6OYwqzu5BdY0I1OGNrYH7KkHUcaFtQ1/Vmys8gwAAA=);position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#233c2d;transition:opacity .42s;font-family:'Tiny5',monospace}
+#load::before{content:"";position:absolute;inset:-40px;background:var(--lq) center/cover;filter:blur(20px) brightness(.55)}
+#load.ready{cursor:pointer}#load.bye{opacity:0}/* still takes taps while it fades, so a double tap can't reach the farm */
+#wStage{position:relative;overflow:hidden;width:100%;height:100%;max-width:56.25vh;background:var(--lq) center/cover}
+#wScene{position:absolute;inset:0;transform-origin:center 51%;animation:wBreathe 20s ease-in-out infinite}
+#wScene img,#wScene canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#wScene img{opacity:0;transition:opacity .25s}#wScene.art img{opacity:1}#wScene canvas{image-rendering:pixelated}
+#wStage::after{content:"";position:absolute;inset:54% 0 0;background:linear-gradient(180deg,transparent 20%,rgba(22,34,19,.05) 35%,rgba(22,34,19,.72));pointer-events:none}
+#wName{position:absolute;top:12%;left:0;right:0;text-align:center;font-size:44px;color:#ffe3a0;text-shadow:2px 3px 0 #63351f}
+#wFoot{position:absolute;z-index:2;left:0;right:0;bottom:5.5%;height:44px;display:grid;place-items:center}
+#wBar{box-sizing:border-box;width:73%;max-width:335px;height:18px;padding:2px;border:2px solid #3b2b19;border-radius:5px;background:#263d2b;box-shadow:0 2px 0 #19251a,0 0 0 2px #b18451;overflow:hidden}
+#wFill{height:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#ffe09a 26%,#e4b25b 26% 74%,#b87937 74%);transition:transform .24s ease-out}
+#wBar.wait #wFill{width:38%;transform:none;transition:none;animation:wSlide 1.7s ease-in-out infinite}
+#wTap{display:none;font:28px 'Tiny5',monospace;color:#fff3d6;background:none;border:0;outline:0;padding:0;cursor:inherit;text-shadow:0 2px 0 #252b1b,0 0 9px #22301c;animation:wPulse 1.4s ease-in-out infinite alternate}
+.ready #wBar{display:none}.ready #wTap{display:block}
+@keyframes wBreathe{0%,100%{transform:scale(1.014) translateY(.08%)}50%{transform:scale(1.028) translateY(-.08%)}}
+@keyframes wSlide{0%{transform:translateX(-105%)}100%{transform:translateX(265%)}}
+@keyframes wPulse{to{opacity:.45}}
+@media (max-aspect-ratio:3/5){#wStage{max-width:none}}
+@media (prefers-reduced-motion:reduce){#load,#wFill,#wScene img{transition:none}#wScene,#wTap{animation:none}#wBar.wait #wFill{animation:none;transform:translateX(80%)}}
 </style></head><body>
-<div id="g"></div><div id="load">Growing your farm…</div>
+<div id="g"></div>
+<div id="load"><div id="wStage"><div id="wScene"><img src="sprites/v45/welcome.webp" alt="Farmer Jack" fetchpriority="high" decoding="async"><canvas></canvas></div><div id="wFoot"><div id="wBar" class="wait" role="progressbar" aria-label="Loading"><div id="wFill"></div></div><button id="wTap">Tap to start</button></div></div></div>
+<script>
+/* The welcome screen: Rob's picture with moving smoke, birds, petals, pollen and butterflies over it, the loading bar, then "Tap to start".
+   It runs before Phaser is downloaded. The game calls progress(0..1) with the share of pictures loaded and ready(fn) once the farm stands. */
+const Welcome=(()=>{
+  const el=document.getElementById('load'),$=id=>document.getElementById(id),scene=$('wScene'),img=scene.querySelector('img'),cv=scene.querySelector('canvas'),ctx=cv.getContext('2d');
+  const still=matchMedia('(prefers-reduced-motion: reduce)'),t0=performance.now(),TAU=Math.PI*2;
+  let raf=0,gone=false,best=0,onStart=null,tries=0;
+  /* the same scatter every time */
+  let seed=0xF4A2;const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+  const pollen=Array.from({length:20},()=>({x:rand(),y:.42+rand()*.52,phase:rand(),speed:.014+rand()*.024,size:rand()<.2?2:1}));
+  const petals=Array.from({length:11},()=>({x:.04+rand()*.22,y:.30+rand()*.14,phase:rand(),speed:.045+rand()*.045}));
+  /* places in the picture, as shares of its width and height */
+  const chimney={x:.393,y:.419},birds=[{x:.38,y:.288},{x:.341,y:.299},{x:.310,y:.283}],butterflies=[{x:.22,y:.704,phase:.3},{x:.78,y:.765,phase:2.1}];
+  const box=(x,y,w,h,c,a)=>{ctx.globalAlpha=Math.max(0,Math.min(1,a));ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)};
+  function draw(t){
+    const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);if(still.matches||!img.naturalWidth)return;
+    const aw=320,ah=aw*img.naturalHeight/img.naturalWidth,k=Math.max(W/aw,H/ah);
+    ctx.save();ctx.translate((W-aw*k)/2,(H-ah*k)/2);ctx.scale(k,k);
+    for(let i=0;i<6;i++){ // chimney smoke
+      const p=(t/7.5+i/6)%1,x=chimney.x*aw+19*p+4*Math.sin(p*TAU),y=chimney.y*ah-3-42*p,s=2+Math.floor(p*4),a=.57*Math.sin(Math.PI*p);
+      box(x-s,y-s,s*2,s,'#f8e5c1',a);box(x-s-1,y,s*2+2,s,'#d4cbb1',a*.83);box(x-s/2,y+s,s+2,2,'#b7b8ac',a*.45)}
+    for(const b of birds){
+      const p=(t/16)%1,x=(b.x-.06+p*.72)*aw,y=b.y*ah+5*Math.sin(p*TAU),up=Math.sin(t*TAU*3+b.x*10)>0,c='#596b61',a=Math.min(1,p*10,(1-p)*10)*.72;
+      box(x-1,y,3,1,c,a);for(const [dx,dy] of up?[[-4,-2],[-2,-1],[2,-1],[4,-2]]:[[-4,1],[-2,0],[2,0],[4,1]])box(x+dx,y+dy,2,1,c,a)}
+    for(const d of pollen){
+      const p=(t*d.speed+d.phase)%1,x=((d.x+p*.24)%1)*aw,y=d.y*ah-18*p+3*Math.sin(TAU*(p+d.phase)),a=(.14+.42*Math.sin(Math.PI*p)**2)*(.75+.25*Math.sin(t*1.7+d.phase*TAU));
+      box(x,y,d.size,d.size,d.size===2?'#fce1a0':'#ffeec2',a);if(d.size===2)box(x-1,y,1,1,'#fff7cc',a*.7)}
+    for(const v of petals){
+      const p=(t*v.speed+v.phase)%1,x=(v.x+p*.18)*aw+3*Math.sin(TAU*p*2+v.phase),y=(v.y+p*.24)*ah+2*Math.sin(TAU*p*3+v.phase),a=.75*Math.sin(Math.PI*p),flat=Math.sin(t*2.4+v.phase*TAU)>0;
+      box(x,y,flat?2:1,flat?1:2,'#ffd1bb',a);if(flat)box(x+1,y+1,1,1,'#eea18d',a*.7)}
+    for(const b of butterflies){
+      const x=b.x*aw+9*Math.sin(t*.72+b.phase)+3*Math.sin(t*1.6+b.phase),y=b.y*ah+8*Math.sin(t*.9+b.phase),open=Math.sin(TAU*t*4+b.phase)>0,w=open?3:1;
+      box(x,y,1,3,'#795438',.95);box(x-w,y-1,w,2,'#e8aa51',.93);box(x+1,y-1,w,2,'#e8aa51',.93);
+      if(open){box(x-2,y-2,2,1,'#ffe09b',.92);box(x+1,y-2,2,1,'#ffe09b',.92)}}
+    ctx.restore()}
+  const tick=()=>{draw((performance.now()-t0)/1000);raf=requestAnimationFrame(tick)};
+  const run=()=>{cancelAnimationFrame(raf);if(gone)return;if(still.matches||document.hidden)draw(0);else tick()};
+  const size=()=>{const r=$('wStage').getBoundingClientRect();cv.width=Math.max(1,Math.round(Math.min(360,r.width)));cv.height=Math.max(1,Math.round(r.height*cv.width/Math.max(1,r.width)));run()};
+  const ro=new ResizeObserver(size);ro.observe($('wStage'));still.addEventListener('change',run);document.addEventListener('visibilitychange',run);
+  const shown=()=>{scene.classList.add('art');const n=$('wName');if(n)n.remove()};
+  img.onload=shown;if(img.complete&&img.naturalWidth)shown();
+  /* a weak signal: ask for the picture again up to 3 times; until it comes the name is written out, and the game loads all the same */
+  img.onerror=()=>{if(!$('wName')){const n=document.createElement('div');n.id='wName';n.textContent='Farmer Jack';$('wStage').append(n)}
+    if(++tries<=3)setTimeout(()=>{if(!gone)img.src='sprites/v45/welcome.webp?r='+tries},700*tries)};
+  el.addEventListener('click',()=>{if(!onStart||gone)return;const go=onStart;gone=true;cancelAnimationFrame(raf);ro.disconnect();still.removeEventListener('change',run);document.removeEventListener('visibilitychange',run);document.removeEventListener('keydown',key);
+    el.classList.add('bye');setTimeout(()=>el.remove(),450);go()});
+  /* Enter and Space start it too, wherever the keyboard focus is */
+  const key=e=>{if(onStart&&!gone&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();el.click()}};document.addEventListener('keydown',key);
+  return{
+    /* never runs backwards: asking again for missing pictures starts Phaser's own count over */
+    progress(v){best=Math.max(best,v);const b=$('wBar');b.classList.remove('wait');b.setAttribute('aria-valuenow',Math.round(best*100));$('wFill').style.transform=`scaleX(${best})`},
+    ready(fn){onStart=fn;el.classList.add('ready')}};
+})();
+</script>
+<!-- the fonts come after the welcome screen, so a slow font server can't hold back the picture; the scripts below still wait for them -->
+<link href="https://fonts.googleapis.com/css2?family=Tiny5&family=VT323&display=swap" rel="stylesheet">
 <script src="phaser.min.js"></script>
 <script src="sprites/fishing_maps/fishing_maps.js"></script>
 <script>
@@ -1127,7 +1204,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261224022245';
+const FJ_BUILD='20261224030220';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2102,6 +2179,12 @@ function prodState(k){const st=G.st,tn=now(),jobs=[],done={},add=(i,n)=>{if(n>0)
     else if(k==='greenhouse'){const s=o.s||[];s.forEach(x=>{if(!x)return;if(ghIsReady(x))add(x.k,1);else jobs.push([x.k,x.t+ghMs(x.k,x.m)])});const x=s.filter(Boolean).pop(),r=(st.last||{}).greenhouse||(x&&x.k);if(r)again={k:r,ok:(!o.s||s.some(x=>!x))&&st.gold>=EXO[r].seed}}
     else{const q=o.q||[];q.forEach(x=>{if(x.t<=tn)add(x.k,1);else jobs.push([x.k,x.t])});const r=(st.last||{})[k]||(q.length?q[q.length-1].k:null);if(r)again={k:r,ok:wsCan(o,r)}}}
   return{k,away,jobs:jobs.sort((a,b)=>a[1]-b[1]),done:Object.entries(done),again}}
+/* is anything ready to collect in building k? The same answer as prodState's done, but only looks: it moves nothing into the building's output (the farm's own check does, with its pop) */
+function prodReady(k){const st=G.st,tn=now(),up=t=>t>0&&t<=tn;
+  if(BDEF[k]){const b=st[k];if(!b||!b.built||bAway(k))return false;
+    if(k==='mill')return b.out>0||b.q.some(up);if(k==='coop')return b.out>0||b.hens.some(up);
+    if(k==='barn')return b.out>0||b.wool>0||b.cows.some(up)||(b.sheep||[]).some(up);return RK().some(r=>b.out[r]>0)||b.q.some(x=>up(x.e))}
+  return prodObjs(k).some(o=>k==='beehive'?o.h>0||(o.h!=null&&tn-o.t>=hiveMs(o)):k==='fruit'?ftStage(o)===3:k==='greenhouse'?(o.s||[]).some(ghIsReady):(o.q||[]).some(x=>x.t<=tn))}
 /* Collect everything that is ready in building k, through its own collect rule (compost is spread, not collected). got = [[item, n], ...] */
 function actProdCollect(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)return{ok:false,why:'unbuilt'};if(s.away)return{ok:false,why:'stored'};if(!s.done.length)return{ok:false,why:'none'};
   const got={},add=(i,n)=>{if(n>0)got[i]=(got[i]||0)+n},L=prodObjs(k);
@@ -2317,7 +2400,7 @@ function actPedBuy(i,n,d){const st=G.st,p=pedSt(),it=p.items[i];if(!it||!pedHere
   st.gold-=c;it.n+=n;st.items[it.k]=(st.items[it.k]||0)+n;const left=p.items.every(x=>PED_CAP-x.n<PED_B[0][0]);if(left)pedDepart(now());return{ok:true,k:it.k,n,cost:c,left}}
 
 /* ================= SCENES ================= */
-class Boot extends Phaser.Scene{constructor(){super('boot')}preload(){const L=this.load;this.artQ=[];this.artTry=0;L.on('addfile',(k,type,l,f)=>{if(type==='image'||type==='spritesheet')this.artQ.push({k,type,url:f.url.split('?')[0],cfg:f.config})});L.spritesheet('tiles','sprites/tiles.png',{frameWidth:32,frameHeight:32});L.spritesheet('crops','sprites/v20/crops.png',{frameWidth:32,frameHeight:48});L.spritesheet('items','sprites/v26/icons/items.png',{frameWidth:32,frameHeight:32});L.spritesheet('vill','sprites/v17/chars/villager.png',{frameWidth:32,frameHeight:48});L.spritesheet('farmer','sprites/v17/chars/farmer.png',{frameWidth:32,frameHeight:48});loadFishArt(L);loadLumArt(L);loadMillArt(L);loadV6Art(L)}create(){if(this.retryArt())return;planDecor();makeArt(this);soilFallback(this);makeMillArt(this);makeLateArt(this);makeCoopArt(this);planFishDecor();makeFishArt(this);planLumDecor();makeLumArt(this);try{lookInit(this)}catch(e){console.error(e)}document.getElementById('load').remove();this.scene.launch('farm');this.scene.launch('ui');this.scene.stop()}
+class Boot extends Phaser.Scene{constructor(){super('boot')}preload(){domShield(document.getElementById('load'));const L=this.load;L.on('progress',v=>Welcome.progress(v));this.artQ=[];this.artTry=0;L.on('addfile',(k,type,l,f)=>{if(type==='image'||type==='spritesheet')this.artQ.push({k,type,url:f.url.split('?')[0],cfg:f.config})});L.spritesheet('tiles','sprites/tiles.png',{frameWidth:32,frameHeight:32});L.spritesheet('crops','sprites/v20/crops.png',{frameWidth:32,frameHeight:48});L.spritesheet('items','sprites/v26/icons/items.png',{frameWidth:32,frameHeight:32});L.spritesheet('vill','sprites/v17/chars/villager.png',{frameWidth:32,frameHeight:48});L.spritesheet('farmer','sprites/v17/chars/farmer.png',{frameWidth:32,frameHeight:48});loadFishArt(L);loadLumArt(L);loadMillArt(L);loadV6Art(L)}create(){if(this.retryArt())return;planDecor();makeArt(this);soilFallback(this);makeMillArt(this);makeLateArt(this);makeCoopArt(this);planFishDecor();makeFishArt(this);planLumDecor();makeLumArt(this);try{lookInit(this)}catch(e){console.error(e)}this.scene.launch('farm');this.scene.launch('ui');this.scene.stop()}
   /* a picture that failed to download (weak signal) or decode used to stay a black/green box all session: ask again, up to 3 times, before the farm opens */
   retryArt(){const miss=this.artQ.filter(a=>!this.textures.exists(a.k));this.artQ=[];if(!miss.length||this.artTry>=3)return false;const n=++this.artTry,L=this.load;
     this.time.delayedCall(700*n,()=>{miss.forEach(a=>{const url=a.url+'?r='+n;if(a.type==='spritesheet')L.spritesheet(a.k,url,a.cfg);else L.image(a.k,url)});L.once('complete',()=>this.create());L.start()});return true}}
@@ -3388,7 +3471,7 @@ class UI extends BaseUI{
       /* a popped-up icon does its job and the others go away */pb=(icon,go)=>bb(icon,()=>{this.popClose();go()}).setVisible(false);
     this.mapBtn=bb('barMap',()=>this.popTap('map'));this.mapDot=dot(this.mapBtn);
     this.invBtn=bb('icSatchel',()=>this.openInv());
-    this.bookBar=bb('recBook',()=>{if(this.bookLock.visible){Snd.nope();this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}this.enterBook()});this.bookLock=lock(this.bookBar);
+    this.bookBar=bb('recBook',()=>{if(this.bookLock.visible){Snd.nope();this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}this.enterBook()});this.bookLock=lock(this.bookBar);this.bookDot=dot(this.bookBar);
     this.moreBtn=bb('barMore',()=>this.popTap('more'));this.moreDot=dot(this.moreBtn);
     this.fishBtn=pb('hudFish',()=>this.goFishing());this.fishLock=lock(this.fishBtn);this.fishDot=dot(this.fishBtn);
     this.lumBtn=pb('hudAxe',()=>this.goLumber());this.lumLock=lock(this.lumBtn);this.lumDot=dot(this.lumBtn);
@@ -3494,7 +3577,8 @@ class UI extends BaseUI{
     if(P){const b=this.popB[this.pop];this.podAdd('bar',b.x-u(26),P[0].y-u(26),b.x+u(26),this.H-u(66)).setDepth(21)}
     Object.entries(this.popB).forEach(([k,b])=>b.bg.setTexture(k===this.pop?'btnSel':'btn'))}
   /* the red dots on Map and basket stand for those on their icons; the energy bars follow the clock */
-  barLook(){this.mapDot.setVisible(this.fishDot.visible||this.lumDot.visible);this.moreDot.setVisible(this.calBtn.can&&this.calDot.visible);this.popG.map.forEach(b=>b.enLook())}
+  /* the Book's dot: something in it can be collected right now */
+  barLook(){this.bookDot.setVisible(!this.bookLock.visible&&PRODS.some(prodReady));this.mapDot.setVisible(this.fishDot.visible||this.lumDot.visible);this.moreDot.setVisible(this.calBtn.can&&this.calDot.visible);this.popG.map.forEach(b=>b.enLook())}
   popTap(k){const t=Date.now();if(this.modal||this.leaving||t-(this.popAt||0)<350)return;/* a double tap opens once */this.popAt=t;const open=this.pop!==k;this.pop=open?k:null;if(this.bagOpen){this.bagOpen=false;this.refreshTools()}this.layoutBar();if(open)this.popKids(k).forEach((b,i,l)=>{this.tweens.killTweensOf(b);b.setScale(.6);this.tweens.add({targets:b,scale:1,duration:160,delay:(l.length-1-i)*30,ease:'Back.Out'})})}
   popClose(){if(!this.pop)return;this.pop=null;this.tapGuard();this.layoutBar()}
   /* Every item the player has right now (Rob, Dec 21: nothing at 0): [icon, count, key, tab] */
@@ -3553,9 +3637,10 @@ class UI extends BaseUI{
     else if((s===4||s===5)&&m==='can'){if(G.tool!=='can'){G.tool='can';this.refreshTools()}if(s!==5)this.setStep(5)}
     else if((s===7||s===8)&&m==='scythe'){if(G.tool!=='scythe'){G.tool='scythe';this.refreshTools()}if(s!==8)this.setStep(8)}}
   /* seeds in hand: the bag stays lit, and dragging or holding on empty plots plants. Tapping open ground puts them away */
-  seedMode(){this.bagHide=false;this.bagOpen=G.st.tut>=99&&G.st.plots.some(p=>plotMode(p)==='dibber');if(G.st.tut>=99&&!this.bagOpen)this.toast('No empty plots.');this.refreshTools()}
-  selectSeed(k){if(this.pickSeed(k))this.tutEvent('seed',k)}
-  pickSeed(k){if(CROPS[k].unlock>G.st.level){this.toast(`Unlocks at level ${CROPS[k].unlock}.`);return false}G.seed=k;G.st.seed=k;save();this.refreshHud();this.refreshQuick();/* Rob (Dec 18): tapping an in-season crop says what that means, once per crop per visit */if(inSeason(k)){this.seaTipSeen=this.seaTipSeen||{};if(!this.seaTipSeen[k]){this.seaTipSeen[k]=1;this.toast(SEA_TIP)}}return true}
+  seedMode(){this.bagHide=false;this.bagOpen=G.st.tut>=99&&G.st.plots.some(p=>plotMode(p)==='dibber');this.refreshTools()}
+  /* Rob, Dec 23: picking a seed always says which one, also when every plot is taken; the season tip follows it */
+  selectSeed(k){this.seaTipNew=false;if(!this.pickSeed(k))return;if(G.st.tut>=99){this.toast(`${CROPS[k].name} seed selected`);const t=this.toastC;if(this.seaTipNew)this.time.delayedCall(1800,()=>{if(!this.modal&&(this.toastC===t||!this.toastC||!this.toastC.active))this.toast(SEA_TIP)})}this.tutEvent('seed',k)}
+  pickSeed(k){if(CROPS[k].unlock>G.st.level){this.toast(`Unlocks at level ${CROPS[k].unlock}.`);return false}G.seed=k;G.st.seed=k;save();this.refreshHud();this.refreshQuick();/* Rob (Dec 18): tapping an in-season crop says what that means, once per crop per visit */if(inSeason(k)){this.seaTipSeen=this.seaTipSeen||{};if(!this.seaTipSeen[k]){this.seaTipSeen[k]=1;this.seaTipNew=true;this.toast(SEA_TIP)}}return true}
   /* Seeds panel: a plain selector (Rob, Dec 22). One tap on a crop closes the panel with those seeds in hand; planting buys a seed when there are none
      (actPlant), so nothing is bought here. Replant puts back what each plot last grew */
   openSeeds(k){const st=G.st,u=v=>this.u(v),tut=st.tut<99,N='#493126';this.seedPlant=null;this.bagOpen=false;this.bagHide=false;if(k&&k!==G.seed&&!this.pickSeed(k))return;k=G.seed;this.refreshTools();
@@ -3650,7 +3735,7 @@ class UI extends BaseUI{
     const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(!t.scene||this.modal!==c0){ev.remove();return}if(dayKey()!==day){ev.remove();o.re();return}t.setText(left())}})}
   /* a villager's order (menu redesign): who and hearts in the header, what they say, one row per item (all rows must be covered to give), what it pays */
   /* a button's work when an item is short: a farm crop puts its seeds in hand (Rob, Dec 18), anything else goes to where it comes from; null = nowhere to go */
-  itemGo(k){if(CROPS[k]&&CROPS[k].unlock<=G.st.level)return()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode();this.toast(`${CROPS[k].name} seeds selected.`)};const go=this.itemSrc(k)[1];return go?()=>this.goSrc(go):null}
+  itemGo(k){if(CROPS[k]&&CROPS[k].unlock<=G.st.level)return()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode()};const go=this.itemSrc(k)[1];return go?()=>this.goSrc(go):null}
   onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),tut=st.tut<99,OL=orderLines(o),V=vill(o.who),pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]);
     const pw=Math.min(this.W-u(16),u(380)),short=OL.filter(l=>(st.items[l.crop]||0)<l.qty),ok=!short.length,adN=!tut&&ok?adsLeft():0,/* a full stamp card stays in reach on days whose ads are used up */full=!tut&&stamps()>=STAMP_CARD,G2='#193d21',N='#493126',PW=u(76),sayT=()=>this.txt(0,0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20)),RH=u(56),RG=u(6),GH=u(44);t0.destroy();
     /* short on something = a button that goes to where it comes from; a farm crop puts its seeds in hand (Rob, Dec 18) */
@@ -4384,13 +4469,12 @@ class UI extends BaseUI{
   confirmReset(){const u=v=>this.u(v),w=Math.min(this.W-u(24),u(290)),h=u(180);this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(30),'Start over?',20,'#4a2f22',{bold:true}));c.add(this.txt(0,-u(14),'This erases your farm and replays the tutorial.',14,'#6a4a3a',{wrap:w-u(40)}));
     const y=this.button(u(56),h/2-u(34),u(100),u(44),{label:'Reset',style:'btnR',size:16,onTap:()=>{const m=G.st.music,f0=fresh();f0.music=m;/* Rob (Dec 17): fresh() lacks fields loadState() adds (barn etc.), so reload through loadState */try{localStorage.setItem(KEY,JSON.stringify(f0))}catch(e){}G.st=loadState();save();G.tool=null;G.seed='wheat';this.scene.get('farm').scene.restart();this.scene.restart()}});
     const n=this.button(-u(56),h/2-u(34),u(100),u(44),{label:'Keep',style:'btn',size:16,onTap:()=>this.closeModal()});y.tutKey=n.tutKey='any';c.add([y,n])},{lock:true})}
-  showTitle(){if(G.started){this.startTut();return}const W=this.W,H=this.H,u=v=>this.u(v);const dim=this.add.rectangle(0,0,W,H,0x1e2a1a,.55).setOrigin(0).setDepth(95).setInteractive();
-    const t=this.txt(W/2,H*.36,'FarmerJack',48,'#fff3a6',{bold:true,stroke:'#3d2b2e'}).setDepth(96);const s=this.txt(W/2,H*.36+u(48),'a cozy little farm',16,'#f6e7c8',{stroke:'#3d2b2e'}).setDepth(96);
-    const tap=this.txt(W/2,H*.62,'Tap to start',20,'#ffffff',{stroke:'#3d2b2e',bold:true}).setDepth(96);this.tweens.add({targets:tap,alpha:.35,duration:700,yoyo:true,repeat:-1});this.tweens.add({targets:t,y:t.y-u(6),duration:1400,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    this.modal=dim;dim.on('pointerdown',p=>{p.__ui=p.downTime;Snd.init();Snd.tap(1.2);G.started=true;{const r=makeRecap(G.recapSeen,G.recapPre);G.recapSeen=0;if(r)this.time.delayedCall(900,()=>this.showRecap(r))}if(G.st.music)Snd.startMusic();this.modal=null;this.tweens.add({targets:[dim,t,s,tap],alpha:0,duration:350,onComplete:()=>{[dim,t,s,tap].forEach(o=>o.destroy())}});this.time.delayedCall(250,()=>this.startTut())})}
+  /* the welcome screen (shell.html) stays up over the finished farm; a tap anywhere on it starts the game (Rob, Dec 23) */
+  showTitle(){if(G.started){this.startTut();return}this.modal=this.add.zone(0,0,this.W,this.H); /* holds popups back until then */
+    Welcome.ready(()=>{Snd.init();Snd.tap(1.2);G.started=true;{const r=makeRecap(G.recapSeen,G.recapPre);G.recapSeen=0;if(r)this.time.delayedCall(900,()=>this.showRecap(r))}if(G.st.music)Snd.startMusic();this.modal.destroy();this.modal=null;this.time.delayedCall(250,()=>this.startTut())})}
   /* ---------- character creator (Rob, Dec 17): icons + swatches only, no labels ---------- */
   openLook(first,done){const st=G.st,L=lookSt(),u=v=>this.u(v),sc=this,v25=lookV25(this),regs=v25?['shirt','over','boots','hat','hair']:['shirt','over','hat'],RI={shirt:4,over:5,boots:6,hat:3,hair:2};
-    const w=Math.min(this.W-u(16),u(344)),sw=Math.min(u(28),(w-u(76))/9),rowH=u(36),h=u(230)+(v25?u(84):0)+regs.length*rowH+u(8);const back={...L,c:{...L.c}};
+    const w=Math.min(this.W-u(16),u(344)),/* nine colours and the gaps between them, with room left for the ring of a picked one */sw=Math.min(u(28),(w-u(58+14+8*3))/9),rowH=u(36),h=u(230)+(v25?u(84):0)+regs.length*rowH+u(16);const back={...L,c:{...L.c}};
     this.openModal(w,h,c=>{let y=-h/2+u(78);const pv=this.add.image(0,y,'farmer',0).setScale(u(2.4));c.add(pv);let fi=0;/* Rob (Dec 18): no auto spin; arrows turn the farmer */const spin=d=>{fi=(fi+d+4)%4;pv.setFrame([0,6,9,3][fi]*1)};[-1,1].forEach(d=>{const ab=this.button(d*u(84),y,u(40),u(40),{label:d<0?'<':'>',size:18,onTap:()=>spin(d)});ab.tutKey='any';c.add(ab)});
       y+=u(76);const gb={};['m','f'].forEach((g,i)=>{const b=this.button((i?1:-1)*u(40),y,u(64),u(40),{icon:'lk_'+g,iconScale:.75,style:L.g===g?'btnSel':'btn',onTap:()=>{L.g=g;upd()}});b.tutKey='any';gb[g]=b;c.add(b);if(!v25){b.setAlpha(g==='m'?1:.45)}});
       y+=u(46);const stv={};if(v25){[['hair',2],['hat',3]].forEach(([k,ic])=>{c.add(this.img(-w/2+u(34),y,'lk_'+k,.6));const t=this.ntxt(0,y,'',16,'#4a2f22',{});c.add(t);stv[k]=t;
