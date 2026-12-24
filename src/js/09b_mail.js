@@ -1,25 +1,31 @@
 /* ================= DASH AND THE MAILBOX ================= */
-/* Rob (Dec 23): the gift of a new heart comes as a letter instead of a pop-up. The flag goes up, Dash the mail carrier walks in and
-   waits beside the mailbox until the last letter is taken, then walks off again. He never pops in or out where the player can see it.
-   What a letter gives is in 04b_rules.js (actOpenLetter). This file draws the mailbox and Dash, and opens the letters. */
-const DASH_SP=52/* pixels a second */,DASH_MAX=26/* tiles: about 8 seconds */,DASH_GRASS=4/* a tile off the road counts as this many on it */;
+/* Rob (Dec 23): the gift of a new heart comes as a letter instead of a pop-up. Dash the mail carrier walks in and waits beside the mailbox
+   until the last letter is taken, then walks off again. He never pops in or out where the player can see it.
+   The mailbox is the red one painted on the farmhouse (Rob, Dec 24): a bubble floats over it while mail waits, and it follows the house.
+   What a letter gives is in 04b_rules.js (actOpenLetter). This file finds the mailbox, moves Dash, and opens the letters. */
+const DASH_SP=52/* pixels a second */,DASH_MAX=26/* tiles: about 8 seconds */,DASH_GRASS=4/* a tile off the road counts as this many on it */,
+  /* the painted mailbox in each farmhouse tier's picture (farmhouse23, 160 x 144 frames): middle, top, foot of the post */
+  MAILBOX=[[19,113,140],[16,114,143],[15,113,141],[16,113,140],[16,114,139]];
 Object.assign(Farm.prototype,{
-  /* the mailbox where it stands now, Dash already beside it when a letter waits (opening the farm replays no walk) */
-  buildMail(){this.mailGo=false;this.mailRt=0;this.mailCnt=mailN();const was=this.dashWas;this.dashWas=null;if(!mailAt())return;
-    const s=this.mailSpr=this.add.image(MAIL_X,MAIL_Y,'mailbox48',mailN()?1:0).setScale(.5).setOrigin(.5,1).setDepth(MAIL_Y);castShade(this,s);s.setInteractive(new Phaser.Geom.Rectangle(0,8,32,40),Phaser.Geom.Rectangle.Contains);
-    s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('mail',()=>this.mailTap())});this.mailLook();if(was)this.dashBack(was.v);else if(mailN())this.dashAt()},
-  mailLook(){const s=this.mailSpr,n=mailN();s.setFrame(n?1:0);if(!n&&this.mailBub){this.mailBub.destroy();this.mailBub=null}
-    if(n&&!this.mailBub)this.mailBub=this.popBub(s.x,artTop(s,null,0,1)-BUB_GAP,[this.add.image(0,0,'mailbub48').setScale(.5).setOrigin(.5,1)],()=>this.bldTap('mail',()=>this.mailTap()),1,8,14)},
+  /* opening the farm replays no walk: he is already there when a letter waits */
+  buildMail(){this.mailGo=false;this.mailRt=0;this.mailCnt=mailN();const was=this.dashWas;this.dashWas=null;this.mailLook();if(!this.mailSpr)return;if(was)this.dashBack(was.v);else if(mailN())this.dashAt()},
+  /* x, foot and top of the mailbox in the world; null while the farmhouse is put away in Build mode */
+  mailXY(){if(bAway('home'))return null;const [x,top,foot]=MAILBOX[homeTier()]||MAILBOX[0];return[HOME_X+(x-80)/2,HOME_Y+(foot-125)/2,HOME_Y+(top-125)/2]},
+  /* mailSpr = where a finger finds the mailbox, only while mail waits: without a letter a tap there is a tap on the house */
+  mailLook(){const p=this.mailXY(),n=p?mailN():0,s=this.mailSpr,off=()=>{if(this.mailBub){this.mailBub.destroy();this.mailBub=null}};
+    if(!p){if(s)s.destroy();this.mailSpr=null}
+    else if(!s){const z=this.mailSpr=this.add.zone(p[0],p[1]+2,20,22).setOrigin(.5,1).setDepth(HOME_Y+1).setInteractive();
+      z.on('pointerdown',q=>{q.__ui=q.downTime;if(G.ui.modal||G.deco)return;this.bldTap('home',()=>this.mailTap())})}
+    else if(s.x!==p[0]||s.y!==p[1]+2){/* the next farmhouse tier has it a little further along */s.setPosition(p[0],p[1]+2);off()}
+    if(this.mailSpr)this.mailSpr.input.enabled=n>0;if(!n)off();
+    else if(!this.mailBub)this.mailBub=this.popBub(p[0],p[2]-BUB_GAP,[this.add.image(0,0,'mailbub48').setScale(.5).setOrigin(.5,1)],()=>this.bldTap('home',()=>this.mailTap()),1,8,14)},
   /* the mailbox or Dash was tapped: he says his line, then the oldest letter opens */
-  mailTap(){if(this.mailGo)return;const s=this.mailSpr,v=this.dash;haptic();
-    if(!mailN()){Snd.lid();this.tweens.killTweensOf(s);s.setAngle(0);this.tweens.add({targets:s,angle:{from:-4,to:4},duration:60,yoyo:true,repeat:2,onComplete:()=>s.setAngle(0)});return}
-    Snd.tap(.9);if(!v||v.dir){G.ui.openLetter();return}
+  mailTap(){if(this.mailGo||!mailN())return;const v=this.dash;haptic();Snd.tap(.9);if(!v||v.dir){G.ui.openLetter();return}
     this.mailGo=true;this.dashPose(v,0,1400);G.ui.say('dash',()=>v.scene?{x:v.x,y:v.y-22}:null,'One for you!',1500);G.ui.time.delayedCall(700,()=>{this.mailGo=false;if(!G.ui.modal&&!G.deco&&!G.ui.leaving&&this.sys.isActive())G.ui.openLetter()})},
-  mailTick(){if(!mailAt()){if(!mailOn())return;spotsSettle()}const n=mailN();
-    if(!this.mailSpr){/* the first letter ever brings the mailbox */this.buildMail();if(this.dash){this.dash.destroy();this.dash=null}const s=this.mailSpr;s.setScale(.5,.05);this.tweens.add({targets:s,scaleY:.5,duration:420,ease:'Back.Out'});this.emDirt.explode(6,s.x,s.y-1);this.mailCnt=0;this.afterBuild()}
-    if(n>this.mailCnt)Snd.mail();this.mailCnt=n;this.mailLook();
-    const v=this.dash,t=this.time.now;
+  mailTick(){this.mailLook();if(!this.mailSpr)return;const n=mailN();if(n>this.mailCnt)Snd.mail();this.mailCnt=n;
+    const v=this.dash,t=this.time.now,off=()=>{const [c,r]=this.dashTile();return Math.floor(v.x/T)!==c||Math.floor((v.y-1)/T)!==r};
     if(n){if(v&&v.dir>0){v.dir=-1;v.j=v.i;if(!v.way.home)this.dashRoute(v)}else if(v&&v.bye){v.bye=0;v.rest=0}
+      else if(v&&!v.dir&&!v.stuck&&t>this.mailRt&&off()){/* something was put where he stood: he steps aside */this.mailRt=t+2000;this.dashRoute(v)}
       else if((!v||v.stuck)&&t>this.mailRt){this.mailRt=t+2000;if(v)this.dashRoute(v);else{const w=this.dashWay(...this.dashTile());if(w)this.dashSpawn(w)}}}
     else if(v&&v.dir<0){if(v.way.edge){v.dir=1;v.j=v.i}else this.dashRoute(v,1)}
     else if(v&&!v.dir){if(!v.bye){v.bye=t+1000;this.dashPose(v,1,1000)/* a salute */}else if(t>v.bye&&t>this.mailRt){this.mailRt=t+2000;this.dashRoute(v,1)}}},
@@ -27,18 +33,19 @@ Object.assign(Farm.prototype,{
   mailAway(){if(this.dash){this.dash.destroy();this.dash=null}if(this.mailSpr&&mailN())this.dashAt()},
   /* ---- Dash. v.way = the tiles of his walk, [0] beside the mailbox; v.i = the last one he reached, v.j = the next; v.dir -1 coming, 1 leaving, 0 standing.
      way.home = [0] is his tile at the mailbox; way.edge = the last point is off the land; way.from = he came in at the last point. Only at those last two does he fade, and only at the edge is he taken away ---- */
-  dashTile(){const [c,r]=bCell('mail',MAIL_X,MAIL_Y);return[c-1,r]},
+  /* where he waits: right of the mailbox, else left of it, in front of it, or the nearest free tile */
+  dashTile(){const [c,r]=bCell('home',HOME_X,HOME_Y),ok=(a,b)=>this.fmTile(a,b);return[[c-1,r+1],[c-3,r+1],[c-2,r+2]].find(p=>ok(...p))||nearTile(c-2,r+1,ok,4)||[c-1,r+1]},
   dashMake(x,y){const v=this.dash=this.add.container(x,y).setDepth(y),s=v.spr=this.add.image(0,1,'dash48',0).setScale(.5).setOrigin(.5,1);v.add([this.add.ellipse(0,0,10,3,0x000000,.22),s]);v.dir=v.rest=v.ft=0;v.ready=true;this.tapVisitor(v,()=>{if(mailN())this.mailTap()},[this.tapBox(s,.5,2,0)]);return v},
   dashAt(){const [c,r]=this.dashTile(),v=this.dashMake(c*T+8,r*T+11);this.dashWait(v)},
   dashSpawn(way){const e=way[way.length-1],v=this.dashMake(e.x,e.y);v.way=way;v.i=v.j=way.length-1;v.dir=-1;v.setAlpha(0);way.from=true},
-  /* the farm was drawn again while he was on it (o = him before that). Beside the mailbox he moves along with it; anywhere else he keeps his place and his way */
+  /* the farm was drawn again while he was on it (o = him before that). Beside the mailbox he moves along with the house; anywhere else he keeps his place and his way */
   dashBack(o){if(!o)return;if(!o.dir&&!o.stuck&&mailN()){this.dashAt();return}
     const v=this.dashMake(o.x,o.y);['way','i','j','dir','base','ft','bye','stuck'].forEach(k=>v[k]=o[k]);v.ft=v.ft||0;v.setAlpha(o.alpha);if(!v.dir)return;
     const [c,r]=this.dashTile(),h=v.way[0];if(v.dir<0&&v.way.home&&(h.c!==c||h.r!==r)){v.way.home=false;if(landIn(Math.floor(v.x/T),Math.floor((v.y-1)/T)))this.dashRoute(v)}},
   dashWait(v){v.dir=0;v.stuck=false;v.rest=0;v.setAlpha(1);this.breathe(v.spr)},
   dashPose(v,f,ms){v.spr.setTexture('dashR48',f);v.rest=this.time.now+ms},
-  /* the cheapest way from tile c0,r0 to each tile he can walk on: 'c,r' -> {c,r,d cost,n steps,p came from}. The dirt road is cheap, plots and everything solid are out. */
-  dashMap(c0,r0){return manyTiles(()=>{const road=(c,r)=>!!this.roadOn&&this.roadOn.has(c*4096+r),free=new Map(),ok=(c,r,k)=>{let f=free.get(k);if(f===undefined)free.set(k,f=this.fmTile(c,r));return f},seen=new Map(),Q=[[{c:c0,r:r0,d:0,n:0,p:null}]];
+  /* the cheapest way from tile c0,r0 to each tile he can walk on: 'c,r' -> {c,r,d cost,n steps,p came from}. The dirt road is cheap, plots and everything solid are out, except the tile on ('c,r') he stands on. */
+  dashMap(c0,r0,on){return manyTiles(()=>{const road=(c,r)=>!!this.roadOn&&this.roadOn.has(c*4096+r),free=new Map(),ok=(c,r,k)=>{let f=free.get(k);if(f===undefined)free.set(k,f=this.fmTile(c,r));return f},seen=new Map(),Q=[[{c:c0,r:r0,d:0,n:0,p:null}]];if(on)free.set(on,true);
     for(let d=0;d<Q.length;d++)for(const e of Q[d]||[]){const k=e.c+','+e.r;if(seen.has(k))continue;seen.set(k,e);
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const c=e.c+a,r=e.r+b,q=c+','+r;if(seen.has(q)||!ok(c,r,q))return;const x=d+(road(c,r)?1:DASH_GRASS);(Q[x]=Q[x]||[]).push({c,r,d:x,n:e.n+1,p:e})})}
     return seen})},
@@ -51,7 +58,7 @@ Object.assign(Farm.prototype,{
   /* a new way from where he is now: to the mailbox, or off the farm */
   dashRoute(v,leave){const c=Math.floor(v.x/T),r=Math.floor((v.y-1)/T);v.stuck=false;
     if(leave){const w=this.dashWay(c,r,true);if(w){v.way=w;v.i=0;v.j=1;v.dir=1;this.tweens.killTweensOf(v.spr);v.spr.setScale(.5);return}}
-    else{const e=this.dashMap(...this.dashTile()).get(c+','+r);if(e){const w=v.way=this.dashChain(e);w.home=true;v.i=w.length-1;v.j=Math.max(0,v.i-1);v.dir=-1;return}}
+    else{const e=this.dashMap(...this.dashTile(),c+','+r).get(c+','+r);if(e){const w=v.way=this.dashChain(e);w.home=true;v.i=w.length-1;v.j=Math.max(0,v.i-1);v.dir=-1;return}}
     this.dashWait(v);v.stuck=true},
   dashStep(dt){const v=this.dash;if(!v||!v.scene)return;const s=v.spr,t=this.time.now;dt=Math.min(dt,60);
     if(!v.dir){if(v.bye||t<v.rest)return;/* he waits with a letter in his hand, and now and then shuffles his feet */if(s.texture.key==='dash48'){const f=v.shuf===undefined?4:Math.floor((t-v.shuf)/150);if(f<4)s.setFrame([1,0,2,0][f]);else{v.shuf=undefined;this.dashPose(v,0,2600+Math.random()*2600)}}else{s.setTexture('dash48',0);v.shuf=t+500}return}
@@ -69,11 +76,11 @@ Object.assign(UI.prototype,{
   openLetter(){const st=G.st,m=(st.mail||[])[0];if(!m)return;const u=v=>this.u(v),V=vill(m.who),g=FR_GIFTS[m.who][m.h-1],N='#493126',GH=u(44),PW=u(76),pw=Math.min(this.W-u(16),u(380)),
       sayT=()=>this.txt(0,0,'"'+g.t+'"',16,N,{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20));t0.destroy();
     const P=[g.recipe&&['recipeCard',RECIPES[g.recipe].name],g.gold&&['coin','+'+g.gold],g.xp&&['star',`+${g.xp} XP`]].concat(Object.entries(g.seeds||{}).map(([k,n])=>['seed_'+k,'+'+n]),Object.entries(g.items||{}).map(([k,n])=>['item_'+k,'+'+n])).filter(Boolean);
-    const lv=()=>this.time.delayedCall(900,()=>{if(!this.modal)this.checkLevel()});let c0=null;
+    const lv=()=>this.time.delayedCall(900,()=>{if(!this.modal)this.checkLevel()});let c0=null;const shown=this.time.now;
     c0=this.openPanel({title:V.name,icon:'icLetter',bodyH:u(12)+qh+u(8)+GH+u(12),footH:u(20)+GH,onClose:()=>{this.closeModal();lv()/* a letter taken before this one may have brought a level */},
       body:(c,b)=>{const x0=-b.w/2+u(12),W=b.w-u(24),G_=u(6),y=b.y0+u(12)+qh/2,t=sayT();t.setPosition(x0+PW+u(20),y);c.add([this.slice(0,y,W,qh,'strip2'),this.portrait(x0+u(8)+PW/2,y,m.who,1,PW),t]);
         const gy=b.y0+u(12)+qh+u(8)+GH/2,bw=(W-G_*(P.length-1))/P.length;P.forEach(([k,s],i)=>{const cx=x0+bw/2+i*(bw+G_),ic=this.img(0,gy,k,1),n=this.ntxt(0,gy,s,16,'#3d6b32',{ox:0}),w=ic.displayWidth+u(7)+n.width;ic.x=cx-w/2+ic.displayWidth/2;n.x=ic.x+ic.displayWidth/2+u(7);c.add([this.slice(cx,gy,bw,GH,'strip2'),ic,n])})},
-      foot:(c,b)=>{const q=this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'Take',size:16,style:'btnP',color:'#193d21',pitch:1.2,onTap:()=>{if(this.modal!==c0)return;const r=actOpenLetter();if(!r.ok)return;save();const p=q.getWorldTransformMatrix();this.tapGuard();this.closeModal(true);Snd.heartUp();haptic(15);achCheck();this.refreshHud();
+      foot:(c,b)=>{const q=this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'Take',size:16,style:'btnP',color:'#193d21',pitch:1.2,onTap:()=>{if(this.modal!==c0||this.time.now-shown<500)return;/* quick taps never take a letter nobody has read yet */const r=actOpenLetter();if(!r.ok)return;save();const p=q.getWorldTransformMatrix();this.tapGuard();this.closeModal(true);Snd.heartUp();haptic(15);achCheck();this.refreshHud();
           if(g.gold)this.flyCoins(g.gold,p.tx,p.ty);if(g.xp)this.flyStars(p.tx,p.ty);Object.keys(g.items||{}).forEach(k=>this.flyItem(k,p.tx,p.ty));if(mailN())this.openLetter();else lv()}});c.add(q)}});
     if(!c0)return;if(!gIs('mail'))gStart('mail');gEv('mail',this)}
 });

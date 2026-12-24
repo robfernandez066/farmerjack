@@ -1,18 +1,19 @@
 'use strict';
 /* Dash's walk (src/js/09b_mail.js). It is scene code the simulator does not load, so the file runs here on a small stubbed farm:
-   20 x 20 tiles of the player's land, a wall where a test puts one, and the mailbox at 10,10 (Dash waits at 9,10). */
+   20 x 20 tiles of the player's land, a wall where a test puts one, and the farmhouse at 10,9 (Dash waits at 9,10, right of its mailbox). */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const SRC = fs.readFileSync(path.join(__dirname, '../../src/js/09b_mail.js'), 'utf8');
 
+const near = (c0, r0, ok, max) => { for (let d = 0; d < max; d++) for (let r = r0 - d; r <= r0 + d; r++) for (let c = c0 - d; c <= c0 + d; c++) if (Math.max(Math.abs(c - c0), Math.abs(r - r0)) === d && ok(c, r)) return [c, r]; return null; };
 function world() {
-  const w = { mail: 1, box: [10, 10], walls: new Set(), t: 0, gone: [] };
+  const w = { mail: 1, home: [10, 9], walls: new Set(), t: 0, gone: [] };
   class Farm {} class UI {}
   const G = { st: {}, ui: {} };
-  new Function('Farm', 'UI', 'G', 'T', 'landIn', 'mailN', 'mailOn', 'mailAt', 'bCell', 'manyTiles', 'MAIL_X', 'MAIL_Y', 'Snd', 'spotsSettle', SRC)(
-    Farm, UI, G, 16, (c, r) => c >= 0 && r >= 0 && c < 20 && r < 20, () => w.mail, () => true, () => true, () => w.box, (f) => f(), 0, 0, { mail() {} }, () => {});
+  new Function('Farm', 'UI', 'G', 'T', 'landIn', 'mailN', 'bCell', 'manyTiles', 'nearTile', 'HOME_X', 'HOME_Y', 'Snd', SRC)(
+    Farm, UI, G, 16, (c, r) => c >= 0 && r >= 0 && c < 20 && r < 20, () => w.mail, () => w.home, (f) => f(), near, 0, 0, { mail() {} });
   const make = (f) => Object.assign(f, {
     time: { get now() { return w.t; } }, tweens: { killTweensOf() {} }, mailSpr: {}, mailCnt: 1, mailRt: 0,
     fmTile: (c, r) => c >= 0 && r >= 0 && c < 20 && r < 20 && !w.walls.has(`${c},${r}`), mailLook() {}, breathe() {},
@@ -51,9 +52,9 @@ test('a building moved while he leaves or comes in: he goes on from the same pla
   w.run(12000); assert.deepStrictEqual(w.tile(), [9, 10]);
 });
 
-test('the mailbox moved while he comes in: he walks on to its new place', () => {
+test('the farmhouse moved while he comes in: he walks on to its new place', () => {
   const w = world(); w.run(2500); const v = w.farm.dash, was = [v.x, v.y];
-  w.box = [15, 14]; w.redraw();
+  w.home = [15, 13]; w.redraw();
   assert.deepStrictEqual([w.farm.dash.x, w.farm.dash.y], was);
   w.run(20000);
   assert.deepStrictEqual([w.tile(), w.farm.dash.dir], [[14, 14], 0]);
@@ -76,4 +77,14 @@ test('walled in with no way out he stays until the farm is off screen', () => {
   w.mail = 0; w.run(10000);
   assert.ok(w.farm.dash && !w.gone.length);
   w.farm.mailAway(); assert.strictEqual(w.farm.dash, null);
+});
+
+test('something put on his tile: he steps to the other side of the mailbox', () => {
+  const w = world(); w.run(12000); w.walls.add('9,10'); w.run(6000);
+  assert.deepStrictEqual([w.tile(), w.farm.dash.dir], [[7, 10], 0]);
+});
+
+test('the mailbox is known for every farmhouse tier', () => {
+  const tiers = fs.readFileSync(path.join(__dirname, '../../src/js/04_systems.js'), 'utf8').match(/const HOME_TIERS=[\s\S]*?const homeTier=/)[0].match(/\{name:/g).length;
+  assert.strictEqual(JSON.parse(SRC.match(/MAILBOX=(\[\[.*?\]\])/)[1]).length, tiers);
 });
