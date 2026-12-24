@@ -1,6 +1,6 @@
 {
  "case": "order-fulfil-levelup-friendship",
- "src": "73ece50fe4f8",
+ "src": "9918f742d02a",
  "pre": "(s) => { Object.assign(s, { level: 3, xp: 0 }); s.items.carrot = 9; s.friend = { granny: 25 }; s.order = { crop: 'carrot', qty: 4, gold: 50, g0: 50, xp: 30, x0: 30, who: 'granny' }; }",
  "steps": [
   {
@@ -28,11 +28,6 @@
      "path": "xp",
      "before": 120,
      "after": 150
-    },
-    {
-     "path": "seeds.carrot",
-     "before": 5,
-     "after": 13
     },
     {
      "path": "items.carrot",
@@ -85,6 +80,15 @@
     {
      "path": "achSeen",
      "after": {}
+    },
+    {
+     "path": "mail",
+     "after": [
+      {
+       "who": "granny",
+       "h": 1
+      }
+     ]
     }
    ],
    "errors": []
@@ -101,11 +105,6 @@
      "path": "xp",
      "before": 120,
      "after": 150
-    },
-    {
-     "path": "seeds.carrot",
-     "before": 5,
-     "after": 13
     },
     {
      "path": "items.carrot",
@@ -158,6 +157,15 @@
     {
      "path": "achSeen",
      "after": {}
+    },
+    {
+     "path": "mail",
+     "after": [
+      {
+       "who": "granny",
+       "h": 1
+      }
+     ]
     }
    ],
    "errors": []
@@ -174,11 +182,6 @@
      "path": "xp",
      "before": 120,
      "after": 150
-    },
-    {
-     "path": "seeds.carrot",
-     "before": 5,
-     "after": 13
     },
     {
      "path": "items.carrot",
@@ -231,6 +234,15 @@
     {
      "path": "achSeen",
      "after": {}
+    },
+    {
+     "path": "mail",
+     "after": [
+      {
+       "who": "granny",
+       "h": 1
+      }
+     ]
     }
    ],
    "errors": []

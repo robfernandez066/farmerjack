@@ -1,0 +1,122 @@
+{
+ "case": "letter-open-levelup",
+ "src": "b83f6926b245",
+ "pre": "(s) => { Object.assign(s, { level: 3, xp: 0 }); s.friend = { florist: 400 }; s.mail = [{ who: 'florist', h: 5 }]; s.gdone = { ...(s.gdone || {}), mail: 1 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openLetter()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Take"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 600
+    },
+    {
+     "path": "xp",
+     "before": 120,
+     "after": 240
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mail.0",
+     "before": {
+      "who": "florist",
+      "h": 5
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "friends": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 600
+    },
+    {
+     "path": "xp",
+     "before": 120,
+     "after": 240
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mail.0",
+     "before": {
+      "who": "florist",
+      "h": 5
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "friends": 1
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 600
+    },
+    {
+     "path": "xp",
+     "before": 120,
+     "after": 240
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mail.0",
+     "before": {
+      "who": "florist",
+      "h": 5
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "friends": 1
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -136,6 +136,14 @@ const CASES = {
     pre: (s) => { Object.assign(s, { level: 3, xp: 0 }); s.items.carrot = 9; s.friend = { granny: 25 }; s.order = { crop: 'carrot', qty: 4, gold: 50, g0: 50, xp: 30, x0: 30, who: 'granny' }; },
     steps: [{ eval: `__G.ui.onVillagerTap()` }, { wait: 600 }, { eval: `__G.ui.fulfil()` }],
   },
+  'letter-open': { // two wait: Take pays the oldest and leaves the other; the guide of the first letter is done
+    pre: (s) => { Object.assign(s, { level: 5, xp: 0 }); s.friend = { granny: 40, baker: 260 }; s.mail = [{ who: 'baker', h: 4 }, { who: 'granny', h: 1 }]; s.gdone = { ...(s.gdone || {}), mail: 1 }; },
+    steps: [{ eval: `__G.ui.openLetter()` }, { wait: 600 }, { click: 'Take' }],
+  },
+  'letter-open-levelup': { // the gift's XP brings a level
+    pre: (s) => { Object.assign(s, { level: 3, xp: 0 }); s.friend = { florist: 400 }; s.mail = [{ who: 'florist', h: 5 }]; s.gdone = { ...(s.gdone || {}), mail: 1 }; },
+    steps: [{ eval: `__G.ui.openLetter()` }, { wait: 600 }, { click: 'Take' }],
+  },
   'order-fulfil-refused-short': {
     pre: (s) => { s.items.wheat = 2; s.order = { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }; },
     steps: [{ eval: `__G.ui.onVillagerTap()` }, { wait: 600 }, { eval: `__G.ui.fulfil()` }],
@@ -1129,6 +1137,8 @@ const NODE = {
   'order-arrives': (a, st) => { st.nextOrder = 0; return a.orderTick(); },
   'order-fulfil': (a) => [a.actFulfilOrder(), a.levelUps()],
   'order-fulfil-levelup-friendship': (a) => [a.actFulfilOrder(), a.levelUps()],
+  'letter-open': (a) => [a.actOpenLetter(), a.levelUps()],
+  'letter-open-levelup': (a) => [a.actOpenLetter(), a.levelUps()],
   'order-fulfil-refused-short': (a) => a.actFulfilOrder(),
   'order-fulfil-ad': (a) => [a.actFulfilOrder(2), a.levelUps()],
   'order-decline': (a) => a.actDeclineOrder(),

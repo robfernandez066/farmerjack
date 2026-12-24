@@ -84,6 +84,8 @@ function orderTick(tn=now()){const st=G.st;if(st.tut>=99&&!st.order&&tn>st.nextO
 function actFulfilOrder(mul=1){const st=G.st,o=st.order;if(!o||orderLines(o).some(l=>(st.items[l.crop]||0)<l.qty))return{ok:false,why:'short'};if(mul!==1&&(mul!==AD_ORDER_MUL||adsLeft()<=0))return{ok:false,why:'ads'};qProg('order');const fr=st.tut>=99&&st.level>=FR_UNLOCK?frGain(o.who,(orderLines(o).find(l=>vill(o.who).likes.includes(l.crop))||o).crop):null;
   orderLines(o).forEach(l=>{st.items[l.crop]-=l.qty});const g=o.gold*mul;if(mul>1){shopDaily();st.shop.ads++;st.shop.stamps=stamps()+1}st.gold+=g;st.xp+=o.xp;st.order=null;st.nextOrder=now()+(20+grand()*25)*1000;
   return{ok:true,order:o,gold:g,xp:o.xp,fr}}
+/* Open the oldest letter in the mailbox: the gift of that heart (FR_GIFTS) is handed over now, once. */
+function actOpenLetter(){const m=(G.st.mail||[]).shift();if(!m)return{ok:false,why:'none'};const g=FR_GIFTS[m.who][m.h-1];giveGift(g);return{ok:true,who:m.who,h:m.h,g}}
 /* Hand in a full stamp card for its piece (k = the pick, once every piece is earned): it waits in the Build list. Extra stamps start the next card. */
 function actStampCard(k){const st=G.st,id=stampNext()||k;if(stamps()<STAMP_CARD)return{ok:false,why:'stamps'};if(!STAMP_DECO.includes(id))return{ok:false,why:'pick'};
   st.shop.stamps-=STAMP_CARD;st.shop.stampGot=(st.shop.stampGot||0)+1;st.festOwn=st.festOwn||{};st.festOwn[id]=(st.festOwn[id]||0)+1;return{ok:true,k:id}}

@@ -36,7 +36,7 @@
    Museum. Off unless the run lists them.
 
    Not modelled (scene-only or out of scope, README "Limitations"): the tutorial itself (assumed tutorialMinutes), town
-   restoration, shooting stars, friendship gifts. Orders for goods the player cannot make are declined. */
+   restoration, shooting stars. Orders for goods the player cannot make are declined. */
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
 const { startSave, etMidnight } = require('./starts');
@@ -49,7 +49,7 @@ const AREAS_3D = ['wagon', 'mine', 'jeweler', 'museum', 'hall']; // Phase 3D, th
 
 /* Gold booking: rule -> category. A few rules are split by what they were called with (see book()). */
 const EARN = {
-  actSellBin: 'bin: crops', actFulfilOrder: 'villager orders', actHazel: 'Hazel', actSellFish: 'fish sales',
+  actSellBin: 'bin: crops', actFulfilOrder: 'villager orders', actOpenLetter: 'friendship letters', actHazel: 'Hazel', actSellFish: 'fish sales',
   actLandFish: 'fishing', actChest: 'fishing chests', actClaimQuest: 'daily quests', actClaimQuestChest: 'daily quests',
   actClaimAch: 'achievements', actClaimAllAch: 'achievements', actClaimLogin: 'daily gift', actUpgradeHome: 'farmhouse rewards',
   levelUps: 'level-up rewards', actFell: 'woods', actHarvest: 'golden harvests',
@@ -452,6 +452,12 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       const r = go('actHazel', cost.menuOpenSeconds + cost.menuReadSeconds);
       if (r.ok) { lvUp(); if (mile.hazelAvailable) mark('hazelDone', { waitHours: +((s.now - mile.hazelAvailable.t) / HOUR).toFixed(2) }); }
     }
+  }
+
+  /* The letters in the mailbox (Dash, Dec 24): every player takes all that wait, right after the crops. */
+  function letters() {
+    area = 'orders';
+    while (has() && a.mailN()) if (go('actOpenLetter', menu('mail') + cost.tapSeconds).ok) { lvUp(); mark('firstLetter'); } else return;
   }
 
   function orders() {
@@ -1242,7 +1248,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) handHazel(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) wings(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand();
+      farm(); if (has()) handHazel(); if (has()) letters(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) wings(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early

@@ -104,8 +104,11 @@ const hearts=id=>{const p=frPts(id);let h=0;while(h<5&&p>=HEART_PTS[h])h++;retur
 const learned=r=>(!RECIPES[r].learn||hearts(RECIPES[r].learn)>=3)&&(!RECIPES[r].lv||G.st.level>=RECIPES[r].lv);
 function giveGift(g){const st=G.st;if(g.gold)st.gold+=g.gold;if(g.xp)st.xp+=g.xp;Object.entries(g.seeds||{}).forEach(([k,n])=>st.seeds[k]=(st.seeds[k]||0)+n);Object.entries(g.items||{}).forEach(([k,n])=>st.items[k]=(st.items[k]||0)+n)}
 const giftText=g=>[g.recipe&&'Recipe: '+RECIPES[g.recipe].name,g.gold&&g.gold+' gold',g.xp&&g.xp+' XP'].concat(Object.entries(g.seeds||{}).map(([k,n])=>`${n} ${CROPS[k].name} seeds`),Object.entries(g.items||{}).map(([k,n])=>`${n} ${ITEM(k).name}`)).filter(Boolean).join(', ');
-// returns the hearts newly reached (gifts are given right away)
-function frGain(id,crop){const st=G.st;if(!st.friend)st.friend={};const h0=hearts(id),add=Math.round((vill(id).likes.includes(crop)?FR_LIKED:FR_ORDER)*(1+pb('fr')+jb('catfish')));st.friend[id]=frPts(id)+add;const ups=[];for(let h=h0+1;h<=hearts(id);h++){giveGift(FR_GIFTS[id][h-1]);ups.push(h)}if(ups.length)achCheck();return{add,ups}}
+/* Letters (Rob, Dec 23): a new heart's gift comes by mail. st.mail = the unopened letters, oldest first, [{who, h}] (h = the heart). Opening one hands over its gift (actOpenLetter, 04b_rules.js).
+   The mailbox is the red one painted on the farmhouse (09b_mail.js). */
+const mailN=()=>(G.st.mail||[]).length;
+// returns the hearts newly reached; their gifts wait in the mailbox
+function frGain(id,crop){const st=G.st;if(!st.friend)st.friend={};const h0=hearts(id),add=Math.round((vill(id).likes.includes(crop)?FR_LIKED:FR_ORDER)*(1+pb('fr')+jb('catfish')));st.friend[id]=frPts(id)+add;const ups=[];for(let h=h0+1;h<=hearts(id);h++){(st.mail=st.mail||[]).push({who:id,h});ups.push(h)}if(ups.length)achCheck();return{add,ups}}
 const GOODS={bread:{name:'Bread',pl:'fresh bread',sell:90,xp:12,seedCost:0},flour:{name:'Flour',pl:'flour',sell:3,xp:1,seedCost:0}/* Dec 21 (Rob, option B): flour sells for 3 in the bin (same as wheat); Bruno pays FLOUR_ORDER_PAY a flour */};
 const ITEM=k=>CROPS[k]||GOODS[k];
 /* ---- fish journal bonuses (Rob's idea, Dec 13): each species unlocks a small permanent bonus; tiers at 1/3/5/10/20 caught [amounts are guesses] ---- */
