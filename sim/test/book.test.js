@@ -68,15 +68,26 @@ test('the Barn feeds whoever the wheat is enough for', () => {
   s.st.items.wheat = Math.min(a.BARN_FEED, a.SHEEP_FEED) - 1; assert.strictEqual(a.prodState('barn').again.ok, false);
 });
 
-test('Restart all: one batch in every building that can, in card order, and what is short is left out', () => {
-  const s = full(), a = s.api; for (const k of a.PRODS) s.do('actProdCollect', k);
-  Object.assign(s.st.mill, { q: [] }); s.st.coop.hens = s.st.coop.hens.map(() => 0);
-  s.st.items.wheat = a.FLOUR_WHEAT; // enough for the Mill or the hens, not both
-  const can = a.PRODS.filter((k) => { const p = a.prodState(k); return p && p.again && p.again.ok; });
-  assert.ok(can.includes('mill') && can.includes('coop'));
-  const did = can.filter((k) => s.do('actRedo', k).ok);
-  assert.ok(did.includes('mill') && !did.includes('coop'));
-  assert.deepStrictEqual([s.st.items.wheat, s.st.mill.q.length], [0, 1]);
+test('Restart all and Make again fill every free slot, sharing what is short round by round', () => {
+  const s = full(), a = s.api, st = s.st; for (const k of a.PRODS) s.do('actProdCollect', k);
+  st.mill.q = []; st.coop.hens = st.coop.hens.map(() => 0); st.barn.cows = st.barn.cows.map(() => 0); st.barn.sheep = [0, 0]; st.last = { bakery: 'bread', kitch: 'jam', greenhouse: 'orchid' };
+  st.items.wheat = 9999; st.items.flour = 9999; st.items.strawberry = 9999; st.gold = 9999;
+  const g = st.gold, at = (k) => st.deco.find((o) => o.k === k), beds = a.GH_SLOTS - at('greenhouse').s.filter(Boolean).length;
+  a.redoMax(a.PRODS);
+  s.sync();
+  assert.deepStrictEqual([st.mill.q.length, st.coop.hens.includes(0), st.barn.cows.includes(0), st.barn.sheep.includes(0), at('greenhouse').s.filter(Boolean).length], [a.millSlots(), false, false, false, a.GH_SLOTS]);
+  assert.strictEqual(g - st.gold, beds * a.EXO.orchid.seed, 'only the Greenhouse costs gold');
+  for (const k of a.PRODS) assert.ok(!((a.prodState(k) || {}).again || {}).ok, `${k} could still start`);
+  /* wheat for one round only: the Mill does not take it all */
+  st.mill.q = []; st.coop.hens = st.coop.hens.map(() => 0); st.items.wheat = a.FLOUR_WHEAT + a.HEN_FEED;
+  const L = a.redoMax(['mill', 'coop']);
+  s.sync();
+  assert.deepStrictEqual(copy(L.map((r) => r.k)), ['mill', 'coop']);
+  assert.deepStrictEqual([st.mill.q.length, st.items.wheat], [1, 0]);
+  /* one card alone takes what there is */
+  st.mill.q = []; st.items.wheat = a.FLOUR_WHEAT * 2 + 1;
+  assert.strictEqual(a.redoMax(['mill']).length, Math.min(2, a.millSlots()));
+  s.sync();
   assert.ok(!a.PRODS.includes('compost'), 'compost has no card (Rob, Dec 23)');
 });
 

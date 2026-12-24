@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>FarmerJack</title>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="FarmerJack"><meta name="theme-color" content="#2e4a2c">
-<link rel="apple-touch-icon" href="sprites/app/icon180.png"><link rel="icon" href="sprites/app/icon192.png"><link rel="manifest" href="sprites/app/manifest.json">
+<link rel="apple-touch-icon" href="sprites/app/icon180.png?v=2"><link rel="icon" sizes="32x32" href="sprites/app/icon32.png?v=2"><link rel="icon" sizes="192x192" href="sprites/app/icon192.png?v=2"><link rel="manifest" href="sprites/app/manifest.json?v=2">
 <meta name="claude:search" content="FarmerJack is a cozy pixel-art farming game prototype for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tiny5&family=VT323&display=swap" rel="stylesheet">
@@ -1127,7 +1127,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261224012334';
+const FJ_BUILD='20261224020126';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2108,6 +2108,9 @@ function actProdCollect(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)ret
 /* Make again: one more batch of the last recipe, through the same rule as the button in the building's own menu. The Coop and the Barn feed whoever is hungry */
 function actRedo(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)return{ok:false,why:'unbuilt'};if(s.away)return{ok:false,why:'stored'};if(!s.again)return{ok:false,why:'none'};if(!s.again.ok)return{ok:false,why:'cant'};
   const i=s.again.k,o=prodObjs(k)[0],r=k==='mill'?actBake():k==='coop'?actFeedCoop():k==='barn'?actFeedBarn():k==='kitch'?actCook(i):k==='greenhouse'?actGhPlant(o,i):actWsMake(o,i);return r.ok?{ok:true,k,item:i,n:r.n||1,spent:r.spent||0}:{ok:false,why:r.why}}
+/* Make again and Restart all do the most they can (Rob, Dec 23): round after round one batch in each of these buildings, so a shared ingredient is split fairly, until
+   nothing more starts. Returns what each batch gave back (actRedo). */
+const redoMax=ks=>{const L=[];for(let n=-1;n<L.length;){n=L.length;ks.forEach(k=>{const r=actRedo(k);if(r.ok)L.push(r)})}return L};
 /* Two sheep for the Dairy Barn, once. */
 function actBuySheep(){const st=G.st,b=st.barn,cs=SHEEP_COST;if(!b||!b.built)return{ok:false,why:'unbuilt'};if(st.level<SHEEP_UNLOCK)return{ok:false,why:'level'};if(b.sheep)return{ok:false,why:'has'};
   if(st.lum.planks<cs.planks||st.nails<cs.nails||st.gold<cs.gold)return{ok:false,why:'cost'};st.lum.planks-=cs.planks;st.nails-=cs.nails;st.gold-=cs.gold;b.sheep=Array(SHEEP_N).fill(0);b.wool=0;return{ok:true,n:SHEEP_N}}
@@ -3313,17 +3316,34 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
   async readFarmCode(code){code=(code||'').trim().replace(/\s+/g,'');const m=/^FJ([01])\.([A-Za-z0-9_-]+)$/.exec(code);if(!m)return null;let s=m[2].replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
     const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
     const txt=m[1]==='1'?await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():new TextDecoder().decode(a);const o=JSON.parse(txt);return o&&o.v===2&&o.level>=1?o:null}
+  /* The farm code box is the game's own page element, not window.prompt: in the Android app that prompt grows with the text until its
+     buttons leave the screen, and it opens empty when it should show a code to copy. This card keeps a fixed-height box that scrolls
+     inside and stays within the part of the screen the keyboard leaves free. copy = a code to copy; without it the card asks for one. */
+  codeCard(copy){const old=document.getElementById('fjcode');if(old)old.remove();
+    const vv=window.visualViewport,d=document.createElement('div');d.id='fjcode';d.style.cssText='position:fixed;left:0;right:0;top:0;height:100%;z-index:97;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom));background:rgba(30,20,20,.55);font:20px Tiny5,VT323,monospace;color:#4a2f22';
+    const btn='font:inherit;flex:1;color:#24401a;border:3px solid #3d2b2e;border-radius:8px;padding:9px 6px;';
+    d.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:100%;max-width:340px;max-height:100%;background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:12px;box-shadow:0 4px 0 #3d2b2e;text-align:center"><div data-t></div><textarea rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:0 1 auto;min-height:40px;box-sizing:border-box;width:100%;resize:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-user-select:text;user-select:text;word-break:break-all;font:16px monospace;color:#3d2b2e;background:#fffaf0;border:2px solid #3d2b2e;border-radius:6px;padding:6px"></textarea><div data-m style="display:none;font-size:16px;color:#6a4a3a"></div><div style="display:flex;gap:10px"><button data-n style="${btn}background:#e2c48f;color:#4a2f22">${copy?'Close':'Cancel'}</button><button data-y style="${btn}background:#8fdc5f">${copy?'Copy':'Load'}</button></div></div>`;
+    const q=k=>d.querySelector(k),ta=q('textarea'),msg=q('[data-m]'),yes=q('[data-y]'),say=(t,bad)=>{msg.style.display=t?'':'none';msg.style.color=bad?'#a83a2a':'#6a4a3a';msg.textContent=t};
+    const fit=()=>{if(vv){d.style.top=vv.offsetTop+'px';d.style.height=vv.height+'px'}};if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+    const close=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}d.remove()};
+    q('[data-t]').textContent=copy?'Copy my farm code':'Paste a farm code';q('[data-n]').onclick=()=>{Snd.tap(.9);close()};
+    if(copy){ta.readOnly=true;ta.value=copy;yes.onclick=()=>{ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok)Snd.chime();else Snd.nope();say(ok?'Copied!':'Hold the code and choose Copy.',!ok)}}
+    else{let farm=null;ta.oninput=()=>say('');
+      yes.onclick=async()=>{
+        if(farm){let ok=false;try{localStorage.setItem(KEY,JSON.stringify(farm));ok=true}catch(e){}if(!ok){Snd.nope();say('This device could not save the farm.',true);return}G.loading=true;location.reload();return}
+        let o=null;try{o=await this.readFarmCode(ta.value)}catch(e){}if(!o){Snd.nope();say('That code did not work. Copy it again and paste the whole thing.',true);return}
+        farm=o;Snd.tap(1.1);ta.blur();ta.style.display='none';q('[data-t]').textContent='Replace this farm?';say(`Load the level ${o.level} farm with ${o.gold.toLocaleString("en-US")} gold. This farm (level ${G.st.level}) will be replaced.`);yes.textContent='Load it'};
+      /* browsers may hand over the copied code at once; the Android app refuses, then the player pastes it */
+      if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(t=>{if(!ta.value&&/^\s*FJ[01]\./.test(t))ta.value=t.trim()}).catch(()=>{})}
+    document.body.appendChild(d);fit()}
   openTransfer(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(330);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Move my farm',20,'#4a2f22',{bold:true}));
       c.add(this.txt(0,-h/2+u(70),'Paste this code on another device. It replaces the farm there.',12,'#6a4a3a',{wrap:w-u(36)}));
       const status=this.txt(0,h/2-u(30),'',11,'#367a7c',{wrap:w-u(36)});c.add(status);
       c.add(this.button(0,-h/2+u(136),w-u(48),u(42),{label:'Copy my farm code',style:'btnG',size:15,color:'#24401a',onTap:async()=>{const code=await this.farmCode();let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
-        if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else{window.prompt('Copy this farm code:',code);status.setText('Copy the code from the box.')}}}));
+        if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else this.codeCard(code)}}));
       if(navigator.share)c.add(this.button(0,-h/2+u(186),w-u(48),u(42),{label:'Send it to myself',size:15,onTap:async()=>{const code=await this.farmCode();try{await navigator.share({title:'FarmerJack farm code',text:code})}catch(e){}}}));
-      c.add(this.button(0,-h/2+u(navigator.share?236:186),w-u(48),u(42),{label:'Paste a farm code',size:15,onTap:async()=>{let code=null;try{code=await navigator.clipboard.readText()}catch(e){}if(!code||!/^\s*FJ[01]\./.test(code))code=window.prompt('Paste your farm code:','');if(!code)return;
-        let o=null;try{o=await this.readFarmCode(code)}catch(e){}if(!o){Snd.nope();status.setText('That code did not work. Copy it again and paste the whole thing.');return}
-        this.openModal(Math.min(this.W-u(24),u(300)),u(220),d=>{const hh=u(220);d.add(this.txt(0,-hh/2+u(30),'Replace this farm?',19,'#4a2f22',{bold:true}));d.add(this.ntxt(0,-hh/2+u(76),`Load the level ${o.level} farm with ${o.gold} gold. This farm (level ${st.level}) will be replaced.`,12,'#6a4a3a',{wrap:u(250)}));
-          d.add(this.button(-u(66),hh/2-u(36),u(110),u(42),{label:'Cancel',size:15,onTap:()=>this.closeModal()}));d.add(this.button(u(66),hh/2-u(36),u(120),u(42),{label:'Load it',style:'btnG',size:15,color:'#24401a',onTap:()=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}G.loading=true;location.reload()}}))})}}))})}
+      c.add(this.button(0,-h/2+u(navigator.share?236:186),w-u(48),u(42),{label:'Paste a farm code',size:15,onTap:()=>this.codeCard()}))})}
 }
 /* eggs are counted in the Coop; other goods keep their one name */const countName=(k,n)=>k==='egg'&&n!==1?'Eggs':itemName(k);
 const itemName=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k;
@@ -4481,7 +4501,7 @@ Object.assign(UI.prototype,{
     last.forEach(o=>parts.push([o]));let X=0;const all=[];parts.forEach((p,i)=>{if(i)X+=G_;p.forEach((o,j)=>{if(j)X+=g;const W=o.__nt?o.width:o.displayWidth;o.x=o.__nt?X:X+W*(o.originX||0);o.y=o.__nt?y:y+((o.originY||.5)-.5)*o.displayHeight;X+=W;all.push(o)})});
     const L=this.add.container(0,0,all);all.forEach(o=>o.x-=X/2);if(X>w){L.setScale(w/X);L.y=y*(1-w/X)}c.add(L);return L},
   buildBook(){const B=this.book,u=v=>this.u(v),list=this.bookList(),ready=list.reduce((a,s)=>a+(s.away?0:s.done.reduce((p,d)=>p+d[1],0)),0),
-      redo=list.filter(s=>!s.away&&s.again&&s.again.ok).map(s=>s.k),
+      redo=list.some(s=>!s.away&&s.again&&s.again.ok),
       kinds=s=>{const m={};s.jobs.forEach(([k,,n])=>m[k]=(m[k]||0)+(n||1));return Object.entries(m)},
       key=JSON.stringify([this.W,this.H,list.map(s=>[s.k,s.away,kinds(s),s.done,s.again])]);
     if(this.pressed&&this.bookPanel)return;if(key===B.key&&this.bookPanel&&this.bookPanel.active){this.bookTimes();return}B.key=key;if(this.bookTray&&this.bookTray.scene)B.at=this.bookTray.pos();if(this.bookPanel)this.bookPanel.destroy();
@@ -4489,8 +4509,8 @@ Object.assign(UI.prototype,{
     const bg=this.slice(0,0,w,h,'pnl2');bg.setInteractive();bg.on('pointerdown',p=>p.__ui=p.downTime);pc.add(bg);const hh=u(HDR_H)-Q*2;pc.add(this.slice(0,-h/2+Q*2+hh/2,w-Q*4,hh,'hdr2'));
     const on=(act,fn)=>()=>{if(!this.modal&&this.book===B&&this.sameSpot(act))fn()},hb=(i,icon,style,act,fn)=>{const q=this.button(w/2-u(9)-S/2-i*(S+g),hy,S,S,{icon,style,onTap:on(act,fn)});q.tutKey='any';pc.add(q);return q};
     this.bookX=hb(0,'icX','btnX2','x',()=>this.exitBook());this.buildBtn=hb(1,'icBuild','btnN','build',()=>this.bookBuild());this.bookBtn=hb(2,'icRecipes','btnN','recipes',()=>this.openRecipes());
-    {const a=-w/2+u(9),z=w/2-u(9)-S*3-g*3,q=this.bookAll=this.button((a+z)/2,hy,z-a,S,{style:ready||redo.length?'btnP':'btnD',pitch:1.1,onTap:ready?on('all',()=>this.bookCollect(list.map(s=>s.k),q)):on('redoAll',()=>this.bookRedo(redo,'all'))});q.enabled=ready>0||redo.length>0;q.tutKey='any';
-      /* Rob, Dec 23: with nothing left to collect it restarts every building that can */if(!ready&&redo.length)/* no number: buildings that share an ingredient may not all start */this.payLab(q,'Restart all',null,null,z-a,G2);else this.payLab(q,'Collect all',ready?'x'+ready:null,null,z-a,ready?G2:GR);pc.add(q)}
+    {const a=-w/2+u(9),z=w/2-u(9)-S*3-g*3,q=this.bookAll=this.button((a+z)/2,hy,z-a,S,{style:ready||redo?'btnP':'btnD',pitch:1.1,onTap:ready?on('all',()=>this.bookCollect(list.map(s=>s.k),q)):on('redoAll',()=>this.bookRedo())});q.enabled=ready>0||redo;q.tutKey='any';
+      /* Rob, Dec 23: with nothing left to collect it restarts every building that can */if(!ready&&redo)this.payLab(q,'Restart all',null,null,z-a,G2);else this.payLab(q,'Collect all',ready?'x'+ready:null,null,z-a,ready?G2:GR);pc.add(q)}
     const y=-h/2+u(HDR_H)+u(10);this.bookLive=[];if(!list.length){this.bookTray=null;pc.add(this.txt(0,y+CH/2,'Nothing built yet',14,'#77634e'));return}
     /* all cards are one size: room for the longest name */
     const nw=Math.max(...list.map(s=>{const t=this.txt(0,0,this.bookName(s.k),14,N),v=t.width;t.destroy();return v})),V=x1-x0,min=nw+u(12),fit=(V-g*(list.length-1))/list.length,/* when they don't all fit, the last one in view is cut, so the row clearly goes on */f=[6.6,5.6,4.6,3.6,2.7].find(f=>(V-g*Math.floor(f))/f>=min)||1.7,cw=fit>=min?Math.min(u(130),fit):(V-g*Math.floor(f))/f,tot=list.length*(cw+g)-g,off=Math.max(0,(V-tot)/2),L=this.bookTray=this.rowList(pc,x0,x1,y,CH,tot);
@@ -4499,7 +4519,7 @@ Object.assign(UI.prototype,{
       if(s.away)c.add(this.txt(0,ly,'Stored',14,'#77634e'));
       else if(job.length){const t=this.ntxt(0,0,this.bookTime(s.jobs[0][1]),14,'#8a5a0c',{ox:0}),l=this.bookGoods(c,ly,cw-u(10),job,N,[t],false);this.bookLive.push({t,e:s.jobs[0][1],l})}
       else if(!s.done.length)c.add(this.add.image(0,ly,'zzz').setScale(this.img32()*.75));
-      const item=s.again?s.again.k:{beehive:'honey',fruit:(decoOf((prodObjs('fruit')[0]||{}).k)||{}).fruit}[k],red=!s.away&&!s.done.length&&s.again&&s.again.ok,col=!s.away&&s.done.length>0,q=this.button(x,CH/2+by,bw,S,{style:col||red?'btnP':s.away?'btnN':item?'btnD':'btnN',pitch:col?1.1:1.2,onTap:col?on('col'+k,()=>this.bookCollect([k],q)):red?on('redo'+k,()=>this.bookRedo([k],k)):on('open'+k,()=>this.bookOpen(k))});
+      const item=s.again?s.again.k:{beehive:'honey',fruit:(decoOf((prodObjs('fruit')[0]||{}).k)||{}).fruit}[k],red=!s.away&&!s.done.length&&s.again&&s.again.ok,col=!s.away&&s.done.length>0,q=this.button(x,CH/2+by,bw,S,{style:col||red?'btnP':s.away?'btnN':item?'btnD':'btnN',pitch:col?1.1:1.2,onTap:col?on('col'+k,()=>this.bookCollect([k],q)):red?on('redo'+k,()=>this.bookRedo(k)):on('open'+k,()=>this.bookOpen(k))});
       q.itemKey=k;q.tutKey='any';
       if(s.away)q.add(this.txt(0,-u(1),'Place',14,N));else if(col)this.bookGoods(q,-u(1),bw-u(10),s.done,G2);else if(item){const ic=this.bookIcon(item),l=[ic];if(s.again)l.push(this.img(0,0,'icAgain',1));const W=l.reduce((a,o)=>a+o.displayWidth,0)+u(8)*(l.length-1);let X=-W/2;l.forEach(o=>{o.x=X+o.displayWidth*o.originX;o.y=-u(1)+(o.originY-.5)*o.displayHeight;X+=o.displayWidth+u(8);if(!red)o.setTint(0x888888).setAlpha(.55)});q.add(l)}
       else q.add(this.txt(0,-u(1),'Open',14,N));
@@ -4512,11 +4532,10 @@ Object.assign(UI.prototype,{
   bookFx(k){const F=G.farm;({mill:()=>F.millFx(),coop:()=>F.coopFx(),barn:()=>F.barnFx(),kitch:()=>F.kitchFx()}[k]||(()=>F.refreshHives()))();F.bldMarks()},
   bookCollect(ks,btn){const p=this.ptOf(btn),sum={};ks.forEach(k=>{const r=actProdCollect(k);if(!r.ok)return;r.got.forEach(([i,n])=>sum[i]=(sum[i]||0)+n);this.bookFx(k);if(k==='mill')this.guideEvent('collected');if(k==='bakery')gEv('bakeDone',this)});
     const got=Object.entries(sum);if(!got.length){Snd.nope();return}save();Snd.collect();haptic(10);this.refreshHud();this.prodPop(p,got);this.buildBook();this.time.delayedCall(900,()=>{if(!this.modal)this.checkLevel()})},
-  /* one more batch of the last recipe: ks = one card, or every card that can (Restart all); id tells the buttons apart. In card order, each through its own rule, so where two share an ingredient the
-     first ones get it and the cards of the others show it. A quick double tap starts one batch */
-  bookRedo(ks,id){const B=this.book;if(B.redo&&B.redo.id===id&&Date.now()-B.redo.t<600)return;let n=0,gold=0;ks.forEach(k=>{const r=actRedo(k);if(!r.ok)return;n++;gold+=r.spent;
-      if(k==='mill')this.guideEvent('baked');else if(k==='bakery'&&r.item==='bread')gEv('bakeStart',this);else if(k==='creamery')gEv('creamStart',this);this.bookFx(k)});
-    if(!n){Snd.nope();this.buildBook();return}if(gold)this.goldShown=G.st.gold;save();Snd.plant(1);haptic(8);this.refreshHud();this.buildBook();/* counted from when the farm has caught up, so a slow phone is covered too */B.redo={id,t:Date.now()}},
+  /* Make again on a card (k), Restart all without k: every free slot, as far as the ingredients go. A quick double tap counts once */
+  bookRedo(k){const B=this.book,id=k||'all';if(B.redo&&B.redo.id===id&&Date.now()-B.redo.t<600)return;const L=redoMax(k?[k]:PRODS);
+    if(!L.length){Snd.nope();this.buildBook();return}[...new Set(L.map(r=>r.k))].forEach(k=>{if(k==='mill')this.guideEvent('baked');else if(k==='bakery'&&L.some(r=>r.k===k&&r.item==='bread'))gEv('bakeStart',this);else if(k==='creamery')gEv('creamStart',this);this.bookFx(k)});
+    if(L.some(r=>r.spent))this.goldShown=G.st.gold;save();Snd.plant(1);haptic(8);this.refreshHud();this.buildBook();/* counted from when the farm has caught up, so a slow phone is covered too */B.redo={id,t:Date.now()}},
   /* the grey button: the building's own menu shows what is missing. Hives and trees have no menu, so the view moves to them */
   bookOpen(k){const o=prodObjs(k)[0];if(!o&&!BDEF[k]||bAway(k)){this.exitBook(true);this.decoTab='store';this.enterDeco();return}if(k==='beehive'||k==='fruit'){this.bookGo(k);return}/* on the last recipe, so what is missing shows */const want=((prodState(k)||{}).again||{}).k;Snd.bldOpen({mill:'mill',coop:'coop',barn:'dairy_barn'}[k]||k);
     if(k==='mill')this.openMill();else if(k==='coop')this.openCoop();else if(k==='barn')this.openBarn();else if(k==='kitch')this.openKitchen(want);else if(k==='greenhouse')this.openGreenhouse(o,want);else this.openLoom(o,want)},
