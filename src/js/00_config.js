@@ -170,7 +170,9 @@ const EXPANSIONS=[
   {c0:14,c1:15,r0:17,r1:20,cost:150,lvl:4},
   {c0:21,c1:22,r0:17,r1:20,cost:300,lvl:6},
   {c0:14,c1:18,r0:24,r1:25,cost:600,pl:4,lvl:8},
-  {c0:19,c1:21,r0:24,r1:25,cost:1000,pl:8,lvl:10}]; /* late expansions also take planks (plank sink, Dec 14) */
+  {c0:19,c1:20,r0:24,r1:25,cost:1000,pl:8,lvl:10}]; /* late expansions also take planks (plank sink, Dec 14) */
+/* A whole farm: 50 plots, exactly what two sprinklers cover (5x5 each). Rob, Dec 23: the last expansion gave 6 plots before, now 4 */
+const PLOT_MAX=EXPANSIONS.reduce((n,e)=>n+(e.c1-e.c0+1)*(e.r1-e.r0+1),INIT_PLOTS.length);
 // mill upgrades (nail sink) [guess]
 /* Rob (Dec 15): unlocking a building is a small gold fee; every upgrade tier costs progressively more planks + nails [numbers are guesses] */
 const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:2,nails:1,gold:200,lvl:8},{slots:6,mul:1,planks:5,nails:3,gold:500,lvl:10},{slots:7,mul:1,planks:10,nails:6,gold:1200,lvl:14}]/* Rob: Mill levels only add slots (Dec 20; speed-ups .75/.6 removed), 3/5/6/7 (Dec 21) */;
