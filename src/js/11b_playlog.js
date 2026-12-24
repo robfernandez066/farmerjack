@@ -26,7 +26,7 @@ const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.da
   const arg=a=>{if(a==null||typeof a!=='object')return a;if(a instanceof Set)return{set:a.size};if('c' in a&&'r' in a&&'crop' in a)return{plot:[a.c,a.r],crop:a.crop};if('sp' in a)return{sp:a.sp,r:a.r};if('k' in a&&'c' in a)return{deco:a.k};return'obj'};
   /* The rule's own gold/xp amounts are stored as goldGain/xpGain: 'gold' and 'xp' on every event are the farm's totals. */
   const res=r=>{if(r==null||typeof r!=='object')return{ok:r!==false};const o={ok:r.ok!==false};['why','n','gold','xp','crop','plank','logs','fell','chest','bought'].forEach(k=>{if(r[k]!=null&&typeof r[k]!=='object')o[k==='gold'?'goldGain':k==='xp'?'xpGain':k]=r[k]});if(r.cur)o.cur={sp:r.cur.sp,r:r.cur.r};return o};
-  /* extra(r,a): fields read right after the call, e.g. whether a bite is a species already caught (it lands without the reel minigame) */
+  /* extra(r,a): fields read right after the call, e.g. whether a bite lands by itself (fishLands) */
   const wrap=(name,f,extra)=>on&&typeof f==='function'?function(...a){const r=f.apply(this,a);add('act',{name,a:a.map(arg),...res(r),...(extra?extra(r,a):{})});return r}:f;
   let tutCheck=()=>{};
   if(on){
@@ -66,7 +66,7 @@ if(PlayLog.on){
   actPlant=PlayLog.wrap('actPlant',actPlant);actWater=PlayLog.wrap('actWater',actWater);actHarvest=PlayLog.wrap('actHarvest',actHarvest);
   actFulfilOrder=PlayLog.wrap('actFulfilOrder',actFulfilOrder);actDeclineOrder=PlayLog.wrap('actDeclineOrder',actDeclineOrder);actStampCard=PlayLog.wrap('actStampCard',actStampCard);actSellBin=PlayLog.wrap('actSellBin',actSellBin);
   actBuyExpansion=PlayLog.wrap('actBuyExpansion',actBuyExpansion);actBuyLand=PlayLog.wrap('actBuyLand',actBuyLand);actPlaceBuilding=PlayLog.wrap('actPlaceBuilding',actPlaceBuilding);actCollectFlour=PlayLog.wrap('actCollectFlour',actCollectFlour);actPedDone=PlayLog.wrap('actPedDone',actPedDone);
-  actHazel=PlayLog.wrap('actHazel',actHazel);actCast=PlayLog.wrap('actCast',actCast,r=>{const f=G.st.fish;return r&&r.cur?{known:f.tut>=2&&f.log[r.cur.sp]>0}:{}});actCancelCast=PlayLog.wrap('actCancelCast',actCancelCast);actLandFish=PlayLog.wrap('actLandFish',actLandFish);
+  actHazel=PlayLog.wrap('actHazel',actHazel);actCast=PlayLog.wrap('actCast',actCast,r=>r&&r.cur?{known:fishLands(r.cur.sp)}:{});actCancelCast=PlayLog.wrap('actCancelCast',actCancelCast);actLandFish=PlayLog.wrap('actLandFish',actLandFish);
   actFishMiss=PlayLog.wrap('actFishMiss',actFishMiss);actChest=PlayLog.wrap('actChest',actChest);actSellFish=PlayLog.wrap('actSellFish',actSellFish);actBuyRod=PlayLog.wrap('actBuyRod',actBuyRod);
   actChop=PlayLog.wrap('actChop',actChop);actFell=PlayLog.wrap('actFell',actFell);actTrade=PlayLog.wrap('actTrade',actTrade);actSellWood=PlayLog.wrap('actSellWood',actSellWood);actBuyAxe=PlayLog.wrap('actBuyAxe',actBuyAxe);
   millAdd=PlayLog.wrap('millAdd',millAdd);

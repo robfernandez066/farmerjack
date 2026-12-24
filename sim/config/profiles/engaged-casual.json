@@ -69,7 +69,7 @@
     ]
   },
   "skill": {
-    "_about": "Fishing without the reel minigame: chance to land a new species and seconds per attempt, by rarity (0 common .. 3 legendary). Known species auto-land (game rule).",
+    "_about": "The reel minigame as a chance to land the fish and seconds per attempt, by rarity (0 common .. 3 legendary). knownFishSeconds: a species already caught lands by itself, only with auto-fishing bought (game rule fishLands).",
     "reelSuccessByRarity": [
       0.97,
       0.9,
