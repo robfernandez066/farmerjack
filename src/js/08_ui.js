@@ -641,7 +641,7 @@ class UI extends BaseUI{
         const go=mine||!x.why;
         if(mine)L.add(this.ntxt(tx,y3,'Finished',16,GR,{ox:0}));else{const co=this.img(0,y3,'coin',.3),p=this.txt(0,y3,String(x.gold),16,st.gold>=x.gold?GR:RD,{ox:0,num:true});co.x=tx+co.displayWidth/2;p.x=co.x+co.displayWidth/2+u(4);const h=this.ntxt(p.x+p.width+u(12),y3,x.ms/36e5+'h',16,B,{ox:0});L.add([co,p,h])}
         const q=this.button(bx,y3,bw,GH,{label:mine?'Collect':x.why==='busy'?(fin?'Collect first':'Desk busy'):x.why==='gold'?'Need gold':'Start',size:14,style:mine?'btnA':go?'btnP':'btnD',color:mine?'#4a3324':go?'#193d21':'#807765',pitch:1.15,onTap:()=>{if(this.modal!==c||!this.sameSpot('study:'+k+n+mine))return;
-          if(mine){const r=actCollectStudy();if(!r.ok)return;save();Snd.chime();Snd.level();haptic(15);if(G.farm.refreshHives)G.farm.refreshHives();re();this.toast(R.eff(r.rank)+'!');return}
+          if(mine){const r=actCollectStudy();if(!r.ok)return;save();Snd.chime();Snd.level();haptic(15);if(G.farm.refreshHives)G.farm.refreshHives();re();this.toast(R.eff(r.rank)+'!',{num:1});return}
           if(!actStartStudy(k).ok)return;this.goldShown=st.gold;save();Snd.buy();haptic(12);this.refreshHud();re()}});this.fitW(q.label,bw-u(12));q.enabled=go;L.add(q)});
       L.refresh();if(at)L.to(at)}})}
   openWings(at,show){gEv('wings',this);const st=G.st,u=v=>this.u(v),N='#493126',B='#77634e',GR='#3d6b32',GH=u(44),G_=u(6),RH=u(76),M=musSt(),open=WINGS.filter(wingOpen).length;let L=null,c0=null;if((M.ws||0)<open){M.ws=open;save();if(G.farm.refreshHives)G.farm.refreshHives()}
