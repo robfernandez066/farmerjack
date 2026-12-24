@@ -54,20 +54,23 @@ const RAR=[{name:'Common',col:'#8fdc5f',hex:0x7ac25a,fill:.22,drain:.14,speed:.2
 Object.assign(RAR[2],{tele:.55,glide:.55,rest:.8});Object.assign(RAR[3],{tele:.45,glide:.62,rest:.65});
 function bigPat(sp){let h=7;for(const c of String(sp))h=(h*31+c.charCodeAt(0))>>>0;const rnd=()=>{h=(h*1103515245+12345)>>>0;return (h>>>8)/16777216};
   const n=3+(h%2),p=[];let hi=rnd()<.5;for(let i=0;i<n;i++){p.push(i===n-1&&n>3?.4+rnd()*.2:(hi?.66+rnd()*.24:.1+rnd()*.24));hi=!hi}return p}
-const RODS=[{name:'Twig Rod',cost:0,odds:[80,16,3.5,.5],zone:1,max:100,perk:'None'},
-  {name:'Willow Rod',cost:40,odds:[76,19,4.3,.7],zone:1.15,max:100,perk:'Green reel bar 15% bigger'},
-  {name:'Oak Rod',cost:100,odds:[72,21,6,1],zone:1.15,max:110,perk:'Max stamina 110'},
-  {name:'Silver Rod',cost:220,odds:[67,24,7.5,1.5],zone:1.3,max:110,perk:'Green reel bar 30% bigger'},
-  {name:'Starlight Rod',cost:450,odds:[62,26,9.5,2.5],zone:1.3,max:120,perk:'Max stamina 120'}];
+/* How much fishing stamina, chopping and mining energy is stored, times what it was before Dec 23 (Rob is trying 2; 1 = as before). Refill per minute, costs and ad
+   refills don't change with it, and a new store still starts with EN_FIRST. */
+const STORE=2,EN_FIRST=100;
+const RODS=[{name:'Twig Rod',cost:0,odds:[80,16,3.5,.5],zone:1,max:100*STORE,perk:'None'},
+  {name:'Willow Rod',cost:40,odds:[76,19,4.3,.7],zone:1.15,max:100*STORE,perk:'Green reel bar 15% bigger'},
+  {name:'Oak Rod',cost:100,odds:[72,21,6,1],zone:1.15,max:110*STORE,perk:`Max stamina ${110*STORE}`},
+  {name:'Silver Rod',cost:220,odds:[67,24,7.5,1.5],zone:1.3,max:110*STORE,perk:'Green reel bar 30% bigger'},
+  {name:'Starlight Rod',cost:450,odds:[62,26,9.5,2.5],zone:1.3,max:120*STORE,perk:`Max stamina ${120*STORE}`}];
 const BOOSTS={green:{name:'Green Thumb',eff:'Crops grow 4% faster per rank',costs:[30,60,100,150,220]},
   lucky:{name:'Lucky Harvest',eff:'+4% double harvest per rank',costs:[40,80,130,190,260]},
   friendly:{name:'Friendly Face',eff:'Order gold +5% per rank',costs:[30,60,100,150,220]},
   quick:{name:'Quick Hands',eff:'Watering wets +1 extra plot',costs:[20,40,70,110,160]}};
-const STA_COST=10, STA_REGEN_MS=288000 /* 1 stamina per 4.8 min = full in 8h */, AD_STA=30, BAIT_COST=8, PITY=15, DEAL=.8, BASE_ZONE=.28;
+const STA_COST=10, STA_REGEN_MS=288000 /* 1 stamina per 4.8 min = 100 in 8h */, AD_STA=30, BAIT_COST=8, PITY=15, DEAL=.8, BASE_ZONE=.28;
 // pond layout in world px (16px tiles; Blender sprites drawn at half scale). Pond = tile cols PC0..PC1, rows PR0..PR1; dock runs right along row DR
 const TS=16,PW=720,PH=400,PC0=10,PC1=40,PR0=10,PR1=21,DR=13,DC0=10,DC1=14,FEET=DR*16+13,PLX=DC1*16+6,FOCUS_X=250,FOCUS_Y=186,SX=192,SY=164;
 /* ---- lumberjacking (numbers from the economy doc; all [guess]) ---- */
-const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100,EN_COST=10,EN_REGEN_MS=288000 /* full in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,FELL_XP=3,GLOW_XP=15;
+const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100*STORE,EN_COST=10,EN_REGEN_MS=288000 /* 100 in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,FELL_XP=3,GLOW_XP=15;
 // art: row = axe sprite tier in farmer_chop.png (copper, iron, enchanted); ico = frame in lumber_items.png
 const AXES=[{name:'Copper Axe',cost:0,logs:0,lmin:2,lmax:4,plank:.04,rate:10,perk:'A trusty starter axe',row:0,ico:3},
   {name:'Sharp Copper Axe',cost:500,logs:0,lmin:2,lmax:4,plank:.07,rate:10,perk:'Plank chance 7%',row:0,ico:3},

@@ -1,6 +1,6 @@
 {
  "case": "fish-cast",
- "src": "73ece50fe4f8",
+ "src": "718d0f11677d",
  "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 100 }); }",
  "run": "__G.fw.tryCast()",
  "scene": "fish",
@@ -12,8 +12,8 @@
    "diff": [
     {
      "path": "fish.sta",
-     "before": 100,
-     "after": 90
+     "before": 112.5,
+     "after": 102.5
     },
     {
      "path": "fish.pity",
@@ -32,8 +32,8 @@
    "diff": [
     {
      "path": "fish.sta",
-     "before": 100,
-     "after": 90
+     "before": 112.5,
+     "after": 102.5
     },
     {
      "path": "fish.pity",
@@ -52,8 +52,8 @@
    "diff": [
     {
      "path": "fish.sta",
-     "before": 100,
-     "after": 90
+     "before": 112.5,
+     "after": 102.5
     },
     {
      "path": "fish.npity",
