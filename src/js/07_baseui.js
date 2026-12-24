@@ -268,7 +268,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     if(copy){ta.readOnly=true;ta.value=copy;yes.onclick=()=>{ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok)Snd.chime();else Snd.nope();say(ok?'Copied!':'Hold the code and choose Copy.',!ok)}}
     else{let farm=null;const row=q('[data-r]'),pb=q('[data-p]'),noPaste=()=>{pb.style.display='none'},clip=navigator.clipboard;ta.oninput=()=>say('');
       q('[data-c]').onclick=()=>{Snd.tap(.9);ta.value='';say('')};
-      pb.onclick=async()=>{let t='';try{t=(await clip.readText()).trim()}catch(e){Snd.nope();noPaste();say('Hold your finger in the box and choose Paste.');return}ta.value=t;Snd.tap(1.1);say('')};
+      pb.onclick=async()=>{let t='';try{t=(await clip.readText()).trim()}catch(e){Snd.nope();noPaste();say('Hold your finger in the box and choose Paste.');return}if(!t){Snd.nope();say('Nothing is copied yet.',true);return}ta.value=t;Snd.tap(1.1);say('')};
       /* no Paste button where the browser never hands over the clipboard */
       if(!clip||!clip.readText)noPaste();else if(navigator.permissions)navigator.permissions.query({name:'clipboard-read'}).then(p=>{if(p.state==='denied')noPaste()}).catch(()=>{});
       yes.onclick=async()=>{
@@ -276,7 +276,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
         let o=null;try{o=await this.readFarmCode(ta.value)}catch(e){}if(!o){Snd.nope();say('That code did not work. Copy it again and paste the whole thing.',true);return}
         const st=G.st;if(o.level===st.level&&o.xp===st.xp&&o.gold===st.gold&&JSON.stringify(o.stats)===JSON.stringify(st.stats)){Snd.nope();say('That is the farm you have open now. Paste the code of the other farm.',true);return}
         farm=o;Snd.tap(1.1);ta.blur();ta.style.display=row.style.display='none';q('[data-t]').textContent='Replace this farm?';say(`Load the level ${o.level} farm with ${o.gold.toLocaleString("en-US")} gold. This farm (level ${G.st.level}) will be replaced.`);yes.textContent='Load it'};}
-    document.body.appendChild(d);fit()}
+    domShield(d);document.body.appendChild(d);fit()}
   openTransfer(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(330);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Move my farm',20,'#4a2f22',{bold:true}));
       c.add(this.txt(0,-h/2+u(70),'Paste this code on another device. It replaces the farm there.',12,'#6a4a3a',{wrap:w-u(36)}));
