@@ -1,6 +1,6 @@
 {
  "case": "order-fulfil",
- "src": "73ece50fe4f8",
+ "src": "9d3d02cd11db",
  "pre": "(s) => { Object.assign(s, { level: 4, xp: 0 }); s.items.wheat = 9; s.order = { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }; }",
  "steps": [
   {
@@ -60,10 +60,6 @@
      "path": "nextOrder",
      "before": 1803906003000,
      "after": 1803909620025
-    },
-    {
-     "path": "fish.jc",
-     "after": {}
     },
     {
      "path": "quest.list.1.p",
@@ -129,10 +125,6 @@
      "after": 1803909632500
     },
     {
-     "path": "fish.jc",
-     "after": {}
-    },
-    {
      "path": "quest.list.1.p",
      "before": 0,
      "after": 1
@@ -194,10 +186,6 @@
      "path": "nextOrder",
      "before": 1803906003000,
      "after": 1803909644975
-    },
-    {
-     "path": "fish.jc",
-     "after": {}
     },
     {
      "path": "quest.list.1.p",
