@@ -84,6 +84,8 @@ async function capture(name, c, r) {
   pinStart(save);
   const g = await openGame({ start: START, rand: { seed: 1 }, save });
   try {
+    // Tatters comes by himself a few seconds after the farm opens and takes a tile: kept away (or sent off again if he was quicker), so no case depends on how long it runs
+    await g.page.evaluate(`(()=>{const F=__G.farm,st=__G.st;F.tatDue=()=>false;if(!st.tatIn)return;F.tatGone();if(F.tatSpr)F.tatSpr.destroy();F.tatSpr=null;delete st.tatIn;delete st.bpos.tatters;if(!Object.keys(st.bpos).length)delete st.bpos})()`);
     await g.page.evaluate(`(()=>{const st=__G.st;if(__G.ui.modal)__G.ui.closeModal(true,true);${c.setup || ''};})()`);
     if (c.scene) await travel(g.page, c.scene);
     // state the scene's own create() would reset (e.g. the bite on the line) is set once the scene is open
