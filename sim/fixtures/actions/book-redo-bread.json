@@ -1,6 +1,6 @@
 {
  "case": "book-redo-bread",
- "src": "87b2323bb008",
+ "src": "ac586ef4aebe",
  "pre": "(s) => { Object.assign(s, { level: 8, xp: 0, last: { bakery: 'bread' } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [] }); s.items.flour = 5; }",
  "steps": [
   {
@@ -31,6 +31,11 @@
       "s": 1803909600000,
       "t": 1803910200000
      }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     }
    ],
    "errors": []
@@ -50,6 +55,11 @@
       "s": 1803909600000,
       "t": 1803910200000
      }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     }
    ],
    "errors": []
@@ -69,6 +79,11 @@
       "s": 1803909600000,
       "t": 1803910200000
      }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     }
    ],
    "errors": []
