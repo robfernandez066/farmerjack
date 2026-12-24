@@ -347,6 +347,23 @@ function actGhPlant(o,k){const st=G.st;if(!placedAs(o,'gh'))return{ok:false,why:
   o.s=o.s||Array(GH_SLOTS).fill(null);const spent=EXO[k].seed;st.gold-=spent;o.s[o.s.findIndex(x=>!x)]={k,t:now(),m:ghUp(o).mul};madeLast('greenhouse',k);save();return{ok:true,k,spent}}
 /* Every ripe bed: got = [[crop, n], ...]. */
 function actGhCollect(o){if(!placedAs(o,'gh'))return{ok:false,why:'unbuilt'};if(!ghReady(o))return{ok:false,why:'none'};return{ok:true,got:ghCollect(o)}}
+/* ---- cancel one batch (Rob, Dec 23) ----
+   k = the building, or 'sheep' for the sheep in the Barn. What one batch of item i cost: needs = [[item, n], ...], gold = the Greenhouse seed. null = no such recipe */
+function batchCost(k,i){if(k==='greenhouse')return EXO[i]?{needs:[],gold:EXO[i].seed}:null;
+  const n=k==='mill'?{wheat:FLOUR_WHEAT}:k==='coop'?{wheat:HEN_FEED}:k==='barn'?{wheat:BARN_FEED}:k==='sheep'?{wheat:SHEEP_FEED}:((k==='kitch'?RECIPES:wsR({k}))[i]||{}).need;return n?{needs:Object.entries(n),gold:0}:null}
+/* Stops the batch that ends at e (at = which animal or bed; o = the Bakery, Creamery, Loom or Greenhouse) and gives back all it cost. A batch that is done stays to be collected.
+   Queued batches run one after another, so those behind it move up by the time it still had to run; nothing gets shorter than its own time */
+function actProdCancel(k,e,o,at){const st=G.st,tn=now(),bk=k==='sheep'?'barn':k,D=BDEF[bk]?st[bk]:o,no=why=>({ok:false,why});let i,set;
+  if(BDEF[bk]){if(!D||!D.built)return no('unbuilt');if(bAway(bk))return no('stored')}else if(!o||o.k!==k||!(placedAs(o,'gh')||placedAs(o,'loom')))return no('unbuilt');
+  if(!(e>tn))return no('done');
+  const pen={coop:'hens',barn:'cows',sheep:'sheep'}[k];
+  if(pen){if((D[pen]||[])[at]!==e)return no('none');set=()=>{D[pen][at]=0}}
+  else if(k==='greenhouse'){const x=(o.s||[])[at];if(!x||x.t+ghMs(x.k,x.m)!==e)return no('none');i=x.k;set=()=>{o.s[at]=null}}
+  else{const q=D.q||[],f=k==='kitch'?'e':'t',end=x=>k==='mill'?x:x[f],n=q.findIndex(x=>end(x)===e),x=q[n];if(n<0)return no('none');i=k==='mill'?'flour':k==='kitch'?x.r:x.k;
+    set=()=>{const cut=e-Math.max(tn,n?end(q[n-1]):0),next=!n||end(q[n-1])<=tn;q.splice(n,1);for(let j=n;j<q.length;j++){if(k==='mill')q[j]-=cut;else{q[j][f]-=cut;if(q[j].s!=null)q[j].s-=cut}}
+      /* the quick first batch was not used up */if(k==='bakery'&&i==='bread'&&x.s!=null&&x.t-x.s===BAKE_FIRST_MS)delete o.f1;
+      if(k==='mill'&&next){if(D.first0===FLOUR_FIRST_MS)D.first=true;/* the length of the batch now in the Mill, for its bar */D.first0=q.length?q[n]-tn:millMs()}}}
+  const c=batchCost(k,i);if(!c)return no('none');set();c.needs.forEach(([g,n])=>st.items[g]=(st.items[g]||0)+n);st.gold+=c.gold;return{ok:true,k,item:i,needs:c.needs,gold:c.gold}}
 /* ---- the Book (Rob, Dec 23): every production building on one page. Everything here is read from the buildings' own rules, so a change to a
    recipe, a time or a feed cost needs no change in the Book. ---- */
 const PRODS=['mill','coop','barn','kitch','bakery','creamery','loom','greenhouse','beehive','fruit'];

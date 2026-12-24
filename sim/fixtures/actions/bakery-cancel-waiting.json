@@ -1,0 +1,98 @@
+{
+ "case": "bakery-cancel-waiting",
+ "src": "20d883dc600a",
+ "pre": "(s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 8e15, t: 9e15 }, { k: 'bread', s: 9e15, t: 9e15 + 600000 }] }); s.items.flour = 1; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openLoom(__G.st.deco.find(o=>o.k==='bakery'))"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(()=>{const f=c=>(c.list||[]).flatMap(b=>[...(b.style==='btnQ'&&b.icon?[b]:[]),...f(b)]);return f(__G.ui.modal)})()[1].onTap()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Cancel it"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "items.flour",
+     "before": 1,
+     "after": 4
+    },
+    {
+     "path": "deco.0.q.1",
+     "before": {
+      "k": "bread",
+      "s": 9000000000000000,
+      "t": 9000000000600000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "items.flour",
+     "before": 1,
+     "after": 4
+    },
+    {
+     "path": "deco.0.q.1",
+     "before": {
+      "k": "bread",
+      "s": 9000000000000000,
+      "t": 9000000000600000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "items.flour",
+     "before": 1,
+     "after": 4
+    },
+    {
+     "path": "deco.0.q.1",
+     "before": {
+      "k": "bread",
+      "s": 9000000000000000,
+      "t": 9000000000600000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

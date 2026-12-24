@@ -164,17 +164,17 @@ function bookInfo(e){if(e.b==='cream')return creamInfo(e);if(e.b==='bake')return
   let hint=null;if(mill&&!st.mill.built)hint=`Build the Mill (level ${MILL_UNLOCK})`;else if(!mill&&R.lv&&st.level<R.lv)hint=`Reach level ${R.lv}`;else if(!mill&&R.learn&&!learned(e.r))hint=`${vill(R.learn).name} teaches this at 3 hearts`;else if(!mill&&!st.kitch.built)hint=`Build the Jam Kitchen (level ${KITCH_UNLOCK})`;
   else if(e.need==='coop'&&!st.coop.built)hint=`Build the chicken coop (level ${COOP_UNLOCK})`;else if(e.need==='barn'&&!st.barn.built)hint=`Build the dairy barn (level ${BARN_UNLOCK})`;else if(e.need==='hive'&&!(st.deco||[]).some(o=>o.k==='beehive')&&!(st.items.honey>0))hint=`Place a beehive (Build, level ${HIVE_LV})`;else if(e.need==='gh'&&!hasGH()&&!Object.keys(R.need).some(i=>EXO[i]&&st.items[i]>0))hint='Build the Greenhouse';
   const can=!hint&&(mill?(st.items.wheat||0)>=FLOUR_WHEAT&&st.mill.q.length<millSlots():kitchCan(e.r));
-  return{name:R.name,need:R.need,ms,bld:mill?'Mill':'Jam Kitchen',known:!hint,hint,can,full:!hint&&(mill?st.mill.q.length>=millSlots():st.kitch.q.length>=kitchSlots()),likes:VILLS.filter(v=>v.likes.includes(e.r)).map(v=>v.name.includes(' the ')?v.name.split(' ')[0]:v.name.split(' ').pop())}}
+  return{name:R.name,need:R.need,ms,bld:mill?'Mill':'Jam Kitchen',known:!hint,hint,can,full:!hint&&(mill?st.mill.q.length>=millSlots():st.kitch.q.length>=kitchSlots())}}
 /* the Recipe Book page that says how to learn k, when its building stands but can't make it yet; -1 = nothing to learn */
 function bookPage(k){const i=BOOK.findIndex(e=>e.r===k),e=BOOK[i];return e&&(e.b==='kitch'?G.st.kitch.built:e.b==='bake'&&hasBakery())&&bookInfo(e).hint?Math.floor(i/4):-1}
 function bakeInfo(e){const st=G.st,o=bakeryObj(),R=RECIPES[e.r],ms=e.r==='bread'&&o&&!o.f1?BAKE_FIRST_MS:Math.round(R.ms*(1-pb('prod')));let hint=null;
   if(!st.mill.built)hint=`Build the Mill (level ${MILL_UNLOCK})`;else if(!o)hint='Build the Bakery';else if(R.lv&&st.level<R.lv)hint=`Reach level ${R.lv}`;else if(R.learn&&!learned(e.r))hint=`${vill(R.learn).name} teaches this at 3 hearts`;else if(R.first&&!madeOnce(R.first))hint=`Collect your first ${GOODS[R.first].name.toLowerCase()}`;
   const full=!!o&&(o.q||[]).length>=bakeSlots(),can=!hint&&!full&&Object.entries(R.need).every(([n,q])=>(st.items[n]||0)>=q);
-  return{name:R.name,need:R.need,ms,bld:'Bakery',known:!hint,hint,can,full:!hint&&full,likes:VILLS.filter(v=>v.likes.includes(e.r)).map(v=>v.name.includes(' the ')?v.name.split(' ')[0]:v.name.split(' ').pop())}}
+  return{name:R.name,need:R.need,ms,bld:'Bakery',known:!hint,hint,can,full:!hint&&full}}
 function creamInfo(e){const st=G.st,o=creamObj(),R=CREAM_R[e.r],ms=Math.round(R.ms*(o?wsUp(o).mul:1)*(1-pb('prod')));let hint=null;
   if(!st.barn.built)hint=`Build the dairy barn (level ${BARN_UNLOCK})`;else if(!o)hint=`Place a Creamery (Build, level ${decoOf('creamery').lv})`;
   const full=!!o&&(o.q||[]).length>=wsUp(o).slots,can=!hint&&!full&&Object.entries(R.need).every(([n,q])=>(st.items[n]||0)>=q);
-  return{name:GOODS[e.r].name,need:R.need,ms,bld:'Creamery',known:!hint,hint,can,full:!hint&&full,likes:VILLS.filter(v=>v.likes.includes(e.r)).map(v=>v.name.includes(' the ')?v.name.split(' ')[0]:v.name.split(' ').pop())}}
+  return{name:GOODS[e.r].name,need:R.need,ms,bld:'Creamery',known:!hint,hint,can,full:!hint&&full}}
 /* ---- the town pieces on the farm: Mabel's stall (daily stock + one wanted good), the wishing well, the town request on the quest board, Mayor Maple. Numbers are guesses. ---- */
 const TOWN_UNLOCK=9,T_WANT=1.5,T_WANT_MAX=10,FOUNT_UNLOCK=16,FOUNT_COST={gold:2500,planks:8,nails:2};
 function townSt(){const st=G.st;if(!st.town)st.town={day:'',bought:{},sold:0,wish:''};const t=st.town;if(t.day!==dayKey()){t.day=dayKey();t.bought={};t.sold=0}return t}
