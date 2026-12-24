@@ -344,6 +344,20 @@ const STATE = [
     },
   },
   {
+    id: 'research', desc: 'Research desk: known rows, whole studies up to the row\'s last, at most one running and only a study still to do, no longer than its timer',
+    check: ({ api, st }) => {
+      const S = st.study, out = [];
+      if (!S) return out;
+      for (const [k, v] of Object.entries(S.n)) if (!api.STUDY[k] || !(isInt(v) && v >= 0 && v <= api.STUDY[k].gold.length)) out.push(`${v} studies in row ${k}`);
+      if (S.run) {
+        const R = api.STUDY[S.run.row], i = S.n[S.run.row] || 0;
+        if (!R || i >= R.gold.length) out.push(`a study runs in row ${S.run.row} with ${i} done`);
+        else if (!(S.run.end <= api.now() + R.hrs[i] * 36e5)) out.push(`the running study ends later than its ${R.hrs[i]} h`);
+      }
+      return out;
+    },
+  },
+  {
     id: 'last-recipe', desc: 'The Book: the recipe remembered for Make again is one that building can make',
     check: ({ api, st }) => Object.entries(st.last || {}).filter(([k, r]) => !(k === 'kitch' ? api.RECIPES[r] && !api.RECIPES[r].bake : k === 'greenhouse' ? api.EXO[r] : (api.decoOf(k) || {}).loom && api.wsR({ k })[r])).map(([k, r]) => `${k} remembers ${r}`),
   },

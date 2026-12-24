@@ -27,7 +27,7 @@ function refused(s, why, rule, ...args) {
 const same = (x, y, m) => assert.strictEqual(JSON.stringify(x), JSON.stringify(y), m);
 const town = (lv = 10, more = {}) => { const s = at(lv, more); s.do('townSt'); s.do('boardSt'); return s; };
 
-test('Fish Monger boosts: locked before fishing, need tokens, stop at rank 5, deal price from the table', () => {
+test('Fish Monger boosts: locked before fishing, need tokens, stop at the last rank, deal price from the table', () => {
   refused(at(3, {}), 'locked', 'actBuyBoost', 'green');
   const s = at(6);
   s.st.fish.tok = 5;
@@ -35,7 +35,7 @@ test('Fish Monger boosts: locked before fishing, need tokens, stop at rank 5, de
   refused(s, 'unknown', 'actBuyBoost', 'gold');
   s.st.fish.tok = 10000; s.st.fish.deal = 'green';
   const paid = [];
-  for (let i = 0; i < 5; i++) { const r = s.do('actBuyBoost', 'green'); assert.ok(r.ok); paid.push(r.tok); }
+  for (let i = 0; i < 2; i++) { const r = s.do('actBuyBoost', 'green'); assert.ok(r.ok); paid.push(r.tok); }
   same(paid, s.api.BOOSTS.green.costs.map((c) => Math.round(c * s.api.DEAL)));
   refused(s, 'max', 'actBuyBoost', 'green');
   assert.ok(s.api.growMul('wheat') < 1, 'Green Thumb ranks make crops grow faster');

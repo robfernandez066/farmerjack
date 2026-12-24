@@ -271,6 +271,8 @@ const wingN=w=>w.l().filter(k=>wingHas(w,k)).length,wingFull=w=>wingN(w)>=w.l().
 const wingNews=()=>WINGS.filter(wingOpen).length>((G.st.museum||{}).ws||0)||WINGS.some(w=>wingOpen(w)&&!wingGot(w)&&wingFull(w));
 /* an open wing with an empty slot for something the player holds, or with its keepsake to claim (the red dot) */
 const wingGives=w=>wingOpen(w)&&!w.auto&&w.l().some(k=>!wingHas(w,k)&&wingHeld(w,k)>0),wingTodo=w=>wingGives(w)||(wingOpen(w)&&!wingGot(w)&&wingFull(w));
+/* what waits at the Museum, as the tab that has it: a trophy to place, a finished study, news from the wings ('' = nothing). Its bubble shows this and a tap opens it */
+const musNow=()=>musReady()>0?'tro':studyReady()?'study':wingNews()?'wings':'';
 /* ---- Blue Ribbon Book (L24, Rob Dec 23: new goals start at 24): every finishable thing once, counted from what the save already holds, so new content adds its own lines.
    A line is [id, name, icon, done]. Only things that can't be lost again count: a Creamery, Loom, Greenhouse, Bakery or Museum can be put away in Build mode,
    so st.bTop keeps the best level each one reached (actRemoveDeco). Jewelry is only ever replaced. Not here: achievements and big counts, which follow production speed ---- */
