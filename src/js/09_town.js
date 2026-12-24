@@ -34,7 +34,7 @@ Object.assign(Farm.prototype,{
   /* ---- Mayor Maple: waits in front of her house until she has been greeted ---- */
   mayorSpot(){return this.spotFor('mayor',TPOS.mayor[0],TPOS.mayor[1]+T,1)},
   spawnMayor(instant){if(this.mayor)this.mayor.destroy();const at=this.mayorSpot(),v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;const spr=this.add.image(0,1,'mayor31',0).setScale(.5).setOrigin(.5,1);v.add([this.add.ellipse(0,0,10,3,0x000000,.22),spr]);v.spr=spr;this.mayor=v;this.visitorsCheck();
-    const arrive=()=>{this.idle(v,6);const by=artTop(spr)-BUB_GAP,b=this.add.image(0,by,'bubble').setOrigin(.5,1);v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:by-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
+    const arrive=()=>{this.idle(v,6);const by=artTop(spr)-BUB_GAP,b=this.add.image(0,by,'bubble').setOrigin(.5,1);v.add(b);this.bubTop(v,v.bub=b);b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:by-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       this.tapVisitor(v,()=>{Snd.tap(.9);haptic();G.ui.openMayor()},[this.tapBox(spr,.5,3,2),this.tapBox(b,1,4)]);v.ready=true};
     if(instant)arrive();else this.poofIn(v,arrive)},
   mayorTick(){const s=this.townSpr&&this.townSpr.mayor;if(s&&s.frame.name===0&&G.st.level>TOWN_UNLOCK)s.setFrame(1);if(this.mayor&&!(this.mayor.scene&&this.mayor.spr.scene))this.mayor=null;if(!this.mayor&&this.townSpr&&this.townSpr.mayor&&!mayorMet())this.spawnMayor(false)},

@@ -25,7 +25,7 @@ class FishWorld extends Phaser.Scene{
     this.pl=this.add.image(PLX-24,FEET-32,'ffarmer',FF.idle).setOrigin(0).setScale(.5).setDepth(FEET);this.pose='idle';
     // Fish Monger: stall back, Gus, stall front
     this.mg=traderStand(this,'gus',SX,SY).npc;
-    this.mBub=this.add.container(SX+15,SY-42).setDepth(SY+1);this.mBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.mBub.add(this.add.image(0,-7.5,'token').setScale(.27));
+    this.mBub=this.add.container(SX+15,SY-42).setDepth(9000);this.mBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.mBub.add(this.add.image(0,-7.5,'token').setScale(.27));
     this.tweens.add({targets:this.mBub,y:SY-44,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'});
     const z=this.add.zone(SX,SY-26,48,64).setInteractive();z.on('pointerdown',p=>{p.__ui=p.downTime;
       this.tapMonger()});
@@ -33,7 +33,7 @@ class FishWorld extends Phaser.Scene{
     this.g=this.add.graphics().setDepth(FEET+2);
     this.bob=this.add.image(0,0,'fbob',0).setScale(.5).setVisible(false);
     this.sh=this.add.image(0,0,'fshadow').setAlpha(0).setVisible(false).setDepth(-955);
-    this.excl=this.add.image(PLX,FEET-26,'bubble').setOrigin(.5,1).setDepth(800).setVisible(false);
+    this.excl=this.add.image(PLX,FEET-26,'bubble').setOrigin(.5,1).setDepth(9000).setVisible(false);
     this.held=this.add.image(PLX,FEET-30,'fish_minnow').setDepth(801).setVisible(false).setScale(.45);
     this.emSplash=this.add.particles(0,0,'pSplash',{speed:{min:20,max:55},angle:{min:215,max:325},gravityY:170,lifespan:450,emitting:false}).setDepth(850);
     this.emSpark=this.add.particles(0,0,'pSpark',{speed:{min:10,max:40},lifespan:650,scale:{start:1,end:0},emitting:false}).setDepth(851);
