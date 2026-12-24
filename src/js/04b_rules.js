@@ -27,10 +27,12 @@ function actPlant(p,sd){const st=G.st;if(p.crop||plotBlocked(p))return{ok:false,
 function actWater(p,touched){const st=G.st;if(!p.crop||p.w)return{ok:false,why:'busy'};p.w=true;p.t=now();if(touched)touched.add(p);const extra=[];
   const qh=fb('quick');if(qh){const dd=q=>Math.abs(q.c-p.c)+Math.abs(q.r-p.r);st.plots.filter(q=>q.crop&&!q.w&&!(touched&&touched.has(q))&&dd(q)<=2).sort((a,b)=>dd(a)-dd(b)).slice(0,qh).forEach(q=>{q.w=true;q.t=now();if(touched)touched.add(q);extra.push(q)})}
   return{ok:true,extra}}
+/* Extra gold for a golden crop */
+const goldenPay=k=>Math.max(30,CROPS[k].sell*12);
 /* Harvest ripe plot p: crop (+1 on a double), XP, quest progress, golden-crop gold. Level-ups are checked separately (levelUps). */
 function actHarvest(p){const st=G.st;if(plotStage(p)!==3)return{ok:false,why:'unripe'};const crop=p.crop,gold=p.g;p.g=0;p.crop=null;p.last=crop;p.w=false;p.t=0;
   const dbl=grand()<.04*fb('lucky')+toolV('scythe')+jb('koi')+pb('dbl'),n=1+(dbl?1:0);st.items[crop]=(st.items[crop]||0)+n;noteMade(crop,n);st.xp+=CROPS[crop].xp;
-  qProg('harvest',{crop,n});let bonus=0;if(gold){bonus=Math.max(30,CROPS[crop].sell*12);st.gold+=bonus;st.stats=st.stats||{};st.stats.golden=(st.stats.golden||0)+1;/* the Museum's Golden wing */if(wingOpen(wingOf('golden'))&&hasMuseum()){const M=musSt();(M.gold=M.gold||{})[crop]=1}}
+  qProg('harvest',{crop,n});let bonus=0;if(gold){bonus=goldenPay(crop);st.gold+=bonus;st.stats=st.stats||{};st.stats.golden=(st.stats.golden||0)+1;/* the Museum's Golden wing */if(wingOpen(wingOf('golden'))&&hasMuseum()){const M=musSt();(M.gold=M.gold||{})[crop]=1}}
   return{ok:true,crop,n,dbl,xp:CROPS[crop].xp,bonus}}
 
 /* ---- levels (was UI.checkLevel) ---- */
