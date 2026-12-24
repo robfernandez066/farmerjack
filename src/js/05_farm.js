@@ -293,7 +293,7 @@ class Farm extends Phaser.Scene{
     if(d.k==='fence')this.seasonDress(seasonIdx());
     this.emDirt&&this.emDirt.explode(8,d.x,d.y-4)}
   /* after anything was placed, moved or removed: visitors and the land sign step off tiles that are no longer free */
-  afterBuild(){this.visitorsCheck();const s=this.sign;if(s&&s.spot&&!this.spotOk('sign',s.spot))this.buildExpansionArea()}
+  afterBuild(){this.visitorsCheck();const s=this.sign;if(s&&s.spot&&(!this.spotOk('sign',s.spot)||JSON.stringify(landPlan())!==this.landKey))this.buildExpansionArea()}
   /* FJ-010 (Rob): show exactly which plots a sprinkler will water before it goes down */
   sprkCover(g,c,r){g.clear();g.fillStyle(0x6ec8ff,.16);g.fillRect((c-SPRK_R)*T,(r-SPRK_R)*T,(SPRK_R*2+1)*T,(SPRK_R*2+1)*T);g.lineStyle(1.5,0x2f8fe0,.9);g.strokeRect((c-SPRK_R)*T,(r-SPRK_R)*T,(SPRK_R*2+1)*T,(SPRK_R*2+1)*T);g.fillStyle(0x3aa0ff,.38);G.st.plots.forEach(p=>{if(Math.abs(p.c-c)<=SPRK_R&&Math.abs(p.r-r)<=SPRK_R&&!(p.c===c&&p.r===r))g.fillRect(p.c*T+2,p.r*T+2,T-4,T-4)})}
   pvClear(){if(this.pvG){this.pvG.destroy();this.pvG=null}if(this.pvF){this.pvF.destroy();this.pvF=null}}
@@ -664,8 +664,9 @@ class Farm extends Phaser.Scene{
     this.poofOut(v,2100)} /* stays for the goodbye bubble, then pops away */
   // ---------- expansions ----------
   buildExpansionArea(){this.weeds.forEach(w=>w.destroy());this.weeds=[];if(this.sign){this.sign.destroy();this.sign=null}
-    EXPANSIONS.forEach((e,i)=>{if(i<G.st.exp)return;for(let c=e.c0;c<=e.c1;c++)for(let r=e.r0;r<=e.r1;r++){const w=this.add.image(c*T+8,r*T+8,'weed'+((c*7+r*3)%3)).setDepth(-6000);this.layShow(w);this.weeds.push(w);w.ex=i}});delete this.vSpots.sign;
-    const e=EXPANSIONS[G.st.exp];if(!e)return;const sx=(e.c0+e.c1+1)/2*T,sy=(e.r0+e.r1+1)/2*T+8;
+    /* weeds where the next plots will land, the sign in the middle of the first ones */const plan=landPlan();this.landKey=JSON.stringify(plan);
+    plan.forEach(({i,tiles})=>tiles.forEach(([c,r])=>{const w=this.add.image(c*T+8,r*T+8,'weed'+((c*7+r*3)%3)).setDepth(-6000);this.layShow(w);this.weeds.push(w);w.ex=i}));delete this.vSpots.sign;
+    const e=EXPANSIONS[G.st.exp];if(!e)return;const L=plan[0].tiles.length?plan[0].tiles:[[e.c0,e.r0]],mid=k=>(Math.min(...L.map(t=>t[k]))+Math.max(...L.map(t=>t[k]))+1)/2*T,sx=mid(0),sy=mid(1)+8;
     const at=this.spotFor('sign',sx,sy,1),locked=G.st.level<e.lvl;const s=this.add.image(at.x,at.y,locked?'signL':'sign').setOrigin(.5,1).setDepth(at.y);this.sign=s;castShade(this,s);s.spot=at;s.ex=G.st.exp;
     s.setInteractive(new Phaser.Geom.Rectangle(-6,-6,28,30),Phaser.Geom.Rectangle.Contains);
     s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tweens.add({targets:s,scaleY:.85,scaleX:1.12,duration:70,yoyo:true});Snd.tap(.85);haptic();G.ev.emit('signTap',s.ex)})}

@@ -101,12 +101,24 @@ function actSellBin(k,n){const st=G.st;if(!binSells(k))return{ok:false,why:'unse
 function actBuyLand(id){const st=G.st,p=LAND.find(q=>q.id===id);if(!p||landHas(id))return{ok:false,why:p?'owned':'unknown'};if(!landOpen())return{ok:false,why:'level'};if(!landNext(p))return{ok:false,why:'order'};const cost=landCost();if(st.gold<cost)return{ok:false,why:'cost'};
   st.gold-=cost;st.land=(st.land||[]).concat(id);planLand([id]);return{ok:true,id,cost,n:st.land.length}}
 function actBuyExpansion(i){const st=G.st,e=EXPANSIONS[i];if(!e||i!==st.exp)return{ok:false,why:'order'};if(st.level<e.lvl)return{ok:false,why:'level'};if(st.gold<e.cost||st.lum.planks<(e.pl||0))return{ok:false,why:'cost'};st.gold-=e.cost;st.lum.planks-=(e.pl||0);return{ok:true,cost:e.cost,planks:e.pl||0,...expandLand()}}
-/* The next expansion's plots, plus starter seeds for each new plot. A plot whose usual tile is taken lands on the nearest free
-   one; with nowhere to go it waits in Build mode (plotStock). */
-function expandLand(){const st=G.st,i=st.exp,e=EXPANSIONS[i];st.exp++;
+/* Where the next n expansions put their plots, as things stand now: [{i, tiles}]. The usual tiles when all are free. With something on one of them the whole block
+   goes down together elsewhere, turned if that is better: where it touches the most plots, best as a longer rectangle, then the nearest such spot, off the road and the farmhouse's front walk.
+   With no room for a whole block, the free usual tiles are used and the rest join the field one by one. A plot with nowhere to go is left out of tiles.
+   Each expansion counts the ones before it as plots. The farm draws its weeds and sign from this, so they stand where the plots will land. */
+function landPlan(n=EXPANSIONS.length){return manyTiles(()=>{const mine=G.tix.plot,key=(c,r)=>c*4096+r,qm=new Map(),quiet=(c,r)=>{const k=key(c,r);if(!qm.has(k))qm.set(k,quietTile(c,r,true));return qm.get(k)},free=(c,r)=>tileFree(c,r,PLOT_D),R=16,
+    /* plots beside the block a x b at c,r */touch=(c,r,a,b)=>{let t=0;for(let i=0;i<a;i++)t+=mine.has(key(c+i,r-1))+mine.has(key(c+i,r+b));for(let j=0;j<b;j++)t+=mine.has(key(c-1,r+j))+mine.has(key(c+a,r+j));return t},
+    /* plots at its corners: none when it makes the field a longer rectangle, not a step */step=(c,r,a,b)=>[[-1,-1],[a,-1],[-1,b],[a,b]].reduce((n,[x,y])=>n+mine.has(key(c+x,r+y)),0),
+    block=(c,r,a,b)=>{const L=[];for(let j=0;j<b;j++)for(let i=0;i<a;i++)L.push([c+i,r+j]);return L},
+    best=(c0,r0,w,h,ok)=>{let B=null;for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(let r=r0-R;r<=r0+R;r++)for(let c=c0-R;c<=c0+R;c++){if(!block(c,r,a,b).every(([x,y])=>ok(x,y)))continue;
+      const t=touch(c,r,a,b),s=step(c,r,a,b),d=Math.hypot(c-c0+(a-w)/2,r-r0+(b-h)/2);if(!t&&d>8)continue;/* apart from the field only while it is still in view */if(!B||t>B.t||(t===B.t&&(s<B.s||(s===B.s&&d<B.d))))B={t,s,d,L:block(c,r,a,b)}}return B&&B.L};
+  return EXPANSIONS.slice(G.st.exp,G.st.exp+n).map((e,x)=>{const w=e.c1-e.c0+1,h=e.r1-e.r0+1,ok=(c,r)=>quiet(c,r)&&free(c,r);let tiles=block(e.c0,e.r0,w,h);const take=L=>L.forEach(t=>mine.add(key(...t)));
+    if(!tiles.every(t=>free(...t))){const L=best(e.c0,e.r0,w,h,ok);if(L)tiles=L;else{const over=tiles.filter(t=>!free(...t));tiles=tiles.filter(t=>free(...t));take(tiles);
+      over.forEach(([c,r])=>{const one=best(c,r,1,1,ok),at=one?one[0]:nearTile(c,r,free);if(at){tiles.push(at);take([at])}})}}
+    take(tiles);return{i:G.st.exp+x,tiles}})})}
+/* The next expansion's plots (landPlan), plus starter seeds for each new plot. One with nowhere to go waits in Build mode (plotStock). */
+function expandLand(){const st=G.st,i=st.exp,e=EXPANSIONS[i],{tiles}=landPlan(1)[0];st.exp++;
   const n=(e.c1-e.c0+1)*(e.r1-e.r0+1),cb=i===0?4:0;st.seeds.wheat=(st.seeds.wheat||0)+n;st.seeds.carrot=(st.seeds.carrot||0)+cb;
-  const plots=[],over=[];for(let r=e.r0;r<=e.r1;r++)for(let c=e.c0;c<=e.c1;c++){if(tileFree(c,r,PLOT_D)){const p={c,r,crop:null,w:false,t:0};st.plots.push(p);plots.push(p)}else over.push([c,r])}
-  over.forEach(([c,r])=>{const at=nearTile(c,r,(a,b)=>tileFree(a,b,PLOT_D));if(!at){st.plotStock=(st.plotStock||0)+1;return}const p={c:at[0],r:at[1],crop:null,w:false,t:0};st.plots.push(p);plots.push(p)});
+  const plots=tiles.map(([c,r])=>({c,r,crop:null,w:false,t:0}));st.plots.push(...plots);if(plots.length<n)st.plotStock=(st.plotStock||0)+n-plots.length;
   return{i,seeds:n,carrots:cb,plots}}
 /* Buy and place farm building k (mill, coop, barn, kitch) at world x,y. */
 function actPlaceBuilding(k,x,y){const st=G.st,it=bItem(k);
