@@ -150,20 +150,23 @@ const RAR=[{name:'Common',col:'#8fdc5f',hex:0x7ac25a,fill:.22,drain:.14,speed:.2
 Object.assign(RAR[2],{tele:.5,glide:.6,rest:.75});Object.assign(RAR[3],{tele:.45,glide:.62,rest:.65});
 function bigPat(sp){let h=7;for(const c of String(sp))h=(h*31+c.charCodeAt(0))>>>0;const rnd=()=>{h=(h*1103515245+12345)>>>0;return (h>>>8)/16777216};
   const n=3+(h%2),p=[];let hi=rnd()<.5;for(let i=0;i<n;i++){p.push(i===n-1&&n>3?.4+rnd()*.2:(hi?.66+rnd()*.24:.1+rnd()*.24));hi=!hi}return p}
-const RODS=[{name:'Twig Rod',cost:0,odds:[80,16,3.5,.5],zone:1,max:100,perk:'None'},
-  {name:'Willow Rod',cost:40,odds:[76,19,4.3,.7],zone:1.15,max:100,perk:'Green reel bar 15% bigger'},
-  {name:'Oak Rod',cost:100,odds:[72,21,6,1],zone:1.15,max:110,perk:'Max stamina 110'},
-  {name:'Silver Rod',cost:220,odds:[67,24,7.5,1.5],zone:1.3,max:110,perk:'Green reel bar 30% bigger'},
-  {name:'Starlight Rod',cost:450,odds:[62,26,9.5,2.5],zone:1.3,max:120,perk:'Max stamina 120'}];
+/* How much fishing stamina, chopping and mining energy is stored, times what it was before Dec 23 (Rob is trying 2; 1 = as before). Refill per minute, costs and ad
+   refills don't change with it, and a new store still starts with EN_FIRST. */
+const STORE=2,EN_FIRST=100;
+const RODS=[{name:'Twig Rod',cost:0,odds:[80,16,3.5,.5],zone:1,max:100*STORE,perk:'None'},
+  {name:'Willow Rod',cost:40,odds:[76,19,4.3,.7],zone:1.15,max:100*STORE,perk:'Green reel bar 15% bigger'},
+  {name:'Oak Rod',cost:100,odds:[72,21,6,1],zone:1.15,max:110*STORE,perk:`Max stamina ${110*STORE}`},
+  {name:'Silver Rod',cost:220,odds:[67,24,7.5,1.5],zone:1.3,max:110*STORE,perk:'Green reel bar 30% bigger'},
+  {name:'Starlight Rod',cost:450,odds:[62,26,9.5,2.5],zone:1.3,max:120*STORE,perk:`Max stamina ${120*STORE}`}];
 const BOOSTS={green:{name:'Green Thumb',eff:'Crops grow 4% faster per rank',costs:[30,60,100,150,220]},
   lucky:{name:'Lucky Harvest',eff:'+4% double harvest per rank',costs:[40,80,130,190,260]},
   friendly:{name:'Friendly Face',eff:'Order gold +5% per rank',costs:[30,60,100,150,220]},
   quick:{name:'Quick Hands',eff:'Watering wets +1 extra plot',costs:[20,40,70,110,160]}};
-const STA_COST=10, STA_REGEN_MS=288000 /* 1 stamina per 4.8 min = full in 8h */, AD_STA=30, BAIT_COST=8, PITY=15, DEAL=.8, BASE_ZONE=.28;
+const STA_COST=10, STA_REGEN_MS=288000 /* 1 stamina per 4.8 min = 100 in 8h */, AD_STA=30, BAIT_COST=8, PITY=15, DEAL=.8, BASE_ZONE=.28;
 // pond layout in world px (16px tiles; Blender sprites drawn at half scale). Pond = tile cols PC0..PC1, rows PR0..PR1; dock runs right along row DR
 const TS=16,PW=720,PH=400,PC0=10,PC1=40,PR0=10,PR1=21,DR=13,DC0=10,DC1=14,FEET=DR*16+13,PLX=DC1*16+6,FOCUS_X=250,FOCUS_Y=186,SX=192,SY=164;
 /* ---- lumberjacking (numbers from the economy doc; all [guess]) ---- */
-const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100,EN_COST=10,EN_REGEN_MS=288000 /* full in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,FELL_XP=3,GLOW_XP=15;
+const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100*STORE,EN_COST=10,EN_REGEN_MS=288000 /* 100 in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,FELL_XP=3,GLOW_XP=15;
 // art: row = axe sprite tier in farmer_chop.png (copper, iron, enchanted); ico = frame in lumber_items.png
 const AXES=[{name:'Copper Axe',cost:0,logs:0,lmin:2,lmax:4,plank:.04,rate:10,perk:'A trusty starter axe',row:0,ico:3},
   {name:'Sharp Copper Axe',cost:500,logs:0,lmin:2,lmax:4,plank:.07,rate:10,perk:'Plank chance 7%',row:0,ico:3},
@@ -266,7 +269,9 @@ const EXPANSIONS=[
   {c0:14,c1:15,r0:17,r1:20,cost:150,lvl:4},
   {c0:21,c1:22,r0:17,r1:20,cost:300,lvl:6},
   {c0:14,c1:18,r0:24,r1:25,cost:600,pl:4,lvl:8},
-  {c0:19,c1:21,r0:24,r1:25,cost:1000,pl:8,lvl:10}]; /* late expansions also take planks (plank sink, Dec 14) */
+  {c0:19,c1:20,r0:24,r1:25,cost:1000,pl:8,lvl:10}]; /* late expansions also take planks (plank sink, Dec 14) */
+/* A whole farm: 50 plots, exactly what two sprinklers cover (5x5 each). Rob, Dec 23: the last expansion gave 6 plots before, now 4 */
+const PLOT_MAX=EXPANSIONS.reduce((n,e)=>n+(e.c1-e.c0+1)*(e.r1-e.r0+1),INIT_PLOTS.length);
 // mill upgrades (nail sink) [guess]
 /* Rob (Dec 15): unlocking a building is a small gold fee; every upgrade tier costs progressively more planks + nails [numbers are guesses] */
 const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:2,nails:1,gold:200,lvl:8},{slots:6,mul:1,planks:5,nails:3,gold:500,lvl:10},{slots:7,mul:1,planks:10,nails:6,gold:1200,lvl:14}]/* Rob: Mill levels only add slots (Dec 20; speed-ups .75/.6 removed), 3/5/6/7 (Dec 21) */;
@@ -1204,7 +1209,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261224031714';
+const FJ_BUILD='20261224035545';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1242,7 +1247,7 @@ function fjUpdCheck(){if(FJ_BUILD.startsWith('__')||!/^https?:/.test(location.pr
     d.children[1].onclick=()=>{try{save()}catch(e){}location.reload()};d.children[2].onclick=()=>d.remove();domShield(d);document.body.appendChild(d)}).catch(()=>{})}
 setTimeout(fjUpdCheck,8000);setInterval(fjUpdCheck,180000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fjUpdCheck,1500)});
 function fresh(){return{v:2,px:1,sd0:dayIdx(),made:{},gold:0,xp:0,level:1,toff:0,dev:{adSkip:false,packs:false},seeds:{wheat:6,carrot:0,turnip:0,pumpkin:0,strawberry:0},items:{turnip:0,carrot:0,wheat:0,bread:0,pumpkin:0,strawberry:0,jam:0,preserve:0,egg:0,custard:0,stew:0,pie:0},friend:{},deco:[],nails:0,coop:freshCoop(),mill:freshMill(),carp:freshCarp(),shop:{day:'',ads:0,own:{}},seen:0,smith:freshSmith(),kitch:freshKitch(),plots:INIT_PLOTS.map(([c,r])=>({c,r,crop:null,w:false,t:0})),exp:0,tut:1,cam:false,order:null,nextOrder:0,music:true,zoom:1,vis:0,fish:freshFish(),lum:freshLum()}}
-function freshFish(toff=0){return{sta:100,t:Date.now()+toff,rod:0,tok:0,bag:{},log:{},pity:0,bait:0,boost:{green:0,lucky:0,friendly:0,quick:0},day:'',adUsed:false,deal:'green',autoOn:false,force:null,autoWin:false,tut:0}}
+function freshFish(toff=0){return{sta:EN_FIRST,t:Date.now()+toff,rod:0,tok:0,bag:{},log:{},pity:0,bait:0,boost:{green:0,lucky:0,friendly:0,quick:0},day:'',adUsed:false,deal:'green',autoOn:false,force:null,autoWin:false,tut:0}}
 function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!s||s.v!==2)s=fresh();if(!s.px){(s.plots||[]).forEach(p=>p.c--);s.px=1} /* Rob: plots shifted 1 col left to line up with the fence */
   if(s.tut>=1&&s.tut<=11){const f=fresh();f.music=s.music;s=f}
   if(s.tut>=12&&s.tut<99){s.tut=!s.cam?12:(s.exp===0?13:15);if(s.tut===13&&s.gold<EXPANSIONS[0].cost)s.gold=EXPANSIONS[0].cost}
@@ -1262,7 +1267,22 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
   /* A hall that was whole before it came with the Golden Weathervane: the gift is waiting in the Build list, once */
   if(s.hall&&s.hall.cur>=HALL.length&&!s.hall.claimed){s.hall.claimed=1;s.festOwn=s.festOwn||{};s.festOwn[HALL_GIFT]=(s.festOwn[HALL_GIFT]||0)+1}
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
-  return s}
+  plotsTrim(s);return s}
+/* A farm that bought the last expansion while it gave 6 plots has 52: it gives back the plots over PLOT_MAX (Rob, Dec 23: 50 for everyone). First the ones out of
+   reach of every sprinkler, the loosest first (fewest plots beside it), so two lined-up sprinklers keep their fields whole; then stored ones; then the empty ones.
+   Never one under a sprinkler. Nothing growing is lost: a ripe crop goes to the inventory (a golden one pays its gold), an unripe one gives its seed back. */
+function plotsTrim(s){const total=()=>s.plots.length+(s.bag||[]).length+(s.plotStock||0);if(s.exp<EXPANSIONS.length||total()<=PLOT_MAX)return;
+  const sp=s.deco.filter(o=>o.k==='sprinkler'),reach=(p,R)=>sp.some(o=>Math.abs(o.c-p.c)<=R&&Math.abs(o.r-p.r)<=R),beside=p=>s.plots.filter(q=>Math.abs(q.c-p.c)+Math.abs(q.r-p.r)===1).length,
+    /* the best one to give back; on a tie the newest */pick=(L,by)=>L.reduce((a,p)=>{if(!a)return p;const x=by(p),y=by(a),i=x.findIndex((v,j)=>v!==y[j]);return i<0||x[i]<y[i]?p:a},null),
+    cur=G.st;G.st=s;/* the growth rules read the farm's boosts */
+  try{while(total()>PLOT_MAX){let from=s.plots,p=pick(from.filter(q=>!reach(q,SPRK_R)),q=>[beside(q),+!!q.crop]);
+    if(!p&&s.plotStock>0){s.plotStock--;continue}
+    if(!p&&(s.bag||[]).length){from=s.bag;p=pick(from,q=>[+!!q.crop])}
+    if(!p)p=pick(from.filter(q=>!reach(q,0)),q=>[+!!q.crop]);
+    if(!p)return;
+    from.splice(from.indexOf(p),1);if(!p.crop)continue;
+    if(plotStage(p)===3){s.items[p.crop]=(s.items[p.crop]||0)+1;noteMade(p.crop,1);if(p.g)s.gold+=goldenPay(p.crop)}else s.seeds[p.crop]=(s.seeds[p.crop]||0)+1}}
+  finally{G.st=cur}}
 /* Design review (Rob, Dec 20): lifetime "made" count per item (harvested, collected or picked; never bought or gifted).
    Hazel's daily request, the Town Board and Mabel only ask for items made at least once. Saves from before this
    start with everything the player owns or has stats for, plus every crop unlocked at their level, so nobody's variety shrinks. */
@@ -1477,20 +1497,20 @@ function makeRecap(seen,pre){const st=G.st,tn=now(),away=tn-seen;if(!seen||away<
   /* Rob (Dec 18): no Hazel nails or daily gift tiles on Welcome back */return rows.length?{away,rows,ripe:nR}:null}
 // ---- lumber helpers ----
 const lumOpen=()=>G.st.level>=LUM_UNLOCK||G.st.lum.felled>0; // old saves that already chopped keep the woods
-function freshLum(toff=0){return{en:EN_MAX,t:Date.now()+toff,logs:0,planks:0,axe:0,hits:0,glow:false,nextGlow:false,first:true,force:false,day:'',adUsed:false,tut:0,felled:0,tot:{logs:0,planks:0}}}
+function freshLum(toff=0){return{en:EN_FIRST,t:Date.now()+toff,logs:0,planks:0,axe:0,hits:0,glow:false,nextGlow:false,first:true,force:false,day:'',adUsed:false,tut:0,felled:0,tot:{logs:0,planks:0}}}
 /* ---- Mine (Dec 15, Rob): L22 third energy zone. Break rocks for ore and gems; Gemma upgrades the mine tools for ore. Numbers are guesses. ---- */
-const MINE_UNLOCK=22,MEN_MAX=100,MEN_COST=10,MEN_MS=288000,MAD_EN=30,MW=200,MH=300,MRX=112,MRY=172,MPX=82,MSX=44,MSY=92;
+const MINE_UNLOCK=22,MEN_MAX=100*STORE,MEN_COST=10,MEN_MS=288000,MAD_EN=30,MW=200,MH=300,MRX=112,MRY=172,MPX=82,MSX=44,MSY=92;
 const MROCKS=[{k:'stone',w:46,f:0},{k:'copper',w:28,f:1,drop:'ore_copper'},{k:'iron',w:15,f:2,drop:'ore_iron'},{k:'gold',w:8,f:3,drop:'ore_gold'},{k:'gem',w:3,f:4}];
 const GEMS=[['gem_amethyst',60],['gem_emerald',30],['gem_ruby',10]],ORES=['ore_copper','ore_iron','ore_gold','gem_amethyst','gem_emerald','gem_ruby'];
 const PICKS=[{name:'Copper Pick',hits:4},{name:'Iron Pick',hits:3,cost:{ore_copper:12,gold:600}},{name:'Gold Pick',hits:2,cost:{ore_iron:12,ore_gold:4,gold:2000}}];
 /* What Gemma upgrades (Rob, Dec 22: ore is for upgrades, so she buys none). Lantern: LAMP_EN more energy a level. Sifter: gem rocks turn up more often, +1 to
    their weight a level. cost(l) = what level l takes, undefined past the last one; numbers are the Balance Reviewer's */
-const LAMP_EN=10,LAMPS=[0,{ore_copper:15,gold:500},{ore_copper:30,gold:1000},{ore_copper:60,gold:2000},{ore_copper:100,gold:4000}],SIFTS=[0,{ore_iron:30},{ore_iron:75,ore_gold:6}];
+const LAMP_EN=10*STORE,LAMPS=[0,{ore_copper:15,gold:500},{ore_copper:30,gold:1000},{ore_copper:60,gold:2000},{ore_copper:100,gold:4000}],SIFTS=[0,{ore_iron:30},{ore_iron:75,ore_gold:6}];
 const MINE_UP={pick:{icon:'hudPick',name:l=>PICKS[l].name,next:l=>`${PICKS[l].name}: ${PICKS[l].hits} hits per rock`,eff:l=>`${PICKS[l].hits} hits per rock`,cost:l=>PICKS[l]&&PICKS[l].cost},
   lamp:{icon:'icLantern',name:l=>l?'Lantern '+l:'Lantern',next:l=>`Level ${l}: ${MEN_MAX+LAMP_EN*l} energy`,eff:l=>`${MEN_MAX+LAMP_EN*l} energy`,cost:l=>LAMPS[l]},
   sift:{icon:'icSifter',name:l=>l?'Sifter '+l:'Sifter',next:l=>`Level ${l}: more gems`,eff:()=>'More gems',cost:l=>SIFTS[l]}};
 const mineLv=k=>((G.st.mine||{})[k])||0,menMax=()=>MEN_MAX+LAMP_EN*mineLv('lamp');
-function mineSt(){const st=G.st;if(!st.mine)st.mine={en:MEN_MAX,t:now(),day:'',adUsed:false,pick:0,hits:0,rock:null,tot:0,met:0};return st.mine}
+function mineSt(){const st=G.st;if(!st.mine)st.mine={en:EN_FIRST,t:now(),day:'',adUsed:false,pick:0,hits:0,rock:null,tot:0,met:0};return st.mine}
 function mineEn(){const m=mineSt(),tn=now();const mx=menMax();if(m.en<mx)m.en=Math.min(mx,m.en+(tn-m.t)/MEN_MS);m.t=tn;return m.en}
 function mineDaily(){const m=mineSt(),k=dayKey();if(m.day===k)return false;m.day=k;m.adUsed=false;save();return true}
 function mineRoll(){const m=mineSt(),b=1+.5*m.pick,ws=MROCKS.map(r=>r.k==='stone'||r.k==='copper'?r.w:(r.w+(r.k==='gem'?mineLv('sift'):0))*b),tot=ws.reduce((a,x)=>a+x,0);let r=grand()*tot;for(let i=0;i<MROCKS.length;i++){r-=ws[i];if(r<0)return MROCKS[i].k}return 'stone'}
@@ -1857,10 +1877,12 @@ function actPlant(p,sd){const st=G.st;if(p.crop||plotBlocked(p))return{ok:false,
 function actWater(p,touched){const st=G.st;if(!p.crop||p.w)return{ok:false,why:'busy'};p.w=true;p.t=now();if(touched)touched.add(p);const extra=[];
   const qh=fb('quick');if(qh){const dd=q=>Math.abs(q.c-p.c)+Math.abs(q.r-p.r);st.plots.filter(q=>q.crop&&!q.w&&!(touched&&touched.has(q))&&dd(q)<=2).sort((a,b)=>dd(a)-dd(b)).slice(0,qh).forEach(q=>{q.w=true;q.t=now();if(touched)touched.add(q);extra.push(q)})}
   return{ok:true,extra}}
+/* Extra gold for a golden crop */
+const goldenPay=k=>Math.max(30,CROPS[k].sell*12);
 /* Harvest ripe plot p: crop (+1 on a double), XP, quest progress, golden-crop gold. Level-ups are checked separately (levelUps). */
 function actHarvest(p){const st=G.st;if(plotStage(p)!==3)return{ok:false,why:'unripe'};const crop=p.crop,gold=p.g;p.g=0;p.crop=null;p.last=crop;p.w=false;p.t=0;
   const dbl=grand()<.04*fb('lucky')+toolV('scythe')+jb('koi')+pb('dbl'),n=1+(dbl?1:0);st.items[crop]=(st.items[crop]||0)+n;noteMade(crop,n);st.xp+=CROPS[crop].xp;
-  qProg('harvest',{crop,n});let bonus=0;if(gold){bonus=Math.max(30,CROPS[crop].sell*12);st.gold+=bonus;st.stats=st.stats||{};st.stats.golden=(st.stats.golden||0)+1;/* the Museum's Golden wing */if(wingOpen(wingOf('golden'))&&hasMuseum()){const M=musSt();(M.gold=M.gold||{})[crop]=1}}
+  qProg('harvest',{crop,n});let bonus=0;if(gold){bonus=goldenPay(crop);st.gold+=bonus;st.stats=st.stats||{};st.stats.golden=(st.stats.golden||0)+1;/* the Museum's Golden wing */if(wingOpen(wingOf('golden'))&&hasMuseum()){const M=musSt();(M.gold=M.gold||{})[crop]=1}}
   return{ok:true,crop,n,dbl,xp:CROPS[crop].xp,bonus}}
 
 /* ---- levels (was UI.checkLevel) ---- */
@@ -4753,20 +4775,21 @@ Object.assign(UI.prototype,{
     this.payRow(c,x0,W,y+RH+u(6)+GH/2,GH,[['coin','+'+R.gold],['star',`+${R.xp} XP`],['iplank','+'+R.planks]]);
     if(r.done){c.add([this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Done',14,'#3d6b32')]);return}
     const q=this.button(bx,cy,bw,GH,{label:n?' ':go?(CROPS[r.k]?'Plant':'Get'):'Give',size:14,style:n?'btnA':go?'btnN':'btnD',color:n?'#4a3324':go?N:'#807765',pitch:1.2,onTap:()=>{if(this.modal!==c||!this.sameSpot(['town',r.day,boardNo(r),r.k,r.got].join(':')))return;if(!n){if(go){this.tapGuard();go()}return}const z=actBoardGive();if(!z.ok){Snd.nope();return}save();haptic(10);const m=q.getWorldTransformMatrix();if(z.done){Snd.chestOpen();this.flyStars(m.tx,m.ty);this.flyCoins(z.gold,m.tx,m.ty)}else Snd.pop();this.refreshHud();G.farm.qbFx();re()}});if(n)this.payLab(q,'Give',n,null,bw,'#4a3324');q.enabled=n>0||!!go;c.add(q)},
-  openJeweler(at){gEv('jewel',this);const st=G.st,u=v=>this.u(v),J=jwSt(),N='#493126',B='#77634e',RD='#9b432f',GH=u(44),G_=u(6),RA=u(68),RB=u(52),has=k=>st.items[k]||0;if(this.jwG==null)this.jwG=[2,1,0].find(g=>has(JW_G[g])>0)??0;const gem=JW_G[this.jwG];
-    let L=null;const re=()=>{const p=L.pos();this.closeModal(true);this.still(()=>this.openJeweler(p))},rh=t=>J.eq[t]?RA+RB:u(76),HF=JW_K.length*(RA+RB+G_)-G_,H=JW_K.reduce((a,t)=>a+rh(t)+G_,-G_);
-    this.openPanel({title:"Opal's Jewels",icon:'gem_ruby',bodyH:u(12+WHO_H)+G_+GH+u(8)+HF+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12+WHO_H)+G_,y0=yt+GH+u(8),y1=b.y1-u(8),r1=H<=y1-y0?x1:x1-u(8),W=r1-x0,mx=(x0+r1)/2,bw=u(103),bx=r1-u(8)-bw/2,tx=x0+u(56);L=this.panelList(c,b,y0,y1,H);
+  openJeweler(at){gEv('jewel',this);const st=G.st,u=v=>this.u(v),J=jwSt(),N='#493126',B='#77634e',RD='#9b432f',GH=u(44),G_=u(6),has=k=>st.items[k]||0;if(this.jwG==null)this.jwG=[2,1,0].find(g=>has(JW_G[g])>0)??0;const gem=JW_G[this.jwG];
+    let L=null;const re=()=>{const p=L.pos();this.closeModal(true);this.still(()=>this.openJeweler(p))},rh=t=>u(J.eq[t]?100:76),HF=JW_K.length*(u(100)+G_)-G_,H=JW_K.reduce((a,t)=>a+rh(t)+G_,-G_);
+    this.openPanel({title:"Opal's Jewels",icon:'gem_ruby',bodyH:u(12+WHO_H)+G_+GH+u(8)+HF+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12+WHO_H)+G_,y0=yt+GH+u(8),y1=b.y1-u(8),r1=H<=y1-y0?x1:x1-u(8),W=r1-x0,mx=(x0+r1)/2,bw=u(84),bx=r1-u(8)-bw/2,tx=x0+u(56);L=this.panelList(c,b,y0,y1,H);
         let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'opal');[['coin',st.gold],['ore_gold',has('ore_gold')]].forEach(([k,n])=>{const sy=b.y0+u(12+WHO_H/2),ic=this.img(0,sy,k,1);ic.x=hx+ic.displayWidth/2;const t=this.ntxt(ic.x+ic.displayWidth/2+u(6),sy,String(n),16,N,{ox:0});hx=t.x+t.width+u(18);c.add([ic,t])});
         /* which gem the next piece uses */
-        this.tabRow(c,b,yt+GH/2,JW_G.map((k,g)=>[g,String(has(k))]),this.jwG,g=>{this.jwG=g;re()}).forEach((t,g)=>{const l=t.label,ic=this.img(0,l.y,JW_G[g],1),n=this.ntxt(0,l.y,l.text,16,g===this.jwG?'#36552e':'#755635',{ox:0}),w=ic.displayWidth+u(6)+n.width;l.setVisible(false);ic.x=-w/2+ic.displayWidth/2;n.x=w/2-n.width;t.add([ic,n])});
+        this.tabRow(c,b,yt+GH/2,JW_G.map((k,g)=>[g,String(has(k))]),this.jwG,g=>{this.jwG=g;re();/* the tab changes what every button does: a tap already on its way must not pay for a Remake */this.jwT=Date.now();this.onceShown(()=>{this.jwT=Date.now()})}).forEach((t,g)=>{const l=t.label,ic=this.img(0,l.y,JW_G[g],1),n=this.ntxt(0,l.y,l.text,16,g===this.jwG?'#36552e':'#755635',{ox:0}),w=ic.displayWidth+u(6)+n.width;l.setVisible(false);ic.x=-w/2+ic.displayWidth/2;n.x=w/2-n.width;t.add([ic,n])});
         /* a tap that changed something never counts twice: the key holds everything a piece costs */const key=()=>[st.gold,has('ore_gold'),...JW_G.map(has)].join(),mine=this.srcGo('mine');
-        /* one button: its work, or Get (to the mine) while an ore or gem is short */
-        const act=(y,word,lack,ok,fn,pay)=>{const on=ok||(lack&&mine),col=ok?'#193d21':on?'#4a3324':'#807765',q=this.button(bx,y,bw,GH,{label:pay?' ':on&&!ok?'Get':word,size:14,style:ok?'btnP':on?'btnA':'btnD',color:col,onTap:()=>{if(this.modal!==c||!this.sameSpot('jw'+word+y+key()))return;if(!ok){this.goSrc(mine);return}if(!fn().ok)return;this.goldShown=st.gold;save();Snd.chime();haptic(12);this.refreshHud();re()}});if(pay)this.payLab(q,on&&!ok?'Get':word,null,1,bw,col,null,pay);q.enabled=!!on;L.add(q)};
-        let y=0;JW_K.forEach((t,i)=>{const T=JW_T[t],p=J.eq[t],h=rh(t),ya=y+(p?RA/2+u(3):u(24)),yb=p?y+RA+RB/2-u(3):y+h/2,ic=this.add.image(x0+u(30),p?ya:y+h/2,'jewel27',i*3+(p?p.g:this.jwG));ic.setScale(this.img32());if(!p)ic.setAlpha(.5);L.add([this.slice(mx,y+h/2,W,h,'card2'),ic]);
-          const nm=this.txt(tx,ya-(p?u(18):0),T.name,16,N,{ox:0});L.add(nm);
-          if(p){const tc=this.tierChip(0,nm.y,p.t);tc.x=Math.min(tx+nm.width+u(28),bx-bw/2-u(28));L.add(tc);const s=PASSIVES[p.k].d(pPct(PASSIVES[p.k].b*PTIER_M[p.t])),d=this.twoLine(tx,ya+u(14),s,14,B,bx-bw/2-u(8)-tx);L.add(d);const pg=JW_G[p.g],sg=has(pg)<1;act(ya,'Reroll',sg,!sg,()=>actJewelReroll(t),pg)}
-          /* what a new piece costs */let cx=p?x0+u(16):tx;const yc=p?yb:y+u(52),C=[[gem,T.gems,has(gem)],['ore_gold',T.ore,has('ore_gold')],['coin',T.gold,st.gold]];C.forEach(([k,n,v])=>{const im=this.img(0,yc,k,.3);im.x=cx+im.displayWidth/2;const q=this.ntxt(im.x+im.displayWidth/2+u(4),yc,String(n),16,v<n?RD:N,{ox:0});cx=q.x+q.width+u(9);L.add([im,q])});
-          act(yb,p?'New':'Make',C[0][2]<C[0][1]||C[1][2]<C[1][1],C.every(x=>x[2]>=x[1]),()=>actJewelMake(t,this.jwG));y+=h+G_});L.refresh();if(at)L.to(at)}})},
+        /* one button a piece (Rob, Dec 23): its work, or Get (to the mine) while an ore or gem is short */
+        const act=(y,word,lack,ok,fn)=>{const on=ok||(lack&&mine),q=this.button(bx,y,bw,GH,{label:on&&!ok?'Get':word,size:14,style:ok?'btnP':on?'btnA':'btnD',color:ok?'#193d21':on?'#4a3324':'#807765',onTap:()=>{if(this.modal!==c||Date.now()-(this.jwT||0)<600||!this.sameSpot('jw'+word+y+key()))return;if(!ok){this.goSrc(mine);return}if(!fn().ok)return;this.goldShown=st.gold;save();Snd.chime();haptic(12);this.refreshHud();re()}});q.enabled=!!on;L.add(q)};
+        let y=0;JW_K.forEach((t,i)=>{const T=JW_T[t],p=J.eq[t],h=rh(t),mid=y+h/2,ic=this.add.image(x0+u(30),mid,'jewel27',i*3+(p?p.g:this.jwG));ic.setScale(this.img32());if(!p)ic.setAlpha(.5);L.add([this.slice(mx,mid,W,h,'card2'),ic]);
+          const nm=this.txt(tx,y+u(p?19:24),T.name,16,N,{ox:0});L.add(nm);
+          if(p){const tc=this.tierChip(0,nm.y,p.t);tc.x=Math.min(tx+nm.width+u(28),bx-bw/2-u(28));L.add(tc);L.add(this.twoLine(tx,y+u(50),PASSIVES[p.k].d(pPct(PASSIVES[p.k].b*PTIER_M[p.t])),14,B,bx-bw/2-u(8)-tx))}
+          /* the gem picked above decides: the piece's own gem rerolls it for one, another gem remakes it at the full price */const roll=p&&p.g===this.jwG,C=roll?[[gem,1,has(gem)]]:[[gem,T.gems,has(gem)],['ore_gold',T.ore,has('ore_gold')],['coin',T.gold,st.gold]];
+          let cx=tx;const yc=y+u(p?81:52);C.forEach(([k,n,v])=>{const im=this.img(0,yc,k,.3);im.x=cx+im.displayWidth/2;const q=this.ntxt(im.x+im.displayWidth/2+u(4),yc,String(n),16,v<n?RD:N,{ox:0});cx=q.x+q.width+u(9);L.add([im,q])});
+          act(mid,roll?'Reroll':p?'Remake':'Make',C.some(([k,n,v])=>k!=='coin'&&v<n),C.every(([,n,v])=>v>=n),()=>roll?actJewelReroll(t):actJewelMake(t,this.jwG));y+=h+G_});L.refresh();if(at)L.to(at)}})},
   openFountain(){gEv('fount',this);const st=G.st,t=townSt(),nx=FOUNT_COST;
     this.openCost({title:'Wishing Fountain',icon:'icWish',get:['2 wishes a day, bigger gifts'],rows:this.costList(nx),verb:'Build',fn:()=>{if(st.lum.planks<nx.planks||st.nails<nx.nails||st.gold<nx.gold)return;st.lum.planks-=nx.planks;st.nails-=nx.nails;st.gold-=nx.gold;t.fount=1;this.goldShown=st.gold;save();this.tapGuard();this.closeModal(true);Snd.level();haptic(15);this.refreshHud();G.farm.buildTown();const [x,y]=TPOS.well;G.farm.emSpark.explode(24,x,y-24);this.toast('The Wishing Fountain is ready!')}})},
   /* the roll and the gift are the shared rule (04b_rules.js) */

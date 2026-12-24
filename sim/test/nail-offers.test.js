@@ -9,7 +9,7 @@ const { systemsFor, loadSystems, checkSystems, parseSystems, PAYER } = require('
 const DAY = 86400000;
 
 const at = (start, level = 12) => { const s = new Simulation({ seed: 1, start }); Object.assign(s.st, { tut: 99, level }); return s; };
-const refused = (s, why, k) => { const b = JSON.stringify(s.st), r = s.do(k); assert.ok(!r.ok); assert.strictEqual(r.why, why); assert.strictEqual(JSON.stringify(s.st), b); };
+const refused = (s, why, k) => { s.sync(); const b = JSON.stringify(s.st), r = s.do(k); assert.ok(!r.ok); assert.strictEqual(r.why, why); assert.strictEqual(JSON.stringify(s.st), b); };
 
 test('pouch: from the Blacksmith level, 2 a week, new ones on Monday midnight ET', () => {
   refused(at('2027-03-03T17:00:00Z', 11), 'level', 'actBuyPouch');

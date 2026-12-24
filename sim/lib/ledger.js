@@ -481,10 +481,10 @@ const LEDGER = {
   },
   actBuyMineUp: ({ a, prev, args: [k], res }) => {
     const lv = ((prev.mine && prev.mine[k]) || 0) + 1;
-    return { delta: [...Object.entries(a.MINE_UP[k].cost(lv)).map(([i, n]) => [i === 'gold' ? 'gold' : `items.${i}`, -n]), [`mine.${k}`, 1], ['mine.en', prev.mine ? 0 : a.MEN_MAX], ['xp', 0]], out: res.lv === lv ? [] : [`${k} went to level ${res.lv}, not ${lv}`] };
+    return { delta: [...Object.entries(a.MINE_UP[k].cost(lv)).map(([i, n]) => [i === 'gold' ? 'gold' : `items.${i}`, -n]), [`mine.${k}`, 1], ['mine.en', prev.mine ? 0 : a.EN_FIRST], ['xp', 0]], out: res.lv === lv ? [] : [`${k} went to level ${res.lv}, not ${lv}`] };
   },
   actMineRefill: ({ a, prev, st }) => {
-    const mx = a.menMax(), e0 = prev.mine ? prev.mine.en : mx, out = st.mine.adUsed && st.mine.day === a.dayKey() ? [] : ['mine refill not marked used today (could be taken twice)'];
+    const mx = a.menMax(), e0 = prev.mine ? prev.mine.en : a.EN_FIRST, out = st.mine.adUsed && st.mine.day === a.dayKey() ? [] : ['mine refill not marked used today (could be taken twice)'];
     if (Math.abs(st.mine.en - Math.min(mx, e0 + a.MAD_EN)) > EPS) out.push(`mine refill took energy ${e0} -> ${st.mine.en}`);
     return { delta: [['gold', 0], ['xp', 0]], out };
   },
