@@ -1,0 +1,43 @@
+{
+ "case": "study-start-refused-busy",
+ "src": "48223f3e77d6",
+ "pre": "(s) => { Object.assign(s, { level: 13, xp: 0, gold: 9000, study: { n: {}, run: { row: 'crops', end: START + 36e5 } } }); s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { study: 1 }; }",
+ "run": "actStartStudy('orders')",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

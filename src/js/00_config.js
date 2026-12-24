@@ -68,9 +68,9 @@ const BOOSTS={green:{name:'Green Thumb',eff:'Crops grow 4% faster per rank',cost
   quick:{name:'Quick Hands',eff:'Watering wets +1 extra plot',costs:[20,40,70,110,160]}};
 /* Quill's research desk in the Museum (Rob, Dec 24): permanent farm bonuses for gold alone, never fish or materials. A study is worth half a rank of `boost`, so
    2 Monger ranks + 6 studies reach the old 5 ranks. gold, hrs = price and timer of each study in the row (candidate prices: Rob picks the final ones) */
-const STUDY={crops:{name:'Crops',boost:'green',eff:n=>`Crops grow ${2*n}% faster`,gold:[2000,4000,5000,8000,10000,15000],hrs:[8,8,16,16,24,24]},
-  harvest:{name:'Harvest',boost:'lucky',eff:n=>`+${2*n}% double harvest`,gold:[2000,4000,5000,8000,10000,15000],hrs:[8,8,16,16,24,24]},
-  orders:{name:'Orders',boost:'friendly',eff:n=>`Order gold +${2.5*n}%`,gold:[2000,4000,5000,8000,10000,15000],hrs:[8,8,16,16,24,24]}};
+const STUDY={crops:{name:'Crops',icon:'can',boost:'green',eff:n=>`Crops grow ${2*n}% faster`,gold:[2000,4000,5000,8000,10000,15000],hrs:[8,8,16,16,24,24]},
+  harvest:{name:'Harvest',icon:'scythe',boost:'lucky',eff:n=>`+${2*n}% double harvest`,gold:[2000,4000,5000,8000,10000,15000],hrs:[8,8,16,16,24,24]},
+  orders:{name:'Orders',icon:'coin',boost:'friendly',eff:n=>`Order gold +${2.5*n}%`,gold:[2000,4000,5000,8000,10000,15000],hrs:[8,8,16,16,24,24]}};
 const STA_COST=10, STA_REGEN_MS=288000 /* 1 stamina per 4.8 min = 100 in 8h */, AD_STA=30, BAIT_COST=8, PITY=15, DEAL=.8, BASE_ZONE=.28;
 // pond layout in world px (16px tiles; Blender sprites drawn at half scale). Pond = tile cols PC0..PC1, rows PR0..PR1; dock runs right along row DR
 const TS=16,PW=720,PH=400,PC0=10,PC1=40,PR0=10,PR1=21,DR=13,DC0=10,DC1=14,FEET=DR*16+13,PLX=DC1*16+6,FOCUS_X=250,FOCUS_Y=186,SX=192,SY=164;
