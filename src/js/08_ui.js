@@ -697,13 +697,14 @@ class UI extends BaseUI{
       if(g||P.out==='gold'){const i=this.img(0,0,'coin',.3),q=this.txt(0,-u(1),String(g),18,col,o);i.x=x+u(10)+i.displayWidth/2;q.x=i.x+i.displayWidth/2+u(4);x=q.x+q.width;L.push(i,q)}
       L.forEach(q=>q.x-=x/2);c.hw=x/2+u(12);c.add(this.slice(0,0,c.hw*2,u(36),'chip'));c.add(L)}
     c.setPosition(Phaser.Math.Clamp(p.x,c.hw+u(4),this.W-c.hw-u(4)),Math.max(u(80),p.y-u(72)))}
-  decoTap(c,r){const st=G.st,D=G.deco;if(!D)return;const F=G.farm;
+  /* w: the exact spot in the world, when a finger tapped */
+  decoTap(c,r,w){const st=G.st,D=G.deco;if(!D)return;const F=G.farm;
     /* the second tap of a double tap must not take what lay under the piece just removed (a sprinkler's plot, a path) */
     if(D.erase&&this.rmd&&decoOn(this.rmd.o,c,r)&&this.time.now-this.rmd.t<500)return;
     if(D.erase){const o=st.deco.find(o=>decoOn(o,c,r)&&!decoOf(o.k).g)||(plotAt(c,r)||natHere(c,r)||bAtTile(c,r)?null:groundAt(c,r));if(o){this.rmPiece(o,c,r);return}const p=plotAt(c,r);if(p){this.rmPlot(p);return}const b=bAtTile(c,r)||bArtAt(c,r);if(b){this.rmBld(b[0]);return}
       const n=natAt(c,r);if(n){this.openClear(n);return}Snd.nope();F.flashTile(c,r,false);return}
     /* nothing picked: a tap selects what stands there (what is on the very tile first, then something tall drawn over it); the same piece again, or grass, lets go */
-    if(!D.k){let o=st.deco.find(o=>decoOn(o,c,r)&&!decoOf(o.k).g)||plotAt(c,r)||(bAtTile(c,r)?null:F.decoAt(c,r)||groundAt(c,r));const s=D.sel;if(!o){const b=bAtTile(c,r)||bArtAt(c,r);if(b)o=s&&s.x.b===b[0]?s.x:{b:b[0]}}if(!o&&!s)return;Snd.tap(o?1.1:.9);haptic(o?6:0);this.decoSelect(o&&!(s&&this.selList().includes(o))?o:null);return}
+    if(!D.k){let o=st.deco.find(o=>decoOn(o,c,r)&&!decoOf(o.k).g)||plotAt(c,r)||(bAtTile(c,r)?null:F.decoAt(c,r)||groundAt(c,r));const s=D.sel;if(!o){const b=(w&&F.manAt(w))||bAtTile(c,r)||bArtAt(c,r);if(b)o=s&&s.x.b===b[0]?s.x:{b:b[0]}}if(!o&&!s)return;Snd.tap(o?1.1:.9);haptic(o?6:0);this.decoSelect(o&&!(s&&this.selList().includes(o))?o:null);return}
     {const it=bItem(D.k);if(!it)return;if(needConf(it)){if(it.lv>st.level)return;F.pvSet(D.k,c,r);Snd.tap(1.1);this.decoSel();return}}
     this.placeDecoAt(c,r)}
   rmPlot(p){const F=G.farm,{c,r}=p,rc=actStorePlot(p);if(!rc.ok){Snd.nope();F.flashTile(c,r,false);return}(this.undo=this.undo||[]).push({t:'plot-',rc});F.delPlot(p);F.emDirt.explode(8,c*T+8,r*T+8);F.afterBuild();F.drawDecoGrid();Snd.decoRemove();haptic(8);save();this.enterDeco(true);const s=F.toScreen(c*T+8,r*T);this.flyStore('plot',s.x,s.y)}
