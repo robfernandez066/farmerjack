@@ -1,19 +1,18 @@
 {
  "case": "jewel-new",
- "src": "124d934198cb",
+ "src": "9d3d02cd11db",
  "pre": "(s) => { Object.assign(s, { level: 23, xp: 0, gold, jewel: { eq } }); Object.assign(s.items, items); }",
  "steps": [
   {
-   "eval": "__G.tu.openJeweler()"
+   "eval": "__G.ui.openJeweler()"
   },
   {
    "wait": 600
   },
   {
-   "click": "New"
+   "click": "Remake"
   }
  ],
- "scene": "town",
  "start": "2027-03-01T14:00:00.000Z",
  "save": "fixtures/saves/post-tutorial.json",
  "runs": [
@@ -34,6 +33,11 @@
      "path": "items.ore_gold",
      "before": 2,
      "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "jewel.eq.ring.g",
@@ -65,6 +69,11 @@
      "path": "items.ore_gold",
      "before": 2,
      "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "jewel.eq.ring.g",
@@ -101,6 +110,11 @@
      "path": "items.ore_gold",
      "before": 2,
      "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "jewel.eq.ring.g",
