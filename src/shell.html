@@ -15,7 +15,7 @@
 /* Welcome screen (Rob's art, Dec 23). z-index 50: the update card (98) and the error note (99) stay on top. --lq is the picture at 18x32, seen until the real one arrives and beside it on wide screens */
 #load{--lq:url(data:image/webp;base64,UklGRgIBAABXRUJQVlA4IPYAAAAwBwCdASoSACAAPrVMn0mnJKKhMAgA4BaJbACdMoR+J+g3I+qvT0HgAIWyejJ4PvVgJH26ibjBHW2IdjGXkJOnNAAA/udWa/vQbEuyLmrYqs/criNkbDWLK5kZfxbSWSBnqcgzGf/P9JT9xpBaO++87+SEM9om6P3YxVe56kXa4rNOS/3yhSJyCGME/hcB3nljCMMZJ3wK1S4+Wd4KYy0JPXx6814ym8qhBK9FDckIaGcgFbjxkdytLi+kEzUXUNpHzMnXSAFLpJ4AdgVtfTeOJ3i8RFAid6OYwqzu5BdY0I1OGNrYH7KkHUcaFtQ1/Vmys8gwAAA=);position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#233c2d;transition:opacity .42s;font-family:'Tiny5',monospace}
 #load::before{content:"";position:absolute;inset:-40px;background:var(--lq) center/cover;filter:blur(20px) brightness(.55)}
-#load.ready{cursor:pointer}#load.bye{opacity:0;pointer-events:none}
+#load.ready{cursor:pointer}#load.bye{opacity:0}/* still takes taps while it fades, so a double tap can't reach the farm */
 #wStage{position:relative;overflow:hidden;width:100%;height:100%;max-width:56.25vh;background:var(--lq) center/cover}
 #wScene{position:absolute;inset:0;transform-origin:center 51%;animation:wBreathe 20s ease-in-out infinite}
 #wScene img,#wScene canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -83,7 +83,7 @@ const Welcome=(()=>{
   el.addEventListener('click',()=>{if(!onStart||gone)return;const go=onStart;gone=true;cancelAnimationFrame(raf);ro.disconnect();still.removeEventListener('change',run);document.removeEventListener('visibilitychange',run);document.removeEventListener('keydown',key);
     el.classList.add('bye');setTimeout(()=>el.remove(),450);go()});
   /* Enter and Space start it too, wherever the keyboard focus is */
-  const key=e=>{if(onStart&&!gone&&(e.key==='Enter'||e.key===' ')){e.preventDefault();el.click()}};document.addEventListener('keydown',key);
+  const key=e=>{if(onStart&&!gone&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();el.click()}};document.addEventListener('keydown',key);
   return{
     /* never runs backwards: asking again for missing pictures starts Phaser's own count over */
     progress(v){best=Math.max(best,v);const b=$('wBar');b.classList.remove('wait');b.setAttribute('aria-valuenow',Math.round(best*100));$('wFill').style.transform=`scaleX(${best})`},
