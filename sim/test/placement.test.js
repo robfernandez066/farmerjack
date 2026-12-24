@@ -25,7 +25,7 @@ const refused = (s, why, ...call) => { s.sync(); const b = JSON.stringify(s.st),
 test('sprinklers: price steps, no planks, no max, and 4 water the whole farm where Build mode suggests them', () => {
   const s = farm(), a = s.api;
   s.st.lum.planks = 0;
-  assert.strictEqual(s.st.plots.length, 52);
+  assert.strictEqual(s.st.plots.length, 50);
   for (let i = 0; i < 7; i++) {
     if (i === 4) {
       const sp = s.st.deco.filter((o) => o.k === 'sprinkler');
@@ -412,8 +412,8 @@ test('land: plots land on their usual tiles, or on the nearest free ones when so
   assert.ok(s.do('actPlaceDeco', 'bench', 16, 19).ok);
   assert.ok(s.do('actMoveBuilding', 'home', 21, 18).ok);
   while (s.st.exp < 6) assert.ok(s.do('actBuyExpansion', s.st.exp).ok);
-  assert.strictEqual(s.st.plots.length, 52);
-  assert.strictEqual(new Set(s.st.plots.map((p) => `${p.c},${p.r}`)).size, 52);
+  assert.strictEqual(s.st.plots.length, 50);
+  assert.strictEqual(new Set(s.st.plots.map((p) => `${p.c},${p.r}`)).size, 50);
 });
 
 test('the Blacksmith opens on the nearest free spot when his usual one is built on', () => {

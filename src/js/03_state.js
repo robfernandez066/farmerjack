@@ -57,7 +57,22 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
   /* A hall that was whole before it came with the Golden Weathervane: the gift is waiting in the Build list, once */
   if(s.hall&&s.hall.cur>=HALL.length&&!s.hall.claimed){s.hall.claimed=1;s.festOwn=s.festOwn||{};s.festOwn[HALL_GIFT]=(s.festOwn[HALL_GIFT]||0)+1}
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
-  return s}
+  plotsTrim(s);return s}
+/* A farm that bought the last expansion while it gave 6 plots has 52: it gives back the plots over PLOT_MAX (Rob, Dec 23: 50 for everyone). First the ones out of
+   reach of every sprinkler, the loosest first (fewest plots beside it), so two lined-up sprinklers keep their fields whole; then stored ones; then the empty ones.
+   Never one under a sprinkler. Nothing growing is lost: a ripe crop goes to the inventory (a golden one pays its gold), an unripe one gives its seed back. */
+function plotsTrim(s){const total=()=>s.plots.length+(s.bag||[]).length+(s.plotStock||0);if(s.exp<EXPANSIONS.length||total()<=PLOT_MAX)return;
+  const sp=s.deco.filter(o=>o.k==='sprinkler'),reach=(p,R)=>sp.some(o=>Math.abs(o.c-p.c)<=R&&Math.abs(o.r-p.r)<=R),beside=p=>s.plots.filter(q=>Math.abs(q.c-p.c)+Math.abs(q.r-p.r)===1).length,
+    /* the best one to give back; on a tie the newest */pick=(L,by)=>L.reduce((a,p)=>{if(!a)return p;const x=by(p),y=by(a),i=x.findIndex((v,j)=>v!==y[j]);return i<0||x[i]<y[i]?p:a},null),
+    cur=G.st;G.st=s;/* the growth rules read the farm's boosts */
+  try{while(total()>PLOT_MAX){let from=s.plots,p=pick(from.filter(q=>!reach(q,SPRK_R)),q=>[beside(q),+!!q.crop]);
+    if(!p&&s.plotStock>0){s.plotStock--;continue}
+    if(!p&&(s.bag||[]).length){from=s.bag;p=pick(from,q=>[+!!q.crop])}
+    if(!p)p=pick(from.filter(q=>!reach(q,0)),q=>[+!!q.crop]);
+    if(!p)return;
+    from.splice(from.indexOf(p),1);if(!p.crop)continue;
+    if(plotStage(p)===3){s.items[p.crop]=(s.items[p.crop]||0)+1;noteMade(p.crop,1);if(p.g)s.gold+=goldenPay(p.crop)}else s.seeds[p.crop]=(s.seeds[p.crop]||0)+1}}
+  finally{G.st=cur}}
 /* Design review (Rob, Dec 20): lifetime "made" count per item (harvested, collected or picked; never bought or gifted).
    Hazel's daily request, the Town Board and Mabel only ask for items made at least once. Saves from before this
    start with everything the player owns or has stats for, plus every crop unlocked at their level, so nobody's variety shrinks. */
