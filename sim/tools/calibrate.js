@@ -64,7 +64,7 @@ function summarize(log, opts = {}) {
   const taps = ev.filter((e) => e.k === 'tap');
   const tapGaps = [];
   for (let i = 1; i < taps.length; i++) { const g = (taps[i].rt - taps[i - 1].rt) / 1000; if (g < 10) tapGaps.push(g); }
-  /* Fishing. A species already caught lands by itself (no reel minigame), so those casts are kept apart from real
+  /* Fishing. A bite that lands by itself (fishLands: auto-fishing bought, species already caught) has no reel minigame, so those casts are kept apart from real
      reel attempts: success rates and reel times come only from real attempts. The logger marks each cast (known);
      for older logs a species counts as known once it was landed earlier in this (post-reset) log. */
   const reel = [[], [], [], []], won = [0, 0, 0, 0], lost = [0, 0, 0, 0], auto = [];
