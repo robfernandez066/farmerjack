@@ -1,6 +1,6 @@
 {
  "case": "barn-collect-milk-wool",
- "src": "87b2323bb008",
+ "src": "4bfa33820127",
  "pre": "(s) => { Object.assign(s, { level: 21, xp: 0 }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 2, first: false, sheep: [1, 0], wool: 1, sfirst: true }); }",
  "run": "__G.farm.collectMilk()",
  "start": "2027-03-01T14:00:00.000Z",
@@ -12,7 +12,7 @@
     {
      "path": "xp",
      "before": 36200,
-     "after": 36252
+     "after": 36262
     },
     {
      "path": "items.milk",
@@ -22,7 +22,7 @@
     {
      "path": "items.wool",
      "before": 0,
-     "after": 2
+     "after": 3
     },
     {
      "path": "barn.out",
@@ -31,13 +31,13 @@
     },
     {
      "path": "barn.wool",
-     "before": 2,
+     "before": 3,
      "after": 0
     },
     {
      "path": "made.wool",
      "before": 1,
-     "after": 3
+     "after": 4
     },
     {
      "path": "made.milk",
@@ -64,7 +64,7 @@
     {
      "path": "xp",
      "before": 36200,
-     "after": 36252
+     "after": 36262
     },
     {
      "path": "items.milk",
@@ -74,7 +74,12 @@
     {
      "path": "items.wool",
      "before": 0,
-     "after": 2
+     "after": 3
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "barn.out",
@@ -83,13 +88,13 @@
     },
     {
      "path": "barn.wool",
-     "before": 2,
+     "before": 3,
      "after": 0
     },
     {
      "path": "made.wool",
      "before": 1,
-     "after": 3
+     "after": 4
     },
     {
      "path": "made.milk",
@@ -116,7 +121,7 @@
     {
      "path": "xp",
      "before": 36200,
-     "after": 36252
+     "after": 36262
     },
     {
      "path": "items.milk",
@@ -126,7 +131,12 @@
     {
      "path": "items.wool",
      "before": 0,
-     "after": 2
+     "after": 3
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "barn.out",
@@ -135,13 +145,13 @@
     },
     {
      "path": "barn.wool",
-     "before": 2,
+     "before": 3,
      "after": 0
     },
     {
      "path": "made.wool",
      "before": 1,
-     "after": 3
+     "after": 4
     },
     {
      "path": "made.milk",

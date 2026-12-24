@@ -112,3 +112,11 @@ test('Restart all fills both buildings from what they have', () => {
   const L = s.api.redoMax(['loom', 'tailor']); s.sync();
   assert.deepStrictEqual([L.length, piece(s, 'loom').q.length, piece(s, 'tailor').q.length, s.st.items.wool, s.st.items.cloth], [4, 2, 2, 1, 1]);
 });
+
+test('cancelling a batch from before the change gives back what it cost then, a new one what it costs now', () => {
+  const s = oldFarm([['sweater', -5, 10], ['cloth', 10, 20]]), a = s.api; a.tailorMigrate(); s.sync();
+  const l = piece(s, 'loom'), t = piece(s, 'tailor'), was = copy(s.st.items), diff = () => Object.fromEntries(Object.keys(was).map((k) => [k, s.st.items[k] - was[k]]).filter((x) => x[1]));
+  assert.ok(s.do('actProdCancel', 'tailor', t.q[0].t, t).ok); assert.deepStrictEqual(diff(), { wool: 2, cloth: 1 });
+  assert.ok(s.do('actProdCancel', 'loom', l.q[0].t, l).ok); assert.deepStrictEqual(diff(), { wool: 5, cloth: 1 });
+  assert.ok(s.do('actWsMake', l, 'cloth').ok); assert.ok(s.do('actProdCancel', 'loom', l.q[0].t, l).ok); assert.deepStrictEqual(diff(), { wool: 5, cloth: 1 });
+});

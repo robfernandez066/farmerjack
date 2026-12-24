@@ -1,6 +1,6 @@
 {
  "case": "loom-make-cloth",
- "src": "2d3df91410ca",
+ "src": "4bfa33820127",
  "pre": "(s) => { Object.assign(s, { level: 21, xp: 0 }); s.deco.push({ k: 'loom', c: 3, r: 26, q: [] }); s.items.wool = 4; }",
  "steps": [
   {
@@ -23,14 +23,14 @@
     {
      "path": "items.wool",
      "before": 4,
-     "after": 1
+     "after": 0
     },
     {
      "path": "deco.0.q.0",
      "after": {
       "k": "cloth",
       "s": 1803909600000,
-      "t": 1803910200000
+      "t": 1803910800000
      }
     },
     {
@@ -53,14 +53,14 @@
     {
      "path": "items.wool",
      "before": 4,
-     "after": 1
+     "after": 0
     },
     {
      "path": "deco.0.q.0",
      "after": {
       "k": "cloth",
       "s": 1803909600000,
-      "t": 1803910200000
+      "t": 1803910800000
      }
     },
     {
@@ -83,14 +83,14 @@
     {
      "path": "items.wool",
      "before": 4,
-     "after": 1
+     "after": 0
     },
     {
      "path": "deco.0.q.0",
      "after": {
       "k": "cloth",
       "s": 1803909600000,
-      "t": 1803910200000
+      "t": 1803910800000
      }
     },
     {
