@@ -9,7 +9,7 @@
    w a window that is already painted lit | y the same behind turning sails: its glow stays whole | g dark glass | d a dark room behind an opening | l lantern or lamp | s street lamp
    f fire | e embers | h greenhouse glass | n a small lantern that hangs there only in the evening (stalls without a lamp in the art)
    | c clock face | p pool on the ground: middle x, y, half width, half height, strength */
-const LIT_KIND={/* reach in art px, strength, colour of the glow */w:[14,.46,[255,150,48]],g:[14,.44,[255,150,48]],d:[11,.3,[255,146,50]],l:[21,.52,[255,160,56]],s:[54,.6,[255,170,58]],f:[30,.52,[255,112,30]],y:[14,.46,[255,150,48]],e:[6,.3,[255,112,30]],c:[9,.24,[255,160,56]],h:[14,.15,[255,178,70]],n:[28,.52,[255,160,56]]};
+const LIT_KIND={/* reach in art px, strength, colour of the glow, extra strength close by. Only soft shapes here: the glow lies over people, so a pane's outline would show through them */w:[14,.46,[255,150,48]],g:[14,.44,[255,150,48]],d:[11,.3,[255,146,50],.1],l:[21,.52,[255,160,56]],s:[54,.6,[255,170,58]],f:[30,.52,[255,112,30]],y:[14,.46,[255,150,48]],e:[6,.3,[255,112,30]],c:[9,.24,[255,160,56],.1],h:[14,.15,[255,178,70],.03],n:[28,.52,[255,160,56]]};
 const LIGHTS=(()=>{const W=(...b)=>b.map(a=>['w',...a]),L=(...b)=>b.map(a=>['l',...a]),P=(...a)=>['p',...a],to=(fs,v)=>Object.fromEntries(fs.map(f=>[f,v])),
   mill=[['y',46,84,8,8],P(48,124,17,7,.3)],millOn=[...mill,['y',43,106,11,14],P(48,125,24,9,.34)],
   jam=[['l',36,82,5,6],['d',46,84,21,9],P(36,116,26,9,.26)],jamOn=[...jam,['w',21,82,14,19],['f',79,115,8,4],P(28,114,24,11,.34),P(82,118,18,7,.36)],
@@ -42,23 +42,22 @@ function lightPic(sc,im){const key=im.texture.key,T=LIGHTS[key],f=im.frame,nm=T[
     mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),warm=t=>t<.5?mix([214,112,30],[252,184,66],t*2):mix([252,184,66],[255,232,136],t*2-1);
   /* which pixels are the light itself, and their new colour */
   const lit=new Map(),srcs=[];L.forEach(([kd,lx,ly,lw,lh])=>{if(kd==='p')return;
-    if(kd==='n'){/* cap, glass, foot: 5 x 8, from its hook at lx,ly */['..k..','.kkk.','kwyak','kyyak','kwyak','.kkk.'].forEach((s,j)=>[...s].forEach((c,i)=>{if(c!=='.')lit.set((ly+j)*w+lx+i,[c==='k'?[58,36,30]:c==='w'?[255,244,198]:c==='y'?[255,220,136]:[240,170,78],c==='k'?0:1])}));srcs.push([kd,lx+1,ly+2,lx+3,ly+4]);return}
-    let x0=w,x1=-1,y0=h,y1=-1;for(let j=Math.max(0,ly);j<Math.min(h,ly+lh);j++)for(let i=Math.max(0,lx);i<Math.min(w,lx+lw);i++){const q=(j*w+i)*4;if(D[q+3]<100)continue;const r=D[q],g=D[q+1],b=D[q+2],m=r*.3+g*.59+b*.11,v=(j-ly)/lh;let c=null,a=1;
-      if(kd==='w'){/* the bars between the panes stay darker than the panes */if(m>198&&r-b<84){c=[206,136,66];a=.3}else if(m>105&&r-b>38)c=warm(Math.min(1,(m-105)/125))}
+    if(kd==='n'){/* cap, glass, foot: 5 x 8, from its hook at lx,ly */['..k..','.kkk.','kwyak','kyyak','kwyak','.kkk.'].forEach((s,j)=>[...s].forEach((c,i)=>{if(c!=='.')lit.set((ly+j)*w+lx+i,c==='k'?[58,36,30]:c==='w'?[255,244,198]:c==='y'?[255,220,136]:[240,170,78])}));srcs.push([kd,lx+1,ly+2,lx+3,ly+4]);return}
+    let x0=w,x1=-1,y0=h,y1=-1;for(let j=Math.max(0,ly);j<Math.min(h,ly+lh);j++)for(let i=Math.max(0,lx);i<Math.min(w,lx+lw);i++){const q=(j*w+i)*4;if(D[q+3]<100)continue;const r=D[q],g=D[q+1],b=D[q+2],m=r*.3+g*.59+b*.11,v=(j-ly)/lh;let c=null;
+      if(kd==='w'){/* the bars between the panes stay darker than the panes */if(m>198&&r-b<84){c=[206,136,66]}else if(m>105&&r-b>38)c=warm(Math.min(1,(m-105)/125))}
       else if(kd==='y'){if(m>90&&r-b>84)c=warm(Math.min(1,(m-90)/120))}
-      else if(kd==='c'){if(m>105&&r-b>38){c=[r,g,b];a=.35}}
+      else if(kd==='c'){if(m>105&&r-b>38){c=[r,g,b]}}
       else if(kd==='g'){if(b>=r-14)c=warm(Math.min(1,.78-v*.42+(m-90)/500))}
-      else if(kd==='d'){if(m<74){c=mix([128,66,34],[214,134,62],1-v*.6);a=.28}}
+      else if(kd==='d'){if(m<74){c=mix([128,66,34],[214,134,62],1-v*.6)}}
       else if(kd==='l'||kd==='s'){if(m>118&&(r-b>20||m>205))c=warm(Math.min(1,.45+(m-118)/190))}
       else if(kd==='f'||kd==='e'){if(r>190&&r-b>90)c=[r,g,b]}
-      else if(kd==='h'){if(!(r>225&&g>200)){c=mix([r,g,b],[255,190,84],.3-v*.1);a=.1}}
-      if(!c)continue;lit.set(j*w+i,[LIT_ASIS.has(key)?null:c,a]);x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,j);y1=Math.max(y1,j)}
+      else if(kd==='h'){if(!(r>225&&g>200)){c=mix([r,g,b],[255,190,84],.3-v*.1)}}
+      if(!c)continue;lit.set(j*w+i,LIT_ASIS.has(key)?null:c);x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,j);y1=Math.max(y1,j)}
     if(kd==='y')srcs.push([kd,lx,ly,lx+lw-1,ly+lh-1]);else if(x1>=0)srcs.push([kd,x0,y0,x1,y1])});
   const out={src,ox:im.originX,oy:im.originY,w,h,pools:L.filter(l=>l[0]==='p')};
-  if([...lit.values()].some(v=>v[0]))out.lit=pic('lit',w,h,d=>lit.forEach(([c],i)=>{if(!c)return;d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];d[i*4+3]=255}));
+  if([...lit.values()].some(Boolean))out.lit=pic('lit',w,h,d=>lit.forEach((c,i)=>{if(!c)return;d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];d[i*4+3]=255}));
   if(srcs.length){const R=Math.max(...srcs.map(s=>LIT_KIND[s[0]][0])),W=w+R*2,H=h+R*2;out.pad=R;out.fire=srcs.some(s=>s[0]==='f');out.glow=pic('glow',W,H,d=>{for(let j=0;j<H;j++)for(let i=0;i<W;i++){const c=[1,1,1];
-      srcs.forEach(([kd,x0,y0,x1,y1])=>{const [rr,g,col]=LIT_KIND[kd],dx=Math.max(x0-(i-R),0,i-R-x1),dy=Math.max(y0-(j-R),0,j-R-y1),t=1-Math.hypot(dx,dy)/rr;if(t>0)for(let q=0;q<3;q++)c[q]*=1-g*t*t*col[q]/255});
-      const px=i-R>=0&&i-R<w?lit.get((j-R)*w+i-R):null;if(px)[.62,.46,.1].forEach((v,q)=>c[q]*=1-v*px[1]);
+      srcs.forEach(([kd,x0,y0,x1,y1])=>{const [rr,g,col,near=.26]=LIT_KIND[kd],dx=Math.max(x0-(i-R),0,i-R-x1),dy=Math.max(y0-(j-R),0,j-R-y1),t=1-Math.hypot(dx,dy)/rr;if(t>0)for(let q=0;q<3;q++)c[q]*=1-(g*t*t+near*t**5)*col[q]/255});
       const m=Math.max(1-c[0],1-c[1],1-c[2]);if(m<.004)continue;const o=(j*W+i)*4;for(let q=0;q<3;q++)d[o+q]=(1-c[q])/m*255;d[o+3]=m*255}})}
   if(out.pools.length){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;out.pools.forEach(([,a,b,rx,ry])=>{x0=Math.min(x0,a-rx);x1=Math.max(x1,a+rx);y0=Math.min(y0,b-ry);y1=Math.max(y1,b+ry)});out.px=x0;out.py=y0;
     out.pool=pic('pool',x1-x0+1,y1-y0+1,d=>{const W=x1-x0+1;for(let y=y0;y<=y1;y++)for(let i=x0;i<=x1;i++){let k=1;out.pools.forEach(([,a,b,rx,ry,g])=>{const t=1-((i-a)/rx)**2-((y-b)/ry)**2;if(t>0)k*=1-Math.min(.7,g*1.45)*t*t});if(k>.996)continue;const o=((y-y0)*W+i-x0)*4;d[o]=255;d[o+1]=200;d[o+2]=74;d[o+3]=(1-k)*255}})}
