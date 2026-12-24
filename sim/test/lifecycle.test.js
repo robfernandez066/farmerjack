@@ -119,3 +119,14 @@ test('fishing: no second cast while a line is in the water; reeling in refunds o
   assert.strictEqual(s.do('actLandFish', c.cur).why, 'nobite', 'a reeled-in fish cannot be landed');
   assert.ok(s.do('actCast').ok, 'a new cast after the line is in');
 });
+
+test('fishing: a species already caught lands by itself only with auto-fishing bought', () => {
+  const s = at(6);
+  s.st.fish.log.perch = 3;
+  assert.strictEqual(s.api.fishLands('perch'), false, 'every cast is reeled in by hand without the purchase');
+  s.st.shop.own.autoFish = true;
+  assert.strictEqual(s.api.fishLands('perch'), true);
+  assert.strictEqual(s.api.fishLands('koi'), false, 'a new species still needs the reel');
+  s.st.fish.tut = 1;
+  assert.strictEqual(s.api.fishLands('perch'), false, 'the first catch teaches the reel');
+});

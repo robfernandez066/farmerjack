@@ -47,11 +47,11 @@ const fishLoc=()=>(G.st&&G.st.fish&&G.st.fish.loc)||'pond',isNight=()=>nightLeve
 function fishCond(k){const c=FISH[k].cond;if(!c)return true;if(c==='rain'){const w=weather();return w==='rain'||w==='storm'}if(c==='night')return isNight();if(c==='morn')return isMorn();return true}
 // reel feel per rarity: fill/drain = catch meter per second, speed = fish speed (bar heights/s), ivl = seconds between moves, dart = chance of a big jump
 const RAR=[{name:'Common',col:'#8fdc5f',hex:0x7ac25a,fill:.22,drain:.14,speed:.25,ivl:[1.2,2.2],dart:0},
-  {name:'Rare',col:'#7fc4ee',hex:0x5fa8d8,fill:.19,drain:.17,speed:.45,ivl:[.8,1.6],dart:.12},
+  {name:'Rare',col:'#7fc4ee',hex:0x5fa8d8,fill:.18,drain:.18,speed:.52,ivl:[.75,1.5],dart:.18},
   {name:'Epic',col:'#c9a2f2',hex:0xb07ae8,fill:.16,drain:.2,speed:.7,ivl:[.5,1.1],dart:.25},
   {name:'Legendary',col:'#f5c542',hex:0xf5c542,fill:.155,drain:.2,speed:.72,ivl:[.5,1.05],dart:.26} /* Rob (Dec 18): was far too hard; now just a bit harder than Epic */];
-/* pattern tuning for big fish (Dec 19): tele = wiggle warning before a move, glide = move speed (bar/s), rest = pause at each spot */
-Object.assign(RAR[2],{tele:.55,glide:.55,rest:.8});Object.assign(RAR[3],{tele:.45,glide:.62,rest:.65});
+/* pattern tuning for big fish: tele = wiggle before a move (Rob, Dec 23: nothing shows where it goes, which is what makes a Legendary harder), glide = move speed (bar/s), rest = pause at each spot */
+Object.assign(RAR[2],{tele:.5,glide:.6,rest:.75});Object.assign(RAR[3],{tele:.45,glide:.62,rest:.65});
 function bigPat(sp){let h=7;for(const c of String(sp))h=(h*31+c.charCodeAt(0))>>>0;const rnd=()=>{h=(h*1103515245+12345)>>>0;return (h>>>8)/16777216};
   const n=3+(h%2),p=[];let hi=rnd()<.5;for(let i=0;i<n;i++){p.push(i===n-1&&n>3?.4+rnd()*.2:(hi?.66+rnd()*.24:.1+rnd()*.24));hi=!hi}return p}
 /* How much fishing stamina, chopping and mining energy is stored, times what it was before Dec 23 (Rob is trying 2; 1 = as before). Refill per minute, costs and ad
