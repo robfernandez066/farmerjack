@@ -3,7 +3,7 @@
    off by default (nothing wrapped, nothing stored), ?playlog=new records rule calls/taps/scenes/tutorial steps,
    the export parses and the calibration tool reads it, and ?playlog=0 turns it off again.
    Then the documented playtest workflow (README "Calibration") on the real scenes, with the harness's controlled clock:
-   ?playlog=new on an existing farm, real fishing (a new species reeled in, then a known one that lands by itself),
+   ?playlog=new on an existing farm, real fishing (a new species reeled in, then with auto-fishing bought a known one that lands by itself),
    Settings > Start over, the tutorial; the calibration tool must start at the reset and drop the existing-farm part.
    Storage-full failures: the old recording is never cleared when its backup fails, and failed saves warn.
    Needs the static server on the repo root (README) with a fresh index.html (python3 build.py). */
@@ -165,9 +165,9 @@ async function workflow(ok) {
     await ev('const u=__G.fui;u.rs=u.rs||{auto:false};u.reelEnd(true)');
     ok((await caught()) === 1, 'reeled in a new species');
     await tick(3500); await ev('if(__G.fui.modal){__G.fui.closeCatch&&__G.fui.closeCatch()}'); await tick(800); await ev('if(__G.fui.modal)__G.fui.closeModal(true,true);__G.fw.state="idle"');
-    // 2) every species known: the next bite lands by itself (no minigame)
+    // 2) every species known and auto-fishing bought: the next bite lands by itself (no minigame)
     const species = Object.keys(new (require('../lib/sim').Simulation)({}).api.FISH);
-    await ev(`const f=st.fish;${JSON.stringify(species)}.forEach(k=>{f.log[k]=Math.max(1,f.log[k]||0)})`);
+    await ev(`const f=st.fish;${JSON.stringify(species)}.forEach(k=>{f.log[k]=Math.max(1,f.log[k]||0)});st.shop.own.autoFish=true`);
     const n0 = await caught();
     const knownCast = await ev('const r=__G.fw.tryCast();return r!==false');
     await until(`Object.values(__G.st.fish.log).reduce((a,b)=>a+b,0)>${n0}`, 30000);
