@@ -88,3 +88,9 @@ test('the mailbox is known for every farmhouse tier', () => {
   const tiers = fs.readFileSync(path.join(__dirname, '../../src/js/04_systems.js'), 'utf8').match(/const HOME_TIERS=[\s\S]*?const homeTier=/)[0].match(/\{name:/g).length;
   assert.strictEqual(JSON.parse(SRC.match(/MAILBOX=(\[\[.*?\]\])/)[1]).length, tiers);
 });
+
+test('fenced in all round before he comes: he never appears in view, and is there once the farm was off screen', () => {
+  const w = world(); for (let i = 5; i <= 13; i++) for (const k of [`5,${i}`, `13,${i}`, `${i},6`, `${i},14`]) w.walls.add(k);
+  w.run(10000, (d) => assert.ok(!d));
+  w.farm.mailAway(); assert.deepStrictEqual(w.tile(), [9, 10]);
+});

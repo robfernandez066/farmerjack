@@ -50,10 +50,10 @@ Object.assign(Farm.prototype,{
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const c=e.c+a,r=e.r+b,q=c+','+r;if(seen.has(q)||!ok(c,r,q))return;const x=d+(road(c,r)?1:DASH_GRASS);(Q[x]=Q[x]||[]).push({c,r,d:x,n:e.n+1,p:e})})}
     return seen})},
   dashChain(e){const L=[];for(;e;e=e.p)L.unshift({c:e.c,r:e.r,x:e.c*T+8,y:e.r*T+11});return L},
-  /* from tile c,r to the edge of the player's land and in between the trees. Too long, or no way out: only the first stretch of it. null = he can't take a step.
-     leave: all the way however long it is, null = no way out */
+  /* from tile c,r to the edge of the player's land and in between the trees. null = no way out: he then comes and goes only while the farm is off screen (mailAway).
+     Too long: only the first stretch of it; leave: all of it, however long */
   dashWay(c,r,leave){const D=[[-1,0],[1,0],[0,1],[0,-1]],out=e=>D.find(([a,b])=>!landIn(e.c+a,e.r+b)),L=[...this.dashMap(c,r).values()].filter(e=>e.n),
-      low=(l,f)=>l.reduce((a,b)=>!a||f(b)<f(a)?b:a,null),E=L.filter(out),near=low(leave?E:E.filter(e=>e.n<=DASH_MAX),e=>e.d);if(leave&&!near)return null;const e=near||low(E,e=>e.d)||low(L,e=>-e.n);if(!e)return null;
+      low=(l,f)=>l.reduce((a,b)=>!a||f(b)<f(a)?b:a,null),E=L.filter(out),near=low(leave?E:E.filter(e=>e.n<=DASH_MAX),e=>e.d);const e=near||low(E,e=>e.d);if(!e)return null;
     let w=this.dashChain(e);if(!near)w=w.slice(0,DASH_MAX+1);w.edge=!!near;if(near){const [a,b]=out(e),q=w[w.length-1];w.push({x:q.x+a*T*2,y:q.y+b*T*2})}const h=this.dashTile();w.home=c===h[0]&&r===h[1];return w},
   /* a new way from where he is now: to the mailbox, or off the farm */
   dashRoute(v,leave){const c=Math.floor(v.x/T),r=Math.floor((v.y-1)/T);v.stuck=false;
