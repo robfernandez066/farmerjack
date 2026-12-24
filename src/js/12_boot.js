@@ -1,7 +1,7 @@
 /* ================= BOOT ================= */
 function fjErr(e){try{const m=(e&&(e.message||e.reason&&e.reason.message||String(e.reason||e)))||'error',st=((e&&(e.stack||e.reason&&e.reason.stack))||'').split('\n').slice(0,3).join(' | ');const k=m+st;fjErr.n=(fjErr.n||0)+1;if(fjErr.last===k&&fjErr.n>1)return;fjErr.last=k;console.error('[FJ]',m,st);
   try{const L=JSON.parse(localStorage.getItem('fjErrs')||'[]');L.unshift({t:Date.now(),m,st:st.slice(0,400)});localStorage.setItem('fjErrs',JSON.stringify(L.slice(0,10)))}catch(_){}
-  let d=document.getElementById('fjerr');if(!d){d=document.createElement('div');d.id='fjerr';d.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:99;background:#3d2b2e;color:#ffd7a8;font:12px monospace;padding:6px 8px;border-radius:6px;opacity:.92;white-space:pre-wrap;word-break:break-all;max-height:30vh;overflow:auto';d.onclick=()=>d.remove();document.body.appendChild(d)}
+  let d=document.getElementById('fjerr');if(!d){d=document.createElement('div');d.id='fjerr';d.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:99;background:#3d2b2e;color:#ffd7a8;font:12px monospace;padding:6px 8px;border-radius:6px;opacity:.92;white-space:pre-wrap;word-break:break-all;max-height:30vh;overflow:auto';d.onclick=()=>d.remove();domShield(d);document.body.appendChild(d)}
   d.textContent='Oops, something broke (game keeps running). Screenshot this for Claude, tap to hide.\n'+m+'\n'+st.slice(0,300)}catch(_){}}
 window.addEventListener('error',e=>fjErr(e.error||e));window.addEventListener('unhandledrejection',e=>fjErr(e));
 function start(){const host=document.getElementById('g');G.dpr=Math.min(window.devicePixelRatio||1,3);

@@ -376,6 +376,9 @@ function actProdCollect(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)ret
 /* Make again: one more batch of the last recipe, through the same rule as the button in the building's own menu. The Coop and the Barn feed whoever is hungry */
 function actRedo(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)return{ok:false,why:'unbuilt'};if(s.away)return{ok:false,why:'stored'};if(!s.again)return{ok:false,why:'none'};if(!s.again.ok)return{ok:false,why:'cant'};
   const i=s.again.k,o=prodObjs(k)[0],r=k==='mill'?actBake():k==='coop'?actFeedCoop():k==='barn'?actFeedBarn():k==='kitch'?actCook(i):k==='greenhouse'?actGhPlant(o,i):actWsMake(o,i);return r.ok?{ok:true,k,item:i,n:r.n||1,spent:r.spent||0}:{ok:false,why:r.why}}
+/* Make again and Restart all do the most they can (Rob, Dec 23): round after round one batch in each of these buildings, so a shared ingredient is split fairly, until
+   nothing more starts. Returns what each batch gave back (actRedo). */
+const redoMax=ks=>{const L=[];for(let n=-1;n<L.length;){n=L.length;ks.forEach(k=>{const r=actRedo(k);if(r.ok)L.push(r)})}return L};
 /* Two sheep for the Dairy Barn, once. */
 function actBuySheep(){const st=G.st,b=st.barn,cs=SHEEP_COST;if(!b||!b.built)return{ok:false,why:'unbuilt'};if(st.level<SHEEP_UNLOCK)return{ok:false,why:'level'};if(b.sheep)return{ok:false,why:'has'};
   if(st.lum.planks<cs.planks||st.nails<cs.nails||st.gold<cs.gold)return{ok:false,why:'cost'};st.lum.planks-=cs.planks;st.nails-=cs.nails;st.gold-=cs.gold;b.sheep=Array(SHEEP_N).fill(0);b.wool=0;return{ok:true,n:SHEEP_N}}
