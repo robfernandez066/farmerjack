@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const { postTut } = require('./helpers');
 
 const copy = (x) => JSON.parse(JSON.stringify(x));
-const PLACES = { bakery: [2, 30], creamery: [8, 30], loom: [14, 30], greenhouse: [2, 36], beehive: [20, 30], tree_apple: [24, 34], compost: [8, 36] };
+const PLACES = { bakery: [2, 30], creamery: [8, 30], loom: [14, 30], greenhouse: [2, 36], beehive: [20, 30], tree_apple: [24, 34] };
 function farm(set) {
   const s = postTut(), st = s.st, n = s.api.now();
   Object.assign(st, { level: 28, xp: s.api.xpFor(28), gold: 5000 });
@@ -51,7 +51,7 @@ test('Make again equals starting the same recipe in the menu', () => {
 
 test('the last recipe is remembered with the save; grey means the rule refuses and nothing changes', () => {
   const s = farm(), no = (k, why) => { s.sync(); const was = JSON.stringify(s.st), r = s.do('actRedo', k); assert.deepStrictEqual([r.ok, r.why], [false, why], k); assert.strictEqual(JSON.stringify(s.st), was, k); };
-  for (const k of ['kitch', 'bakery', 'greenhouse', 'beehive', 'fruit', 'compost']) { assert.ok(!(s.api.prodState(k).again || {}).ok); no(k, 'none'); }
+  for (const k of ['kitch', 'bakery', 'greenhouse', 'beehive', 'fruit']) { assert.ok(!(s.api.prodState(k).again || {}).ok); no(k, 'none'); }
   assert.ok(s.do('actWsMake', ...piece(s, 'bakery'), 'bread').ok); assert.ok(s.do('actCook', 'jam').ok);
   assert.deepStrictEqual(copy(s.st.last), { bakery: 'bread', kitch: 'jam' });
   while (s.api.prodState('bakery').again.ok) assert.ok(s.do('actRedo', 'bakery').ok);
@@ -66,6 +66,18 @@ test('the Barn feeds whoever the wheat is enough for', () => {
   assert.deepStrictEqual(copy(a.prodState('barn').again), { k: 'wool', ok: true });
   s.st.barn.cows = [0, 9e15]; assert.strictEqual(a.prodState('barn').again.k, a.BARN_FEED <= 60 ? 'milk' : 'wool');
   s.st.items.wheat = Math.min(a.BARN_FEED, a.SHEEP_FEED) - 1; assert.strictEqual(a.prodState('barn').again.ok, false);
+});
+
+test('Restart all: one batch in every building that can, in card order, and what is short is left out', () => {
+  const s = full(), a = s.api; for (const k of a.PRODS) s.do('actProdCollect', k);
+  Object.assign(s.st.mill, { q: [] }); s.st.coop.hens = s.st.coop.hens.map(() => 0);
+  s.st.items.wheat = a.FLOUR_WHEAT; // enough for the Mill or the hens, not both
+  const can = a.PRODS.filter((k) => { const p = a.prodState(k); return p && p.again && p.again.ok; });
+  assert.ok(can.includes('mill') && can.includes('coop'));
+  const did = can.filter((k) => s.do('actRedo', k).ok);
+  assert.ok(did.includes('mill') && !did.includes('coop'));
+  assert.deepStrictEqual([s.st.items.wheat, s.st.mill.q.length], [0, 1]);
+  assert.ok(!a.PRODS.includes('compost'), 'compost has no card (Rob, Dec 23)');
 });
 
 test('a building in storage shows as stored: no collecting, no Make again', () => {

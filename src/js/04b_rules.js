@@ -333,7 +333,7 @@ function actGhPlant(o,k){const st=G.st;if(!placedAs(o,'gh'))return{ok:false,why:
 function actGhCollect(o){if(!placedAs(o,'gh'))return{ok:false,why:'unbuilt'};if(!ghReady(o))return{ok:false,why:'none'};return{ok:true,got:ghCollect(o)}}
 /* ---- the Book (Rob, Dec 23): every production building on one page. Everything here is read from the buildings' own rules, so a change to a
    recipe, a time or a feed cost needs no change in the Book. ---- */
-const PRODS=['mill','coop','barn','kitch','bakery','creamery','loom','greenhouse','beehive','fruit','compost'];
+const PRODS=['mill','coop','barn','kitch','bakery','creamery','loom','greenhouse','beehive','fruit'];
 const prodObjs=k=>(G.st.deco||[]).filter(o=>k==='fruit'?decoOf(o.k).fruit:o.k===k),
   prodStored=k=>(G.st.store||[]).some(o=>k==='fruit'?decoOf(o.k).fruit:o.k===k);
 /* what building k is doing, or null when the player has none: jobs = [[item, end time, how many it gives (none = 1)]], soonest first; done = [[item, how many]]; again = what Make again
@@ -348,12 +348,11 @@ function prodState(k){const st=G.st,tn=now(),jobs=[],done={},add=(i,n)=>{if(n>0)
   else{const L=prodObjs(k),o=L[0];if(!o){if(!prodStored(k))return null;away=true}
     else if(k==='beehive'){hiveSync();L.forEach(h=>{add('honey',h.h||0);if((h.h||0)<HIVE_CAP)jobs.push(['honey',h.t+hiveMs(h)])})}
     else if(k==='fruit')L.forEach(t=>{const f=decoOf(t.k).fruit;if(ftStage(t)===3)add(f,FT_N);else jobs.push([f,Math.max(t.f,t.p+FT_FULL)+FT_MS])});
-    else if(k==='compost')L.forEach(b=>{if(compReady(b))add('compost',1);else if((b.cm||0)>=COMP_NEED)jobs.push(['compost',b.ct])});
     else if(k==='greenhouse'){const s=o.s||[];s.forEach(x=>{if(!x)return;if(ghIsReady(x))add(x.k,1);else jobs.push([x.k,x.t+ghMs(x.k,x.m)])});const x=s.filter(Boolean).pop(),r=(st.last||{}).greenhouse||(x&&x.k);if(r)again={k:r,ok:(!o.s||s.some(x=>!x))&&st.gold>=EXO[r].seed}}
     else{const q=o.q||[];q.forEach(x=>{if(x.t<=tn)add(x.k,1);else jobs.push([x.k,x.t])});const r=(st.last||{})[k]||(q.length?q[q.length-1].k:null);if(r)again={k:r,ok:wsCan(o,r)}}}
   return{k,away,jobs:jobs.sort((a,b)=>a[1]-b[1]),done:Object.entries(done),again}}
 /* Collect everything that is ready in building k, through its own collect rule (compost is spread, not collected). got = [[item, n], ...] */
-function actProdCollect(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)return{ok:false,why:'unbuilt'};if(s.away)return{ok:false,why:'stored'};if(!s.done.length||k==='compost')return{ok:false,why:'none'};
+function actProdCollect(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)return{ok:false,why:'unbuilt'};if(s.away)return{ok:false,why:'stored'};if(!s.done.length)return{ok:false,why:'none'};
   const got={},add=(i,n)=>{if(n>0)got[i]=(got[i]||0)+n},L=prodObjs(k);
   if(k==='mill')add('flour',actCollectFlour().n);else if(k==='coop')add('egg',actCollectEggs().n);else if(k==='barn'){const r=actCollectMilk();add('milk',r.milk);add('wool',r.wool)}else if(k==='kitch')actCollectKitchen().got.forEach(([i,n])=>add(i,n));
   else if(k==='beehive')L.forEach(o=>add('honey',actCollectHoney(o).n));else if(k==='fruit')L.forEach(o=>{const r=actPickFruit(o);add(r.k,r.n)});else if(k==='greenhouse')actGhCollect(L[0]).got.forEach(([i,n])=>add(i,n));else actWsCollect(L[0]).got.forEach(i=>add(i,1));

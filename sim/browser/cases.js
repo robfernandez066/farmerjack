@@ -777,6 +777,10 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 8, xp: 0, last: { bakery: 'bread' } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [] }); s.items.flour = 5; },
     steps: [{ eval: `__G.ui.enterBook()` }, { wait: 600 }, { eval: `__G.ui.bookTray.list.filter(b=>b.itemKey==='bakery')[1].onTap()` }],
   },
+  'book-restart-all': {
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0, last: { bakery: 'bread' } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); Object.assign(s.coop, { built: true, hens: [0, 0, 0], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [] }); Object.assign(s.items, { flour: 5, wheat: 7 }); },
+    steps: [{ eval: `__G.ui.enterBook()` }, { wait: 600 }, { eval: `__G.ui.bookAll.onTap()` }],
+  },
   'book-collect-all': {
     pre: (s) => { Object.assign(s, { level: 13, xp: 0, made: { ...s.made, flour: 1 } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false });
       s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: 2, t: 9e15 }] }); },
@@ -1149,6 +1153,7 @@ const NODE = {
   'creamery-make-cheese': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'creamery'), 'cheese'),
   'creamery-collect': (a, st) => [a.actWsCollect(st.deco.find((o) => o.k === 'creamery')), a.levelUps()],
   'book-redo-bread': (a) => a.actRedo('bakery'),
+  'book-restart-all': (a) => ['mill', 'coop', 'bakery'].map((k) => a.actRedo(k)),
   'book-collect-all': (a) => [...['mill', 'coop', 'barn', 'bakery'].map((k) => a.actProdCollect(k)), a.levelUps()],
   'upgrade-mill': (a) => a.actUpgrade('mill'),
   'upgrade-mill-refused-planks': (a) => a.actUpgrade('mill'),
