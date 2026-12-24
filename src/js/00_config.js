@@ -202,7 +202,7 @@ const PRODUCTS={
   cottage:{name:'Moonlit Garden',price:'$4.99',set:[['wisteria_arch','koi_pond','moonlit_bench'],['lantern_pillar','flower_bowl','moonstone_path','miniature_tree']]}};
 const POUCH_WEEK=2,NAIL_AD=1;/* Greta sells at most this many pouches a week (from Monday midnight ET); one ad a day gives NAIL_AD nails. Both from her unlock */
 /* ---- Blacksmith (L12): nails for gold + tool upgrades, a planks/nails sink [all guesses] ---- */
-let FORGE_X=30.5*T,FORGE_Y=19.8*T;const SMITH_UNLOCK=12,NAIL_PRICES=[250,250,250,500,1000,2000],NAIL_DAY=NAIL_PRICES.length/* Rob (Dec 21): 6 gold nails a day, each priced by how many were bought today (was 3 at 250) */,SMITH_NAME='Greta the Blacksmith';
+let FORGE_X=30.5*T,FORGE_Y=19.8*T;const GRETA_AT=[[-32,3],[18,5]]/* her two spots by the forge: beside it, and right of the anvil */,GRETA_WAY=[[-28,10],[24,10]]/* between them she goes round the front of the barrel, steps, anvil and logs */;const SMITH_UNLOCK=12,NAIL_PRICES=[250,250,250,500,1000,2000],NAIL_DAY=NAIL_PRICES.length/* Rob (Dec 21): 6 gold nails a day, each priced by how many were bought today (was 3 at 250) */,SMITH_NAME='Greta the Blacksmith';
 const TOOL_TIERS=['Basic','Copper','Iron','Enchanted'],TIER_COL=['#f6e7c8','#f0a060','#cfd8e0','#d9b8ff'];
 const TOOLS_UP={can:{name:'Watering Can',icon:'can',v:[.05,.1,.15],eff:v=>`+${Math.round(v*100)}% grow speed`},
   scythe:{name:'Scythe',icon:'scythe',v:[.05,.1,.15],eff:v=>`${Math.round(v*100)}% double harvest`},
