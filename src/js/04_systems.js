@@ -118,7 +118,7 @@ function tileFree(c,r,d){const st=G.st,W=d.w||1,H=d.rows||1,X=G.tix,D=X?null:(st
   return true}
 /* Free tiles the game itself leaves alone when it picks a spot (previews, critters, pet digs): the dirt road, the farmhouse's
    front walk and land that is not bought yet. The player can still build there. */
-function quietTile(c,r){const [hc,hr]=bCell('home',HOME_X,HOME_Y);return !roadAt(c,r)&&!(Math.abs(c-hc)<=1&&r>hr&&r<=hr+6)&&!EXPANSIONS.some((e,i)=>i>=(G.st.exp||0)&&c>=e.c0&&c<=e.c1&&r>=e.r0&&r<=e.r1)}
+function quietTile(c,r,land/* true = the tiles of later expansions count too */){const [hc,hr]=bCell('home',HOME_X,HOME_Y);return !roadAt(c,r)&&!(Math.abs(c-hc)<=1&&r>hr&&r<=hr+6)&&(land||!EXPANSIONS.some((e,i)=>i>=(G.st.exp||0)&&c>=e.c0&&c<=e.c1&&r>=e.r0&&r<=e.r1))}
 /* ---- Build mode storage (Rob, Dec 23): a piece the player takes away waits, the very same one with all it holds and the tile it stood on, and goes down
    again for free. Nothing stops meanwhile: every timer runs on the clock. st.store = placed pieces, st.bag = plots with their crops, st.away = buildings.
    Free pieces (dirt road, paid sets) have nothing to keep, prizes have their own stock (festOwn), so have plots that never found a tile (plotStock). ---- */

@@ -1,6 +1,6 @@
 {
  "case": "fish-cast-seq-bait-upgrade",
- "src": "58b14501b421",
+ "src": "718d0f11677d",
  "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, sta: 100, bait: 2 }); }",
  "run": "__G.fw.tryCast()",
  "scene": "fish",
@@ -18,8 +18,8 @@
    "diff": [
     {
      "path": "fish.sta",
-     "before": 100,
-     "after": 90
+     "before": 112.5,
+     "after": 102.5
     },
     {
      "path": "fish.bait",
