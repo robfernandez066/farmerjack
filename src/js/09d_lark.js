@@ -7,8 +7,11 @@ const LARK_SP=40/* pixels a second */,LARK_BOW=460/* one stroke, ms */;
 Object.assign(Farm.prototype,{
   buildLark(){const was=this.larkWas;this.larkWas=null;this.larkT0=this.time.now+2500;this.larkOpen(was)},
   larkDue(){const st=G.st;return st.tut>=99&&st.level>=SEASON_UNLOCK&&(st.heard||[]).length>1},
-  /* an older save starts with the season it is in */
-  larkHear(){const st=G.st,k=SEASONS[seasonIdx()];if(st.tut<99||(st.heard||[]).includes(k))return;(st.heard=st.heard||[]).push(k);save()},
+  /* the first time, a farm that is older than Lark also gets the seasons it has been through, from its first day. A save without one was started before Dec 17, 2026,
+     so it is over a week old and has been through the season before this one */
+  larkHear(){const st=G.st,k=SEASONS[seasonIdx()];if(st.tut<99||(st.heard||[]).includes(k))return;
+    if(!st.heard){st.heard=[];for(let i=st.sd0==null?1:Math.min(3,Math.floor(sdIdx()/SEASON_DAYS));i>0;i--){const q=SEASONS[seasonIdx(dayIdx()-i*SEASON_DAYS)];if(q!==k&&!st.heard.includes(q))st.heard.push(q)}}
+    st.heard.push(k);save()},
   larkHome(){return bCell('lark',...((G.st.bpos||{}).lark||BDEF.lark))},
   /* by the farmhouse, else the nearest free tile */
   larkSpot(){const at=autoSpot('lark',...bCell('lark',...BDEF.lark));return at&&at.join()!==this.fmCR().join()?at:null},

@@ -20,13 +20,13 @@ test('his stump: not there before he comes, then its tile is taken; it moves but
 });
 
 function world(o = {}) {
-  const w = { walls: new Set(), t: 0, season: 0, music: true, ...o }, inside = (c, r) => c >= 0 && r >= 0 && c < 20 && r < 20;
+  const w = { walls: new Set(), t: 0, season: 0, day: 100, music: true, ...o }, inside = (c, r) => c >= 0 && r >= 0 && c < 20 && r < 20;
   class Farm {} class UI {}
-  const G = { st: { tut: 99, level: 5, ...(o.st || {}) }, ui: {}, deco: null }; w.G = G;
+  const G = { st: { tut: 99, level: 5, sd0: 100, ...(o.st || {}) }, ui: {}, deco: null }; w.G = G;
   const spr = () => { const s = { alpha: 1, frame: { name: 0 } }; ['setScale', 'setOrigin', 'setDepth', 'setInteractive', 'on'].forEach((k) => { s[k] = () => s; });
     s.setAlpha = (a) => { s.alpha = a; return s; }; s.setPosition = (x, y) => { s.x = x; s.y = y; return s; }; s.setFrame = (n) => { s.frame.name = n; return s; }; s.destroy = () => {}; return s; };
   const env = { Farm, UI, G, T: 16, SEASONS, landIn: inside, mailN: () => 0, bCell: (k, x, y) => (k === 'lark' ? [Math.floor(x / 16), Math.floor(y / 16)] : [2, 2]), bAt: (k, c, r) => [c * 16 + 8, r * 16 + 11], manyTiles: (f) => f(),
-    nearTile: () => null, HOME_X: 0, HOME_Y: 0, BDEF: { lark: [152, 155] }, SEASON_UNLOCK: 5, larkOn: () => !!G.st.larkIn, seasonIdx: () => w.season, gEv() {}, save() {}, castShade() {}, autoSpot: () => [9, 9],
+    nearTile: () => null, HOME_X: 0, HOME_Y: 0, BDEF: { lark: [152, 155] }, SEASON_UNLOCK: 5, larkOn: () => !!G.st.larkIn, SEASON_DAYS: 7, dayIdx: () => w.day, sdIdx: () => w.day - G.st.sd0, seasonIdx: (d = w.day) => (w.season + Math.floor((d - w.day) / 7) + 4) % 4, gEv() {}, save() {}, castShade() {}, autoSpot: () => [9, 9],
     Snd: { playing: () => w.music }, Phaser: { Geom: { Rectangle: class { static Contains() {} } } } };
   new Function(...Object.keys(env), read('09b_mail.js') + read('09d_lark.js'))(...Object.values(env));
   const free = (c, r) => inside(c, r) && !w.walls.has(`${c},${r}`) && !(G.st.larkIn && c === 9 && r === 9);
@@ -45,6 +45,15 @@ test('he comes with the second season, walks in from the edge and stays; the fir
   assert.ok(first.a < 0.15 && (first.x < 0 || first.y < 0 || first.x > 320 || first.y > 320), JSON.stringify(first)); assert.ok(jump < 4, `${jump}`);
   assert.ok(w.sits()); assert.deepStrictEqual(w.G.st.heard, ['fall', 'winter']); w.redraw(); assert.ok(w.sits());
   w.season = 2; w.run(1000); assert.strictEqual(w.G.st.heard.length, 2); // each season once
+});
+
+test('a farm older than Lark has the seasons it went through, so he comes at once', () => {
+  const heard = (o) => { const w = world(o); w.on(); w.run(500); return w.G.st.heard; };
+  assert.deepStrictEqual(heard({ season: 0, st: { sd0: 94 } }), ['spring']); assert.deepStrictEqual(heard({ season: 1, st: { sd0: 93 } }), ['spring', 'summer']);
+  assert.deepStrictEqual(heard({ season: 3, st: { sd0: 20 } }), ['spring', 'summer', 'fall', 'winter']); assert.deepStrictEqual(heard({ st: { sd0: 200 } }), ['spring']);
+  assert.deepStrictEqual(heard({ season: 0, st: { sd0: null } }), ['winter', 'spring']); // no first day stored: started before Dec 17
+  assert.deepStrictEqual(heard({ season: 0, st: { sd0: null, tut: 5 } }), undefined);
+  const w = world({ season: 1, st: { sd0: 93 } }); w.on(); w.run(30000); assert.ok(w.G.st.larkIn && w.sits());
 });
 
 test('not before weather starts, nor in the tutorial', () => {
