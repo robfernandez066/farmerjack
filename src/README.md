@@ -9,6 +9,7 @@
 |---|---|
 | 00_config.js | Tunables: crops, fish, lumber, mill, pets, jeweler, shop, buildings, icons |
 | 01_art.js | Palette, procedural placeholder art, sprite loaders |
+| 01b_lights.js | Evening lights: where every window, lantern and fire is in the art, and the pictures made from them |
 | 02_sound.js | `Snd`: recorded samples, synth SFX, music, ambience |
 | 03_state.js | Save state, character look, mill, Pete, shop, Blacksmith, kitchen, town, barn/coop, mine, lumber, fishing helpers |
 | 04_systems.js | Seasons, weather, day/night, festivals, decorations, farmhouse, daily gift, greenhouse, quests, achievements, compost, wagon, loom, `G`, `save()` |

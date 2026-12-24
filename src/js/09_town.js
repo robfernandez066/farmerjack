@@ -18,7 +18,7 @@ Object.assign(Farm.prototype,{
   hallTick(){if(actHallReveal().ok)this.townArrive();const s=this.townSpr&&this.townSpr.crate,h=G.st.hall;if(s&&h)s.setFrame(h.end||(driveOpen()&&driveSt().n>=DRIVE.length)?1:0);/* the festival is over: back to the restored hall */const q=this.townSpr&&this.townSpr.hall;if(q&&q.frame.name===6&&!hallFest())q.setFrame(hallStage())},
   /* a room is finished: dust, the new look, and its villager stops by to say something */
   hallUp(R){const s=this.townSpr.hall;if(!s)return;const [x,y]=TPOS.hall;for(let i=0;i<8;i++)this.time.delayedCall(i*140,()=>{Snd.build(i);this.emDirt.explode(6,x-28+Math.random()*56,y-2-Math.random()*20)});
-    this.time.delayedCall(900,()=>{if(!s.scene)return;s.setFrame(hallLook());this.tweens.add({targets:s,scaleY:{from:.42,to:.5},scaleX:{from:.54,to:.5},duration:500,ease:'Back.Out'});this.emSpark.explode(22,x,y-34);Snd.level();haptic(20);if(this.glows)this.buildGlows()});
+    this.time.delayedCall(900,()=>{if(!s.scene)return;s.setFrame(hallLook());this.tweens.add({targets:s,scaleY:{from:.42,to:.5},scaleX:{from:.54,to:.5},duration:500,ease:'Back.Out'});this.emSpark.explode(22,x,y-34);Snd.level();haptic(20)});
     const visit=(q,dx,ms,stay)=>this.time.delayedCall(ms,()=>{if(!this.townSpr.hall)return;const key='hall'+q.id,at=this.spotFor(key,x+dx,y+T,1),v=this.add.container(at.x,at.y).setDepth(at.y),spr=this.add.image(0,1,vill(q.who).key,0).setScale(.5).setOrigin(.5,1);v.add([this.add.ellipse(0,0,10,3,0x000000,.22),spr]);v.spr=spr;v.spot=at;this.time.delayedCall(stay+500,()=>{delete this.vSpots[key]});
       this.poofIn(v,()=>{v.ready=true;this.idle(v,0);this.emHeart.explode(4,v.x,v.y-24);if(q===R)G.ui.say('hall',()=>v.scene?{x:v.x,y:v.y-40}:null,R.say,3600);this.poofOut(v,stay)})});
     if(!hallWhole()){visit(R,0,1700,4300);return}
@@ -30,18 +30,18 @@ Object.assign(Farm.prototype,{
       if(want&&!B[k]){const x=artMid(s);this.townObjs.push(B[k]=this.popBub(x,artTop(s,x)-BUB_GAP,[this.add.image(0,0,'bubble').setOrigin(.5,1)],()=>{Snd.tap(.9);haptic();fn()},0,7.5,14))}})},
   /* a level brought new pieces (levelUps already found them a free spot): they pop in and the trees under them go */
   townArrive(){const had=Object.keys(this.townSpr||{});if(!TOWN_K.some(k=>townPieceOn(k)&&!had.includes(k)))return;const cl=G.st.cleared||[];DECOR.filter(d=>cl.includes(d.id)).forEach(d=>this.natGone(d));
-    this.buildTown();TOWN_K.forEach(k=>{const s=this.townSpr[k];if(s&&!had.includes(k))this.poof(s.x,s.y,3)});if(this.glows)this.buildGlows();this.afterBuild();save()},
+    this.buildTown();TOWN_K.forEach(k=>{const s=this.townSpr[k];if(s&&!had.includes(k))this.poof(s.x,s.y,3)});this.afterBuild();save()},
   /* ---- Mayor Maple: waits in front of her house until she has been greeted ---- */
   mayorSpot(){return this.spotFor('mayor',TPOS.mayor[0],TPOS.mayor[1]+T,1)},
   spawnMayor(instant){if(this.mayor)this.mayor.destroy();const at=this.mayorSpot(),v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;const spr=this.add.image(0,1,'mayor31',0).setScale(.5).setOrigin(.5,1);v.add([this.add.ellipse(0,0,10,3,0x000000,.22),spr]);v.spr=spr;this.mayor=v;this.visitorsCheck();
-    const arrive=()=>{this.idle(v,6);const by=artTop(spr)-BUB_GAP,b=this.add.image(0,by,'bubble').setOrigin(.5,1);v.add(b);v.bub=b;b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:by-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
+    const arrive=()=>{this.idle(v,6);const by=artTop(spr)-BUB_GAP,b=this.add.image(0,by,'bubble').setOrigin(.5,1);v.add(b);this.bubTop(v,v.bub=b);b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:by-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       this.tapVisitor(v,()=>{Snd.tap(.9);haptic();G.ui.openMayor()},[this.tapBox(spr,.5,3,2),this.tapBox(b,1,4)]);v.ready=true};
     if(instant)arrive();else this.poofIn(v,arrive)},
   mayorTick(){const s=this.townSpr&&this.townSpr.mayor;if(s&&s.frame.name===0&&G.st.level>TOWN_UNLOCK)s.setFrame(1);if(this.mayor&&!(this.mayor.scene&&this.mayor.spr.scene))this.mayor=null;if(!this.mayor&&this.townSpr&&this.townSpr.mayor&&!mayorMet())this.spawnMayor(false)},
   /* greeted: she goes in, and on a new farm the house goes up first */
   mayorIn(first){const v=this.mayor;this.mayor=null;delete this.vSpots.mayor;if(v&&v.scene){v.ready=false;if(v.bub)v.bub.destroy();this.emHeart.explode(4,v.x,v.y-24);this.poofOut(v,first?1900:900)}
     const s=this.townSpr.mayor;if(!first||!s)return;const [x,y]=TPOS.mayor;for(let i=0;i<8;i++)this.time.delayedCall(i*150,()=>{Snd.build(i);this.emDirt.explode(5,x-18+Math.random()*36,y-2)});
-    this.time.delayedCall(700,()=>{if(!s.scene)return;s.setFrame(1).setScale(.5,.1);this.tweens.add({targets:s,scaleY:.5,duration:600,ease:'Back.Out'})});this.time.delayedCall(1200,()=>{this.emSpark.explode(12,x,y-24);Snd.level();this.buildGlows()})}
+    this.time.delayedCall(700,()=>{if(!s.scene)return;s.setFrame(1).setScale(.5,.1);this.tweens.add({targets:s,scaleY:.5,duration:600,ease:'Back.Out'})});this.time.delayedCall(1200,()=>{this.emSpark.explode(12,x,y-24);Snd.level()})}
 });
 Object.assign(UI.prototype,{
   /* the first time she introduces herself; later her house just has a kind word */

@@ -98,10 +98,8 @@ class MineWorld extends Phaser.Scene{
   constructor(){super('mine')}
   create(){G.mw=this;this.busy=false;this.nextSwing=0;const m=mineSt(),T=16;
     {this.add.tileSprite(-400,0,MW+800,48,'minebg22',3).setOrigin(0).setDepth(-1001);this.add.tileSprite(-400,48,MW+800,16,'minebg22',2).setOrigin(0).setDepth(-1001);this.add.tileSprite(-400,64,MW+800,MH-64,'minebg22',0).setOrigin(0).setDepth(-1001);const g=this.add.graphics().setDepth(-1000);
-      const R=rng(7);for(let i=0;i<22;i++){this.add.image(((R()*MW/16)|0)*16+8,64+((R()*(MH-80)/16)|0)*16+8,'minebg22',1).setDepth(-1000)}[20,180].forEach(x=>this.add.image(x,64,'msup22').setOrigin(.5,1).setDepth(-999))
+      const R=rng(7);for(let i=0;i<22;i++){this.add.image(((R()*MW/16)|0)*16+8,64+((R()*(MH-80)/16)|0)*16+8,'minebg22',1).setDepth(-1000)}this.glowA=1;/* always lit underground */[20,180].forEach(x=>lightUp(this,this.add.image(x,64,'msup22').setOrigin(.5,1).setDepth(-999)))
       for(let i=0;i<6;i++){const x=12+i*36,y=36+(i%2)*6;g.fillStyle(0x7fd4ff,.85).fillRect(x,y,3,3);this.tweens.add({targets:this.add.image(x+1,y+1,'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(.15).setAlpha(.5).setDepth(-999),alpha:{from:.2,to:.6},duration:1400+i*200,yoyo:true,repeat:-1})}}
-    // lanterns along the wall
-    [30,100,170].forEach(x=>{const l=this.add.image(x,48,'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(.5).setAlpha(.55).setTint(0xffc070).setDepth(-998);this.tweens.add({targets:l,alpha:{from:.45,to:.65},duration:900+x*3,yoyo:true,repeat:-1})});
     // Gemma's stall
     this.npc=traderStand(this,'gemma',MSX,MSY).npc;
     this.shopZone=this.add.zone(MSX,MSY-22,48,46).setInteractive();this.shopZone.on('pointerdown',p=>{p.__ui=p.downTime;const mu=G.mui;if(!mu||mu.modal)return;this.tweens.add({targets:this.npc,scaleY:.44,scaleX:.56,duration:70,yoyo:true});Snd.tap(.9);haptic();mu.openGemma()});
