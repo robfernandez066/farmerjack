@@ -651,8 +651,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     for (;;) {
       const c = go('actCast', cost.fishingCastSeconds);
       if (!c.ok) break;
-      const r = c.cur.r, known = S.fish.tut >= 2 && S.fish.log[c.cur.sp] > 0;
-      // a known species lands without the reel minigame (10_fishing reelStart); others: the profile's skill
+      const r = c.cur.r, known = a.fishLands(c.cur.sp);
+      // with auto-fishing bought a known species lands by itself (fishLands); every other bite is reeled in: the profile's skill
       const ok = known || chance(sk.reelSuccessByRarity[r]);
       const secs = known ? sk.knownFishSeconds : sk.reelSecondsByRarity[r];
       if (ok) {
