@@ -472,14 +472,15 @@ class Farm extends Phaser.Scene{
   puff6(x,y,row){const p=this.add.image(x,y,'fx6',row*3).setScale(.5).setDepth(9000).setAlpha(.9);this.tweens.add({targets:p,x:x+(row?2:-4),y:y-12,alpha:0,duration:1000,onUpdate:tw=>p.setFrame(row*3+Math.min(2,Math.floor(tw.progress*3))),onComplete:()=>p.destroy()})}
   clink(){const s=this.smithSpr;if(!s||!s.active)return;this.tweens.add({targets:s,angle:{from:0,to:-6},duration:90,yoyo:true});this.time.delayedCall(90,()=>{this.emSpark.explode(3,s.x+(this.greta.at?-9:6),s.y-10)})}
   /* Rob (Dec 24): Greta works at her forge: polishes a blade on the left, hammers at the anvil on the right, and rests in between. Looks only, nothing is saved.
-     this.greta outlives a redraw of the farm, so she carries on where she was. Steps: [frame, ms] or {to} = walk; sp = a few sparks */
+     this.greta outlives a redraw of the farm, so she carries on where she was. Steps: [frame, ms, sparks] or {to: spot} = walk there, which becomes one {p: point} per leg */
   gretaPut(){const s=this.smithSpr,g=this.greta||(this.greta={at:0,x:GRETA_AT[0][0],y:GRETA_AT[0][1],f:0,q:[],t:0});if(!s||!s.active)return;
     s.setPosition(FORGE_X+g.x,FORGE_Y+g.y).setDepth(FORGE_Y+g.y);if(s.frame.name!==g.f)s.setFrame(g.f);s.shade.setPosition(s.x,s.y-1)}
   gretaPlan(){const g=this.greta,q=g.q,R=Phaser.Math.Between,rest=n=>{while(n-->0)q.push([0,R(2200,4200)],[1,140])/* a blink */;q.push([0,R(600,1400)])};
     if(g.at){q.push([6,900]);for(let n=R(3,4);n>0;n--){for(let i=0;i<3;i++)q.push([7,130],[8,260],[7,60],[9,170,i===2],[6,420]);q.push([6,R(1600,2800)])}q.push({to:0});return}
     rest(2);for(let n=R(5,7);n>0;n--)q.push([2,260],[3,200],[4,260],[3,200]);q.push([5,2200]);rest(3);q.push({to:1})}
   gretaStep(dt){const g=this.greta;if(!g||!this.smithSpr||!this.smithSpr.active)return;dt=Math.min(dt,100);if(!g.q.length)this.gretaPlan();const s=g.q[0];
-    if(s.to!=null){const [X,Y]=GRETA_AT[s.to],dx=X-g.x,dy=Y-g.y,d=Math.hypot(dx,dy),go=dt*.014;g.t+=dt;if(d<=go){g.x=X;g.y=Y;g.at=s.to;g.t=0;g.q.shift();g.f=s.to?10:0}else{g.x+=dx/d*go;g.y+=dy/d*go;g.f=(dx<0?10:13)+[0,1,0,2][Math.floor(g.t/170)%4]}}
+    if(s.to!=null){g.q.splice(0,1,...(s.to?GRETA_WAY:[...GRETA_WAY].reverse()).map(p=>({p})),{p:GRETA_AT[s.to],at:s.to});return}
+    if(s.p){const [X,Y]=s.p,dx=X-g.x,dy=Y-g.y,d=Math.hypot(dx,dy),go=dt*.014;g.t+=dt;if(d<=go){g.x=X;g.y=Y;g.q.shift();if(s.at!=null){g.at=s.at;g.t=0;g.f=s.at?10:0}}else{g.x+=dx/d*go;g.y+=dy/d*go;g.f=(dx<0?10:13)+[0,1,0,2][Math.floor(g.t/170)%4]}}
     else{if(!g.t){g.f=s[0];if(s[2])this.emSpark.explode(2,FORGE_X+g.x-9,FORGE_Y+g.y-10)}g.t+=dt;if(g.t>=s[1]){g.t=0;g.q.shift()}}
     this.gretaPut()}
   steam(){const p=this.add.image(KITCH_X+13,KITCH_Y-46,'millfx',0).setScale(.5).setDepth(KITCH_Y+2).setAlpha(.8);this.tweens.add({targets:p,x:p.x+4,y:p.y-12,alpha:0,duration:1100,onUpdate:tw=>p.setFrame(Math.min(2,Math.floor(tw.progress*3))),onComplete:()=>p.destroy()})}
