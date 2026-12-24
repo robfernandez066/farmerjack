@@ -34,7 +34,7 @@ class UI extends BaseUI{
       /* a popped-up icon does its job and the others go away */pb=(icon,go)=>bb(icon,()=>{this.popClose();go()}).setVisible(false);
     this.mapBtn=bb('barMap',()=>this.popTap('map'));this.mapDot=dot(this.mapBtn);
     this.invBtn=bb('icSatchel',()=>this.openInv());
-    this.bookBar=bb('recBook',()=>{if(this.bookLock.visible){Snd.nope();this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}this.enterBook()});this.bookLock=lock(this.bookBar);
+    this.bookBar=bb('recBook',()=>{if(this.bookLock.visible){Snd.nope();this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}this.enterBook()});this.bookLock=lock(this.bookBar);this.bookDot=dot(this.bookBar);
     this.moreBtn=bb('barMore',()=>this.popTap('more'));this.moreDot=dot(this.moreBtn);
     this.fishBtn=pb('hudFish',()=>this.goFishing());this.fishLock=lock(this.fishBtn);this.fishDot=dot(this.fishBtn);
     this.lumBtn=pb('hudAxe',()=>this.goLumber());this.lumLock=lock(this.lumBtn);this.lumDot=dot(this.lumBtn);
@@ -140,7 +140,8 @@ class UI extends BaseUI{
     if(P){const b=this.popB[this.pop];this.podAdd('bar',b.x-u(26),P[0].y-u(26),b.x+u(26),this.H-u(66)).setDepth(21)}
     Object.entries(this.popB).forEach(([k,b])=>b.bg.setTexture(k===this.pop?'btnSel':'btn'))}
   /* the red dots on Map and basket stand for those on their icons; the energy bars follow the clock */
-  barLook(){this.mapDot.setVisible(this.fishDot.visible||this.lumDot.visible);this.moreDot.setVisible(this.calBtn.can&&this.calDot.visible);this.popG.map.forEach(b=>b.enLook())}
+  /* the Book's dot: something in it can be collected right now */
+  barLook(){this.bookDot.setVisible(!this.bookLock.visible&&PRODS.some(prodReady));this.mapDot.setVisible(this.fishDot.visible||this.lumDot.visible);this.moreDot.setVisible(this.calBtn.can&&this.calDot.visible);this.popG.map.forEach(b=>b.enLook())}
   popTap(k){const t=Date.now();if(this.modal||this.leaving||t-(this.popAt||0)<350)return;/* a double tap opens once */this.popAt=t;const open=this.pop!==k;this.pop=open?k:null;if(this.bagOpen){this.bagOpen=false;this.refreshTools()}this.layoutBar();if(open)this.popKids(k).forEach((b,i,l)=>{this.tweens.killTweensOf(b);b.setScale(.6);this.tweens.add({targets:b,scale:1,duration:160,delay:(l.length-1-i)*30,ease:'Back.Out'})})}
   popClose(){if(!this.pop)return;this.pop=null;this.tapGuard();this.layoutBar()}
   /* Every item the player has right now (Rob, Dec 21: nothing at 0): [icon, count, key, tab] */
@@ -1035,7 +1036,7 @@ class UI extends BaseUI{
     Welcome.ready(()=>{Snd.init();Snd.tap(1.2);G.started=true;{const r=makeRecap(G.recapSeen,G.recapPre);G.recapSeen=0;if(r)this.time.delayedCall(900,()=>this.showRecap(r))}if(G.st.music)Snd.startMusic();this.modal.destroy();this.modal=null;this.time.delayedCall(250,()=>this.startTut())})}
   /* ---------- character creator (Rob, Dec 17): icons + swatches only, no labels ---------- */
   openLook(first,done){const st=G.st,L=lookSt(),u=v=>this.u(v),sc=this,v25=lookV25(this),regs=v25?['shirt','over','boots','hat','hair']:['shirt','over','hat'],RI={shirt:4,over:5,boots:6,hat:3,hair:2};
-    const w=Math.min(this.W-u(16),u(344)),sw=Math.min(u(28),(w-u(76))/9),rowH=u(36),h=u(230)+(v25?u(84):0)+regs.length*rowH+u(8);const back={...L,c:{...L.c}};
+    const w=Math.min(this.W-u(16),u(344)),/* nine colours and the gaps between them, with room left for the ring of a picked one */sw=Math.min(u(28),(w-u(58+14+8*3))/9),rowH=u(36),h=u(230)+(v25?u(84):0)+regs.length*rowH+u(16);const back={...L,c:{...L.c}};
     this.openModal(w,h,c=>{let y=-h/2+u(78);const pv=this.add.image(0,y,'farmer',0).setScale(u(2.4));c.add(pv);let fi=0;/* Rob (Dec 18): no auto spin; arrows turn the farmer */const spin=d=>{fi=(fi+d+4)%4;pv.setFrame([0,6,9,3][fi]*1)};[-1,1].forEach(d=>{const ab=this.button(d*u(84),y,u(40),u(40),{label:d<0?'<':'>',size:18,onTap:()=>spin(d)});ab.tutKey='any';c.add(ab)});
       y+=u(76);const gb={};['m','f'].forEach((g,i)=>{const b=this.button((i?1:-1)*u(40),y,u(64),u(40),{icon:'lk_'+g,iconScale:.75,style:L.g===g?'btnSel':'btn',onTap:()=>{L.g=g;upd()}});b.tutKey='any';gb[g]=b;c.add(b);if(!v25){b.setAlpha(g==='m'?1:.45)}});
       y+=u(46);const stv={};if(v25){[['hair',2],['hat',3]].forEach(([k,ic])=>{c.add(this.img(-w/2+u(34),y,'lk_'+k,.6));const t=this.ntxt(0,y,'',16,'#4a2f22',{});c.add(t);stv[k]=t;
