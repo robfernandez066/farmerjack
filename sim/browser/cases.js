@@ -62,6 +62,8 @@ const JEWEL = (eq, gold, items) => (s) => { Object.assign(s, { level: 23, xp: 0,
 /* Taps the first icon-only reroll button in the open popup (it has no label to press). */
 const REROLL_ICON = `let b=null;const walk=o=>{if(o&&o.list)o.list.forEach(x=>{if(!b&&x.onTap&&x.icon&&!x.label)b=x;walk(x)})};walk(__G.ui.modal);b.onTap()`;
 
+/* the red X buttons of the open menu, top to bottom */
+const redX = `(()=>{const f=c=>(c.list||[]).flatMap(b=>[...(b.style==='btnQ'&&b.icon?[b]:[]),...f(b)]);return f(__G.ui.modal)})()`;
 const CASES = {
   'plant-wheat': {
     setup: `st.seeds.wheat=5;Object.assign(st.plots[0],{crop:null,w:false,t:0})`,
@@ -772,6 +774,16 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'creamery', c: 3, r: 26, q: [{ k: 'cheese', s: 1, t: 2 }, { k: 'butter', s: 2, t: 9e15 }] }); },
     steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='creamery'))` }, { wait: 600 }, { click: 'Collect' }],
   },
+  // the red X on a running batch and its question
+  'mill-cancel': {
+    pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 1; },
+    setup: `st.mill.q=[9e15];st.mill.first0=750000`, // a batch in the save itself would be read as bread from before the Bakery
+    steps: [{ eval: `__G.ui.openMill()` }, { wait: 600 }, { eval: `${redX}[0].onTap()` }, { wait: 600 }, { click: 'Cancel it' }],
+  },
+  'bakery-cancel-waiting': {
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 8e15, t: 9e15 }, { k: 'bread', s: 9e15, t: 9e15 + 600000 }] }); s.items.flour = 1; },
+    steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='bakery'))` }, { wait: 600 }, { eval: `${redX}[1].onTap()` }, { wait: 600 }, { click: 'Cancel it' }],
+  },
   // the Book: its buttons do what the buildings' own menus do
   'book-redo-bread': {
     pre: (s) => { Object.assign(s, { level: 8, xp: 0, last: { bakery: 'bread' } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [] }); s.items.flour = 5; },
@@ -1152,6 +1164,8 @@ const NODE = {
   'bakery-bake-bread': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'bakery'), 'bread'),
   'creamery-make-cheese': (a, st) => a.actWsMake(st.deco.find((o) => o.k === 'creamery'), 'cheese'),
   'creamery-collect': (a, st) => [a.actWsCollect(st.deco.find((o) => o.k === 'creamery')), a.levelUps()],
+  'mill-cancel': (a, st) => a.actProdCancel('mill', st.mill.q[0]),
+  'bakery-cancel-waiting': (a, st) => { const o = st.deco.find((x) => x.k === 'bakery'); return a.actProdCancel('bakery', o.q[1].t, o); },
   'book-redo-bread': (a) => a.redoMax(['bakery']),
   'book-restart-all': (a) => a.redoMax(a.PRODS),
   'book-collect-all': (a) => [...['mill', 'coop', 'barn', 'bakery'].map((k) => a.actProdCollect(k)), a.levelUps()],
