@@ -81,9 +81,11 @@ const orderLines=o=>o?(o.lines||[{crop:o.crop,qty:o.qty}]):[];
 /* A new villager order once the wait is over (after the tutorial). Returns the order, or null. */
 function orderTick(tn=now()){const st=G.st;if(st.tut>=99&&!st.order&&tn>st.nextOrder){st.order=makeOrder();return st.order}return null}
 /* Hand over the order's items. mul 2 = the bonus-gold ad. */
-function actFulfilOrder(mul=1){const st=G.st,o=st.order;if(!o||orderLines(o).some(l=>(st.items[l.crop]||0)<l.qty))return{ok:false,why:'short'};if(mul!==1&&(mul!==AD_ORDER_MUL||adsLeft()<=0))return{ok:false,why:'ads'};qProg('order');const fr=st.tut>=99&&st.level>=FR_UNLOCK?frGain(o.who,(orderLines(o).find(l=>vill(o.who).likes.includes(l.crop))||o).crop):null;
+function actFulfilOrder(mul=1){const st=G.st,o=st.order;if(!o||orderLines(o).some(l=>(st.items[l.crop]||0)<l.qty))return{ok:false,why:'short'};if(mul!==1&&(mul!==AD_ORDER_MUL||adsLeft()<=0))return{ok:false,why:'ads'};qProg('order');const fr=st.tut>=99&&st.level>=FR_UNLOCK?frGain(o.who,(orderLines(o).find(l=>vill(o.who).likes.includes(l.crop))||o).crop):null;if(fr&&fr.ups.length)spotsSettle();/* the first heart brings the mailbox */
   orderLines(o).forEach(l=>{st.items[l.crop]-=l.qty});const g=o.gold*mul;if(mul>1){shopDaily();st.shop.ads++;st.shop.stamps=stamps()+1}st.gold+=g;st.xp+=o.xp;st.order=null;st.nextOrder=now()+(20+grand()*25)*1000;
   return{ok:true,order:o,gold:g,xp:o.xp,fr}}
+/* Open the oldest letter in the mailbox: the gift of that heart (FR_GIFTS) is handed over now, once. */
+function actOpenLetter(){const m=(G.st.mail||[]).shift();if(!m)return{ok:false,why:'none'};const g=FR_GIFTS[m.who][m.h-1];giveGift(g);return{ok:true,who:m.who,h:m.h,g}}
 /* Hand in a full stamp card for its piece (k = the pick, once every piece is earned): it waits in the Build list. Extra stamps start the next card. */
 function actStampCard(k){const st=G.st,id=stampNext()||k;if(stamps()<STAMP_CARD)return{ok:false,why:'stamps'};if(!STAMP_DECO.includes(id))return{ok:false,why:'pick'};
   st.shop.stamps-=STAMP_CARD;st.shop.stampGot=(st.shop.stampGot||0)+1;st.festOwn=st.festOwn||{};st.festOwn[id]=(st.festOwn[id]||0)+1;return{ok:true,k:id}}
@@ -241,7 +243,7 @@ function actRestoreDeco(rc){const st=G.st;if(!canBack(rc))return{ok:false,why:'n
 const backFree=rc=>tileFree(...rc.at,rc.d)&&!(rc.d.sprk&&(plotAt(...rc.at)||{}).crop);
 function putBack(rc){const st=G.st,{o,d}=rc;if(rc.to==='store')st.store.splice(st.store.indexOf(o),1);else if(rc.to==='fest')st.festOwn[d.k]--;[o.c,o.r]=rc.at;st.deco.push(o);if(d.sprk)clearPlot(o.c,o.r);rc.back=1}
 /* A building goes into storage: it keeps working, and must be placed again (actPlaceBuilding) before Build mode closes. The farmhouse, the bin and the town pieces too. */
-function actStoreBuilding(k){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};layMark();(st.away=st.away||{})[k]=[b[1],b[2]];applyBpos();return{ok:true,k,from:st.away[k]}}
+function actStoreBuilding(k){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(k==='mail')return{ok:false,why:'fixed'};/* the mailbox only moves */const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};layMark();(st.away=st.away||{})[k]=[b[1],b[2]];applyBpos();return{ok:true,k,from:st.away[k]}}
 /* Undo of actPlaceBuilding for one from storage: back into it, with the place it remembers */
 function actUnplaceBuilding(rc){const st=G.st;if(!rc||!rc.ok||rc.back||!rc.from||!bList().some(x=>x[0]===rc.k))return{ok:false,why:'none'};(st.away=st.away||{})[rc.k]=rc.from;rc.back=1;applyBpos();return{ok:true,k:rc.k}}
 /* Move a building (farmhouse, bin and quest board included) so its anchor tile (bCell) is c,r. */
@@ -249,9 +251,10 @@ function actMoveBuilding(k,c,r,keep){const st=G.st;if(st.tut<99)return{ok:false,
   const [x,y]=bAt(k,c,r),m=G.movB;G.movB=k;const free=bFree(k,x,y,keep);G.movB=m;if(!free)return{ok:false,why:'blocked'};st.bpos=st.bpos||{};st.bpos[k]=[x,y];applyBpos();bClearNat(k,x,y);return{ok:true,x,y}}
 /* The Blacksmith, the pet bed and the town pieces turn up by themselves at their levels, the order stand on farms from before it: where the player already built on the usual
    spot, each takes the nearest free one. A stand moved before it had its own front row does the same when something stands there. */
-function spotsSettle(){const st=G.st,m=G.movB;[...TOWN_K.map(k=>[k,townPieceOn(k)])/* first: they give way to a stand the player moved */,['stand',true],['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()]].forEach(([k,on])=>{const own=st.bpos&&st.bpos[k];if(!on||bAway(k)||(own&&k!=='stand'))return;const [x,y]=own||BDEF[k],t=bTiles(k,x,y);G.movB=k;
+function spotsSettle(){const st=G.st,m=G.movB;[...TOWN_K.map(k=>[k,townPieceOn(k)])/* first: they give way to a stand the player moved */,['stand',true],['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()],['mail',mailOn()]].forEach(([k,on])=>{const own=st.bpos&&st.bpos[k];if(!on||bAway(k)||(own&&k!=='stand'))return;const [x,y]=own||(k==='mail'?mailHome():BDEF[k]),t=bTiles(k,x,y);G.movB=k;
     let ok=true;for(let r=t[1];r<=t[3];r++)for(let c=t[0];c<=t[2];c++)if(!tileFree(c,r,{k:'_b',nonat:1}))ok=false; /* a tree beside the usual spot was always there */
     if(!ok){const at=nearTile(...bCell(k,x,y),(c,r)=>bFree(k,...bAt(k,c,r)));if(at){st.bpos=st.bpos||{};st.bpos[k]=bAt(k,at[0],at[1]);bClearNat(k,...st.bpos[k]);applyBpos()}}
+    else if(k==='mail'){/* it stays there when the farmhouse moves later */st.bpos=st.bpos||{};st.bpos.mail=[x,y];applyBpos()}
     else if(TOWN_K.includes(k))bClearNat(k,x,y)/* free, no prompt (Rob's plan) */});G.movB=m}
 /* ---- plots (Rob, Dec 21): move them anywhere, crop, water and timer included; put empty ones away and set them down again, free ---- */
 function actMovePlot(p,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!p||!st.plots.includes(p))return{ok:false,why:'unknown'};if(p.c===c&&p.r===r)return{ok:false,why:'same'};
@@ -322,7 +325,7 @@ function actLayBack(s){const st=G.st;if(!s||!s.deco||s.used)return{ok:false,why:
   set('festOwn',{...s.fest},Object.keys(s.fest).length);set('away',{...s.away},Object.keys(s.away).length);set('bpos',{...s.bpos},Object.keys(s.bpos).length);set('moved',{...s.moved},Object.keys(s.moved).length);set('cleared',s.cleared.slice(),s.cleared.length);if(!s.lay0)delete st.lay0;s.used=1;applyBpos();DECOR.length=0;DECOR.push(...s.nat.map(([o,x,y])=>{o.x=x;o.y=y;return o}));return{ok:true}}
 /* ---- take away everything of one sort (Rob, Dec 23): buildings (with the farmhouse and the town pieces), farm pieces, decorations, plots, or all of it ---- */
 const layType=o=>{const d=decoOf(o.k);return bigPiece(d)?'bld':isBuild(d)?'farm':'deco'},
-  /* plots take the sprinklers standing on them along */typeOf=t=>{const st=G.st,all=t==='all';return{b:all||t==='bld'?bList().map(x=>x[0]):[],d:st.deco.filter(o=>all||layType(o)===t||(t==='plot'&&o.k==='sprinkler'&&plotAt(o.c,o.r))),p:all||t==='plot'?st.plots.slice():[]}},
+  /* plots take the sprinklers standing on them along */typeOf=t=>{const st=G.st,all=t==='all';return{b:all||t==='bld'?bList().map(x=>x[0]).filter(k=>k!=='mail'):[],d:st.deco.filter(o=>all||layType(o)===t||(t==='plot'&&o.k==='sprinkler'&&plotAt(o.c,o.r))),p:all||t==='plot'?st.plots.slice():[]}},
   typeN=t=>{const x=typeOf(t);return x.b.length+(t==='plot'?0:x.d.length)+x.p.length};
 function actRemoveType(t){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!['bld','farm','deco','plot','all'].includes(t))return{ok:false,why:'unknown'};const x=typeOf(t),n=typeN(t);if(!n)return{ok:false,why:'none'};const snap=laySnap();
   if(t!=='deco')layMark();x.d.forEach(lift);x.p.forEach(p=>actStorePlot(p));x.b.forEach(k=>actStoreBuilding(k));return{ok:true,t,n,snap}}
