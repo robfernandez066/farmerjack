@@ -1,0 +1,200 @@
+{
+ "case": "tailor-collect",
+ "src": "4bfa33820127",
+ "pre": "(s) => { Object.assign(s, { level: 21, xp: 0 }); s.deco.push({ k: 'loom', c: 3, r: 26, v: 2, q: [] }, { k: 'tailor', c: 7, r: 26, q: [{ k: 'sweater', s: 1, t: 2 }, { k: 'rug', s: 2, t: 9e15 }] }); }",
+ "steps": [
+  {
+   "eval": "__G.ui.openLoom(st.deco.find(o=>o.k==='tailor'))"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Collect"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 36200,
+     "after": 36265
+    },
+    {
+     "path": "items.sweater",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "deco.1.q.0.k",
+     "before": "sweater",
+     "after": "rug"
+    },
+    {
+     "path": "deco.1.q.0.s",
+     "before": 1,
+     "after": 2
+    },
+    {
+     "path": "deco.1.q.0.t",
+     "before": 2,
+     "after": 9000000000000000
+    },
+    {
+     "path": "deco.1.q.1",
+     "before": {
+      "k": "rug",
+      "s": 2,
+      "t": 9000000000000000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "made.sweater",
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "jar": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 3
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 36200,
+     "after": 36265
+    },
+    {
+     "path": "items.sweater",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "deco.1.q.0.k",
+     "before": "sweater",
+     "after": "rug"
+    },
+    {
+     "path": "deco.1.q.0.s",
+     "before": 1,
+     "after": 2
+    },
+    {
+     "path": "deco.1.q.0.t",
+     "before": 2,
+     "after": 9000000000000000
+    },
+    {
+     "path": "deco.1.q.1",
+     "before": {
+      "k": "rug",
+      "s": 2,
+      "t": 9000000000000000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "made.sweater",
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "jar": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 3
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "xp",
+     "before": 36200,
+     "after": 36265
+    },
+    {
+     "path": "items.sweater",
+     "before": 0,
+     "after": 1
+    },
+    {
+     "path": "deco.1.q.0.k",
+     "before": "sweater",
+     "after": "rug"
+    },
+    {
+     "path": "deco.1.q.0.s",
+     "before": 1,
+     "after": 2
+    },
+    {
+     "path": "deco.1.q.0.t",
+     "before": 2,
+     "after": 9000000000000000
+    },
+    {
+     "path": "deco.1.q.1",
+     "before": {
+      "k": "rug",
+      "s": 2,
+      "t": 9000000000000000
+     }
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "made.sweater",
+     "after": 1
+    },
+    {
+     "path": "stats",
+     "after": {
+      "jar": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "level": 3
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

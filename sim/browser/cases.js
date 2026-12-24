@@ -775,14 +775,15 @@ Object.assign(CASES, {
     steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='creamery'))` }, { wait: 600 }, { click: 'Collect' }],
   },
   // the red X on a running batch and its question
+  // the question takes no answer in its first moment (double taps), so it opens a moment earlier on the game's clock
   'mill-cancel': {
     pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 1; },
     setup: `st.mill.q=[9e15];st.mill.first0=750000`, // a batch in the save itself would be read as bread from before the Bakery
-    steps: [{ eval: `__G.ui.openMill()` }, { wait: 600 }, { eval: `${redX}[0].onTap()` }, { wait: 600 }, { click: 'Cancel it' }],
+    steps: [{ eval: `__G.ui.openMill()` }, { wait: 600 }, { eval: '__fjClock.add(-800)' }, { eval: `${redX}[0].onTap()` }, { wait: 600 }, { eval: '__fjClock.add(800)' }, { click: 'Cancel it' }],
   },
   'bakery-cancel-waiting': {
     pre: (s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 8e15, t: 9e15 }, { k: 'bread', s: 9e15, t: 9e15 + 600000 }] }); s.items.flour = 1; },
-    steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='bakery'))` }, { wait: 600 }, { eval: `${redX}[1].onTap()` }, { wait: 600 }, { click: 'Cancel it' }],
+    steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='bakery'))` }, { wait: 600 }, { eval: '__fjClock.add(-800)' }, { eval: `${redX}[1].onTap()` }, { wait: 600 }, { eval: '__fjClock.add(800)' }, { click: 'Cancel it' }],
   },
   // the Book: its buttons do what the buildings' own menus do
   'book-redo-bread': {
@@ -986,6 +987,14 @@ Object.assign(CASES, {
   'loom-make-cloth': {
     pre: (s) => { Object.assign(s, { level: 21, xp: 0 }); s.deco.push({ k: 'loom', c: 3, r: 26, q: [] }); s.items.wool = 4; },
     steps: [{ eval: `__G.ui.openLoom(st.deco.find(o=>o.k==='loom'))` }, { wait: 600 }, { click: 'Make', nth: 0 }],
+  },
+  'tailor-make-rug': {
+    pre: (s) => { Object.assign(s, { level: 21, xp: 0 }); s.deco.push({ k: 'loom', c: 3, r: 26, lv: 2, v: 2, q: [] }, { k: 'tailor', c: 7, r: 26, q: [] }); s.items.cloth = 4; },
+    steps: [{ eval: `__G.ui.openLoom(st.deco.find(o=>o.k==='tailor'),'rug')` }, { wait: 600 }, { click: 'Make', nth: 0 }],
+  },
+  'tailor-collect': {
+    pre: (s) => { Object.assign(s, { level: 21, xp: 0 }); s.deco.push({ k: 'loom', c: 3, r: 26, v: 2, q: [] }, { k: 'tailor', c: 7, r: 26, q: [{ k: 'sweater', s: 1, t: 2 }, { k: 'rug', s: 2, t: 9e15 }] }); },
+    steps: [{ eval: `__G.ui.openLoom(st.deco.find(o=>o.k==='tailor'))` }, { wait: 600 }, { click: 'Collect' }],
   },
   'upgrade-greenhouse': {
     pre: (s) => { Object.assign(s, { level: 18, xp: 0, gold: 900, nails: 3 }); s.deco.push({ k: 'greenhouse', c: 3, r: 26, s: [null, null, null, null] }); s.lum.planks = 4; },
@@ -1251,6 +1260,8 @@ const NODE = {
   'sheep-buy-refused-nails': (a) => a.actBuySheep(),
   'barn-feed-sheep': (a) => a.actFeedBarn(),
   'loom-make-cloth': (a, st) => a.actWsMake(DK(st, 'loom'), 'cloth'),
+  'tailor-make-rug': (a, st) => a.actWsMake(DK(st, 'tailor'), 'rug'),
+  'tailor-collect': (a, st) => [a.actWsCollect(DK(st, 'tailor')), a.levelUps()],
   'upgrade-greenhouse': (a, st) => a.actUpgrade('deco', DK(st, 'greenhouse')),
   // Phase 3D
   'wagon-arrive': (a, st) => { st.wagon.pd = '2000-01-01'; return a.wagHere(); },

@@ -5,14 +5,14 @@ const assert = require('node:assert');
 const { postTut } = require('./helpers');
 
 const copy = (x) => JSON.parse(JSON.stringify(x));
-const PLACES = { bakery: [2, 30], creamery: [8, 30], loom: [14, 30], greenhouse: [2, 36] };
+const PLACES = { bakery: [2, 30], creamery: [8, 30], loom: [14, 30], tailor: [14, 36], greenhouse: [2, 36] };
 function farm(set) {
   const s = postTut(), st = s.st;
   Object.assign(st, { level: 28, xp: s.api.xpFor(28), gold: 5000 });
   for (const k of ['mill', 'coop', 'barn', 'kitch']) { st[k].built = true; st[k].first = false; }
   st.barn.sheep = [0, 0]; st.mill.lv = 2;
   for (const [k, [c, r]] of Object.entries(PLACES)) st.deco.push({ k, c, r, ...(k === 'greenhouse' ? {} : { q: [], f1: 1 }) });
-  Object.assign(st.items, { wheat: 90, flour: 30, milk: 30, wool: 30, strawberry: 30 });
+  Object.assign(st.items, { wheat: 90, flour: 30, milk: 30, wool: 30, cloth: 30, strawberry: 30 });
   if (set) set(st, (k) => st.deco.find((o) => o.k === k));
   s.sync();
   return s;
@@ -23,6 +23,7 @@ const RUN = {
   mill: (s) => [['actBake'], (st) => st.mill.q], kitch: (s) => [['actCook', 'jam'], (st) => st.kitch.q.map((x) => x.e)],
   bakery: (s) => [['actWsMake', piece(s, 'bakery'), 'bread'], () => piece(s, 'bakery').q.map((x) => x.t)], creamery: (s) => [['actWsMake', piece(s, 'creamery'), 'cheese'], () => piece(s, 'creamery').q.map((x) => x.t)],
   loom: (s) => [['actWsMake', piece(s, 'loom'), 'cloth'], () => piece(s, 'loom').q.map((x) => x.t)],
+  tailor: (s) => [['actWsMake', piece(s, 'tailor'), 'rug'], () => piece(s, 'tailor').q.map((x) => x.t)],
   greenhouse: (s) => [['actGhPlant', piece(s, 'greenhouse'), 'orchid'], () => piece(s, 'greenhouse').s.map((x) => x && x.t + s.api.ghMs(x.k, x.m))],
   coop: () => [['actFeedCoop'], (st) => st.coop.hens], barn: () => [['actFeedBarn'], (st) => st.barn.cows], sheep: () => [['actFeedBarn'], (st) => st.barn.sheep],
 };

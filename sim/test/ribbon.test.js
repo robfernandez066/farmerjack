@@ -15,7 +15,7 @@ function fill(s) {
   for (const k of Object.keys(a.FISH)) st.fish.log[k] = 1;
   st.friend = Object.fromEntries(a.VILLS.map((v) => [v.id, a.HEART_PTS[4]]));
   for (const k of ['mill', 'coop', 'barn', 'kitch']) Object.assign(st[k], { built: true, lv: a.bTopLv(k) - 1 });
-  st.bTop = Object.fromEntries(['bakery', 'creamery', 'loom', 'greenhouse', 'museum'].map((k) => [k, a.bTopLv(k)]));
+  st.bTop = Object.fromEntries(['bakery', 'creamery', 'loom', 'tailor', 'greenhouse', 'museum'].map((k) => [k, a.bTopLv(k)]));
   st.home = { tier: a.HOME_TIERS.length - 1 };
   st.hall = { cur: a.HALL.length, g: 0, it: {}, end: 0, done: Object.fromEntries(a.HALL.map((r) => [r.id, 1])), claimed: 1 };
   for (const w of a.WINGS) for (const k of w.l()) { const f = w.auto ? 'gold' : 'w'; (a.musSt()[f] = a.musSt()[f] || {})[k] = 1; }
@@ -30,7 +30,7 @@ function fill(s) {
 
 test('the lines come from the tables, once each', () => {
   const a = farm().api, n = Object.fromEntries(Array.from(a.RIB, (g) => [g.id, g.l().length]));
-  assert.deepStrictEqual(n, { fields: 15, pantry: 26, angler: 20, friends: 5, builder: 9, home: 10, work: 12, show: 11 });
+  assert.deepStrictEqual(n, { fields: 15, pantry: 26, angler: 20, friends: 5, builder: 10, home: 10, work: 12, show: 11 });
   for (const g of a.RIB) { const ids = Array.from(g.l(), (l) => l[0]); assert.strictEqual(new Set(ids).size, ids.length, g.id); }
   const all = Array.from(a.RIB).flatMap((g) => (g.id === 'fields' || g.id === 'pantry' ? Array.from(g.l(), (l) => l[0]) : [])).sort();
   assert.deepStrictEqual(all, Array.from(new Set([...Object.keys(a.CROPS), ...Object.keys(a.GOODS)])).filter((k) => !a.ORES.includes(k)).sort(), 'every crop and good but ore and gems');

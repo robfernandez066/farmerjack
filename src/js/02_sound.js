@@ -68,7 +68,7 @@ const Snd={ctx:null,
     if(k.startsWith('flowerbed')){this.noise({type:'highpass',f:2500,f2:4000,d:.18,v:.06});this.noise({type:'lowpass',f:600,d:.07,v:.2});this.tone({f:this.n(88)*p,type:'triangle',d:.3,v:.06,t:.05});this.tone({f:this.n(95)*p,d:.25,v:.03,t:.12});return}
     this.noise({type:'lowpass',f:800,d:.06,v:.25});this.tone({f:150,f2:90,d:.12,v:.2});[84,91].forEach((m,j)=>this.tone({f:this.n(m),type:'triangle',d:.35,v:.05,t:.06+j*.08}))},
   /* Rob's building pack (Dec 18): each production building has its own sound when the player taps it open (once per open, not on re-renders) */
-  bldOpen(k){const c=this.ctx,n='building_'+k+'_open';if(!c||!(this.bufs&&this.bufs[n]))return;this.uiDed();if(this.sigSrc){try{this.sigSrc.stop(c.currentTime+.08)}catch(e){}this.sigSrc=null}if(this.smp(n,1,0,.25)){this.sigSrc=this.lastSrc;this.sigT=c.currentTime}},
+  bldOpen(k){const c=this.ctx,n='building_'+(k==='tailor'?'loom':k)+'_open';if(!c||!(this.bufs&&this.bufs[n]))return;this.uiDed();if(this.sigSrc){try{this.sigSrc.stop(c.currentTime+.08)}catch(e){}this.sigSrc=null}if(this.smp(n,1,0,.25)){this.sigSrc=this.lastSrc;this.sigT=c.currentTime}},
   anvil(){if(!this.smp('farm_nail_buy',1,0,.1))this.tone({f:1900,d:.06,v:.05})},
   decoRemove(){this.uiDed();if(this.smp('build_remove_item',1,0,.06))return;this.tone({f:900,f2:420,d:.1,v:.1});this.noise({f:1600,f2:500,q:.9,d:.14,v:.07,t:.02})},
   // rain = soft filtered noise + the odd drip; snow = a hush of wind. Separate from the fishing/woods ambience slot

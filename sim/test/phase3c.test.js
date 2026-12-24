@@ -122,7 +122,7 @@ test('sheep: L21, a barn, the full price, once; wool feeds the Loom', () => {
   assert.ok(s.do('actBuySheep').ok);
   refused(s, 'has', 'actBuySheep');
   const loom = place(s, 'loom');
-  for (let i = 0; i < 2; i++) { s.st.items.wheat = 100; assert.ok(s.do('actFeedBarn').ok); s.advance(HOUR); assert.strictEqual(s.do('actCollectMilk').wool, a.SHEEP_N); }
+  for (let i = 0; i < 2; i++) { s.st.items.wheat = 100; assert.ok(s.do('actFeedBarn').ok); s.advance(HOUR); assert.strictEqual(s.do('actCollectMilk').wool, a.SHEEP_N * a.WOOL_N); }
   assert.ok(s.do('actWsMake', loom, 'cloth').ok);
   s.advance(HOUR);
   assert.deepStrictEqual(Array.from(s.do('actWsCollect', loom).got), ['cloth']);

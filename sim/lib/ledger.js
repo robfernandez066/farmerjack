@@ -151,7 +151,7 @@ const LEDGER = {
   },
   /* Cancel one batch: back comes exactly what starting it costs, one batch is gone, and no other batch gets shorter than its own time */
   actProdCancel: ({ a, prev, st, args: [k, e, o, slot], res }) => {
-    const tn = a.now(), c = a.batchCost(k, res.item), out = [], delta = [...c.needs.map(([i, n]) => [`items.${i}`, n]), ['gold', c.gold], ['xp', 0]];
+    const tn = a.now(), c = a.batchCost(k, res.item, e, o && prev.deco[at(st, o)]), out = [], delta = [...c.needs.map(([i, n]) => [`items.${i}`, n]), ['gold', c.gold], ['xp', 0]];
     if (!(e > tn)) out.push('a finished batch was cancelled');
     const pen = { coop: ['coop', 'hens'], barn: ['barn', 'cows'], sheep: ['barn', 'sheep'] }[k], di = pen || k === 'mill' || k === 'kitch' ? -1 : at(st, o);
     if (pen || k === 'greenhouse') {

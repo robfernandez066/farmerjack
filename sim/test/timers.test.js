@@ -23,9 +23,9 @@ test('the approved times, in minutes', () => {
   assert.deepStrictEqual(min(a.CREAM_R), { cheese: 30, butter: 15 });
   assert.deepStrictEqual([a.EGG_MS, a.MILK_MS, a.FLOUR_MS].map((x) => x / MIN), [10, 15, 12.5]);
   // not part of the change
-  assert.deepStrictEqual(min(a.LOOM_R), { cloth: 10, sweater: 15, rug: 20 });
+  assert.deepStrictEqual([min(a.LOOM_R), min(a.TAILOR_R)], [{ cloth: 20 }, { sweater: 30, rug: 45 }]);
   assert.deepStrictEqual(plain(a.EXO_R.map((k) => a.RECIPES[k].ms / MIN)), [10, 15, 15, 10]);
-  assert.deepStrictEqual([a.WOOL_MS / MIN, a.FLOUR_FIRST_MS, a.BAKE_FIRST_MS], [10, 15000, 15000]);
+  assert.deepStrictEqual([a.WOOL_MS / MIN, a.FLOUR_FIRST_MS, a.BAKE_FIRST_MS], [20, 15000, 15000]);
 });
 
 test('a hen eats 2 and lays 2, a cow eats 4 and gives 2, the XP is per item', () => {
@@ -89,8 +89,8 @@ test('the welcome-back count matches what is collected', () => {
 
 test('welcome-back also lists finished bread, cheese, cloth and wool, and only what is finished', () => {
   const s = farm(), t0 = s.now, st = JSON.parse(JSON.stringify(s.st)), q = (k, m) => ({ k, s: t0, t: t0 + m * MIN });
-  st.deco.push({ k: 'bakery', c: 3, r: 18, f1: 1, q: [q('bread', 10), q('bread', 20), q('pie', 200)] }, { k: 'creamery', c: 6, r: 18, q: [q('cheese', 30)] }, { k: 'loom', c: 9, r: 18, q: [q('cloth', 10)] });
+  st.deco.push({ k: 'bakery', c: 3, r: 18, f1: 1, q: [q('bread', 10), q('bread', 20), q('pie', 200)] }, { k: 'creamery', c: 6, r: 18, q: [q('cheese', 30)] }, { k: 'loom', c: 9, r: 18, q: [q('cloth', 10)] }, { k: 'tailor', c: 12, r: 18, q: [q('rug', 10), q('sweater', 200)] });
   st.barn.sheep = [t0 + 10 * MIN, t0 + 200 * MIN]; st.barn.wool = 1;
   const t = new Simulation({ seed: 1, start: t0 + 60 * MIN, save: st }), got = Object.fromEntries(plain(t.api.makeRecap(t0).rows).map((r) => [r.ico, r.n]));
-  assert.deepStrictEqual([got.item_bread, got.item_cheese, got.item_cloth, got.item_wool, got.item_pie], [2, 1, 1, 2, undefined]);
+  assert.deepStrictEqual([got.item_bread, got.item_cheese, got.item_cloth, got.item_wool, got.item_rug, got.item_pie], [2, 1, 1, 1 + s.api.WOOL_N, 1, undefined]);
 });

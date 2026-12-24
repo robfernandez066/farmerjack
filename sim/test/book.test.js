@@ -5,26 +5,26 @@ const assert = require('node:assert');
 const { postTut } = require('./helpers');
 
 const copy = (x) => JSON.parse(JSON.stringify(x));
-const PLACES = { bakery: [2, 30], creamery: [8, 30], loom: [14, 30], greenhouse: [2, 36], beehive: [20, 30], tree_apple: [24, 34] };
+const PLACES = { bakery: [2, 30], creamery: [8, 30], loom: [14, 30], tailor: [14, 36], greenhouse: [2, 36], beehive: [20, 30], tree_apple: [24, 34] };
 function farm(set) {
   const s = postTut(), st = s.st, n = s.api.now();
   Object.assign(st, { level: 28, xp: s.api.xpFor(28), gold: 5000 });
   for (const k of ['mill', 'coop', 'barn', 'kitch']) st[k].built = true;
   st.barn.sheep = [0, 0];
-  for (const [k, [c, r]] of Object.entries(PLACES)) st.deco.push({ k, c, r, ...(['bakery', 'creamery', 'loom'].includes(k) ? { q: [] } : {}) });
-  Object.assign(st.items, { wheat: 60, flour: 30, milk: 20, wool: 20, strawberry: 20 });
+  for (const [k, [c, r]] of Object.entries(PLACES)) st.deco.push({ k, c, r, ...(['bakery', 'creamery', 'loom', 'tailor'].includes(k) ? { q: [] } : {}) });
+  Object.assign(st.items, { wheat: 60, flour: 30, milk: 20, wool: 20, cloth: 20, strawberry: 20 });
   if (set) set(st, n, (k) => st.deco.find((o) => o.k === k));
   s.sync();
   return s;
 }
 const full = () => farm((st, n, at) => {
   st.mill.out = 6; st.coop.out = 2; st.barn.out = 1; st.barn.wool = 2; st.kitch.out.jam = 2;
-  at('bakery').q = [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: n, t: n + 9e5 }]; at('creamery').q = [{ k: 'cheese', s: 1, t: 2 }]; at('loom').q = [{ k: 'cloth', s: 1, t: 2 }];
+  at('bakery').q = [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: n, t: n + 9e5 }]; at('creamery').q = [{ k: 'cheese', s: 1, t: 2 }]; at('loom').q = [{ k: 'cloth', s: 1, t: 2 }]; at('tailor').q = [{ k: 'rug', s: 1, t: 2 }];
   at('greenhouse').s = [{ k: 'cocoa', t: 1, m: 1 }, null, null, null]; Object.assign(at('beehive'), { h: 2, t: n }); Object.assign(at('tree_apple'), { p: n - 9e7, f: n - 9e7 });
 });
 const OWN = {
   mill: ['actCollectFlour'], coop: ['actCollectEggs'], barn: ['actCollectMilk'], kitch: ['actCollectKitchen'], bakery: ['actWsCollect', 'bakery'], creamery: ['actWsCollect', 'creamery'],
-  loom: ['actWsCollect', 'loom'], greenhouse: ['actGhCollect', 'greenhouse'], beehive: ['actCollectHoney', 'beehive'], fruit: ['actPickFruit', 'tree_apple'],
+  loom: ['actWsCollect', 'loom'], tailor: ['actWsCollect', 'tailor'], greenhouse: ['actGhCollect', 'greenhouse'], beehive: ['actCollectHoney', 'beehive'], fruit: ['actPickFruit', 'tree_apple'],
 };
 const piece = (s, k) => (k ? [s.st.deco.find((o) => o.k === k)] : []);
 
@@ -38,7 +38,7 @@ test('collecting from the Book equals collecting at each building', () => {
 });
 
 test('Make again equals starting the same recipe in the menu', () => {
-  const last = { kitch: 'jam', bakery: 'bread', creamery: 'cheese', loom: 'cloth', greenhouse: 'coffee' };
+  const last = { kitch: 'jam', bakery: 'bread', creamery: 'cheese', loom: 'cloth', tailor: 'sweater', greenhouse: 'coffee' };
   const own = { mill: ['actBake'], coop: ['actFeedCoop'], barn: ['actFeedBarn'], kitch: ['actCook', 'jam'] };
   for (const k of ['mill', 'coop', 'barn', ...Object.keys(last)]) {
     const mk = () => farm((st) => { st.last = copy(last); }), a = mk(), b = mk();
@@ -117,7 +117,7 @@ test('the dot on the Book button shows exactly while the Book has something to c
   // each building alone: off while it works, on once its time has passed, also when the game was closed meanwhile
   const soon = {
     mill: (st, t) => { st.mill.q = [t]; }, coop: (st, t) => { st.coop.hens[0] = t; }, barn: (st, t) => { st.barn.cows[0] = t; }, kitch: (st, t) => { st.kitch.q = [{ r: 'jam', e: t }]; },
-    bakery: (st, t, at, n) => { at('bakery').q = [{ k: 'bread', s: n, t }]; }, loom: (st, t, at, n) => { at('loom').q = [{ k: 'cloth', s: n, t }]; },
+    bakery: (st, t, at, n) => { at('bakery').q = [{ k: 'bread', s: n, t }]; }, loom: (st, t, at, n) => { at('loom').q = [{ k: 'cloth', s: n, t }]; }, tailor: (st, t, at, n) => { at('tailor').q = [{ k: 'rug', s: n, t }]; },
     beehive: (st, t, at, n) => { Object.assign(at('beehive'), { h: 0, t: n }); }, greenhouse: (st, t, at, n) => { at('greenhouse').s = [{ k: 'cocoa', t: n, m: 1 }, null, null, null]; },
   };
   const idle = (st, n, at) => { st.mill.q = []; st.mill.out = 0; Object.assign(at('beehive'), { h: 0, t: n }); Object.assign(at('tree_apple'), { p: n, f: n }); };
