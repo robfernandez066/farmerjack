@@ -122,7 +122,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | --- | --- |
 | `gold-nonneg` | Gold is a whole number, never negative |
 | `inventory-nonneg` | Gold, items, seeds, fish, logs, planks, nails, tokens, building outputs, pet materials: real numbers only (strings like `"5"`, `null`, booleans and objects are rejected), never negative, fractional or NaN |
-| `stamina-cap` | Fishing stamina, woods energy, mine energy within 0..max |
+| `stamina-cap` | Fishing stamina, woods energy, mine energy within 0..max (since Dec 23 two times the old maximum, `STORE` in 00_config.js) |
 | `level-matches-xp` | Level never ahead of XP |
 | `unlock-gates` | Mill, Coop, Barn, Kitchen, expansions, fishing, woods, mine, Blacksmith never used before their unlock level |
 | `claims-within-earned` | Achievement and fish journal rewards never claimed beyond what was earned |
