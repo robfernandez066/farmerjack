@@ -64,7 +64,8 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
 /* PLAYTEST SAVES ONLY (Rob, Dec 24): delete this function and its call in loadState before the public release. The Monger sold 5 ranks of the boosts that are now
    researched; each rank over his 2 becomes the two studies worth the same. Nothing is refunded and no bonus changes. */
 function studyFromRanks(s){const B=s.fish.boost;Object.entries(STUDY).forEach(([row,R])=>{const top=BOOSTS[R.boost].costs.length,over=(B[R.boost]||0)-top;if(over<=0)return;
-  s.study=s.study||{n:{},run:null};s.study.n[row]=Math.min(R.gold.length,(s.study.n[row]||0)+2*over);B[R.boost]=top})}
+  s.study=s.study||{n:{},run:null};s.study.n[row]=Math.min(R.gold.length,(s.study.n[row]||0)+2*over);B[R.boost]=top;
+  /* nothing left to study in this row */const r=s.study.run;if(r&&r.row===row&&s.study.n[row]>=R.gold.length)s.study.run=null})}
 /* A farm that bought the last expansion while it gave 6 plots has 52: it gives back the plots over PLOT_MAX (Rob, Dec 23: 50 for everyone). First the ones out of
    reach of every sprinkler, the loosest first (fewest plots beside it), so two lined-up sprinklers keep their fields whole; then stored ones; then the empty ones.
    Never one under a sprinkler. Nothing growing is lost: a ripe crop goes to the inventory (a golden one pays its gold), an unripe one gives its seed back. */
@@ -328,8 +329,9 @@ function lumEn(){const l=G.st.lum,tn=now();if(l.en<EN_MAX)l.en=Math.min(EN_MAX,l
 function lumDaily(){const l=G.st.lum,k=dayKey();if(l.day===k)return false;l.day=k;l.adUsed=false;save();return true}
 function rollFell(){const l=G.st.lum,ax=AXES[l.axe],glow=l.glow;const logs=glow?10:ax.lmin+Math.floor(grand()*(ax.lmax-ax.lmin+1));const plank=glow||l.first||l.force||grand()<ax.plank+jb('crystal_pike')+pb('plank');return{logs,plank:plank?1:0,first:l.first,glow}}
 // ---- fishing helpers ----
-/* ---- research (STUDY): st.study.n = studies collected per row, .run = {row,end} the one being studied. Both stay as they are while the Museum is put away ---- */
-const studyN=row=>(((G.st&&G.st.study)||{}).n||{})[row]||0,studyRun=()=>((G.st.study||{}).run)||null,studyReady=()=>{const r=studyRun();return !!r&&r.end<=now()};
+/* ---- research (STUDY): st.study.n = studies collected per row, .run = {row,end} the one being studied. Both stay as they are while the Museum is put away. With the clock
+   moved back, the running study never has longer to go than its own hours ---- */
+const studyN=row=>(((G.st&&G.st.study)||{}).n||{})[row]||0,studyRun=()=>{const r=(G.st.study||{}).run;if(!r)return null;const m=now()+STUDY[r.row].hrs[studyN(r.row)]*36e5;if(r.end>m)r.end=m;return r},studyReady=()=>{const r=studyRun();return !!r&&r.end<=now()};
 /* a farm boost in ranks: the Monger's, plus half a rank per study of its row */
 const fb=k=>((G.st&&G.st.fish&&G.st.fish.boost[k])||0)+Object.keys(STUDY).reduce((a,r)=>STUDY[r].boost===k?a+studyN(r)/2:a,0);
 const growMul=k=>(1-.04*fb('green')-toolV('can')-jb('minnow')-pb('grow')-(['rain','storm'].includes(weather())?jb('stormscale'):0)-(isNight()?jb('glowfin'):0)-(isMorn()?jb('mistfin'):0))*(k&&inSeason(k)?SEASON_FAST:1);

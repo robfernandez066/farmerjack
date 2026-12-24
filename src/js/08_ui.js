@@ -634,15 +634,15 @@ class UI extends BaseUI{
       ks.forEach((k,i)=>{const cy=i*(RH+G_)+RH/2,R=STUDY[k],n=studyN(k),x=studyNext(k),mine=!!run&&run.row===k,y3=cy+u(26);
         L.add([this.slice((x0+r1)/2,cy,W,RH,mine?'card2Sel':'card2'),this.img(x0+u(30),cy,R.icon,1),this.txt(tx,cy-u(37),R.name,16,N,{ox:0})]);
         R.gold.forEach((_,j)=>L.add(this.add.rectangle(r1-u(18)-(R.gold.length-1-j)*u(17),cy-u(37),u(12),u(10),j<n?0x74a958:0xd9c39a).setStrokeStyle(Math.max(1,Q),0x6e5338)));
-        if(x.why==='max'){L.add([this.fitW(this.ntxt(tx,cy+u(4),R.eff(n),14,GR,{ox:0}),bx-bw/2-u(6)-tx),this.img(bx,cy+u(2),'recOk',.4),this.txt(bx,cy+u(26),'Max',14,GR)]);return}
+        if(x.why==='max'){const ok=this.img(0,y3,'recOk',.4);ok.x=tx+ok.displayWidth/2;L.add([this.fitW(this.ntxt(tx,cy-u(12),R.eff(n),14,GR,{ox:0}),r1-u(8)-tx),ok,this.txt(ok.x+ok.displayWidth/2+u(6),y3,'Max',14,GR,{ox:0})]);return}
         L.add(this.fitW(this.ntxt(tx,cy-u(12),R.eff(n+1)+(n?` (now ${R.eff(n).match(/[\d.]+%/)[0]})`:''),14,B,{ox:0}),r1-u(8)-tx));
         if(mine&&!fin){const pw=r1-u(12)-u(66)-tx,sw=pw-Q*4,bar=this.add.rectangle(tx+Q*2,y3,1,u(6),0x74a958).setOrigin(0,.5),t=this.ntxt(r1-u(12),y3,'',16,N,{ox:1}),upd=()=>{const left=run.end-now();if(left<=0){re();return}bar.width=Math.max(1,sw*(1-left/x.ms));t.setText(fmtT(left))};
           L.add([this.slice(tx+pw/2,y3,pw,u(14),'strip2'),bar,t]);const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(this.modal!==c){ev.remove();return}upd()}});bar.width=Math.max(1,sw*(1-(run.end-now())/x.ms));t.setText(fmtT(run.end-now()));return}
         const go=mine||!x.why;
         if(mine)L.add(this.ntxt(tx,y3,'Finished',16,GR,{ox:0}));else{const co=this.img(0,y3,'coin',.3),p=this.txt(0,y3,String(x.gold),16,st.gold>=x.gold?GR:RD,{ox:0,num:true});co.x=tx+co.displayWidth/2;p.x=co.x+co.displayWidth/2+u(4);const h=this.ntxt(p.x+p.width+u(12),y3,x.ms/36e5+'h',16,B,{ox:0});L.add([co,p,h])}
-        const q=this.button(bx,y3,bw,GH,{label:mine?'Collect':x.why==='busy'?'Busy':'Start',size:14,style:mine?'btnA':go?'btnP':'btnD',color:mine?'#4a3324':go?'#193d21':'#807765',pitch:1.15,onTap:()=>{if(this.modal!==c||!this.sameSpot('study:'+k+n+mine))return;
+        const q=this.button(bx,y3,bw,GH,{label:mine?'Collect':x.why==='busy'?(fin?'Collect first':'Desk busy'):x.why==='gold'?'Need gold':'Start',size:14,style:mine?'btnA':go?'btnP':'btnD',color:mine?'#4a3324':go?'#193d21':'#807765',pitch:1.15,onTap:()=>{if(this.modal!==c||!this.sameSpot('study:'+k+n+mine))return;
           if(mine){const r=actCollectStudy();if(!r.ok)return;save();Snd.chime();Snd.level();haptic(15);if(G.farm.refreshHives)G.farm.refreshHives();re();this.toast(R.eff(r.rank)+'!');return}
-          if(!actStartStudy(k).ok)return;this.goldShown=st.gold;save();Snd.buy();haptic(12);this.refreshHud();re()}});q.enabled=go;L.add(q)});
+          if(!actStartStudy(k).ok)return;this.goldShown=st.gold;save();Snd.buy();haptic(12);this.refreshHud();re()}});this.fitW(q.label,bw-u(12));q.enabled=go;L.add(q)});
       L.refresh();if(at)L.to(at)}})}
   openWings(at,show){gEv('wings',this);const st=G.st,u=v=>this.u(v),N='#493126',B='#77634e',GR='#3d6b32',GH=u(44),G_=u(6),RH=u(76),M=musSt(),open=WINGS.filter(wingOpen).length;let L=null,c0=null;if((M.ws||0)<open){M.ws=open;save();if(G.farm.refreshHives)G.farm.refreshHives()}
     const re=id=>{const p=L.pos();this.closeModal(true);this.still(()=>this.openWings(p,id))},H=WINGS.length*(RH+G_)-G_;

@@ -94,6 +94,19 @@ test('old farms: ranks over 2 become studies once, with the same bonuses and no 
   assert.strictEqual(t.st.study, undefined, 'nothing to carry over'); assert.strictEqual(t.st.fish.boost.lucky, 1);
 });
 
+test('old farms: a row the carry-over fills lets go of its running study; other rows keep theirs', () => {
+  const s = farm(); assert.ok(s.do('actStartStudy', 'crops').ok); s.st.fish.boost.green = 5;
+  const t = reload(s); assert.deepStrictEqual(json(t.st.study), { n: { crops: 6 }, run: null }); assert.strictEqual(t.api.fb('green'), 5); assert.ok(t.do('actStartStudy', 'orders').ok);
+  const o = farm(); assert.ok(o.do('actStartStudy', 'orders').ok); o.st.fish.boost.green = 5; o.st.fish.boost.friendly = 3;
+  const p = reload(o); assert.deepStrictEqual(json(p.st.study), { n: { crops: 6, orders: 2 }, run: json(o.st.study.run) });
+  p.advance(24 * HOUR); assert.strictEqual(p.do('actCollectStudy').rank, 3); assert.deepStrictEqual([...t.violations, ...p.violations], []);
+});
+
+test('with the clock moved back a study never has longer to go than its own hours', () => {
+  const s = farm(); s.do('actStartStudy', 'crops'); s.st.study.run.end += 30 * 24 * HOUR;
+  assert.strictEqual(s.api.studyRun().end, s.now + 8 * HOUR); s.advance(8 * HOUR); assert.ok(s.do('actCollectStudy').ok);
+});
+
 test('a broken research save is caught', () => {
   for (const bad of [{ n: { crops: 7 }, run: null }, { n: { crops: 1.5 }, run: null }, { n: { fish: 1 }, run: null }, { n: { crops: 6 }, run: { row: 'crops', end: 0 } }, { n: {}, run: { row: 'crops', end: 9e15 } }]) {
     const s = farm(); s.st.study = bad; s.advance(1000); assert.ok(s.violations.some((v) => v.id === 'research'), JSON.stringify(bad));
