@@ -5,9 +5,9 @@
 const DASH_SP=52/* pixels a second */,DASH_MAX=26/* tiles: about 8 seconds */,DASH_GRASS=4/* a tile off the road counts as this many on it */;
 Object.assign(Farm.prototype,{
   /* the mailbox where it stands now, Dash already beside it when a letter waits (opening the farm replays no walk) */
-  buildMail(){this.mailGo=false;this.mailRt=0;this.mailCnt=mailN();if(!mailOn())return;
+  buildMail(){this.mailGo=false;this.mailRt=0;this.mailCnt=mailN();const was=this.dashWas;this.dashWas=null;if(!mailAt())return;
     const s=this.mailSpr=this.add.image(MAIL_X,MAIL_Y,'mailbox48',mailN()?1:0).setScale(.5).setOrigin(.5,1).setDepth(MAIL_Y);castShade(this,s);s.setInteractive(new Phaser.Geom.Rectangle(0,8,32,40),Phaser.Geom.Rectangle.Contains);
-    s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('mail',()=>this.mailTap())});this.mailLook();if(mailN())this.dashAt()},
+    s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('mail',()=>this.mailTap())});this.mailLook();if(was)this.dashBack(was.v);else if(mailN())this.dashAt()},
   mailLook(){const s=this.mailSpr,n=mailN();s.setFrame(n?1:0);if(!n&&this.mailBub){this.mailBub.destroy();this.mailBub=null}
     if(n&&!this.mailBub)this.mailBub=this.popBub(s.x,artTop(s,null,0,1)-BUB_GAP,[this.add.image(0,0,'mailbub48').setScale(.5).setOrigin(.5,1)],()=>this.bldTap('mail',()=>this.mailTap()),1,8,14)},
   /* the mailbox or Dash was tapped: he says his line, then the oldest letter opens */
@@ -15,21 +15,26 @@ Object.assign(Farm.prototype,{
     if(!mailN()){Snd.lid();this.tweens.killTweensOf(s);s.setAngle(0);this.tweens.add({targets:s,angle:{from:-4,to:4},duration:60,yoyo:true,repeat:2,onComplete:()=>s.setAngle(0)});return}
     Snd.tap(.9);if(!v||v.dir){G.ui.openLetter();return}
     this.mailGo=true;this.dashPose(v,0,1400);G.ui.say('dash',()=>v.scene?{x:v.x,y:v.y-22}:null,'One for you!',1500);G.ui.time.delayedCall(700,()=>{this.mailGo=false;if(!G.ui.modal&&!G.deco&&!G.ui.leaving&&this.sys.isActive())G.ui.openLetter()})},
-  mailTick(){if(!mailOn())return;const n=mailN();
+  mailTick(){if(!mailAt()){if(!mailOn())return;spotsSettle()}const n=mailN();
     if(!this.mailSpr){/* the first letter ever brings the mailbox */this.buildMail();if(this.dash){this.dash.destroy();this.dash=null}const s=this.mailSpr;s.setScale(.5,.05);this.tweens.add({targets:s,scaleY:.5,duration:420,ease:'Back.Out'});this.emDirt.explode(6,s.x,s.y-1);this.mailCnt=0;this.afterBuild()}
     if(n>this.mailCnt)Snd.mail();this.mailCnt=n;this.mailLook();
     const v=this.dash,t=this.time.now;
     if(n){if(v&&v.dir>0){v.dir=-1;v.j=v.i;if(!v.way.home)this.dashRoute(v)}else if(v&&v.bye){v.bye=0;v.rest=0}
       else if((!v||v.stuck)&&t>this.mailRt){this.mailRt=t+2000;if(v)this.dashRoute(v);else{const w=this.dashWay(...this.dashTile());if(w)this.dashSpawn(w)}}}
-    else if(v&&v.dir<0){v.dir=1;v.j=v.i}
+    else if(v&&v.dir<0){if(v.way.edge){v.dir=1;v.j=v.i}else this.dashRoute(v,1)}
     else if(v&&!v.dir){if(!v.bye){v.bye=t+1000;this.dashPose(v,1,1000)/* a salute */}else if(t>v.bye&&t>this.mailRt){this.mailRt=t+2000;this.dashRoute(v,1)}}},
   /* the farm comes back into view: whoever was on the way is there, or gone */
   mailAway(){if(this.dash){this.dash.destroy();this.dash=null}if(this.mailSpr&&mailN())this.dashAt()},
-  /* ---- Dash. v.way = the tiles of his walk, [0] beside the mailbox; v.i = the last one he reached, v.j = the next; v.dir -1 coming, 1 leaving, 0 standing ---- */
+  /* ---- Dash. v.way = the tiles of his walk, [0] beside the mailbox; v.i = the last one he reached, v.j = the next; v.dir -1 coming, 1 leaving, 0 standing.
+     way.home = [0] is his tile at the mailbox; way.edge = the last point is off the land; way.from = he came in at the last point. Only at those last two does he fade, and only at the edge is he taken away ---- */
   dashTile(){const [c,r]=bCell('mail',MAIL_X,MAIL_Y);return[c-1,r]},
   dashMake(x,y){const v=this.dash=this.add.container(x,y).setDepth(y),s=v.spr=this.add.image(0,1,'dash48',0).setScale(.5).setOrigin(.5,1);v.add([this.add.ellipse(0,0,10,3,0x000000,.22),s]);v.dir=v.rest=v.ft=0;v.ready=true;this.tapVisitor(v,()=>{if(mailN())this.mailTap()},[this.tapBox(s,.5,2,0)]);return v},
   dashAt(){const [c,r]=this.dashTile(),v=this.dashMake(c*T+8,r*T+11);this.dashWait(v)},
-  dashSpawn(way){const e=way[way.length-1],v=this.dashMake(e.x,e.y);v.way=way;v.i=v.j=way.length-1;v.dir=-1;v.setAlpha(0)},
+  dashSpawn(way){const e=way[way.length-1],v=this.dashMake(e.x,e.y);v.way=way;v.i=v.j=way.length-1;v.dir=-1;v.setAlpha(0);way.from=true},
+  /* the farm was drawn again while he was on it (o = him before that). Beside the mailbox he moves along with it; anywhere else he keeps his place and his way */
+  dashBack(o){if(!o)return;if(!o.dir&&!o.stuck&&mailN()){this.dashAt();return}
+    const v=this.dashMake(o.x,o.y);['way','i','j','dir','base','ft','bye','stuck'].forEach(k=>v[k]=o[k]);v.ft=v.ft||0;v.setAlpha(o.alpha);if(!v.dir)return;
+    const [c,r]=this.dashTile(),h=v.way[0];if(v.dir<0&&v.way.home&&(h.c!==c||h.r!==r)){v.way.home=false;if(landIn(Math.floor(v.x/T),Math.floor((v.y-1)/T)))this.dashRoute(v)}},
   dashWait(v){v.dir=0;v.stuck=false;v.rest=0;v.setAlpha(1);this.breathe(v.spr)},
   dashPose(v,f,ms){v.spr.setTexture('dashR48',f);v.rest=this.time.now+ms},
   /* the cheapest way from tile c0,r0 to each tile he can walk on: 'c,r' -> {c,r,d cost,n steps,p came from}. The dirt road is cheap, plots and everything solid are out. */
@@ -38,13 +43,14 @@ Object.assign(Farm.prototype,{
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const c=e.c+a,r=e.r+b,q=c+','+r;if(seen.has(q)||!ok(c,r,q))return;const x=d+(road(c,r)?1:DASH_GRASS);(Q[x]=Q[x]||[]).push({c,r,d:x,n:e.n+1,p:e})})}
     return seen})},
   dashChain(e){const L=[];for(;e;e=e.p)L.unshift({c:e.c,r:e.r,x:e.c*T+8,y:e.r*T+11});return L},
-  /* from tile c,r to the edge of the player's land and in between the trees. Too long, or no way out: only the first stretch of it. null = he can't take a step */
-  dashWay(c,r){const D=[[-1,0],[1,0],[0,1],[0,-1]],out=e=>D.find(([a,b])=>!landIn(e.c+a,e.r+b)),L=[...this.dashMap(c,r).values()].filter(e=>e.n),
-      low=(l,f)=>l.reduce((a,b)=>!a||f(b)<f(a)?b:a,null),E=L.filter(out),near=low(E.filter(e=>e.n<=DASH_MAX),e=>e.d),e=near||low(E,e=>e.d)||low(L,e=>-e.n);if(!e)return null;
-    const w=this.dashChain(e).slice(0,DASH_MAX+1);if(near){const [a,b]=out(e),q=w[w.length-1];w.push({x:q.x+a*T*2,y:q.y+b*T*2})}const h=this.dashTile();w.home=c===h[0]&&r===h[1];return w},
+  /* from tile c,r to the edge of the player's land and in between the trees. Too long, or no way out: only the first stretch of it. null = he can't take a step.
+     leave: all the way however long it is, null = no way out */
+  dashWay(c,r,leave){const D=[[-1,0],[1,0],[0,1],[0,-1]],out=e=>D.find(([a,b])=>!landIn(e.c+a,e.r+b)),L=[...this.dashMap(c,r).values()].filter(e=>e.n),
+      low=(l,f)=>l.reduce((a,b)=>!a||f(b)<f(a)?b:a,null),E=L.filter(out),near=low(leave?E:E.filter(e=>e.n<=DASH_MAX),e=>e.d);if(leave&&!near)return null;const e=near||low(E,e=>e.d)||low(L,e=>-e.n);if(!e)return null;
+    let w=this.dashChain(e);if(!near)w=w.slice(0,DASH_MAX+1);w.edge=!!near;if(near){const [a,b]=out(e),q=w[w.length-1];w.push({x:q.x+a*T*2,y:q.y+b*T*2})}const h=this.dashTile();w.home=c===h[0]&&r===h[1];return w},
   /* a new way from where he is now: to the mailbox, or off the farm */
   dashRoute(v,leave){const c=Math.floor(v.x/T),r=Math.floor((v.y-1)/T);v.stuck=false;
-    if(leave){const w=this.dashWay(c,r);if(w){v.way=w;v.i=0;v.j=1;v.dir=1;this.tweens.killTweensOf(v.spr);v.spr.setScale(.5);return}}
+    if(leave){const w=this.dashWay(c,r,true);if(w){v.way=w;v.i=0;v.j=1;v.dir=1;this.tweens.killTweensOf(v.spr);v.spr.setScale(.5);return}}
     else{const e=this.dashMap(...this.dashTile()).get(c+','+r);if(e){const w=v.way=this.dashChain(e);w.home=true;v.i=w.length-1;v.j=Math.max(0,v.i-1);v.dir=-1;return}}
     this.dashWait(v);v.stuck=true},
   dashStep(dt){const v=this.dash;if(!v||!v.scene)return;const s=v.spr,t=this.time.now;dt=Math.min(dt,60);
@@ -52,10 +58,10 @@ Object.assign(Farm.prototype,{
     let d=DASH_SP*dt/1000;const x0=v.x,y0=v.y;
     while(d>0&&v.dir){const p=v.way[v.j],q=Math.hypot(p.x-v.x,p.y-v.y);if(q>d){v.x+=(p.x-v.x)/q*d;v.y+=(p.y-v.y)/q*d;break}d-=q;v.setPosition(p.x,p.y);v.i=v.j;if(!this.dashNext(v))return}
     if(!v.dir)return;const dx=v.x-x0,dy=v.y-y0;if(dx||dy)v.base=Math.abs(dx)>=Math.abs(dy)?(dx>0?6:3):dy<0?9:0;v.ft+=dt;v.setDepth(v.y);s.setTexture('dash48',(v.base||0)+[1,0,2,0][Math.floor(v.ft/150)%4]);
-    const e=v.way[v.way.length-1];v.setAlpha(v.way.length<2||e===v.way[0]?1:Math.min(1,Math.hypot(v.x-e.x,v.y-e.y)/T))},
+    const e=v.way[v.way.length-1];v.setAlpha(!(v.way.edge||v.way.from)||v.way.length<2?1:Math.min(1,Math.hypot(v.x-e.x,v.y-e.y)/T))},
   /* he reached a tile: the next one, or the end. false = he is gone */
   dashNext(v){const j=v.i+v.dir,p=v.way[j];if(j<0){if(!v.way.home){this.dashRoute(v);return true}this.dashWait(v);this.dashPose(v,2,900)/* a small bow */;return true}
-    if(!p){v.destroy();this.dash=null;return false}
+    if(!p){if(!v.way.edge){this.dashRoute(v,1);return true}v.destroy();this.dash=null;return false}
     if(j&&p.c!==undefined&&!this.fmTile(p.c,p.r)){this.dashRoute(v,v.dir>0);return true}v.j=j;return true}
 });
 Object.assign(UI.prototype,{

@@ -59,3 +59,17 @@ test('the checks catch a letter without its heart, a letter twice, and a gift pa
   const prev = copy(s.st), st = copy(s.st);
   assert.match(checkLedger({ api: a, prev, st, step: { rule: 'actOpenLetter', label: 'l', args: [], res: { ok: true }, result: true } }).join(), /still in the mailbox/);
 });
+
+test('the mailbox gives way: a stand where it would go keeps its place, also before the mailbox was ever placed', () => {
+  for (const c of [11, 12, 13]) {
+    const s = farm({ grass: 1 }), a = s.api;
+    s.st.bpos = { ...(s.st.bpos || {}), stand: copy(a.bAt('stand', c, 15)) };
+    a.applyBpos(); a.spotsSettle();
+    const stand = copy(s.st.bpos.stand);
+    s.st.friend = { granny: 100 }; // the first heart
+    a.applyBpos(); a.spotsSettle();
+    assert.deepStrictEqual(copy(s.st.bpos.stand), stand, `stand at ${c}`);
+    const at = a.bCell('mail', ...s.st.bpos.mail), t = a.bTiles('mail', ...s.st.bpos.mail), u = a.bTiles('stand', ...stand);
+    assert.ok(t[2] < u[0] || t[0] > u[2] || t[3] < u[1] || t[1] > u[3], `mailbox at ${at} overlaps the stand`);
+  }
+});

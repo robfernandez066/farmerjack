@@ -253,7 +253,7 @@ function actMoveBuilding(k,c,r,keep){const st=G.st;if(st.tut<99)return{ok:false,
    spot, each takes the nearest free one. A stand moved before it had its own front row does the same when something stands there. */
 function spotsSettle(){const st=G.st,m=G.movB;[...TOWN_K.map(k=>[k,townPieceOn(k)])/* first: they give way to a stand the player moved */,['stand',true],['forge',st.level>=SMITH_UNLOCK],['pet',petBedOn()],['mail',mailOn()]].forEach(([k,on])=>{const own=st.bpos&&st.bpos[k];if(!on||bAway(k)||(own&&k!=='stand'))return;const [x,y]=own||(k==='mail'?mailHome():BDEF[k]),t=bTiles(k,x,y);G.movB=k;
     let ok=true;for(let r=t[1];r<=t[3];r++)for(let c=t[0];c<=t[2];c++)if(!tileFree(c,r,{k:'_b',nonat:1}))ok=false; /* a tree beside the usual spot was always there */
-    if(!ok){const at=nearTile(...bCell(k,x,y),(c,r)=>bFree(k,...bAt(k,c,r)));if(at){st.bpos=st.bpos||{};st.bpos[k]=bAt(k,at[0],at[1]);bClearNat(k,...st.bpos[k]);applyBpos()}}
+    if(!ok){const at=nearTile(...bCell(k,x,y),(c,r)=>bFree(k,...bAt(k,c,r)))||(k==='mail'?bCell(k,x,y):null);if(at){st.bpos=st.bpos||{};st.bpos[k]=bAt(k,at[0],at[1]);bClearNat(k,...st.bpos[k]);applyBpos()}}
     else if(k==='mail'){/* it stays there when the farmhouse moves later */st.bpos=st.bpos||{};st.bpos.mail=[x,y];applyBpos()}
     else if(TOWN_K.includes(k))bClearNat(k,x,y)/* free, no prompt (Rob's plan) */});G.movB=m}
 /* ---- plots (Rob, Dec 21): move them anywhere, crop, water and timer included; put empty ones away and set them down again, free ---- */
