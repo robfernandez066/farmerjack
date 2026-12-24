@@ -62,10 +62,15 @@ const RODS=[{name:'Twig Rod',cost:0,odds:[80,16,3.5,.5],zone:1,max:100*STORE,per
   {name:'Oak Rod',cost:100,odds:[72,21,6,1],zone:1.15,max:110*STORE,perk:`Max stamina ${110*STORE}`},
   {name:'Silver Rod',cost:220,odds:[67,24,7.5,1.5],zone:1.3,max:110*STORE,perk:'Green reel bar 30% bigger'},
   {name:'Starlight Rod',cost:450,odds:[62,26,9.5,2.5],zone:1.3,max:120*STORE,perk:`Max stamina ${120*STORE}`}];
-const BOOSTS={green:{name:'Green Thumb',eff:'Crops grow 4% faster per rank',costs:[30,60,100,150,220]},
-  lucky:{name:'Lucky Harvest',eff:'+4% double harvest per rank',costs:[40,80,130,190,260]},
-  friendly:{name:'Friendly Face',eff:'Order gold +5% per rank',costs:[30,60,100,150,220]},
+const BOOSTS={green:{name:'Green Thumb',eff:'Crops grow 4% faster per rank',costs:[30,60]},
+  lucky:{name:'Lucky Harvest',eff:'+4% double harvest per rank',costs:[40,80]},
+  friendly:{name:'Friendly Face',eff:'Order gold +5% per rank',costs:[30,60]},
   quick:{name:'Quick Hands',eff:'Watering wets +1 extra plot',costs:[20,40,70,110,160]}};
+/* Quill's research desk in the Museum (Rob, Dec 24): permanent farm bonuses for gold alone, never fish or materials. A study is worth half a rank of `boost`, so
+   2 Monger ranks + 6 studies reach the old 5 ranks. gold, hrs = price and timer of each study in the row (candidate prices: Rob picks the final ones) */
+const STUDY={crops:{name:'Crops',boost:'green',eff:n=>`Crops grow ${2*n}% faster`,gold:[2000,4000,5000,8000,10000,15000],hrs:[8,8,16,16,24,24]},
+  harvest:{name:'Harvest',boost:'lucky',eff:n=>`+${2*n}% double harvest`,gold:[2000,4000,5000,8000,10000,15000],hrs:[8,8,16,16,24,24]},
+  orders:{name:'Orders',boost:'friendly',eff:n=>`Order gold +${2.5*n}%`,gold:[2000,4000,5000,8000,10000,15000],hrs:[8,8,16,16,24,24]}};
 const STA_COST=10, STA_REGEN_MS=288000 /* 1 stamina per 4.8 min = 100 in 8h */, AD_STA=30, BAIT_COST=8, PITY=15, DEAL=.8, BASE_ZONE=.28;
 // pond layout in world px (16px tiles; Blender sprites drawn at half scale). Pond = tile cols PC0..PC1, rows PR0..PR1; dock runs right along row DR
 const TS=16,PW=720,PH=400,PC0=10,PC1=40,PR0=10,PR1=21,DR=13,DC0=10,DC1=14,FEET=DR*16+13,PLX=DC1*16+6,FOCUS_X=250,FOCUS_Y=186,SX=192,SY=164;
