@@ -62,7 +62,7 @@ const SPEND = {
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
   actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls', actPedBuy: 'Produce Peddler',
   actGhPlant: 'exotic seeds', actBuySheep: 'sheep',
-  actBuyMineUp: 'mine upgrades', actJewelMake: 'jewelry', actHallGive: 'Grange Hall', actDriveGive: 'Harvest Drive', actDriveExtra: 'Harvest Drive', actBuyLand: 'new land',
+  actBuyMineUp: 'mine upgrades', actJewelMake: 'jewelry', actHallGive: 'Grange Hall', actDriveGive: 'Harvest Drive', actDriveExtra: 'Harvest Drive', actBuyLand: 'new land', actStartStudy: 'research',
 };
 /* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
 const SRC = (rule) => rule.replace(/^act/, '');
@@ -1166,7 +1166,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     const room = (hall.rooms[S.hall.cur] = hall.rooms[S.hall.cur] || { id: hallName(R), openedDay: hallDay(hall.opened), lineDays: {} });
     const keep = reserve();
     for (const k of [...Object.keys(R.goods), 'gold']) {
-      const all = a.hallNeed(k), left = all - a.hallGot(k), spare = k !== 'gold' ? (S.items[k] || 0) - (keep[k] || 0) : goldShort > 0 ? 0 : S.gold - H.goldReserve - nextGold, n = Math.min(left, spare);
+      const all = a.hallNeed(k), left = all - a.hallGot(k), spare = k !== 'gold' ? (S.items[k] || 0) - (keep[k] || 0) : goldShort > 0 ? 0 : S.gold - H.goldReserve - nextGold - studySave, n = Math.min(left, spare);
       if (n <= 0 || (n < left && n < Math.ceil(all * H.minGiftShare)) || !has()) continue;
       const r = go('actHallGive', menu('hall') + cost.tapSeconds, k, n);
       if (r.ok && n === left) room.lineDays[k] = hallDay(s.now);
@@ -1185,7 +1185,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (drive.opened == null) { drive.opened = hallDay(s.now); drive.wk0 = wk; }
     if (!once.has('drive')) { once.add('drive'); drive.on = chance(D.visitChance); }
     if (!drive.on) return;
-    const spare = () => (goldShort > 0 ? 0 : st().gold - D.goldReserve - nextGold), secs = () => menu('hall') + cost.tapSeconds, w = wk - drive.wk0;
+    const spare = () => (goldShort > 0 ? 0 : st().gold - D.goldReserve - nextGold - studySave), secs = () => menu('hall') + cost.tapSeconds, w = wk - drive.wk0;
     for (let i; has() && (i = a.driveSt().n) < a.DRIVE.length && spare() >= a.DRIVE[i].gold;) if (go('actDriveGive', secs(), i).ok) drive.weeks[w] = i + 1; else break;
     while (has() && a.driveSt().n >= a.DRIVE.length && (drive.extra[w] || 0) < D.extraPerWeek && driveMissing().length && spare() >= a.DRIVE_EXTRA) if (go('actDriveExtra', secs()).ok) add(drive.extra, w, 1); else break;
     while (has()) {
@@ -1194,6 +1194,43 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       if (!k || !go('actDriveBuy', secs(), k).ok) break;
       add(drive.bought, k, 1);
       if (lack[k] > 0) lack[k] = Math.max(0, lack[k] - a.DRIVE_MAT[k]);
+    }
+  }
+
+  /* ---------- Dec 24: the Museum's research desk (three rows of six studies, one running at a time) ----------
+     On a visit (visitChance per session) the player collects a finished study and starts the next one: the cheapest open
+     study, or the next one of the row it is finishing (pick). Never while gold is short for a purchase, and keeping
+     goldReserve gold plus the price of the next purchase. While the desk is free, savesFirst keeps that study's price
+     back from the hall, the land and the Harvest Drive (studySave). Off: returns at once, no random draw. */
+  let studyOn = false, studySave = 0, studyFree = null, studyPoor = null;
+  function studyPick() {
+    const open = sys.study.order.map((r) => a.studyNext(r)).filter((x) => x.why !== 'max');
+    return sys.study.pick === 'row' ? open[0] : open.sort((p, q) => p.gold - q.gold)[0];
+  }
+  function research() {
+    studySave = 0;
+    if (!sys.study || !a.hasMuseum()) return;
+    if (studyFree == null) studyFree = s.now;
+    if (!once.has('study')) { once.add('study'); studyOn = chance(sys.study.visitChance); }
+    const run = a.studyRun(), secs = () => menu('museum') + cost.tapSeconds;
+    if (run && (!a.studyReady() || !studyOn)) return;
+    area = 'museum';
+    if (run) {
+      const c = go('actCollectStudy', secs());
+      if (!c.ok) return;
+      mark(`study_${c.row}${c.rank}`); add(tally, 'studies', 1); studyFree = s.now;
+    }
+    const x = studyPick();
+    if (!x) return;
+    if (st().gold - x.gold < sys.study.goldReserve + nextGold || goldShort > 0) {
+      if (studyPoor == null) studyPoor = s.now;
+      if (sys.study.savesFirst) studySave = x.gold;
+      return;
+    }
+    if (!studyOn) { if (sys.study.savesFirst) studySave = x.gold; return; }
+    if (go('actStartStudy', secs() + cost.menuReadSeconds, x.row).ok) {
+      add(tally, 'studyFreeHours', (s.now - studyFree) / HOUR); if (studyPoor != null) add(tally, 'studyGoldHours', (s.now - studyPoor) / HOUR);
+      studyPoor = null; mark(`studyStart_${x.row}${x.rank}`); mark('firstStudy');
     }
   }
 
@@ -1206,7 +1243,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (!chance(sys.land.visitChance)) return;
     area = 'building';
     for (const p of a.LAND.filter(a.landNext)) {
-      if (goldShort > 0 || st().gold - a.landCost() < sys.land.goldReserve + nextGold || !has()) return;
+      if (goldShort > 0 || st().gold - a.landCost() < sys.land.goldReserve + nextGold + studySave || !has()) return;
       const r = go('actBuyLand', menu('land') + cost.tapSeconds, p.id);
       if (r.ok) mark(`land${r.n}`);
     }
@@ -1242,7 +1279,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) handHazel(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) wings(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand();
+      farm(); if (has()) handHazel(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has() && sys.study && sys.study.savesFirst) research(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) wings(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand(); if (has() && sys.study && !sys.study.savesFirst) research();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
@@ -1403,6 +1440,12 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     metrics.driveMaterials = (drive.bought.nails || 0) + (drive.bought.planks || 0);
     metrics.driveDeco = Object.keys(a.DRIVE_DECO).filter((k) => drive.bought[k]).length;
     metrics.driveTokensLeft = (d.tok || 0) + (d.dtok || 0);
+  }
+  if (sys.study) {
+    metrics.studiesDone = tally.studies || 0;
+    metrics.studyGold = spent.research || 0;
+    metrics.studyFreeHours = +(tally.studyFreeHours || 0).toFixed(1);
+    metrics.studyGoldHours = +(tally.studyGoldHours || 0).toFixed(1);
   }
   if (sys.land) {
     metrics.landParcels = (S.land || []).length;
