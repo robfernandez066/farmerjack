@@ -24,7 +24,7 @@ test('the table: three rows of six, 8 to 24 hours, each worth half a rank up to 
   const a = farm().api;
   assert.deepStrictEqual(Object.keys(a.STUDY), ROWS);
   for (const R of Object.values(a.STUDY)) {
-    assert.deepStrictEqual(json(R.hrs), [8, 8, 16, 16, 24, 24]); assert.strictEqual(R.gold.length, 6);
+    assert.deepStrictEqual(json(R.hrs), [8, 8, 16, 16, 24, 24]); assert.deepStrictEqual(json(R.gold), [1000, 2000, 3000, 4000, 5000, 6000]);
     assert.strictEqual(a.BOOSTS[R.boost].costs.length + R.gold.length / 2, 5);
   }
   assert.strictEqual(a.BOOSTS.quick.costs.length, 5, 'Quick Hands is not researched');

@@ -1,6 +1,6 @@
 {
  "case": "study-start",
- "src": "48223f3e77d6",
+ "src": "9de0be184aa3",
  "pre": "(s) => { Object.assign(s, { level: 13, xp: 0, gold: 9000, study: { n: { orders: 1 }, run: null } }); s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { study: 1 }; }",
  "steps": [
   {
@@ -26,7 +26,7 @@
     {
      "path": "gold",
      "before": 9000,
-     "after": 5000
+     "after": 7000
     },
     {
      "path": "seen",
@@ -50,7 +50,7 @@
     {
      "path": "gold",
      "before": 9000,
-     "after": 5000
+     "after": 7000
     },
     {
      "path": "seen",
@@ -74,7 +74,7 @@
     {
      "path": "gold",
      "before": 9000,
-     "after": 5000
+     "after": 7000
     },
     {
      "path": "seen",
