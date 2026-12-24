@@ -38,9 +38,9 @@
   },
   {
    "hours": 10,
-   "fishing": 100,
-   "woods": 100,
-   "mine": 100
+   "fishing": 125,
+   "woods": 125,
+   "mine": 125
   }
  ],
  "violations": []
