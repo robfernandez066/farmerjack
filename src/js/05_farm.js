@@ -339,7 +339,7 @@ class Farm extends Phaser.Scene{
   /* Rob (Dec 21): while a piece is carried, the camera slides gently once the finger is near an edge of the open view (below the top
      bar, above the Build panel). Only after the finger has moved, so picking something up near an edge doesn't start it. */
   edgeFrom(p){this.edge={p,x:p.x,y:p.y,go:false}}
-  update(t,dt){if(G.layout){if(G.deco)this.layoutTick();else this.layoutSet(false)}/* a finger lifted over a button or panel: the UI scene on top keeps that event, so the farm notices it here */const h=this.fmHeld;if(h&&!h.isDown)this.fmLift(h);
+  update(t,dt){this.gretaStep(dt);if(G.layout){if(G.deco)this.layoutTick();else this.layoutSet(false)}/* a finger lifted over a button or panel: the UI scene on top keeps that event, so the farm notices it here */const h=this.fmHeld;if(h&&!h.isDown)this.fmLift(h);
     const e=this.edge;if(!e)return;const p=e.p;if(!(this.moving||this.pvDrag||this.paint)){this.edge=null;return}if(!p.isDown){this.edge=null;this.pu(p);return}if(!G.st.cam)return;if(!e.go&&Math.hypot(p.x-e.x,p.y-e.y)<14*G.S)return;e.go=true;
     const S=G.S,W=this.scale.width,H=this.scale.height,z=52*S,push=(v,a,b)=>v<a+z?-Math.min(1,(a+z-v)/z):v>b-z?Math.min(1,(v-b+z)/z):0,vx=push(p.x,0,W),vy=push(p.y,62*S,H-(G.deco||G.ui.book?G.ui.decoPH||0:0));if(!vx&&!vy)return;
     const c=this.cameras.main,k=230*S*Math.min(dt,50)/1000/c.zoom,x=c.clampX(c.scrollX+vx*k),y=c.clampY(c.scrollY+vy*k);if(x===c.scrollX&&y===c.scrollY)return;c.scrollX=x;c.scrollY=y;c.preRender();this.camMoved();if(this.moving)this.moveTo(p);else if(this.paint)this.paintTo(p);else this.pvDragTo(p)}
@@ -409,7 +409,6 @@ class Farm extends Phaser.Scene{
     if(st.mill.built){if(millSync()){this.millFx();Snd.chime();this.emSpark.explode(6,MILL_X,MILL_Y-44)}}
     if(st.kitch.built){if(kitchSync()){Snd.chime();this.emSpark.explode(6,KITCH_X,KITCH_Y-30)}this.kitchFx();}
     this.binHint(any);this.buildQB();this.qbFx();this.townFx();this.mayorTick();this.hallTick();if(st.coop.built){if(coopSync()){Snd.pop();this.emSpark.explode(5,COOP_X,COOP_Y-20)}}this.coopFx();if(st.barn.built){if(barnSync()){Snd.pop();this.emSpark.explode(5,BARN_X,BARN_Y-24)}}this.barnFx();
-    if(this.smithSpr&&Math.random()<.02)this.clink();
     if(carpDue()&&!this.carp&&!(this.carpOut&&this.carpOut.scene)/* she leaves before she comes back with today's request */){if(carpTick())save();this.spawnCarp(false)}
     {const ph=pedTick();if(ph&&!this.ped)this.spawnPed(false);else if(!ph&&this.ped&&this.ped.ready)this.pedLeave()}
     if(this.carp&&!(this.carp.scene&&this.carp.spr.scene))this.carp=null;if(this.vil&&!(this.vil.scene&&this.vil.spr.scene))this.vil=null;
@@ -459,7 +458,7 @@ class Farm extends Phaser.Scene{
     const tap=(o,fn,k)=>{o.setInteractive();o.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap(k,()=>{const sx=o.scaleX,sy=o.scaleY;this.tweens.add({targets:o,scaleY:sy*.92,scaleX:sx*1.06,duration:70,yoyo:true});Snd.tap(.8);haptic();fn()})})};
     const fOpen=st.level>=SMITH_UNLOCK;const f=O(this.add.image(FORGE_X,FORGE_Y,'forge',fOpen?V6F.idle:V6F.site).setScale(.5).setOrigin(.5,112/128).setDepth(FORGE_Y));this.forgeSpr=f;castShade(this,f);
     if(!fOpen)f.setVisible(false);
-    else{const sm=O(this.add.image(FORGE_X-32,FORGE_Y+3,'smith6',0).setScale(.5).setOrigin(.5,1).setDepth(FORGE_Y+3));O(this.add.ellipse(sm.x,sm.y-1,10,3,0x000000,.2).setDepth(-4000));this.smithSpr=sm;tap(sm,()=>G.ui.openSmith())}
+    else{const sm=O(this.add.image(0,0,'smithW',0).setScale(.5).setOrigin(.5,1));sm.shade=O(this.add.ellipse(0,0,10,3,0x000000,.2).setDepth(-4000));this.smithSpr=sm;this.gretaPut();tap(sm,()=>G.ui.openSmith());sm.input.hitArea.setTo(8,0,32,48)/* her body, not the hammer */}
     if(fOpen)tap(f,()=>G.ui.openSmith(),'forge');
     const kb=st.kitch.built,kOpen=st.level>=KITCH_UNLOCK;const k=O(this.add.image(KITCH_X,KITCH_Y,'jamk',kb?V6F.idle:V6F.site).setScale(.5).setOrigin(.5,112/128).setDepth(KITCH_Y));this.kitchSpr=k;castShade(this,k);
     {const kbar=O(this.add.container(KITCH_X,artTop(k,null,0,V6F.idle)-BAR_GAP).setDepth(9001));kbar.add(this.add.image(0,0,'millbar',0).setScale(.5));const kf=this.add.image(-12,0,'millbar',1).setScale(.5).setOrigin(0,.5);kbar.add(kf);kbar.fill=kf;kbar.setVisible(false);this.kitchBar=kbar}
@@ -471,7 +470,19 @@ class Farm extends Phaser.Scene{
     if(k&&k.active&&st.kitch.built&&!this.kitchBuilding){const w=st.kitch.q.length>0;k.setFrame(w?V6F.work+this.lateF:V6F.idle);if(w&&this.lateF===0&&Math.random()<.4)this.puff6(KITCH_X+8,KITCH_Y-41,1);
       this.stackBub(this.kitchBub,this.kitchBar,w);const kb=this.kitchBar;if(kb&&kb.active){kb.setVisible(w);if(w){const q0=st.kitch.q[0],tot=Math.round(RECIPES[q0.r].ms*kitchMul()*(1-jb('moonfin')-pb('prod'))),pr=Phaser.Math.Clamp(1-(q0.e-now())/tot,0,1);kb.fill.setCrop(0,0,6+36*pr,16)}}}}
   puff6(x,y,row){const p=this.add.image(x,y,'fx6',row*3).setScale(.5).setDepth(9000).setAlpha(.9);this.tweens.add({targets:p,x:x+(row?2:-4),y:y-12,alpha:0,duration:1000,onUpdate:tw=>p.setFrame(row*3+Math.min(2,Math.floor(tw.progress*3))),onComplete:()=>p.destroy()})}
-  clink(){const s=this.smithSpr;if(!s||!s.active)return;this.tweens.add({targets:s,angle:{from:0,to:-6},duration:90,yoyo:true});this.time.delayedCall(90,()=>{this.emSpark.explode(3,s.x+6,s.y-10)})}
+  clink(){const s=this.smithSpr;if(!s||!s.active)return;this.tweens.add({targets:s,angle:{from:0,to:-6},duration:90,yoyo:true});this.time.delayedCall(90,()=>{this.emSpark.explode(3,s.x+(this.greta.at?-9:6),s.y-10)})}
+  /* Rob (Dec 24): Greta works at her forge: polishes a blade on the left, hammers at the anvil on the right, and rests in between. Looks only, nothing is saved.
+     this.greta outlives a redraw of the farm, so she carries on where she was. Steps: [frame, ms, sparks] or {to: spot} = walk there, which becomes one {p: point} per leg */
+  gretaPut(){const s=this.smithSpr,g=this.greta||(this.greta={at:0,x:GRETA_AT[0][0],y:GRETA_AT[0][1],f:0,q:[],t:0});if(!s||!s.active)return;
+    s.setPosition(FORGE_X+g.x,FORGE_Y+g.y).setDepth(FORGE_Y+g.y);if(s.frame.name!==g.f)s.setFrame(g.f);s.shade.setPosition(s.x,s.y-1)}
+  gretaPlan(){const g=this.greta,q=g.q,R=Phaser.Math.Between,rest=n=>{while(n-->0)q.push([0,R(2200,4200)],[1,140])/* a blink */;q.push([0,R(600,1400)])};
+    if(g.at){q.push([6,900]);for(let n=R(3,4);n>0;n--){for(let i=0;i<3;i++)q.push([7,130],[8,260],[7,60],[9,170,i===2],[6,420]);q.push([6,R(1600,2800)])}q.push({to:0});return}
+    rest(2);for(let n=R(5,7);n>0;n--)q.push([2,260],[3,200],[4,260],[3,200]);q.push([5,2200]);rest(3);q.push({to:1})}
+  gretaStep(dt){const g=this.greta;if(!g||!this.smithSpr||!this.smithSpr.active)return;dt=Math.min(dt,100);if(!g.q.length)this.gretaPlan();const s=g.q[0];
+    if(s.to!=null){g.q.splice(0,1,...(s.to?GRETA_WAY:[...GRETA_WAY].reverse()).map(p=>({p})),{p:GRETA_AT[s.to],at:s.to});return}
+    if(s.p){const [X,Y]=s.p,dx=X-g.x,dy=Y-g.y,d=Math.hypot(dx,dy),go=dt*.014;g.t+=dt;if(d<=go){g.x=X;g.y=Y;g.q.shift();if(s.at!=null){g.at=s.at;g.t=0;g.f=s.at?10:0}}else{g.x+=dx/d*go;g.y+=dy/d*go;g.f=(dx<0?10:13)+[0,1,0,2][Math.floor(g.t/170)%4]}}
+    else{if(!g.t){g.f=s[0];if(s[2])this.emSpark.explode(2,FORGE_X+g.x-9,FORGE_Y+g.y-10)}g.t+=dt;if(g.t>=s[1]){g.t=0;g.q.shift()}}
+    this.gretaPut()}
   steam(){const p=this.add.image(KITCH_X+13,KITCH_Y-46,'millfx',0).setScale(.5).setDepth(KITCH_Y+2).setAlpha(.8);this.tweens.add({targets:p,x:p.x+4,y:p.y-12,alpha:0,duration:1100,onUpdate:tw=>p.setFrame(Math.min(2,Math.floor(tw.progress*3))),onComplete:()=>p.destroy()})}
   kitchFx(){const k=G.st.kitch,n=k.built?kitchOut():0;
     if(n>0&&!this.kitchBub){const r=RK().find(x=>k.out[x])||'jam',ic=ICON['item_'+r],b=this.popBub(this.kitchBar.x,artTop(this.kitchSpr,null,0,V6F.idle)-BUB_GAP,ic?this.bubArt(ic,.4,-9):this.bubArt(['item_'+r],.8,-9),()=>this.tapKitch(),1);this.kitchBub=b;this.lateObjs.push(b);this.stackBub(b,this.kitchBar,k.q.length>0)}
