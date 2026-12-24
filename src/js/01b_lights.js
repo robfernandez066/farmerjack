@@ -8,8 +8,9 @@
    A light = [kind, x, y, w, h] in art pixels:
    w a window that is already painted lit | y the same behind turning sails: its glow stays whole | g dark glass | d a dark room behind an opening | l lantern or lamp | s street lamp
    f fire | e embers | h greenhouse glass | n a small lantern that hangs there only in the evening (stalls without a lamp in the art)
+   | b a button eye: one pixel, lit whatever its colour
    | c clock face | p pool on the ground: middle x, y, half width, half height, strength */
-const LIT_KIND={/* reach in art px, strength, colour of the glow, extra strength close by. Only soft shapes here: the glow lies over people, so a pane's outline would show through them */w:[14,.46,[255,150,48]],g:[14,.44,[255,150,48]],d:[11,.3,[255,146,50],.1],l:[21,.52,[255,160,56]],s:[54,.6,[255,170,58]],f:[30,.52,[255,112,30]],y:[14,.46,[255,150,48]],e:[6,.3,[255,112,30]],c:[9,.24,[255,160,56],.1],h:[14,.15,[255,178,70],.03],n:[28,.52,[255,160,56]]};
+const LIT_KIND={/* reach in art px, strength, colour of the glow, extra strength close by. Only soft shapes here: the glow lies over people, so a pane's outline would show through them */w:[14,.46,[255,150,48]],g:[14,.44,[255,150,48]],d:[11,.3,[255,146,50],.1],l:[21,.52,[255,160,56]],s:[54,.6,[255,170,58]],f:[30,.52,[255,112,30]],y:[14,.46,[255,150,48]],e:[6,.3,[255,112,30]],c:[9,.24,[255,160,56],.1],h:[14,.15,[255,178,70],.03],n:[28,.52,[255,160,56]],b:[4,.45,[255,180,80],.4]};
 const LIGHTS=(()=>{const W=(...b)=>b.map(a=>['w',...a]),L=(...b)=>b.map(a=>['l',...a]),P=(...a)=>['p',...a],to=(fs,v)=>Object.fromEntries(fs.map(f=>[f,v])),
   mill=[['y',46,84,8,8],P(48,124,17,7,.3)],millOn=[...mill,['y',43,106,11,14],P(48,125,24,9,.34)],
   jam=[['l',36,82,5,6],['d',46,84,21,9],P(36,116,26,9,.26)],jamOn=[...jam,['w',21,82,14,19],['f',79,115,8,4],P(28,114,24,11,.34),P(82,118,18,7,.36)],
@@ -34,7 +35,8 @@ const LIGHTS=(()=>{const W=(...b)=>b.map(a=>['w',...a]),L=(...b)=>b.map(a=>['l',
     ostand32:to([0,1],[['n',12,32],P(32,60,26,7,.24)]),stand_mabel:{1:[['n',11,18],P(32,60,28,7,.24)]},stand_opal:{1:[['n',9,19],P(32,71,28,7,.24)]},stand_gus:{1:[['l',50,57,7,5],P(32,94,28,7,.24)]},
     decoT8:{0:[['s',13,13,6,8],P(16,50,50,19,.46)]},fest9:{1:[['s',17,21,15,14],P(16,55,40,14,.36)],3:[['l',23,14,9,9]]},msup22:{'*':[['s',20,12,6,7]]},lant21:{'*':L([6,15,5,4],[14,15,4,3],[22,15,5,4])},
     /* Rob's own pieces: only light round their lanterns, their pictures stay as they are */
-    koi35:{'*':L([14,50,7,9],[91,50,7,9])},lantern_pillar:{'*':[...L([12,14,8,7]),P(16,42,26,9,.32)]},wisteria_arch:{'*':[...L([17,42,7,9]),P(20,75,26,9,.28)]}}})();
+    koi35:{'*':L([14,50,7,9],[91,50,7,9])},lantern_pillar:{'*':[...L([12,14,8,7]),P(16,42,26,9,.32)]},wisteria_arch:{'*':[...L([17,42,7,9]),P(20,75,26,9,.28)]},
+    /* Tatters' eyes */tat50:Object.fromEntries([[[12,33],[18,33]],[[12,35],[18,35]],[[12,32],[18,32]],[[8,32]],[[8,34]],[[8,31]],[[22,32]],[[21,34]],[[22,32]]].map((l,i)=>[i,l.map(([x,y])=>['b',x,y,1,1])])),tatR50:to([0,1],[['b',12,32,1,1],['b',18,32,1,1]])}})();
 const LIT_PIC={},LIT_ASIS=new Set(['koi35','lantern_pillar','wisteria_arch']);
 /* the pictures for one frame of one piece, made once */
 function lightPic(sc,im){const key=im.texture.key,T=LIGHTS[key],f=im.frame,nm=T['*']?'*':f.name,L=T[nm];if(!L)return null;const k=key+'|'+nm,src=f.source.image,was=LIT_PIC[k];if(was&&was.src===src)return was;
@@ -47,6 +49,7 @@ function lightPic(sc,im){const key=im.texture.key,T=LIGHTS[key],f=im.frame,nm=T[
     let x0=w,x1=-1,y0=h,y1=-1;for(let j=Math.max(0,ly);j<Math.min(h,ly+lh);j++)for(let i=Math.max(0,lx);i<Math.min(w,lx+lw);i++){const q=(j*w+i)*4;if(D[q+3]<100)continue;const r=D[q],g=D[q+1],b=D[q+2],m=r*.3+g*.59+b*.11,v=(j-ly)/lh;let c=null;
       if(kd==='w'){/* the bars between the panes stay darker than the panes */if(m>198&&r-b<84){c=[206,136,66]}else if(m>105&&r-b>38)c=warm(Math.min(1,(m-105)/125))}
       else if(kd==='y'){if(m>90&&r-b>84)c=warm(Math.min(1,(m-90)/120))}
+      else if(kd==='b')c=[255,214,120];
       else if(kd==='c'){if(m>105&&r-b>38){c=[r,g,b]}}
       else if(kd==='g'){if(b>=r-14)c=warm(Math.min(1,.78-v*.42+(m-90)/500))}
       else if(kd==='d'){if(m<74){c=mix([128,66,34],[214,134,62],1-v*.6)}}

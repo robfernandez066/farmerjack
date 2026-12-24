@@ -6,11 +6,13 @@ const SEASON_PAL={spring:{g1:'#86c262',g2:'#72ae54',g3:'#a2d478',g4:'#5e9a4a',g5
   fall:{g1:'#a39a4e',g2:'#8f8642',g3:'#b8ad5c',g4:'#7a7038',g5:'#685e30',flowers:['#e2782c','#c44632','#ecb840']},winter:{g1:'#eef4fa',g2:'#d6e2f0',g3:'#ffffff',g4:'#b8c8e0',g5:'#9fb2d2',flowers:['#c8d8ec','#96b096']}};
 const dayIdx=()=>{const [y,m,d]=dayKey().split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)};
 /* Rob (Dec 17): new farms start on Spring day 1 (st.sd0 = start day); older saves keep the shared calendar */
-const sdIdx=()=>dayIdx()-((G.st&&G.st.sd0!=null)?G.st.sd0:0);
-const seasonIdx=()=>{const o=G.st&&G.st.dev&&G.st.dev.season;return o!=null?o:((Math.floor(sdIdx()/SEASON_DAYS)%4)+4)%4};
+/* these take a day (dayIdx), today without one */
+const sdIdx=(d=dayIdx())=>d-((G.st&&G.st.sd0!=null)?G.st.sd0:0);
+const seasonIdx=d=>{const o=G.st&&G.st.dev&&G.st.dev.season;return o!=null?o:((Math.floor(sdIdx(d)/SEASON_DAYS)%4)+4)%4};
 const seasonDay=()=>((sdIdx()%SEASON_DAYS)+SEASON_DAYS)%SEASON_DAYS+1;
 const inSeason=k=>!!G.st&&G.st.level>=SEASON_UNLOCK&&G.st.tut>=99&&(CROP_SEASONS[k]||[]).includes(seasonIdx());
-function weather(){const st=G.st;/* Rob (Dec 17): tutorial and a new farm's first day are always clear */if(st.tut<99||(st.sd0!=null&&sdIdx()<=0))return 'clear';const o=st.dev&&st.dev.weather;if(o)return o;if(st.level<SEASON_UNLOCK)return 'clear';const d=dayIdx(),s=seasonIdx();let h=Math.sin(d*12.9898+78.233)*43758.5453;h-=Math.floor(h);return h<RAIN_P[s]?'rain':h<RAIN_P[s]+SNOW_P[s]?'snow':'clear'}
+/* the weather of a day; the dev override holds for today only, st.dev.tom for any other day */
+function weather(day){const st=G.st,d=day==null?dayIdx():day;/* Rob (Dec 17): tutorial and a new farm's first day are always clear */if(st.tut<99||(st.sd0!=null&&sdIdx(d)<=0))return 'clear';const o=st.dev&&(d===dayIdx()?st.dev.weather:st.dev.tom);if(o)return o;if(st.level<SEASON_UNLOCK)return 'clear';const s=seasonIdx(d);let h=Math.sin(d*12.9898+78.233)*43758.5453;h-=Math.floor(h);return h<RAIN_P[s]?'rain':h<RAIN_P[s]+SNOW_P[s]?'snow':'clear'}
 // ---- day/night (round 5): follows the player's own clock; dusk 17-19:30, night until 5:30, dawn to 7 ----
 const NIGHT_A=.4;
 function nightLevel(){const st=G.st,o=st&&st.dev&&st.dev.hour;const d=new Date(now()),h=o!=null?o:d.getHours()+d.getMinutes()/60;
