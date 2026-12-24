@@ -19,6 +19,8 @@ const UI_ONLY = {
   achSeen: 'achievement red-dot map (HUD)',
   'mill.tut': 'Mill guide step (scene guide state)',
   'lum.woodsHint': 'woods hint flag (scene guide state)',
+  tatIn: 'Tatters has arrived (scene, only for show)',
+  'bpos.tatters': 'where Tatters put his post when he arrived (scene)',
   hints: 'hint queue (UI)',
   hintQ: 'hint queue (UI)',
   guide: 'guide state (UI)',

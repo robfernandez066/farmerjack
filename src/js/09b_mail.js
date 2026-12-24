@@ -44,9 +44,9 @@ Object.assign(Farm.prototype,{
     const [c,r]=this.dashTile(),h=v.way[0];if(v.dir<0&&v.way.home&&(h.c!==c||h.r!==r)){v.way.home=false;if(landIn(Math.floor(v.x/T),Math.floor((v.y-1)/T)))this.dashRoute(v)}},
   dashWait(v){v.dir=0;v.stuck=false;v.rest=0;v.setAlpha(1);this.breathe(v.spr)},
   dashPose(v,f,ms){v.spr.setTexture('dashR48',f);v.rest=this.time.now+ms},
-  /* the cheapest way from tile c0,r0 to each tile he can walk on: 'c,r' -> {c,r,d cost,n steps,p came from}. The dirt road is cheap, plots and everything solid are out, except the tile on ('c,r') he stands on. */
-  dashMap(c0,r0,on){return manyTiles(()=>{const road=(c,r)=>!!this.roadOn&&this.roadOn.has(c*4096+r),free=new Map(),ok=(c,r,k)=>{let f=free.get(k);if(f===undefined)free.set(k,f=this.fmTile(c,r));return f},seen=new Map(),Q=[[{c:c0,r:r0,d:0,n:0,p:null}]];if(on)free.set(on,true);
-    for(let d=0;d<Q.length;d++)for(const e of Q[d]||[]){const k=e.c+','+e.r;if(seen.has(k))continue;seen.set(k,e);
+  /* the cheapest way from tile c0,r0 to each tile he can walk on: 'c,r' -> {c,r,d cost,n steps,p came from}. The dirt road is cheap, plots and everything solid are out, except the tile on ('c,r') he stands on. max = steps to look */
+  dashMap(c0,r0,on,max=1e9){return manyTiles(()=>{const road=(c,r)=>!!this.roadOn&&this.roadOn.has(c*4096+r),free=new Map(),ok=(c,r,k)=>{let f=free.get(k);if(f===undefined)free.set(k,f=this.fmTile(c,r));return f},seen=new Map(),Q=[[{c:c0,r:r0,d:0,n:0,p:null}]];if(on)free.set(on,true);
+    for(let d=0;d<Q.length;d++)for(const e of Q[d]||[]){const k=e.c+','+e.r;if(seen.has(k))continue;seen.set(k,e);if(e.n>=max)continue;
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const c=e.c+a,r=e.r+b,q=c+','+r;if(seen.has(q)||!ok(c,r,q))return;const x=d+(road(c,r)?1:DASH_GRASS);(Q[x]=Q[x]||[]).push({c,r,d:x,n:e.n+1,p:e})})}
     return seen})},
   dashChain(e){const L=[];for(;e;e=e.p)L.unshift({c:e.c,r:e.r,x:e.c*T+8,y:e.r*T+11});return L},
