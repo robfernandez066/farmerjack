@@ -49,7 +49,7 @@ function canMake(k,d=0){const st=G.st,D=st.deco||[];if(d>4)return false;
   if(k==='apple'||k==='peach')return D.some(o=>o.k==='tree_'+k&&o.p!=null&&now()-o.p>=FT_FULL);
   const ok=need=>Object.keys(need).every(i=>canMake(i,d+1));
   if(RECIPES[k]){const R=RECIPES[k];if(R.bake)return hasBakery()&&bakeKnown(k)&&ok(R.need);return !!(st.kitch&&st.kitch.built)&&learned(k)&&(!EXO_R.includes(k)||hasGH())&&ok(R.need)}
-  if(CREAM_R[k])return hasCream()&&ok(CREAM_R[k].need);if(LOOM_R[k])return D.some(o=>o.k==='loom')&&ok(LOOM_R[k].need);return false}
+  if(CREAM_R[k])return hasCream()&&ok(CREAM_R[k].need);if(LOOM_R[k])return D.some(o=>o.k==='loom')&&ok(LOOM_R[k].need);if(TAILOR_R[k])return D.some(o=>o.k==='tailor')&&ok(TAILOR_R[k].need);return false}
 const ORD_MULTI_LV=5,ORD_MULTI=1/4,ORD_BONUS=1.15,ORD_FLOUR=[6,9];/* Bruno asks for 6 or 9 flour (Rob, Dec 21) */
 /* One order line: amount and reward for item k from villager v (scale = the multi-item share). Amounts follow grow time
    (fast crops more, slow crops fewer) with a narrower spread than before; at level 5 with 12 plots roughly 8-16 wheat,
@@ -57,7 +57,7 @@ const ORD_MULTI_LV=5,ORD_MULTI=1/4,ORD_BONUS=1.15,ORD_FLOUR=[6,9];/* Bruno asks 
 function orderLine(k,v,fG,fX,scale=1){const st=G.st,vg=v.gold||1,tap=1-Math.exp(-Math.max(0,st.level-1)/12);
   if(k==='flour'){const qty=Math.max(1,Math.round(ORD_FLOUR[grand()*ORD_FLOUR.length|0]*scale));return line(k,qty,FLOUR_ORDER_PAY,GOODS[k].xp*2.5,1)}
   /* Rob (Dec 18): goods orders grow a little with level and level off (x1.6 at most) */
-  if(GOODS[k]){const qty=Math.max(1,Math.round((1+Math.floor(grand()*2))*(v.qty||1)*(1+.6*tap)*scale));return line(k,qty,GOODS[k].sell*BREAD_ORDER_MUL,GOODS[k].xp*2.5,1)}
+  if(GOODS[k]){const qty=Math.max(1,Math.round((1+Math.floor(grand()*2))*(v.qty||1)*(1+.6*tap)*scale)*/* wool goods: fewer, as each takes more wool */((WOOL[k]||{}).ask||1));return line(k,Math.max(1,Math.round(qty)),GOODS[k].sell*BREAD_ORDER_MUL,GOODS[k].xp*2.5,1)}
   const g=CROPS[k].grow,sp=g<=120?Math.pow(120/g,.45):Math.pow(120/g,.55),L=Math.min(st.level,8);
   /* Rob (Dec 18): crop amounts follow how many plots you've unlocked, leveling off */
   const qty=Math.max(scale<1?2:2,Math.round((3+.3*L+grand()*(1.5+.5*L))*(v.qty||1)*sp*(1+1.2*(1-Math.exp(-Math.max(0,(st.plots||[]).length+(st.bag||[]).length+(st.plotStock||0)-6)/16)))*scale));
@@ -66,7 +66,7 @@ function orderLine(k,v,fG,fX,scale=1){const st=G.st,vg=v.gold||1,tap=1-Math.exp(
 function makeOrder(){const st=G.st;
   const vs=VILLS.filter(v=>v.lv<=st.level&&v.id!==st.lastWho);const v=vs.length?vs[grand()*vs.length|0]:VILLS[0];st.lastWho=v.id;
   // everything the player can make now; liked items 3x as likely; the shipping bin is the safety net. Flour: Bruno only
-  const all=Object.keys(CROPS).concat(EXO_K,['egg','milk','wool','honey','apple','peach'],Object.keys(RECIPES),Object.keys(CREAM_R),Object.keys(LOOM_R)).filter((k,i,l)=>l.indexOf(k)===i);
+  const all=Object.keys(CROPS).concat(EXO_K,['egg','milk','wool','honey','apple','peach'],Object.keys(RECIPES),Object.keys(CREAM_R),Object.keys(LOOM_R),Object.keys(TAILOR_R)).filter((k,i,l)=>l.indexOf(k)===i);
   const cands=all.filter(k=>canMake(k));if(v.id==='baker'&&canMake('flour'))cands.push('flour');
   const pool=[];cands.forEach(k=>{const w=(v.likes.includes(k)?3:1)*(inSeason(k)?2:1);for(let n=0;n<w;n++)pool.push(k)});
   let crop=pool[grand()*pool.length|0];if(crop!=='bread'&&canMake('bread')&&v.id!=='baker'&&grand()<BREAD_ORDER_CHANCE*.5)crop='bread';
@@ -169,7 +169,7 @@ function actBake(){const st=G.st;if(!st.mill.built)return{ok:false,why:'unbuilt'
    greenhouse (or the goods), custard with a coop (or eggs), honey cake with a hive (or honey); dairy is the Creamery's. */
 function kitchShown(r){const st=G.st;return !!RECIPES[r]&&!RECIPES[r].bake/* baked goods are the Bakery's (Dec 20) */&&(!EXO_R.includes(r)||hasGH()||Object.keys(RECIPES[r].need).some(i=>EXO[i]&&st.items[i]>0))&&(r!=='custard'||st.coop.built||st.items.egg>0)&&r!=='cheese'&&r!=='butter'&&(r!=='honeycake'||(st.deco||[]).some(o=>o.k==='beehive')||st.items.honey>0)&&learned(r)}
 function actCook(r){const st=G.st;if(!st.kitch||!st.kitch.built)return{ok:false,why:'unbuilt'};if(!RECIPES[r])return{ok:false,why:'unknown'};if(!kitchShown(r))return{ok:false,why:'locked'};return kitchAdd(r)?{ok:true,r}:{ok:false,why:'cant'}}
-/* Loom / Creamery (placed decor with loom:1): o is the placed object in st.deco. */
+/* Loom / Tailor / Creamery / Bakery (placed decor with loom:1): o is the placed object in st.deco. */
 function actWsMake(o,k){const st=G.st;if(!o||!(st.deco||[]).includes(o)||!decoOf(o.k)||!decoOf(o.k).loom)return{ok:false,why:'unbuilt'};const had='q' in o;if(wsAdd(o,k))return{ok:true,k};if(!had)delete o.q;return{ok:false,why:'cant'}}
 function actWsCollect(o){const st=G.st;if(!o||!(st.deco||[]).includes(o)||!decoOf(o.k)||!decoOf(o.k).loom)return{ok:false,why:'unbuilt'};if(!(o.q||[]).some(x=>x.t<=now()))return{ok:false,why:'none'};const got=loomCollect(o);return{ok:true,got,n:got.length}}
 function actCollectEggs(){const st=G.st,c=st.coop;if(!c||!c.built)return{ok:false,why:'unbuilt'};coopSync();const n=c.out;if(n<=0)return{ok:false,why:'none'};c.out=0;st.items.egg=(st.items.egg||0)+n;noteMade('egg',n);st.xp+=GOODS.egg.xp*n;qProg('egg',{n});return{ok:true,n,xp:GOODS.egg.xp*n}}
@@ -183,11 +183,11 @@ function actCollectKitchen(){const st=G.st,k=st.kitch;if(!k||!k.built)return{ok:
   RK().forEach(r=>{const m=k.out[r];if(!m)return;k.out[r]=0;qProg('jar',{n:m});st.items[r]+=m;noteMade(r,m);st.xp+=GOODS[r].xp*m;xp+=GOODS[r].xp*m;got.push([r,m])});return{ok:true,got,xp}}
 
 /* ---- Build-mode decor (was the state half of UI.placeDecoAt): Creamery, Loom, sprinklers, hives, trees, decor. ---- */
-function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.k==='bakery'&&!st.mill.built)return{ok:false,why:'locked'};/* it bakes the Mill's flour */if(!setOwned(d))return{ok:false,why:'set'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
+function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.k==='bakery'&&!st.mill.built)return{ok:false,why:'locked'};/* it bakes the Mill's flour */if(d.k==='tailor'&&!loomObj())return{ok:false,why:'locked'};/* it sews the Loom's cloth */if(!setOwned(d))return{ok:false,why:'set'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
   /* a stored one first (the one put away last), for free; a sprinkler still costs the crop it lands on */
   if(storedN(k)){const L=st.store;let i=L.length-1;while(L[i].k!==k)i--;const o=L.splice(i,1)[0],from=[o.c,o.r];o.c=c;o.r=r;delete o.opt/* it counts again (actPutBack) */;st.deco.push(o);return{ok:true,o,d,cost:0,planks:0,lost:d.sprk?clearPlot(c,r):null,from}}
   const cost=decoCost(d);if(st.gold<cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
-  if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};st.deco.push(o);const lost=d.sprk?clearPlot(c,r):null;
+  if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};if(d.k==='loom')o.v=2;/* nothing to move to a Tailor (tailorMigrate) */st.deco.push(o);const lost=d.sprk?clearPlot(c,r):null;
   return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost}}
 /* Undo of a placement: rc is what actPlaceDeco gave. A stored piece goes back into storage, a bought one gives back what it cost. */
 function actUnplaceDeco(rc){return rc&&rc.ok&&!rc.back&&G.st.deco.includes(rc.o)?unplace(rc):{ok:false,why:'none'}}
@@ -335,7 +335,7 @@ function actGhPlant(o,k){const st=G.st;if(!placedAs(o,'gh'))return{ok:false,why:
 function actGhCollect(o){if(!placedAs(o,'gh'))return{ok:false,why:'unbuilt'};if(!ghReady(o))return{ok:false,why:'none'};return{ok:true,got:ghCollect(o)}}
 /* ---- the Book (Rob, Dec 23): every production building on one page. Everything here is read from the buildings' own rules, so a change to a
    recipe, a time or a feed cost needs no change in the Book. ---- */
-const PRODS=['mill','coop','barn','kitch','bakery','creamery','loom','greenhouse','beehive','fruit'];
+const PRODS=['mill','coop','barn','kitch','bakery','creamery','loom','tailor','greenhouse','beehive','fruit'];
 const prodObjs=k=>(G.st.deco||[]).filter(o=>k==='fruit'?decoOf(o.k).fruit:o.k===k),
   prodStored=k=>(G.st.store||[]).some(o=>k==='fruit'?decoOf(o.k).fruit:o.k===k);
 /* what building k is doing, or null when the player has none: jobs = [[item, end time, how many it gives (none = 1)]], soonest first; done = [[item, how many]]; again = what Make again
@@ -344,7 +344,7 @@ function prodState(k){const st=G.st,tn=now(),jobs=[],done={},add=(i,n)=>{if(n>0)
   if(BDEF[k]){if(!st[k]||!st[k].built)return null;away=bAway(k);
     if(k==='mill'){millSync();st.mill.q.forEach(e=>jobs.push(['flour',e,FLOUR_N]));add('flour',st.mill.out);again={k:'flour',ok:st.mill.q.length<millSlots()&&wheat>=FLOUR_WHEAT}}
     else if(k==='coop'){coopSync();st.coop.hens.forEach(t=>{if(t>0)jobs.push(['egg',t,PEN_YIELD])});add('egg',st.coop.out);again={k:'egg',ok:coopHungry()>0&&wheat>=HEN_FEED}}
-    else if(k==='barn'){barnSync();const b=st.barn,cow=b.cows.includes(0),sh=(b.sheep||[]).includes(0);b.cows.forEach(t=>{if(t>0)jobs.push(['milk',t,PEN_YIELD])});(b.sheep||[]).forEach(t=>{if(t>0)jobs.push(['wool',t])});add('milk',b.out);add('wool',b.wool||0);
+    else if(k==='barn'){barnSync();const b=st.barn,cow=b.cows.includes(0),sh=(b.sheep||[]).includes(0);b.cows.forEach(t=>{if(t>0)jobs.push(['milk',t,PEN_YIELD])});(b.sheep||[]).forEach(t=>{if(t>0)jobs.push(['wool',t,WOOL_N])});add('milk',b.out);add('wool',b.wool||0);
       const c=cow&&wheat>=BARN_FEED,s=sh&&wheat>=SHEEP_FEED;again={k:!c&&(s||(sh&&!cow))?'wool':'milk',ok:c||s}}
     else{kitchSync();const q=st.kitch.q,o=st.kitch.out;q.forEach(x=>jobs.push([x.r,x.e]));RK().forEach(r=>add(r,o[r]||0));const r=(st.last||{}).kitch||(q.length?q[q.length-1].r:null);if(r)again={k:r,ok:kitchShown(r)&&kitchCan(r)}}}
   else{const L=prodObjs(k),o=L[0];if(!o){if(!prodStored(k))return null;away=true}
@@ -382,7 +382,7 @@ const UPG={mill:{t:MILL_UP,s:()=>G.st.mill},kitch:{t:KITCH_UP,s:()=>G.st.kitch},
 /* k = mill | coop | barn | kitch, or 'deco' with o = a placed Loom / Creamery / Greenhouse (only those have upgrade tables:
    any other placed decor is refused). */
 function actUpgrade(k,o){const st=G.st;let x,T_;
-  if(k==='deco'){if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};const d=decoOf(o.k);if(!d||!(d.loom||d.gh))return{ok:false,why:'unknown'};x=o;T_=d.gh?GH_UP:WS_UP}
+  if(k==='deco'){if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};const d=decoOf(o.k);if(!d||!(d.loom||d.gh)||o.k==='tailor'/* it follows the Loom */)return{ok:false,why:'unknown'};x=o;T_=d.gh?GH_UP:WS_UP}
   else{const u=UPG[k];if(!u)return{ok:false,why:'unknown'};x=u.s();T_=u.t;if(!x||!x.built)return{ok:false,why:'unbuilt'}}
   const lv=x.lv||0,nx=T_[lv+1];if(!nx)return{ok:false,why:'max'};if(!canPay(nx))return{ok:false,why:st.level<(nx.lvl||0)?'level':'cost'};
   pay(nx);x.lv=lv+1;if(UPG[k]&&UPG[k].grow)UPG[k].grow(x,nx);return{ok:true,lv:lv+1,gold:nx.gold||0,planks:nx.planks||0,nails:nx.nails||0}}

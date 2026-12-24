@@ -84,7 +84,7 @@ function madeSeed(s){const m={},st=s.stats||{},on=(k,c)=>{if(c)m[k]=1};Object.ke
 function noteMade(k,n){const st=G.st;if(!st.made)st.made={};st.made[k]=(st.made[k]||0)+(n||1)}
 const madeOnce=k=>!!(G.st.made&&G.st.made[k]>0);
 /* Rob (Dec 20) chain hints: some buildings unlock from the first of an item, not a level. Hidden in Build mode until then; the hint names the item first */
-const CHAIN={bakery:['flour',"Fresh flour! Let's build a Bakery."],creamery:['milk',"Fresh milk! Let's build a Creamery."],loom:['wool',"Soft wool! Let's build a Loom."]};
+const CHAIN={bakery:['flour',"Fresh flour! Let's build a Bakery."],creamery:['milk',"Fresh milk! Let's build a Creamery."],loom:['wool',"Soft wool! Let's build a Loom."],tailor:['cloth',"Fine cloth! Let's build a Tailor."]};
 function chainOpen(k){const c=CHAIN[k];if(!c)return true;const st=G.st;/* one that is placed or in storage always counts */return madeOnce(c[0])||(st.deco||[]).some(o=>o.k===k)||(st.store||[]).some(o=>o.k===k)||(k==='bakery'&&madeOnce('bread'))}
 /* Mill -> flour save migration (Rob, Dec 20): a save that already has a Mill gets a free Bakery placed near it; bread
    waiting in the Mill goes to the barn, bread still grinding moves to the Bakery queue; a Mill tutorial in progress
@@ -94,6 +94,17 @@ function bakeryMigrate(){const st=G.st,m=st.mill;if(!m||m.v2)return false;m.v2=1
   let o=bakeryObj();if(!o){const d=decoOf('bakery'),mc=Math.round(MILL_X/T),mr=Math.round(MILL_Y/T);for(let rad=2;rad<24&&!o;rad++)for(let dr=-rad;dr<=rad&&!o;dr++)for(let dc=-rad;dc<=rad&&!o;dc++){if(Math.max(Math.abs(dc),Math.abs(dr))!==rad)continue;if(quietTile(mc+dc,mr+dr)&&quietTile(mc+dc+2,mr+dr)&&quietTile(mc+dc,mr+dr-1)&&quietTile(mc+dc+2,mr+dr-1)&&tileFree(mc+dc,mr+dr,d)){o={k:'bakery',c:mc+dc,r:mr+dr,f1:1};st.deco.push(o)}}}
   if(o){o.q=o.q||[];o.f1=1;queued.forEach(t=>o.q.push({k:'bread',s:now(),t}))}else{/* no free tile near the Mill: the Bakery waits in Build mode (free, already unlocked) and its walkthrough is queued to place it; queued bread is kept as bread */if(queued.length){st.items.bread=(st.items.bread||0)+queued.length;noteMade('bread',queued.length)}st.gq=st.gq||[];if(!st.gq.includes('b_bakery'))st.gq.push('b_bakery')}
   if(!st.made)st.made={};if(!st.made.flour)st.made.flour=1;return true}
+/* Loom -> Tailor save migration (Rob, Dec 23): a farm whose Loom still made sweaters and rugs gets a free Tailor beside it. Those on the Loom move over and end when
+   they would have; cloth stays. Every batch keeps what it was paid with (p), so a cancel gives back exactly that. With no room, or with the Loom itself in storage, the
+   Tailor waits in storage with its batches, and nothing makes the player place it (opt). Once per Loom (v 2), when the farm scene is up: it needs the farm's layout. */
+const WOOL_V1={cloth:{wool:3},sweater:{wool:2,cloth:1},rug:{cloth:2}};
+function tailorMigrate(){const st=G.st,l=loomObj();if(!l||l.v)return false;l.v=2;
+  const q=l.q||[],mine=x=>!!TAILOR_R[x.k];q.forEach(x=>{if(WOOL_V1[x.k])x.p=WOOL_V1[x.k]});if(l.q)l.q=q.filter(x=>!mine(x));
+  if(st.last&&TAILOR_R[st.last.loom]){st.last.tailor=st.last.loom;st.last.loom='cloth'}
+  const d=decoOf('tailor'),o={k:'tailor',c:l.c,r:l.r,q:q.filter(mine)},free=(c,r)=>{for(let i=0;i<d.w;i++)for(let j=0;j<d.rows;j++)if(!quietTile(c+i,r-j))return false;return tileFree(c,r,d)};
+  const at=st.deco.includes(l)?[3,-3,4,-4].map(x=>[l.c+x,l.r]).find(([c,r])=>free(c,r))||nearTile(l.c,l.r,free,24):null;
+  if(at){[o.c,o.r]=at;st.deco.push(o)}else{o.opt=1;(st.store=st.store||[]).push(o)}
+  return true}
 // ---- mill + carpenter helpers ----
 function freshMill(){return{built:false,q:[],out:0,tut:0,first:true,v2:1}}
 /* ---- Produce Peddler (Rob, Dec 17): rolls in on a horse wagon 1-2x a day from L10, stays a while, sells 3 basic crops so endgame plots stay free. Not a villager slot (like Hazel) [timings are guesses] ---- */
@@ -247,7 +258,7 @@ const CREAM_R={cheese:{need:{milk:3},ms:1800000},butter:{need:{milk:2},ms:900000
 /* Bakery (Rob, Dec 20): free, 3 slots, no tiers. Recipes are the RECIPES flagged bake:1; each unlocks as listed in the design review */
 const bakeKnown=r=>{const R=RECIPES[r],st=G.st;if(!R||!R.bake)return false;if(R.first&&!madeOnce(R.first))return false;if(EXO_R.includes(r)&&!hasGH())return false;return learned(r)};
 const bakeR=()=>{const o={};Object.keys(RECIPES).forEach(r=>{if(bakeKnown(r))o[r]=RECIPES[r]});return o},bakeryObj=()=>(G.st.deco||[]).find(o=>o.k==='bakery'),hasBakery=()=>!!bakeryObj();
-const coopUp=()=>COOP_UP[G.st.coop.lv||0],barnUp=()=>BARN_UP[G.st.barn.lv||0],wsR=o=>o.k==='creamery'?CREAM_R:o.k==='bakery'?bakeR():LOOM_R,bakeSlots=()=>millSlots(),wsUp=o=>o.k==='bakery'?{slots:bakeSlots(),mul:1}:WS_UP[o.lv||0],ghUp=o=>GH_UP[o.lv||0];
+const coopUp=()=>COOP_UP[G.st.coop.lv||0],barnUp=()=>BARN_UP[G.st.barn.lv||0],wsR=o=>o.k==='creamery'?CREAM_R:o.k==='bakery'?bakeR():o.k==='tailor'?TAILOR_R:LOOM_R,loomObj=()=>(G.st.deco||[]).concat(G.st.store||[]).find(o=>o.k==='loom')/* also while it is in storage */,bakeSlots=()=>millSlots(),wsUp=o=>o.k==='bakery'?{slots:bakeSlots(),mul:1}:/* the Tailor has the Loom's slots and speed, no levels of its own */WS_UP[((o.k==='tailor'?loomObj():o)||{}).lv||0],ghUp=o=>GH_UP[o.lv||0];
 const hasCream=()=>(G.st.deco||[]).some(o=>o.k==='creamery'),creamObj=()=>(G.st.deco||[]).find(o=>o.k==='creamery');
 function canPay(c){const st=G.st;return st.lum.planks>=(c.planks||0)&&st.nails>=(c.nails||0)&&st.gold>=(c.gold||0)&&st.level>=(c.lvl||0)}
 function pay(c){const st=G.st;if(!canPay(c))return false;st.lum.planks-=c.planks||0;st.nails-=c.nails||0;st.gold-=c.gold||0;return true}
@@ -262,8 +273,8 @@ function wsAdd(o,k){const st=G.st,r=wsR(o)[k];o.q=o.q||[];if(!wsCan(o,k))return 
 window.__BLD={COOP_UP,BARN_UP,WS_UP,GH_UP,BOOK,bookInfo,creamObj,HOME_TIERS:()=>HOME_TIERS};
 function freshBarn(){return{built:false,cows:Array(BARN_COWS).fill(0),out:0,first:true}}
 /* Sheep (Dec 15, Rob): barn add-on at L21, 2 sheep eat wheat and grow wool for the Loom. Numbers are guesses. */
-const SHEEP_UNLOCK=21,SHEEP_COST={gold:1200,planks:6,nails:2},SHEEP_N=2,SHEEP_FEED=2,WOOL_MS=600000;
-function barnSync(){const b=G.st.barn,tn=now();let n=0,w=0;b.cows=b.cows.map(t=>{if(t>0&&t<=tn){n+=PEN_YIELD;return 0}return t});b.out+=n;if(b.sheep){b.sheep=b.sheep.map(t=>{if(t>0&&t<=tn){w++;return 0}return t});b.wool=(b.wool||0)+w}if(n||w)save();return n}
+const SHEEP_UNLOCK=21,SHEEP_COST={gold:1200,planks:6,nails:2},SHEEP_N=2,SHEEP_FEED=WOOL.sheep.feed,WOOL_MS=WOOL.sheep.ms,WOOL_N=WOOL.sheep.out;
+function barnSync(){const b=G.st.barn,tn=now();let n=0,w=0;b.cows=b.cows.map(t=>{if(t>0&&t<=tn){n+=PEN_YIELD;return 0}return t});b.out+=n;if(b.sheep){b.sheep=b.sheep.map(t=>{if(t>0&&t<=tn){w+=WOOL_N;return 0}return t});b.wool=(b.wool||0)+w}if(n||w)save();return n}
 const barnHungry=()=>G.st.barn.cows.filter(t=>t===0).length+(G.st.barn.sheep||[]).filter(t=>t===0).length,barnAll=()=>G.st.barn.cows.length+(G.st.barn.sheep||[]).length,barnReady=()=>G.st.barn.out>0||(G.st.barn.wool||0)>0;
 function barnFeed(){const st=G.st,b=st.barn;barnSync();let n=0;b.cows=b.cows.map(t=>{if(t===0&&(st.items.wheat||0)>=BARN_FEED){st.items.wheat-=BARN_FEED;n++;const ms=Math.round(MILK_MS*barnUp().mul*(1-jb('moonfin')-pb('prod')));b.first=false;return now()+ms}return t});if(b.sheep)b.sheep=b.sheep.map(t=>{if(t===0&&(st.items.wheat||0)>=SHEEP_FEED){st.items.wheat-=SHEEP_FEED;n++;const ms=Math.round(WOOL_MS*(1-pb('prod')));b.sfirst=true;/* Rob (Dec 20): the first wool takes the normal time */return now()+ms}return t});if(n)save();return n}
 function freshCoop(){return{built:false,hens:Array(COOP_HENS).fill(0),out:0,first:true}}
@@ -280,11 +291,11 @@ function makeRecap(seen,pre){const st=G.st,tn=now(),away=tn-seen;if(!seen||away<
   const ripe={};st.plots.forEach(p=>{if(plotStage(p,tn)===3)ripe[p.crop]=(ripe[p.crop]||0)+1});const nR=Object.values(ripe).reduce((a,b)=>a+b,0);
   if(nR){const top=Object.keys(ripe).sort((a,b)=>ripe[b]-ripe[a])[0];rows.push({ico:'item_'+top,n:nR,t:pl(nR,'crop is','crops are')+' ripe'})}
   if(st.coop&&st.coop.built){const n=st.coop.out+st.coop.hens.filter(t=>t>0&&t<=tn).length*PEN_YIELD;if(n)rows.push({ico:'item_egg',n,t:pl(n,'egg','eggs')+' in the coop'})}
-  if(st.barn&&st.barn.built){const n=st.barn.out+st.barn.cows.filter(t=>t>0&&t<=tn).length*PEN_YIELD;if(n)rows.push({ico:'item_milk',n,t:pl(n,'bottle of milk','bottles of milk')+' in the barn'});const w=(st.barn.wool||0)+(st.barn.sheep||[]).filter(t=>t>0&&t<=tn).length;if(w)rows.push({ico:'item_wool',n:w,t:w+' wool in the barn'})}
+  if(st.barn&&st.barn.built){const n=st.barn.out+st.barn.cows.filter(t=>t>0&&t<=tn).length*PEN_YIELD;if(n)rows.push({ico:'item_milk',n,t:pl(n,'bottle of milk','bottles of milk')+' in the barn'});const w=(st.barn.wool||0)+(st.barn.sheep||[]).filter(t=>t>0&&t<=tn).length*WOOL_N;if(w)rows.push({ico:'item_wool',n:w,t:w+' wool in the barn'})}
   if(st.mill.built){const n=st.mill.out+st.mill.q.filter(e=>e<=tn).length*FLOUR_N;if(n)rows.push({ico:'item_flour',n,t:pl(n,'bag of flour','bags of flour')+' ready at the Mill'})}
   if(st.kitch.built){const k=st.kitch,o={...k.out};k.q.forEach(e=>{if(e.e<=tn)o[e.r]=(o[e.r]||0)+1});RK().forEach(r=>{if(o[r])rows.push({ico:'item_'+r,n:o[r],t:pl(o[r],'jar','jars')+' of '+GOODS[r].pl+' ready'})})}
-  /* what waits in the Bakery, Creamery and Loom */
-  {const o={};(st.deco||[]).forEach(d=>{if(['bakery','creamery','loom'].includes(d.k))(d.q||[]).forEach(x=>{if(x.t<=tn)o[x.k]=(o[x.k]||0)+1})});Object.keys(o).forEach(k=>{const r=rows.find(x=>x.ico==='item_'+k);if(r)r.n+=o[k];else rows.push({ico:'item_'+k,n:o[k],t:o[k]+' '+GOODS[k].pl+' ready'})})}
+  /* what waits in the Bakery, Creamery, Loom and Tailor */
+  {const o={};(st.deco||[]).forEach(d=>{if(['bakery','creamery','loom','tailor'].includes(d.k))(d.q||[]).forEach(x=>{if(x.t<=tn)o[x.k]=(o[x.k]||0)+1})});Object.keys(o).forEach(k=>{const r=rows.find(x=>x.ico==='item_'+k);if(r)r.n+=o[k];else rows.push({ico:'item_'+k,n:o[k],t:o[k]+' '+GOODS[k].pl+' ready'})})}
   if(st.level>=FISH_UNLOCK){const f=pre?{sta:pre.fs,t:pre.ft}:st.fish,mx=fishMax(),cur=Math.min(mx,f.sta+(tn-f.t)/staMs()),g=Math.floor(cur)-Math.floor(f.sta);if(g>=10)rows.push({ico:'fish',n:cur>=mx?'Full':'+'+g,t:cur>=mx?'Fishing stamina is full':`+${g} fishing stamina`})}
   if(st.level>=LUM_UNLOCK){const l=pre?{en:pre.le,t:pre.lt}:st.lum,cur=Math.min(EN_MAX,l.en+(tn-l.t)/enMs()),g=Math.floor(cur)-Math.floor(l.en);if(g>=10)rows.push({ico:'iaxe',n:cur>=EN_MAX?'Full':'+'+g,t:cur>=EN_MAX?'Chopping energy is full':`+${g} chopping energy`})}
   /* Rob (Dec 18): no Hazel nails or daily gift tiles on Welcome back */return rows.length?{away,rows,ripe:nR}:null}

@@ -120,7 +120,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const add = (o, k, n) => { if (n) o[k] = (o[k] || 0) + n; };
 
   /* Phase 3C goods and pieces get their own lines (never reached with those systems off). */
-  const binKind = (k) => (a.ORES.includes(k) ? 'bin: ore and gems' : a.EXO[k] || a.EXO_R.includes(k) ? 'bin: exotics' : k === 'honey' || k === 'apple' || k === 'peach' ? 'bin: honey and fruit' : k === 'wool' || a.LOOM_R[k] ? 'bin: wool goods' : 'bin: goods');
+  const binKind = (k) => (a.ORES.includes(k) ? 'bin: ore and gems' : a.EXO[k] || a.EXO_R.includes(k) ? 'bin: exotics' : k === 'honey' || k === 'apple' || k === 'peach' ? 'bin: honey and fruit' : k === 'wool' || a.LOOM_R[k] || a.TAILOR_R[k] ? 'bin: wool goods' : 'bin: goods');
   const PIECE = { sprinkler: 'sprinklers', compost: 'compost bins', beehive: 'beehives', flowerbed_red: 'beehives', tree_apple: 'fruit trees', tree_peach: 'fruit trees' };
   function book(rule, args, r, dg) {
     if (!dg) return;
@@ -183,6 +183,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (a.EXO[k]) return piece('gh', 'greenhouse') ? 'gh' : null;
     if (k === 'wool') return sys.sheep && S.barn && S.barn.sheep ? 'sheep' : null;
     if (a.LOOM_R[k]) return piece('sheep', 'loom') && maker('wool') ? 'loom' : null;
+    if (a.TAILOR_R[k]) return piece('sheep', 'tailor') && maker('cloth') ? 'tailor' : null;
     if (a.CREAM_R[k]) return cream() && uses.creamery && maker('milk') ? 'cream' : null;
     if (a.RECIPES[k]) return built('kitch') && uses.kitch && a.kitchShown(k) && Object.keys(a.RECIPES[k].need).every((i) => maker(i)) ? 'kitch' : null;
     return null;
@@ -190,7 +191,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const canMake = (k) => !!maker(k);
   /* An order's lines: multi-item orders carry o.lines (all-or-nothing); single orders are {crop, qty}. */
   const lines = (o) => a.orderLines(o).map((l) => ({ k: l.crop, n: l.qty }));
-  const recipeOf = (k) => (a.LOOM_R[k] || (maker(k) === 'cream' ? a.CREAM_R[k] : a.RECIPES[k]));
+  const recipeOf = (k) => (a.LOOM_R[k] || a.TAILOR_R[k] || (maker(k) === 'cream' ? a.CREAM_R[k] : a.RECIPES[k]));
   /* Units of k already in production (not yet in the inventory). */
   function coming(k) {
     const S = st();
@@ -203,8 +204,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       case 'cream': return ((cream().q) || []).filter((q) => q.k === k).length;
       case 'hive': return pieces('hive', 'beehive').reduce((n, o) => n + (o.h || 0), 0);
       case 'gh': return (piece('gh', 'greenhouse').s || []).filter((x) => x && x.k === k).length * a.ghUp(piece('gh', 'greenhouse')).y;
-      case 'sheep': return (S.barn.wool || 0) + S.barn.sheep.filter((t) => t > 0).length;
-      case 'loom': return (piece('sheep', 'loom').q || []).filter((q) => q.k === k).length;
+      case 'sheep': return (S.barn.wool || 0) + S.barn.sheep.filter((t) => t > 0).length * a.WOOL_N;
+      case 'loom': case 'tailor': return (piece('sheep', maker(k)).q || []).filter((q) => q.k === k).length;
       default: return 0;
     }
   }
@@ -222,7 +223,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       if (m === 'mill') want('wheat', Math.ceil(short / a.FLOUR_N) * a.FLOUR_WHEAT, depth + 1);
       else if (m === 'coop') want('wheat', short, depth + 1);
       else if (m === 'barn') want('wheat', Math.ceil(short / a.PEN_YIELD) * a.BARN_FEED, depth + 1);
-      else if (m === 'sheep') want('wheat', short * a.SHEEP_FEED, depth + 1);
+      else if (m === 'sheep') want('wheat', Math.ceil(short / a.WOOL_N) * a.SHEEP_FEED, depth + 1);
       else if (m === 'hive' || m === 'tree' || m === 'gh') return; // nothing to grow on the plots for these
       else for (const [i, q] of Object.entries(recipeOf(k).need)) want(i, short * q, depth + 1);
     };
@@ -370,13 +371,13 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       const ok = Object.entries(r.need).every(([x, q]) => (S.items[x] || 0) - (keep[x] || 0) >= q);
       if (!ok) return false;
       if (m === 'kitch') return go('actCook', menu('kitch') + cost.menuReadSeconds + cost.tapSeconds, k).ok;
-      if (m === 'loom') { const r = go('actWsMake', menu('loom') + cost.menuReadSeconds + cost.tapSeconds, piece('sheep', 'loom'), k); if (r.ok) add(tally, 'loomGoods', 1); return r.ok; }
+      if (m === 'loom' || m === 'tailor') { const r = go('actWsMake', menu(m) + cost.menuReadSeconds + cost.tapSeconds, piece('sheep', m), k); if (r.ok) add(tally, 'loomGoods', 1); return r.ok; }
       if (m === 'bake') return go('actWsMake', menu('bake') + cost.menuReadSeconds + cost.tapSeconds, bakery(), k).ok;
       return go('actWsMake', menu('cream') + cost.menuReadSeconds + cost.tapSeconds, cream(), k).ok;
     };
     for (const k of Object.keys(need)) {
       const m = maker(k);
-      if (m !== 'kitch' && m !== 'cream' && m !== 'bake' && m !== 'loom') continue;
+      if (m !== 'kitch' && m !== 'cream' && m !== 'bake' && m !== 'loom' && m !== 'tailor') continue;
       let short = need[k] - (S.items[k] || 0) - coming(k);
       while (short-- > 0 && has() && cookFor(k, 0, {})) { /* one jar per cook */ }
     }
@@ -398,13 +399,13 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
     if (!dec.cooksForSale || !has()) return;
     const keep = reserve(false, false, true);
-    for (const m of piece('sheep', 'loom') ? ['kitch', 'cream', 'bake', 'loom'] : ['kitch', 'cream', 'bake']) {
-      const cands = [...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R), ...Object.keys(a.LOOM_R)].filter((k, i, l) => l.indexOf(k) === i && maker(k) === m);
+    for (const m of ['kitch', 'cream', 'bake', ...['tailor', 'loom'].filter((x) => piece('sheep', x))]) {
+      const cands = [...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R), ...Object.keys(a.LOOM_R), ...Object.keys(a.TAILOR_R)].filter((k, i, l) => l.indexOf(k) === i && maker(k) === m);
       cands.sort((x, y) => a.GOODS[y].sell - a.GOODS[x].sell);
       for (const k of cands) {
         let guard = 8;
         while (guard-- > 0 && has()) {
-          const o = m === 'cream' ? cream() : m === 'loom' ? piece('sheep', 'loom') : bakery();
+          const o = m === 'cream' ? cream() : m === 'loom' || m === 'tailor' ? piece('sheep', m) : bakery();
           const free = m === 'kitch' ? S.kitch.q.length < a.kitchSlots() : (o.q || []).length < a.wsUp(o).slots;
           if (!free || !cookFor(k, 0, keep)) break;
         }
@@ -496,9 +497,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   function sell() {
     area = 'selling';
     const keep = reserve(false, false, true);
-    const made3c = [...(sys.hive ? ['honey'] : []), ...(sys.fruit ? ['apple', 'peach'] : []), ...(sys.gh ? a.EXO_K : []), ...(sys.sheep ? ['wool', ...Object.keys(a.LOOM_R)] : [])];
-    // the Loom's own ingredients stay for it: all the wool, and the cloth a sweater or rug still takes
-    if (maker('cloth') && dec.cooksForSale) { keep.wool = Infinity; keep.cloth = (keep.cloth || 0) + Math.max(...Object.values(a.LOOM_R).map((x) => x.need.cloth || 0)); }
+    const made3c = [...(sys.hive ? ['honey'] : []), ...(sys.fruit ? ['apple', 'peach'] : []), ...(sys.gh ? a.EXO_K : []), ...(sys.sheep ? ['wool', ...Object.keys(a.LOOM_R), ...Object.keys(a.TAILOR_R)] : [])];
+    // what the next building takes stays for it: all the wool for the Loom, and the cloth of one sweater or rug for the Tailor
+    if (maker('cloth') && dec.cooksForSale) { keep.wool = Infinity; if (piece('sheep', 'tailor')) keep.cloth = (keep.cloth || 0) + Math.max(...Object.values(a.TAILOR_R).map((x) => x.need.cloth)); }
     const goods = ['flour', 'bread', 'egg', 'milk', ...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R), ...made3c].filter((k, i, l) => l.indexOf(k) === i);
     // decisions.keepForOrders (optional, default 0): crops kept in stock for orders instead of going to the bin
     const spare = (k) => (st().items[k] || 0) - Math.max(keep[k] || 0, a.CROPS[k] ? dec.keepForOrders || 0 : 0);
@@ -893,15 +894,17 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     area = 'farm';
   }
 
-  /* Collect honey, fruit, exotics and Loom goods that are ready (one tap each), then the compost bins. */
+  /* Collect honey, fruit, exotics, Loom and Tailor goods that are ready (one tap each), then the compost bins. */
   function gatherProducers() {
     const S = st();
     for (const o of pieces('hive', 'beehive')) if (o.h > 0) { const r = go('actCollectHoney', cost.tapSeconds, o); if (r.ok) { add(tally, 'honey', r.n); mark('firstHoney'); lvUp(); } }
     if (sys.fruit) for (const o of S.deco || []) if (a.decoOf(o.k).fruit && a.ftStage(o) === 3) { const r = go('actPickFruit', cost.tapSeconds, o); if (r.ok) { add(tally, 'fruit', r.n); mark('firstFruit'); lvUp(); } }
     const g = piece('gh', 'greenhouse');
     if (g && a.ghReady(g)) { const r = go('actGhCollect', cost.tapSeconds, g); if (r.ok) { add(tally, 'exotics', r.got.reduce((n, x) => n + x[1], 0)); mark('firstExotic'); lvUp(); } }
-    const l = piece('sheep', 'loom');
-    if (l && (l.q || []).some((q) => q.t <= s.now)) { if (go('actWsCollect', cost.tapSeconds, l).ok) { mark('firstCloth'); lvUp(); } }
+    for (const k of ['loom', 'tailor']) {
+      const l = piece('sheep', k);
+      if (l && (l.q || []).some((q) => q.t <= s.now) && go('actWsCollect', cost.tapSeconds, l).ok) { mark(k === 'loom' ? 'firstCloth' : 'firstSewn'); lvUp(); }
+    }
     if (g) plantGreenhouse(g);
     compost();
   }
@@ -971,6 +974,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       }
       // the Loom is free and opens with the first wool (06_guides chainOpen: the piece's `chain` item made once)
       if (has() && sys.sheep.usesLoom && openPiece('loom') && !piece('sheep', 'loom') && a.madeOnce(a.decoOf('loom').chain) && placePiece('loom')) mark('loomBuilt');
+      // so is the Tailor, from the first cloth
+      if (has() && sys.sheep.usesLoom && openPiece('tailor') && piece('sheep', 'loom') && !piece('sheep', 'tailor') && a.madeOnce(a.decoOf('tailor').chain) && placePiece('tailor')) mark('tailorBuilt');
     }
     for (const [id, k, T] of [['gh', 'greenhouse', a.GH_UP], ['sheep', 'loom', a.WS_UP]]) {
       const o = piece(id, k), nx = o && sys[id].upgrades && T[(o.lv || 0) + 1];
@@ -1225,7 +1230,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const soonest3C = () => [
     ...pieces('hive', 'beehive').filter((o) => !o.h).map((o) => o.t + a.hiveMs(o)),
     ...['tree_apple', 'tree_peach'].flatMap((k) => pieces('fruit', k)).map((o) => Math.max(o.f, o.p + a.FT_FULL) + a.FT_MS),
-    ...(maker('wool') ? st().barn.sheep.filter((t) => t > 0) : []), ...pieces('sheep', 'loom').flatMap((o) => (o.q || []).map((q) => q.t)),
+    ...(maker('wool') ? st().barn.sheep.filter((t) => t > 0) : []), ...['loom', 'tailor'].flatMap((k) => pieces('sheep', k)).flatMap((o) => (o.q || []).map((q) => q.t)),
   ].filter((t) => t > s.now);
   const daily = {}; // day -> {xp, gold, playedMin}: deadlock detection
   const sessions = [];

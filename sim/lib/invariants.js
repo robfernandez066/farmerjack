@@ -220,7 +220,9 @@ const STATE = [
           if (o.s.length > api.GH_SLOTS) out.push(`greenhouse has ${o.s.length} beds (max ${api.GH_SLOTS})`);
           for (const x of o.s) if (x && !api.EXO[x.k]) out.push(`greenhouse grows ${x.k}, not an exotic`);
         }
-        if (d.k === 'loom' && (o.q || []).length > api.wsUp(o).slots) out.push(`Loom queue ${o.q.length} (max ${api.wsUp(o).slots})`);
+        if ((d.k === 'loom' || d.k === 'tailor') && (o.q || []).length > api.wsUp(o).slots) out.push(`${d.name} queue ${o.q.length} (max ${api.wsUp(o).slots})`);
+        if (d.k === 'tailor' && !api.loomObj()) out.push('Tailor without a Loom');
+        if ((d.k === 'loom' && o.v) || d.k === 'tailor') for (const x of o.q || []) if (!api.wsR(o)[x.k]) out.push(`${d.name} makes ${x.k}`);
       }
       for (const [k, c] of Object.entries(n)) { const m = api.decoOf(k).max; if (m && c > m) out.push(`${c} x ${k} placed (max ${m})`); }
       const b = st.barn;

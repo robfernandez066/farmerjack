@@ -177,7 +177,7 @@ class UI extends BaseUI{
     if(k==='flour')return['Ground from wheat at the Mill.',bld('mill',st.mill.built,()=>this.openMill())];
     if(k==='egg')return['Laid by your hens in the Coop.',bld('coop',st.coop.built,()=>this.openCoop())];
     if(k==='milk'||k==='wool')return[k==='milk'?'Fresh from the cows in the Barn.':'Sheared from the sheep in the Barn.',bld('barn',st.barn.built,()=>this.openBarn())];
-    if(CREAM_R[k])return['Churned at the Creamery.',ws('creamery')];if(LOOM_R[k])return['Woven at the Loom.',ws('loom')];
+    if(CREAM_R[k])return['Churned at the Creamery.',ws('creamery')];if(LOOM_R[k])return['Woven at the Loom.',ws('loom')];if(TAILOR_R[k])return['Sewn at the Tailor.',ws('tailor')];
     if(RECIPES[k]&&RECIPES[k].bake)return['Baked fresh at the Bakery.',ws('bakery')];
     if(RECIPES[k])return['Made with care in the Jam Kitchen.',bld('kitch',st.kitch.built,()=>this.openKitchen(k))];return['A lucky find.',null]}
   /* Rob (Dec 22): opens over the Inventory, which stays open under it */
@@ -243,7 +243,7 @@ class UI extends BaseUI{
     this.tweens.add({targets:t,y:sp.y-this.u(14),duration:900,ease:'Quad.Out'});this.tweens.add({targets:t,alpha:0,delay:900,duration:400,onComplete:()=>{t.destroy();if(this.cropTagT===t)this.cropTagT=null}})}
   prodLabels(){const F=G.farm,st=G.st,L=this.prodL||(this.prodL={});if(!F||!F.cameras)return;const z=F.cameras.main.zoom,show=z>=G.z0*.6;
     const rows=[['mill',F.millBar,()=>prodText('mill'),F.millBub],['kitch',F.kitchBar,()=>prodText('kitch'),F.kitchBub]];
-    /* the Book also shows the time left over the Bakery, Creamery and Loom */(F.wsBarL||[]).forEach(b=>{const o=b.im.loom;if(this.book||L['ws'+o.k])rows.push(['ws'+o.k,this.book?b:null,()=>{const q=(o.q||[]).filter(x=>x.t>now()).sort((a,b)=>a.t-b.t)[0];return q?this.bookTime(q.t):''},b.im.rb])});
+    /* the Book also shows the time left over the Bakery, Creamery, Loom and Tailor */(F.wsBarL||[]).forEach(b=>{const o=b.im.loom;if(this.book||L['ws'+o.k])rows.push(['ws'+o.k,this.book?b:null,()=>{const q=(o.q||[]).filter(x=>x.t>now()).sort((a,b)=>a.t-b.t)[0];return q?this.bookTime(q.t):''},b.im.rb])});
     rows.forEach(([id,bar,fn,bub])=>{let t=L[id];const on=show&&bar&&bar.active&&bar.visible&&!F.millBuilding&&!F.kitchBuilding;
       if(!on){if(t)t.setVisible(false);return}
       if(!t){t=L[id]=this.ntxt(0,0,'',14,'#ffffff',{stroke:'#3d2b2e'}).setDepth(-1)}
@@ -604,8 +604,8 @@ class UI extends BaseUI{
     s.on('pointerdown',p=>{p.__ui=p.downTime;if(s.got)return;s.got=1;const st=G.st,g=15+3*st.level,xp=5+st.level;st.gold+=g;st.xp+=xp;st.stats=st.stats||{};st.stats.stars=(st.stats.stars||0)+1;save();Snd.level();haptic(15);this.flyCoins(g,s.x,s.y);this.flyStars(s.x,s.y);if(st.stats.stars===1)this.toast('You caught a shooting star!');this.refreshHud();this.checkLevel&&this.checkLevel();
       this.tweens.killTweensOf(s);this.tweens.add({targets:s,scale:s.scale*1.8,alpha:0,duration:300,onComplete:()=>{s.destroy();if(this.star===s)this.star=null}})});
     this.tweens.add({targets:s,alpha:1,duration:200});this.tweens.add({targets:s,x:x1,y:y1,duration:2200,ease:'Sine.In',onComplete:()=>{this.tweens.add({targets:s,alpha:0,duration:200,onComplete:()=>{s.destroy();if(this.star===s)this.star=null}})}});this.time.delayedCall(1400,()=>{if(s.active&&!s.got)s.setFrame(1)})}
-  openLoom(o,want){gEv('open_'+o.k,this);o.q=o.q||[];const st=G.st,bake=o.k==='bakery';
-    this.openProd(()=>{loomSync(o);const up=wsUp(o),RR=wsR(o),done={},len=r=>Math.round((r?r.ms:600000)*up.mul*(1-pb('prod')));/* same length as wsAdd gives a new batch */o.q.forEach(x=>{if(x.t<=now())done[x.k]=(done[x.k]||0)+1});return{key:o.k,title:decoOf(o.k).name,icon:'bld_'+o.k,slots:up.slots,/* the Bakery has the Mill's slots, no levels of its own */lv:bake?null:o.lv||0,up:!bake&&WS_UP[(o.lv||0)+1]?()=>this.openWsUp(o):null,
+  openLoom(o,want){gEv('open_'+o.k,this);o.q=o.q||[];const st=G.st,bake=o.k==='bakery',own=!bake&&o.k!=='tailor'/* has levels of its own */;
+    this.openProd(()=>{loomSync(o);const up=wsUp(o),RR=wsR(o),done={},len=r=>Math.round((r?r.ms:600000)*up.mul*(1-pb('prod')));/* same length as wsAdd gives a new batch */o.q.forEach(x=>{if(x.t<=now())done[x.k]=(done[x.k]||0)+1});return{key:o.k,title:decoOf(o.k).name,icon:'bld_'+o.k,slots:up.slots,/* the Bakery has the Mill's slots, the Tailor the Loom's */lv:own?o.lv||0:null,up:own&&WS_UP[(o.lv||0)+1]?()=>this.openWsUp(o):null,
       jobs:o.q.map(x=>({k:x.k,e:x.t,ms:x.s!=null?x.t-x.s:len(RR[x.k])/* older saves have no start time */})),done:Object.entries(done),rec:Object.entries(RR).map(([k,r])=>[k,r.need,len(r),1]),verb:bake?'Bake':'Make',make:k=>actWsMake(o,k).ok,
       started:k=>{G.farm.refreshHives();if(bake&&k==='bread')gEv('bakeStart',this);if(o.k==='creamery')gEv('creamStart',this)},collect:()=>{const im=(G.farm.decoObjs||[]).find(x=>x.loom===o);if(im)G.farm.tapLoom(o,im)}}},null,want)}
   openMuseum(at,tab){gEv('open_museum',this);const wg=wingOpen(WINGS[0]);if(wg&&(tab||(!musReady()&&(wingNews()||WINGS.some(wingGives))?'wings':''))==='wings'){this.openWings(at);return}const M=musSt(),u=v=>this.u(v),N='#493126',GR='#3d6b32',GH=u(44),G_=u(6),CH=u(150),H=Math.ceil(TROPHIES.length/3)*(CH+G_)-G_,pct=n=>'+'+Math.round(MUS_GOLD*n*100)+'%';let L=null;
@@ -942,7 +942,7 @@ class UI extends BaseUI{
   openSheepBuy(){const st=G.st;this.openCost({title:`${SHEEP_N} Sheep`,icon:'b_barn',rows:this.costList(SHEEP_COST),verb:'Buy',fn:()=>{if(!actBuySheep().ok)return;save();this.goldShown=st.gold;this.tapGuard();this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.buildBarn();this.toast('Two sheep moved in!')}})}
   openBarn(){gEv('barn',this);gEv('open_barn',this);const st=G.st,b=st.barn;if(this.guideShown==='barn'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     this.openPen(()=>{barnSync();const nx=BARN_UP[(b.lv||0)+1],pb1=1-pb('prod'),groups=[{head:`Cows, level ${(b.lv||0)+1}`,btn:nx?[nx.cows>b.cows.length?'Add cow':'Faster','btnN',()=>this.openBarnUp()]:null,pic:i=>i%2?'cowW':'cowB',dy:4,list:b.cows,need:BARN_FEED,n:PEN_YIELD,out:'milk',ms:Math.round(MILK_MS*barnUp().mul*(1-jb('moonfin')-pb('prod')))}];
-      /* Rob (Dec 17): cows and sheep each have their own section and button */if(st.level>=SHEEP_UNLOCK)groups.push(b.sheep?{head:'Sheep',pic:()=>'sheep22',dy:2,list:b.sheep,need:SHEEP_FEED,out:'wool',ms:Math.round(WOOL_MS*pb1)}:{head:'Sheep',btn:['Buy','btnP',()=>this.openSheepBuy(),SHEEP_N]});
+      /* Rob (Dec 17): cows and sheep each have their own section and button */if(st.level>=SHEEP_UNLOCK)groups.push(b.sheep?{head:'Sheep',pic:()=>'sheep22',dy:2,list:b.sheep,need:SHEEP_FEED,n:WOOL_N,out:'wool',ms:Math.round(WOOL_MS*pb1)}:{head:'Sheep',btn:['Buy','btnP',()=>this.openSheepBuy(),SHEEP_N]});
       return{title:'Dairy Barn',icon:'b_barn',groups,done:[['milk',b.out],['wool',b.wool||0]].filter(d=>d[1]>0),feed:()=>{const n=actFeedBarn().n||0;if(n){Snd.plant(1);Snd.moo()}return n},collect:()=>G.farm.collectMilk(),fx:()=>G.farm.barnFx()}})}
   openCoop(){gEv('open_coop',this);const c=G.st.coop;if(this.guideShown==='coop'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     this.openPen(()=>{coopSync();return{title:'Chicken Coop',icon:'b_coop',groups:[{head:'Level '+((c.lv||0)+1),btn:COOP_UP[(c.lv||0)+1]?['Upgrade','btnN',()=>this.openCoopUp()]:null,pic:i=>i%2?'henB':'henW',list:c.hens,need:HEN_FEED,n:PEN_YIELD,out:'egg',ms:Math.round(EGG_MS*coopUp().mul*(1-jb('moonfin')-pb('prod')))}],
