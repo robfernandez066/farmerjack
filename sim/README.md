@@ -323,6 +323,8 @@ The `drive` system lets the players use the Harvest Drive with the game's own ru
 
 ## The research desk (Dec 24)
 
+**The research desk (Dec 24):** `STUDY` (`00_config.js`) holds the three rows of six studies: price and hours per study, and the Fish Monger boost each row feeds. `actStartStudy(row)` takes the gold and starts the timer, `actCollectStudy()` books the finished study, `studyNext(row)` says what comes next and what keeps it from starting. A collected study counts as half a Monger rank in `fb()`. Research needs a built Museum and gold, nothing else. `studyFromRanks` (`03_state.js`) turns Monger ranks above 2 in older playtest saves into studies; it is called once in `loadState` and goes before the public release, with its test in `test/study.test.js` and the `study-old-ranks` browser case.
+
 `--systems approved,study` lets the players use the Museum's research desk with the game's own rules (`actStartStudy`, `actCollectStudy`, `studyNext`; `STUDY`, `00_config.js`). It needs `museum`. On a visit (`visitChance` per session) the player collects a finished study and starts the next one, never while gold is short for a purchase, and keeping `goldReserve` gold plus the price of the next purchase.
 
 - `pick`: `cheapest` takes the cheapest next study of any row (ties in `order`); `row` finishes the first row of `order`, then the next.

@@ -580,7 +580,7 @@ function studyNext(row){const R=STUDY[row];if(!R)return{row,why:'unknown'};const
 function actStartStudy(row){const st=G.st,x=studyNext(row);if(x.why)return{ok:false,why:x.why};st.gold-=x.gold;st.study=st.study||{n:{},run:null};st.study.run={row,end:now()+x.ms};return{ok:true,row,rank:x.rank,gold:x.gold,end:st.study.run.end}}
 /* Collect the finished study: its bonus counts from here on. */
 function actCollectStudy(){const st=G.st,r=studyRun();if(!hasMuseum())return{ok:false,why:'unbuilt'};if(!r)return{ok:false,why:'none'};if(!studyReady())return{ok:false,why:'wait'};
-  const n=st.study.n[r.row]=studyN(r.row)+1;st.study.run=null;return{ok:true,row:r.row,rank:n}}
+  const n=st.study.n[r.row]=Math.min(STUDY[r.row].gold.length,studyN(r.row)+1);st.study.run=null;return{ok:true,row:r.row,rank:n}}
 
 /* Give one k to a Museum wing: its slot is empty and the player holds one (goods and ore from stock, a fish from the bag). */
 function actWingGive(id,k){const st=G.st,w=wingOf(id);if(!hasMuseum())return{ok:false,why:'unbuilt'};if(!w)return{ok:false,why:'unknown'};if(!wingOpen(w))return{ok:false,why:'level'};if(w.auto||!w.l().includes(k))return{ok:false,why:'slot'};if(wingHas(w,k))return{ok:false,why:'given'};if(wingHeld(w,k)<1)return{ok:false,why:'none'};

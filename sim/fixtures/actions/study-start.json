@@ -1,0 +1,96 @@
+{
+ "case": "study-start",
+ "src": "48223f3e77d6",
+ "pre": "(s) => { Object.assign(s, { level: 13, xp: 0, gold: 9000, study: { n: { orders: 1 }, run: null } }); s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { study: 1 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openMuseum(0,'study')"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Start",
+   "nth": 2
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 9000,
+     "after": 5000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "study.run",
+     "before": null,
+     "after": {
+      "row": "orders",
+      "end": 1803938400000
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 9000,
+     "after": 5000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "study.run",
+     "before": null,
+     "after": {
+      "row": "orders",
+      "end": 1803938400000
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 9000,
+     "after": 5000
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "study.run",
+     "before": null,
+     "after": {
+      "row": "orders",
+      "end": 1803938400000
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}
