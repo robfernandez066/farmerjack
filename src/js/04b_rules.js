@@ -367,6 +367,12 @@ function prodState(k){const st=G.st,tn=now(),jobs=[],done={},add=(i,n)=>{if(n>0)
     else if(k==='greenhouse'){const s=o.s||[];s.forEach(x=>{if(!x)return;if(ghIsReady(x))add(x.k,1);else jobs.push([x.k,x.t+ghMs(x.k,x.m)])});const x=s.filter(Boolean).pop(),r=(st.last||{}).greenhouse||(x&&x.k);if(r)again={k:r,ok:(!o.s||s.some(x=>!x))&&st.gold>=EXO[r].seed}}
     else{const q=o.q||[];q.forEach(x=>{if(x.t<=tn)add(x.k,1);else jobs.push([x.k,x.t])});const r=(st.last||{})[k]||(q.length?q[q.length-1].k:null);if(r)again={k:r,ok:wsCan(o,r)}}}
   return{k,away,jobs:jobs.sort((a,b)=>a[1]-b[1]),done:Object.entries(done),again}}
+/* is anything ready to collect in building k? The same answer as prodState's done, but only looks: it moves nothing into the building's output (the farm's own check does, with its pop) */
+function prodReady(k){const st=G.st,tn=now(),up=t=>t>0&&t<=tn;
+  if(BDEF[k]){const b=st[k];if(!b||!b.built||bAway(k))return false;
+    if(k==='mill')return b.out>0||b.q.some(up);if(k==='coop')return b.out>0||b.hens.some(up);
+    if(k==='barn')return b.out>0||b.wool>0||b.cows.some(up)||(b.sheep||[]).some(up);return RK().some(r=>b.out[r]>0)||b.q.some(x=>up(x.e))}
+  return prodObjs(k).some(o=>k==='beehive'?o.h>0||(o.h!=null&&tn-o.t>=hiveMs(o)):k==='fruit'?ftStage(o)===3:k==='greenhouse'?(o.s||[]).some(ghIsReady):(o.q||[]).some(x=>x.t<=tn))}
 /* Collect everything that is ready in building k, through its own collect rule (compost is spread, not collected). got = [[item, n], ...] */
 function actProdCollect(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)return{ok:false,why:'unbuilt'};if(s.away)return{ok:false,why:'stored'};if(!s.done.length)return{ok:false,why:'none'};
   const got={},add=(i,n)=>{if(n>0)got[i]=(got[i]||0)+n},L=prodObjs(k);

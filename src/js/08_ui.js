@@ -34,7 +34,7 @@ class UI extends BaseUI{
       /* a popped-up icon does its job and the others go away */pb=(icon,go)=>bb(icon,()=>{this.popClose();go()}).setVisible(false);
     this.mapBtn=bb('barMap',()=>this.popTap('map'));this.mapDot=dot(this.mapBtn);
     this.invBtn=bb('icSatchel',()=>this.openInv());
-    this.bookBar=bb('recBook',()=>{if(this.bookLock.visible){Snd.nope();this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}this.enterBook()});this.bookLock=lock(this.bookBar);
+    this.bookBar=bb('recBook',()=>{if(this.bookLock.visible){Snd.nope();this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}this.enterBook()});this.bookLock=lock(this.bookBar);this.bookDot=dot(this.bookBar);
     this.moreBtn=bb('barMore',()=>this.popTap('more'));this.moreDot=dot(this.moreBtn);
     this.fishBtn=pb('hudFish',()=>this.goFishing());this.fishLock=lock(this.fishBtn);this.fishDot=dot(this.fishBtn);
     this.lumBtn=pb('hudAxe',()=>this.goLumber());this.lumLock=lock(this.lumBtn);this.lumDot=dot(this.lumBtn);
@@ -140,7 +140,8 @@ class UI extends BaseUI{
     if(P){const b=this.popB[this.pop];this.podAdd('bar',b.x-u(26),P[0].y-u(26),b.x+u(26),this.H-u(66)).setDepth(21)}
     Object.entries(this.popB).forEach(([k,b])=>b.bg.setTexture(k===this.pop?'btnSel':'btn'))}
   /* the red dots on Map and basket stand for those on their icons; the energy bars follow the clock */
-  barLook(){this.mapDot.setVisible(this.fishDot.visible||this.lumDot.visible);this.moreDot.setVisible(this.calBtn.can&&this.calDot.visible);this.popG.map.forEach(b=>b.enLook())}
+  /* the Book's dot: something in it can be collected right now */
+  barLook(){this.bookDot.setVisible(!this.bookLock.visible&&PRODS.some(prodReady));this.mapDot.setVisible(this.fishDot.visible||this.lumDot.visible);this.moreDot.setVisible(this.calBtn.can&&this.calDot.visible);this.popG.map.forEach(b=>b.enLook())}
   popTap(k){const t=Date.now();if(this.modal||this.leaving||t-(this.popAt||0)<350)return;/* a double tap opens once */this.popAt=t;const open=this.pop!==k;this.pop=open?k:null;if(this.bagOpen){this.bagOpen=false;this.refreshTools()}this.layoutBar();if(open)this.popKids(k).forEach((b,i,l)=>{this.tweens.killTweensOf(b);b.setScale(.6);this.tweens.add({targets:b,scale:1,duration:160,delay:(l.length-1-i)*30,ease:'Back.Out'})})}
   popClose(){if(!this.pop)return;this.pop=null;this.tapGuard();this.layoutBar()}
   /* Every item the player has right now (Rob, Dec 21: nothing at 0): [icon, count, key, tab] */
@@ -199,9 +200,10 @@ class UI extends BaseUI{
     else if((s===4||s===5)&&m==='can'){if(G.tool!=='can'){G.tool='can';this.refreshTools()}if(s!==5)this.setStep(5)}
     else if((s===7||s===8)&&m==='scythe'){if(G.tool!=='scythe'){G.tool='scythe';this.refreshTools()}if(s!==8)this.setStep(8)}}
   /* seeds in hand: the bag stays lit, and dragging or holding on empty plots plants. Tapping open ground puts them away */
-  seedMode(){this.bagHide=false;this.bagOpen=G.st.tut>=99&&G.st.plots.some(p=>plotMode(p)==='dibber');if(G.st.tut>=99&&!this.bagOpen)this.toast('No empty plots.');this.refreshTools()}
-  selectSeed(k){if(this.pickSeed(k))this.tutEvent('seed',k)}
-  pickSeed(k){if(CROPS[k].unlock>G.st.level){this.toast(`Unlocks at level ${CROPS[k].unlock}.`);return false}G.seed=k;G.st.seed=k;save();this.refreshHud();this.refreshQuick();/* Rob (Dec 18): tapping an in-season crop says what that means, once per crop per visit */if(inSeason(k)){this.seaTipSeen=this.seaTipSeen||{};if(!this.seaTipSeen[k]){this.seaTipSeen[k]=1;this.toast(SEA_TIP)}}return true}
+  seedMode(){this.bagHide=false;this.bagOpen=G.st.tut>=99&&G.st.plots.some(p=>plotMode(p)==='dibber');this.refreshTools()}
+  /* Rob, Dec 23: picking a seed always says which one, also when every plot is taken; the season tip follows it */
+  selectSeed(k){this.seaTipNew=false;if(!this.pickSeed(k))return;if(G.st.tut>=99){this.toast(`${CROPS[k].name} seed selected`);const t=this.toastC;if(this.seaTipNew)this.time.delayedCall(1800,()=>{if(!this.modal&&(this.toastC===t||!this.toastC||!this.toastC.active))this.toast(SEA_TIP)})}this.tutEvent('seed',k)}
+  pickSeed(k){if(CROPS[k].unlock>G.st.level){this.toast(`Unlocks at level ${CROPS[k].unlock}.`);return false}G.seed=k;G.st.seed=k;save();this.refreshHud();this.refreshQuick();/* Rob (Dec 18): tapping an in-season crop says what that means, once per crop per visit */if(inSeason(k)){this.seaTipSeen=this.seaTipSeen||{};if(!this.seaTipSeen[k]){this.seaTipSeen[k]=1;this.seaTipNew=true;this.toast(SEA_TIP)}}return true}
   /* Seeds panel: a plain selector (Rob, Dec 22). One tap on a crop closes the panel with those seeds in hand; planting buys a seed when there are none
      (actPlant), so nothing is bought here. Replant puts back what each plot last grew */
   openSeeds(k){const st=G.st,u=v=>this.u(v),tut=st.tut<99,N='#493126';this.seedPlant=null;this.bagOpen=false;this.bagHide=false;if(k&&k!==G.seed&&!this.pickSeed(k))return;k=G.seed;this.refreshTools();
@@ -296,7 +298,7 @@ class UI extends BaseUI{
     const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(!t.scene||this.modal!==c0){ev.remove();return}if(dayKey()!==day){ev.remove();o.re();return}t.setText(left())}})}
   /* a villager's order (menu redesign): who and hearts in the header, what they say, one row per item (all rows must be covered to give), what it pays */
   /* a button's work when an item is short: a farm crop puts its seeds in hand (Rob, Dec 18), anything else goes to where it comes from; null = nowhere to go */
-  itemGo(k){if(CROPS[k]&&CROPS[k].unlock<=G.st.level)return()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode();this.toast(`${CROPS[k].name} seeds selected.`)};const go=this.itemSrc(k)[1];return go?()=>this.goSrc(go):null}
+  itemGo(k){if(CROPS[k]&&CROPS[k].unlock<=G.st.level)return()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode()};const go=this.itemSrc(k)[1];return go?()=>this.goSrc(go):null}
   onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),tut=st.tut<99,OL=orderLines(o),V=vill(o.who),pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]);
     const pw=Math.min(this.W-u(16),u(380)),short=OL.filter(l=>(st.items[l.crop]||0)<l.qty),ok=!short.length,adN=!tut&&ok?adsLeft():0,/* a full stamp card stays in reach on days whose ads are used up */full=!tut&&stamps()>=STAMP_CARD,G2='#193d21',N='#493126',PW=u(76),sayT=()=>this.txt(0,0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20)),RH=u(56),RG=u(6),GH=u(44);t0.destroy();
     /* short on something = a button that goes to where it comes from; a farm crop puts its seeds in hand (Rob, Dec 18) */
@@ -1030,13 +1032,12 @@ class UI extends BaseUI{
   confirmReset(){const u=v=>this.u(v),w=Math.min(this.W-u(24),u(290)),h=u(180);this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(30),'Start over?',20,'#4a2f22',{bold:true}));c.add(this.txt(0,-u(14),'This erases your farm and replays the tutorial.',14,'#6a4a3a',{wrap:w-u(40)}));
     const y=this.button(u(56),h/2-u(34),u(100),u(44),{label:'Reset',style:'btnR',size:16,onTap:()=>{const m=G.st.music,f0=fresh();f0.music=m;/* Rob (Dec 17): fresh() lacks fields loadState() adds (barn etc.), so reload through loadState */try{localStorage.setItem(KEY,JSON.stringify(f0))}catch(e){}G.st=loadState();save();G.tool=null;G.seed='wheat';this.scene.get('farm').scene.restart();this.scene.restart()}});
     const n=this.button(-u(56),h/2-u(34),u(100),u(44),{label:'Keep',style:'btn',size:16,onTap:()=>this.closeModal()});y.tutKey=n.tutKey='any';c.add([y,n])},{lock:true})}
-  showTitle(){if(G.started){this.startTut();return}const W=this.W,H=this.H,u=v=>this.u(v);const dim=this.add.rectangle(0,0,W,H,0x1e2a1a,.55).setOrigin(0).setDepth(95).setInteractive();
-    const t=this.txt(W/2,H*.36,'FarmerJack',48,'#fff3a6',{bold:true,stroke:'#3d2b2e'}).setDepth(96);const s=this.txt(W/2,H*.36+u(48),'a cozy little farm',16,'#f6e7c8',{stroke:'#3d2b2e'}).setDepth(96);
-    const tap=this.txt(W/2,H*.62,'Tap to start',20,'#ffffff',{stroke:'#3d2b2e',bold:true}).setDepth(96);this.tweens.add({targets:tap,alpha:.35,duration:700,yoyo:true,repeat:-1});this.tweens.add({targets:t,y:t.y-u(6),duration:1400,yoyo:true,repeat:-1,ease:'Sine.InOut'});
-    this.modal=dim;dim.on('pointerdown',p=>{p.__ui=p.downTime;Snd.init();Snd.tap(1.2);G.started=true;{const r=makeRecap(G.recapSeen,G.recapPre);G.recapSeen=0;if(r)this.time.delayedCall(900,()=>this.showRecap(r))}if(G.st.music)Snd.startMusic();this.modal=null;this.tweens.add({targets:[dim,t,s,tap],alpha:0,duration:350,onComplete:()=>{[dim,t,s,tap].forEach(o=>o.destroy())}});this.time.delayedCall(250,()=>this.startTut())})}
+  /* the welcome screen (shell.html) stays up over the finished farm; a tap anywhere on it starts the game (Rob, Dec 23) */
+  showTitle(){if(G.started){this.startTut();return}this.modal=this.add.zone(0,0,this.W,this.H); /* holds popups back until then */
+    Welcome.ready(()=>{Snd.init();Snd.tap(1.2);G.started=true;{const r=makeRecap(G.recapSeen,G.recapPre);G.recapSeen=0;if(r)this.time.delayedCall(900,()=>this.showRecap(r))}if(G.st.music)Snd.startMusic();this.modal.destroy();this.modal=null;this.time.delayedCall(250,()=>this.startTut())})}
   /* ---------- character creator (Rob, Dec 17): icons + swatches only, no labels ---------- */
   openLook(first,done){const st=G.st,L=lookSt(),u=v=>this.u(v),sc=this,v25=lookV25(this),regs=v25?['shirt','over','boots','hat','hair']:['shirt','over','hat'],RI={shirt:4,over:5,boots:6,hat:3,hair:2};
-    const w=Math.min(this.W-u(16),u(344)),sw=Math.min(u(28),(w-u(76))/9),rowH=u(36),h=u(230)+(v25?u(84):0)+regs.length*rowH+u(8);const back={...L,c:{...L.c}};
+    const w=Math.min(this.W-u(16),u(344)),/* nine colours and the gaps between them, with room left for the ring of a picked one */sw=Math.min(u(28),(w-u(58+14+8*3))/9),rowH=u(36),h=u(230)+(v25?u(84):0)+regs.length*rowH+u(16);const back={...L,c:{...L.c}};
     this.openModal(w,h,c=>{let y=-h/2+u(78);const pv=this.add.image(0,y,'farmer',0).setScale(u(2.4));c.add(pv);let fi=0;/* Rob (Dec 18): no auto spin; arrows turn the farmer */const spin=d=>{fi=(fi+d+4)%4;pv.setFrame([0,6,9,3][fi]*1)};[-1,1].forEach(d=>{const ab=this.button(d*u(84),y,u(40),u(40),{label:d<0?'<':'>',size:18,onTap:()=>spin(d)});ab.tutKey='any';c.add(ab)});
       y+=u(76);const gb={};['m','f'].forEach((g,i)=>{const b=this.button((i?1:-1)*u(40),y,u(64),u(40),{icon:'lk_'+g,iconScale:.75,style:L.g===g?'btnSel':'btn',onTap:()=>{L.g=g;upd()}});b.tutKey='any';gb[g]=b;c.add(b);if(!v25){b.setAlpha(g==='m'?1:.45)}});
       y+=u(46);const stv={};if(v25){[['hair',2],['hat',3]].forEach(([k,ic])=>{c.add(this.img(-w/2+u(34),y,'lk_'+k,.6));const t=this.ntxt(0,y,'',16,'#4a2f22',{});c.add(t);stv[k]=t;
