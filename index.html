@@ -1127,7 +1127,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261224010900';
+const FJ_BUILD='20261224012334';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -3384,7 +3384,7 @@ class UI extends BaseUI{
     this.quick=this.button(W-u(84),H-u(116),u(150),u(40),{label:'Harvest all',icon:'scythe',iconScale:.7,style:'btnSel',size:14,pitch:1.15,onTap:()=>this.doQuick()});this.quick.setVisible(false).setDepth(5);
     /* Rob: the hand already plants, waters and harvests, so the four tool buttons are gone. One small seed bag opens the Seeds panel; it stays lit while seeds are in hand (bagOpen) */
     this.bagBtn=this.button(W/2,H-u(34),u(44),u(44),{icon:'icSeedBag',style:'btn',pitch:1.1,onTap:()=>{if(G.st.tut<99&&G.tool!=='dibber')this.selectTool('dibber');this.openSeeds()}});this.bagBtn.setDepth(22).tutKey='tool:dibber';
-    this.bagSeed=this.img(-u(13),u(12),'seed_turnip',.32);this.bagBtn.add(this.bagSeed);this.bagCnt=this.txt(u(20),u(13),'',12,'#ffffff',{ox:1,stroke:'#3d2b2e',bold:true,num:true});this.bagBtn.add(this.bagCnt);
+    this.bagSeed=this.img(-u(13),u(12),'seed_turnip',.32);this.bagBtn.add(this.bagSeed);
     // tutorial bubble
     this.tutBox=this.add.container(W/2,u(150)).setVisible(false).setDepth(50);
     this.pointer=this.img(0,0,'hand',1).setVisible(false).setDepth(95).setOrigin(.4,0);this.pointerBob=0;
@@ -3433,7 +3433,7 @@ class UI extends BaseUI{
     bx=this.u(10);let my=this.u(112);const mx=this.W-this.u(60);Object.entries(this.mats).forEach(([k,c])=>{const [vis,n]=mv[k];c.setVisible(vis);c.mvVis=vis;if(!GOODS[k]||instant||c.shown==null||c.shown>n)c.shown=n;c.t.setText(String(GOODS[k]?c.shown:n));if(vis){c.base=1;if(!this.tweens.isTweening(c))c.setScale(1);if(bx+this.u(56)>mx){bx=this.u(10);my+=this.u(34)}c.x=bx;c.y=my;bx+=this.u(60)}}); /* wrap chips onto another row on narrow phones */
     this.fishLock.setVisible(st.level<FISH_UNLOCK);this.lumLock.setVisible(!lumOpen());this.mineLock.setVisible(!mineOpen());/* can = unlocked: layoutBar shows it when its button is tapped */this.fishBtn.can=this.lumBtn.can=this.mineBtn.can=this.shopBtn.can=true;this.frBtn.can=st.level>=FR_UNLOCK;if(this.achDot)this.achDot.setVisible(st.tut>=99&&(achClaimable()>0||ribReady().length>0));if(this.seaChip){const vis=st.tut>=99&&st.level>=SEASON_UNLOCK,wx=weather(),[ik,isc]=this.seaKey(wx);this.seaChip.setVisible(vis);const I=ICON[ik];if(I)this.seaIc.setTexture(I[0],I[1]).setScale(this.crispSc(G.P*ICON_PX/64));else this.seaIc.setTexture(ik).setScale(G.P*isc);this.seaTxt.setText(festOn()?'Festival!':SEASON_NAMES[seasonIdx()]);if(festOn())this.seaIc.setTexture('fui9',0).setScale(this.crispSc(G.P*ICON_PX/64))}this.topLay();this.garland();/* Rob (Dec 18): Build mode arrives with the Mill and is taught by the Mill tutorial; it opens from the Book */this.bookLock.setVisible(!(st.level>=MILL_UNLOCK||(st.deco||[]).length>0||bBuilt('mill')||bBuilt('kitch')));this.calBtn.can=st.level>=LOGIN_UNLOCK;this.calDot.setVisible(loginReady());
     this.layoutBar()}
-  updateBag(){const st=G.st;if(!this.bagBtn)return;const I=ICON['seed_'+G.seed];if(I)this.bagSeed.setTexture(I[0],I[1]).setScale(G.P*.32/2);else this.bagSeed.setTexture('seed_'+G.seed).setScale(G.P*.32);this.bagCnt.setText('x'+(st.seeds[G.seed]||0));this.bagBtn.bg.setTexture(this.bagOpen||(st.tut<99&&G.tool==='dibber')?'btnSel':'btn');this.bagBtn.setVisible(!G.deco&&!this.book)}
+  updateBag(){const st=G.st;if(!this.bagBtn)return;const I=ICON['seed_'+G.seed];if(I)this.bagSeed.setTexture(I[0],I[1]).setScale(G.P*.32/2);else this.bagSeed.setTexture('seed_'+G.seed).setScale(G.P*.32);this.bagBtn.bg.setTexture(this.bagOpen||(st.tut<99&&G.tool==='dibber')?'btnSel':'btn');this.bagBtn.setVisible(!G.deco&&!this.book)}
   /* ---- the top bar: level, XP, season, gold, settings, side by side with one gap between them. The gold box is as wide as its number, the XP box takes what is left, and the season's name shows only
      where there is room for all of it (Rob, Dec 23: nothing up here may overlap). ---- */
   setGold(n){this.goldTxt.setText(goldStr(n));this.topLay()}
