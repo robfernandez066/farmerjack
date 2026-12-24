@@ -162,6 +162,18 @@
     "wings": {
       "_about": "The Museum's wings (from L26, needs museum): visitChance = chance per session to go when something it holds, beyond what orders and requests need, is still missing from an open wing, or a keepsake is ready. Gives one of each. A fish kind an open wing lacks is not sold until one is given.",
       "visitChance": 0.7
+    },
+    "study": {
+      "_about": "The Museum's research desk: visitChance = chance per session to look at it; pick = cheapest (the cheapest next study of any row, ties in the given order) or row (finishes the first row of the order, then the next); savesFirst = keeps the next study's price back from the hall, land and Harvest Drive while the desk is free, instead of researching from what they leave; goldReserve = gold kept back besides the price of the next purchase.",
+      "visitChance": 0.7,
+      "pick": "cheapest",
+      "order": [
+        "orders",
+        "harvest",
+        "crops"
+      ],
+      "savesFirst": true,
+      "goldReserve": 3000
     }
   },
   "payer": {

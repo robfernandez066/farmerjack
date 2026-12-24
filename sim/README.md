@@ -321,6 +321,17 @@ The `drive` system lets the players use the Harvest Drive with the game's own ru
 
 `--systems approved,wings` lets the players fill the Museum's wings with the game's own rules (`actWingGive`, `actWingClaim`; `WINGS`, `04_systems.js`). It needs `museum`; the first wing opens at level 26, which only the Idle Checker does not reach within 14 days. On a visit (`visitChance`) the player gives one of everything an open wing lacks and it holds beyond what orders and requests need, and claims keepsakes. A fish kind an open wing still lacks is not sold before one is given. The Golden wing fills by itself in every run that has a Museum at level 40. In `all`, not in `approved`.
 
+## The research desk (Dec 24)
+
+**The research desk (Dec 24):** `STUDY` (`00_config.js`) holds the three rows of six studies: price and hours per study, and the Fish Monger boost each row feeds. `actStartStudy(row)` takes the gold and starts the timer, `actCollectStudy()` books the finished study, `studyNext(row)` says what comes next and what keeps it from starting. A collected study counts as half a Monger rank in `fb()`. Research needs a built Museum and gold, nothing else. `studyFromRanks` (`03_state.js`) turns Monger ranks above 2 in older playtest saves into studies; it is called once in `loadState` and goes before the public release, with its test in `test/study.test.js` and the `study-old-ranks` browser case.
+
+`--systems approved,study` lets the players use the Museum's research desk with the game's own rules (`actStartStudy`, `actCollectStudy`, `studyNext`; `STUDY`, `00_config.js`). It needs `museum`. On a visit (`visitChance` per session) the player collects a finished study and starts the next one, never while gold is short for a purchase, and keeping `goldReserve` gold plus the price of the next purchase.
+
+- `pick`: `cheapest` takes the cheapest next study of any row (ties in `order`); `row` finishes the first row of `order`, then the next.
+- `savesFirst`: while the desk is free, that study's price is kept back from the Grange Hall, new land and the Harvest Drive. `false`: research is paid from what they leave.
+
+Metrics: `studiesDone`, `studyGold`, `studyFreeHours` (desk empty) and `studyGoldHours` (part of it waiting for gold). Milestones: `firstStudy`, `studyStart_<row><n>`, `study_<row><n>` (collected). In `all`, not in `approved` until its prices are approved. Without `study`, players on this version have only the Fish Monger's 2 ranks of the three farm boosts, so a comparison with the game before research needs a run of the version before it.
+
 ## Calibration: recording a playtest
 
 The game has an opt-in action log (`src/js/11b_playlog.js`) for calibrating profiles. It is off unless turned on, keeps everything in this browser's localStorage under its own keys (`farmerjack.playlog.*`, never inside the save), sends nothing anywhere, and is separate from any production telemetry. When on it records rule calls with their results, level-ups, new orders and Hazel requests, taps (screen position, scene, whether a popup was open), scene changes, tutorial steps and app hide/show. It never changes gameplay (wrappers pass arguments and results straight through and draw no random numbers); `npm run browser:playlog` checks that.

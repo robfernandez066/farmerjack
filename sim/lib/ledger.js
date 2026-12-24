@@ -77,6 +77,14 @@ const LEDGER = {
   // the Museum's wings: one of the item for its slot; a full wing for its keepsake. Neither pays anything
   actWingGive: ({ args: [id, k] }) => ({ delta: [[`${id === 'fish' ? 'fish.bag' : 'items'}.${k}`, -1], [`museum.w.${k}`, 1], ['gold', 0], ['xp', 0]] }),
   actWingClaim: ({ a, args: [id] }) => ({ delta: [[`festOwn.${a.wingOf(id).keep}`, 1], [`museum.wk.${id}`, 1], ['gold', 0], ['xp', 0], ['nails', 0], ['lum.planks', 0]] }),
+  // the research desk: gold at the start, one study at the end, nothing else ever
+  actStartStudy: ({ a, prev, st, args: [row], res }) => {
+    const n = num(prev, `study.n.${row}`), R = a.STUDY[row], r = st.study.run;
+    return { delta: [['gold', -R.gold[n]], [`study.n.${row}`, 0], ['fish.tok', 0], ['nails', 0], ['lum.planks', 0]],
+      out: [...(prev.study && prev.study.run ? ['a study started over a running one'] : []), ...(r && r.row === row && r.end === res.end ? [] : ['the started study is not the running one']), ...(res.end === a.now() + R.hrs[n] * 36e5 ? [] : [`the started study does not take its ${R.hrs[n]} h`])] };
+  },
+  actCollectStudy: ({ a, prev, st, res }) => ({ delta: [[`study.n.${prev.study.run.row}`, 1], ['gold', 0], ['xp', 0], ['fish.tok', 0], ['nails', 0], ['lum.planks', 0]],
+    out: [...(res.row === prev.study.run.row && st.study.run === null ? [] : ['the collected study is still running (its bonus could be taken twice)']), ...(prev.study.run.end <= a.now() ? [] : ['a study collected before its time was up'])] }),
   // a Blue Ribbon Book prize: one decor piece, nothing else
   actRibClaim: ({ a, args: [i] }) => ({ delta: [[`festOwn.${a.RIB_PRIZES[i].k}`, 1], ['gold', 0], ['xp', 0], ['nails', 0], ['lum.planks', 0]] }),
   // a full stamp card for its piece: the next of the six, then the player's pick

@@ -574,6 +574,16 @@ function actJewelReroll(t){const st=G.st,p=st.jewel&&st.jewel.eq[t];if(!p)return
 function actPlaceTrophy(id){const st=G.st,t=TROPHIES.find(x=>x.id===id);if(!hasMuseum())return{ok:false,why:'unbuilt'};if(!t)return{ok:false,why:'unknown'};if(st.museum&&st.museum.got[id])return{ok:false,why:'placed'};if(trophyVal(t)<t.n)return{ok:false,why:'unearned'};
   musSt().got[id]=1;return{ok:true,id}}
 
+/* ---- the research desk (STUDY in 00_config.js) ---- */
+/* A row's next study: {row,rank,gold,ms,why}. why = what keeps it from starting now, null when nothing does; a finished row has no rank, gold or ms. */
+function studyNext(row){const R=STUDY[row];if(!R)return{row,why:'unknown'};const i=studyN(row);if(i>=R.gold.length)return{row,why:'max'};const gold=R.gold[i];
+  return{row,rank:i+1,gold,ms:R.hrs[i]*36e5,why:!hasMuseum()?'unbuilt':studyRun()?'busy':G.st.gold<gold?'gold':null}}
+/* Start a row's next study: one at a time over all rows, the gold is paid now. */
+function actStartStudy(row){const st=G.st,x=studyNext(row);if(x.why)return{ok:false,why:x.why};st.gold-=x.gold;st.study=st.study||{n:{},run:null};st.study.run={row,end:now()+x.ms};return{ok:true,row,rank:x.rank,gold:x.gold,end:st.study.run.end}}
+/* Collect the finished study: its bonus counts from here on. */
+function actCollectStudy(){const st=G.st,r=studyRun();if(!hasMuseum())return{ok:false,why:'unbuilt'};if(!r)return{ok:false,why:'none'};if(!studyReady())return{ok:false,why:'wait'};
+  const n=st.study.n[r.row]=Math.min(STUDY[r.row].gold.length,studyN(r.row)+1);st.study.run=null;return{ok:true,row:r.row,rank:n}}
+
 /* Give one k to a Museum wing: its slot is empty and the player holds one (goods and ore from stock, a fish from the bag). */
 function actWingGive(id,k){const st=G.st,w=wingOf(id);if(!hasMuseum())return{ok:false,why:'unbuilt'};if(!w)return{ok:false,why:'unknown'};if(!wingOpen(w))return{ok:false,why:'level'};if(w.auto||!w.l().includes(k))return{ok:false,why:'slot'};if(wingHas(w,k))return{ok:false,why:'given'};if(wingHeld(w,k)<1)return{ok:false,why:'none'};
   (id==='fish'?st.fish.bag:st.items)[k]--;const M=musSt();(M.w=M.w||{})[k]=1;return{ok:true,k,full:wingFull(w)}}

@@ -14,7 +14,7 @@ const path = require('path');
 const DIR = path.join(__dirname, '..', 'config', 'systems');
 
 const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped', 'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep',
-  'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'land', 'drive', 'wings'];
+  'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'land', 'drive', 'wings', 'study'];
 /* What only a paying player does (settings under `payer`). Never part of 'all' or 'approved': the baseline is a free player. */
 const PAYER = ['pouch'];
 const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
@@ -86,6 +86,8 @@ function checkSystems(f, id) {
   for (const k of ['plansGoods', 'buildsForGoods']) if (typeof h[k] !== 'boolean') errs.push(`systems ${id}: hall.${k} must be true or false`);
   if (!(Number.isInteger(h.goldReserve) && h.goldReserve >= 0)) errs.push(`systems ${id}: hall.goldReserve must be a whole number >= 0`);
   nn('land', 'goldReserve');
+  nn('study', 'goldReserve'); tf('study', 'savesFirst');
+  { const y = S.study || {}; if (!['cheapest', 'row'].includes(y.pick)) errs.push(`systems ${id}: study.pick must be cheapest or row`); if (!(Array.isArray(y.order) && [...y.order].sort().join() === 'crops,harvest,orders')) errs.push(`systems ${id}: study.order must list crops, harvest, orders`); }
   nn('drive', 'goldReserve', 'extraPerWeek');
   require('./config').scanSettings(f, `systems ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));
