@@ -853,9 +853,9 @@ class UI extends BaseUI{
     this.openModal(w,h,c=>{const fit=t=>this.fitW(t,w-u(30)),row=this.add.container(0,-h/2+u(96));let x=0;
       c.add([fit(this.txt(0,-h/2+u(30),`Cancel ${itemName(i)}?`,20,'#4a2f22',{bold:true})),this.txt(0,-h/2+u(62),'You get back',14,N)]);
       (C.gold?[['coin',C.gold]]:C.needs.map(([g,n])=>['item_'+g,n])).forEach(([ic,n],j)=>{if(j)x+=u(16);const p=this.img(0,0,ic,ic==='coin'?.6:1),t=this.ntxt(0,0,String(n),18,N,{ox:0});p.x=x+p.displayWidth/2;t.x=x+p.displayWidth+u(6);x=t.x+t.width;row.add([p,t])});row.list.forEach(q=>q.x-=x/2);c.add(row);
-      const end=fn=>()=>{if(this.modal!==c)return;this.tapGuard();fn();this.closeModal(true);this.still(back)};
+      /* the second tap of a double tap on the X can land on a button here: no answer counts until the question has been up for a moment */let at0=Infinity;this.onceShown(()=>{at0=Date.now()+700});const end=fn=>()=>{if(this.modal!==c||Date.now()<at0)return;this.tapGuard();fn();this.closeModal(true);this.still(back)};
       c.add([this.button(-u(60),h/2-u(36),u(108),u(44),{label:'Keep',style:'btn',size:16,onTap:end(()=>{})}),this.button(u(60),h/2-u(36),u(108),u(44),{label:'Cancel it',style:'btnR',size:16,onTap:end(()=>{const r=actProdCancel(k,e,o,at);
-        if(!r.ok){Snd.nope();if(r.why==='done')this.toast(`${itemName(i)} is done already.`);return}if(r.gold)this.goldShown=G.st.gold;save();Snd.decoRemove();haptic(10);G.farm.refreshHives();this.refreshHud()})})])},{lock:true})}
+        if(!r.ok){Snd.nope();if(r.why==='done')this.toast(`${itemName(i)} is done already.`);return}if(r.gold)this.goldShown=G.st.gold;save();Snd.decoRemove();haptic(10);G.farm.refreshHives();this.refreshHud()})})])},{lock:true,guard:true})}
   /* parts shared by openProd and openPen */
   prodClose(){this.closeModal();/* a level gained by collecting in here shows once the panel is gone */this.time.delayedCall(250,()=>{if(!this.modal)this.checkLevel()})}
   prodTick(c,F,sig,sig0,live,re){const upd=()=>{if(this.modal!==c){ev.remove();return}const X=F();if(X.fx)X.fx();if(sig(X)!==sig0){const p=this.input.activePointer;if(!(p&&p.isDown))re();return}
