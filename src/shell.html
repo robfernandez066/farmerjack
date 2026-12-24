@@ -27,7 +27,7 @@
 #wFill{height:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#ffe09a 26%,#e4b25b 26% 74%,#b87937 74%);transition:transform .24s ease-out}
 #wBar.wait #wFill{width:38%;transform:none;transition:none;animation:wSlide 1.7s ease-in-out infinite}
 #wTap{display:none;font:28px 'Tiny5',monospace;color:#fff3d6;background:none;border:0;outline:0;padding:0;cursor:inherit;text-shadow:0 2px 0 #252b1b,0 0 9px #22301c;animation:wPulse 1.4s ease-in-out infinite alternate}
-.ready #wBar{display:none}.ready #wTap{display:block}#wTap:focus-visible{text-decoration:underline}
+.ready #wBar{display:none}.ready #wTap{display:block}
 @keyframes wBreathe{0%,100%{transform:scale(1.014) translateY(.08%)}50%{transform:scale(1.028) translateY(-.08%)}}
 @keyframes wSlide{0%{transform:translateX(-105%)}100%{transform:translateX(265%)}}
 @keyframes wPulse{to{opacity:.45}}
@@ -85,7 +85,7 @@ const Welcome=(()=>{
   return{
     /* never runs backwards: asking again for missing pictures starts Phaser's own count over */
     progress(v){best=Math.max(best,v);const b=$('wBar');b.classList.remove('wait');b.setAttribute('aria-valuenow',Math.round(best*100));$('wFill').style.transform=`scaleX(${best})`},
-    ready(fn){onStart=fn;el.classList.add('ready')}};
+    ready(fn){onStart=fn;el.classList.add('ready');$('wTap').focus({preventScroll:true})/* Enter and Space start it too */}};
 })();
 </script>
 <!-- the fonts come after the welcome screen, so a slow font server can't hold back the picture; the scripts below still wait for them -->
