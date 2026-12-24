@@ -266,7 +266,9 @@ const EXPANSIONS=[
   {c0:14,c1:15,r0:17,r1:20,cost:150,lvl:4},
   {c0:21,c1:22,r0:17,r1:20,cost:300,lvl:6},
   {c0:14,c1:18,r0:24,r1:25,cost:600,pl:4,lvl:8},
-  {c0:19,c1:21,r0:24,r1:25,cost:1000,pl:8,lvl:10}]; /* late expansions also take planks (plank sink, Dec 14) */
+  {c0:19,c1:20,r0:24,r1:25,cost:1000,pl:8,lvl:10}]; /* late expansions also take planks (plank sink, Dec 14) */
+/* A whole farm: 50 plots, exactly what two sprinklers cover (5x5 each). Rob, Dec 23: the last expansion gave 6 plots before, now 4 */
+const PLOT_MAX=EXPANSIONS.reduce((n,e)=>n+(e.c1-e.c0+1)*(e.r1-e.r0+1),INIT_PLOTS.length);
 // mill upgrades (nail sink) [guess]
 /* Rob (Dec 15): unlocking a building is a small gold fee; every upgrade tier costs progressively more planks + nails [numbers are guesses] */
 const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:2,nails:1,gold:200,lvl:8},{slots:6,mul:1,planks:5,nails:3,gold:500,lvl:10},{slots:7,mul:1,planks:10,nails:6,gold:1200,lvl:14}]/* Rob: Mill levels only add slots (Dec 20; speed-ups .75/.6 removed), 3/5/6/7 (Dec 21) */;
@@ -1204,7 +1206,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261224031714';
+const FJ_BUILD='20261224033157';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1262,7 +1264,22 @@ function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catc
   /* A hall that was whole before it came with the Golden Weathervane: the gift is waiting in the Build list, once */
   if(s.hall&&s.hall.cur>=HALL.length&&!s.hall.claimed){s.hall.claimed=1;s.festOwn=s.festOwn||{};s.festOwn[HALL_GIFT]=(s.festOwn[HALL_GIFT]||0)+1}
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
-  return s}
+  plotsTrim(s);return s}
+/* A farm that bought the last expansion while it gave 6 plots has 52: it gives back the plots over PLOT_MAX (Rob, Dec 23: 50 for everyone). First the ones out of
+   reach of every sprinkler, the loosest first (fewest plots beside it), so two lined-up sprinklers keep their fields whole; then stored ones; then the empty ones.
+   Never one under a sprinkler. Nothing growing is lost: a ripe crop goes to the inventory (a golden one pays its gold), an unripe one gives its seed back. */
+function plotsTrim(s){const total=()=>s.plots.length+(s.bag||[]).length+(s.plotStock||0);if(s.exp<EXPANSIONS.length||total()<=PLOT_MAX)return;
+  const sp=s.deco.filter(o=>o.k==='sprinkler'),reach=(p,R)=>sp.some(o=>Math.abs(o.c-p.c)<=R&&Math.abs(o.r-p.r)<=R),beside=p=>s.plots.filter(q=>Math.abs(q.c-p.c)+Math.abs(q.r-p.r)===1).length,
+    /* the best one to give back; on a tie the newest */pick=(L,by)=>L.reduce((a,p)=>{if(!a)return p;const x=by(p),y=by(a),i=x.findIndex((v,j)=>v!==y[j]);return i<0||x[i]<y[i]?p:a},null),
+    cur=G.st;G.st=s;/* the growth rules read the farm's boosts */
+  try{while(total()>PLOT_MAX){let from=s.plots,p=pick(from.filter(q=>!reach(q,SPRK_R)),q=>[beside(q),+!!q.crop]);
+    if(!p&&s.plotStock>0){s.plotStock--;continue}
+    if(!p&&(s.bag||[]).length){from=s.bag;p=pick(from,q=>[+!!q.crop])}
+    if(!p)p=pick(from.filter(q=>!reach(q,0)),q=>[+!!q.crop]);
+    if(!p)return;
+    from.splice(from.indexOf(p),1);if(!p.crop)continue;
+    if(plotStage(p)===3){s.items[p.crop]=(s.items[p.crop]||0)+1;noteMade(p.crop,1);if(p.g)s.gold+=goldenPay(p.crop)}else s.seeds[p.crop]=(s.seeds[p.crop]||0)+1}}
+  finally{G.st=cur}}
 /* Design review (Rob, Dec 20): lifetime "made" count per item (harvested, collected or picked; never bought or gifted).
    Hazel's daily request, the Town Board and Mabel only ask for items made at least once. Saves from before this
    start with everything the player owns or has stats for, plus every crop unlocked at their level, so nobody's variety shrinks. */
@@ -1857,10 +1874,12 @@ function actPlant(p,sd){const st=G.st;if(p.crop||plotBlocked(p))return{ok:false,
 function actWater(p,touched){const st=G.st;if(!p.crop||p.w)return{ok:false,why:'busy'};p.w=true;p.t=now();if(touched)touched.add(p);const extra=[];
   const qh=fb('quick');if(qh){const dd=q=>Math.abs(q.c-p.c)+Math.abs(q.r-p.r);st.plots.filter(q=>q.crop&&!q.w&&!(touched&&touched.has(q))&&dd(q)<=2).sort((a,b)=>dd(a)-dd(b)).slice(0,qh).forEach(q=>{q.w=true;q.t=now();if(touched)touched.add(q);extra.push(q)})}
   return{ok:true,extra}}
+/* Extra gold for a golden crop */
+const goldenPay=k=>Math.max(30,CROPS[k].sell*12);
 /* Harvest ripe plot p: crop (+1 on a double), XP, quest progress, golden-crop gold. Level-ups are checked separately (levelUps). */
 function actHarvest(p){const st=G.st;if(plotStage(p)!==3)return{ok:false,why:'unripe'};const crop=p.crop,gold=p.g;p.g=0;p.crop=null;p.last=crop;p.w=false;p.t=0;
   const dbl=grand()<.04*fb('lucky')+toolV('scythe')+jb('koi')+pb('dbl'),n=1+(dbl?1:0);st.items[crop]=(st.items[crop]||0)+n;noteMade(crop,n);st.xp+=CROPS[crop].xp;
-  qProg('harvest',{crop,n});let bonus=0;if(gold){bonus=Math.max(30,CROPS[crop].sell*12);st.gold+=bonus;st.stats=st.stats||{};st.stats.golden=(st.stats.golden||0)+1;/* the Museum's Golden wing */if(wingOpen(wingOf('golden'))&&hasMuseum()){const M=musSt();(M.gold=M.gold||{})[crop]=1}}
+  qProg('harvest',{crop,n});let bonus=0;if(gold){bonus=goldenPay(crop);st.gold+=bonus;st.stats=st.stats||{};st.stats.golden=(st.stats.golden||0)+1;/* the Museum's Golden wing */if(wingOpen(wingOf('golden'))&&hasMuseum()){const M=musSt();(M.gold=M.gold||{})[crop]=1}}
   return{ok:true,crop,n,dbl,xp:CROPS[crop].xp,bonus}}
 
 /* ---- levels (was UI.checkLevel) ---- */
