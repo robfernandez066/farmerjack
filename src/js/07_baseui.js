@@ -253,15 +253,32 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
   async readFarmCode(code){code=(code||'').trim().replace(/\s+/g,'');const m=/^FJ([01])\.([A-Za-z0-9_-]+)$/.exec(code);if(!m)return null;let s=m[2].replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
     const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
     const txt=m[1]==='1'?await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():new TextDecoder().decode(a);const o=JSON.parse(txt);return o&&o.v===2&&o.level>=1?o:null}
+  /* The farm code box is the game's own page element, not window.prompt: in the Android app that prompt grows with the text until its
+     buttons leave the screen, and it opens empty when it should show a code to copy. This card keeps a fixed-height box that scrolls
+     inside and stays within the part of the screen the keyboard leaves free. copy = a code to copy; without it the card asks for one. */
+  codeCard(copy){const old=document.getElementById('fjcode');if(old)old.remove();
+    const vv=window.visualViewport,d=document.createElement('div');d.id='fjcode';d.style.cssText='position:fixed;left:0;right:0;top:0;height:100%;z-index:97;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom));background:rgba(30,20,20,.55);font:20px Tiny5,VT323,monospace;color:#4a2f22';
+    const btn='font:inherit;flex:1;color:#24401a;border:3px solid #3d2b2e;border-radius:8px;padding:9px 6px;';
+    d.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:100%;max-width:340px;max-height:100%;background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:12px;box-shadow:0 4px 0 #3d2b2e;text-align:center"><div data-t></div><textarea rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:0 1 auto;min-height:40px;box-sizing:border-box;width:100%;resize:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-user-select:text;user-select:text;word-break:break-all;font:16px monospace;color:#3d2b2e;background:#fffaf0;border:2px solid #3d2b2e;border-radius:6px;padding:6px"></textarea><div data-m style="display:none;font-size:16px;color:#6a4a3a"></div><div style="display:flex;gap:10px"><button data-n style="${btn}background:#e2c48f;color:#4a2f22">${copy?'Close':'Cancel'}</button><button data-y style="${btn}background:#8fdc5f">${copy?'Copy':'Load'}</button></div></div>`;
+    const q=k=>d.querySelector(k),ta=q('textarea'),msg=q('[data-m]'),yes=q('[data-y]'),say=(t,bad)=>{msg.style.display=t?'':'none';msg.style.color=bad?'#a83a2a':'#6a4a3a';msg.textContent=t};
+    const fit=()=>{if(vv){d.style.top=vv.offsetTop+'px';d.style.height=vv.height+'px'}};if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+    const close=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}d.remove()};
+    q('[data-t]').textContent=copy?'Copy my farm code':'Paste a farm code';q('[data-n]').onclick=()=>{Snd.tap(.9);close()};
+    if(copy){ta.readOnly=true;ta.value=copy;yes.onclick=()=>{ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok)Snd.chime();else Snd.nope();say(ok?'Copied!':'Hold the code and choose Copy.',!ok)}}
+    else{let farm=null;
+      yes.onclick=async()=>{
+        if(farm){let ok=false;try{localStorage.setItem(KEY,JSON.stringify(farm));ok=true}catch(e){}if(!ok){Snd.nope();say('This device could not save the farm.',true);return}G.loading=true;location.reload();return}
+        let o=null;try{o=await this.readFarmCode(ta.value)}catch(e){}if(!o){Snd.nope();say('That code did not work. Copy it again and paste the whole thing.',true);return}
+        farm=o;Snd.tap(1.1);ta.blur();ta.style.display='none';q('[data-t]').textContent='Replace this farm?';say(`Load the level ${o.level} farm with ${o.gold.toLocaleString("en-US")} gold. This farm (level ${G.st.level}) will be replaced.`);yes.textContent='Load it'};
+      /* browsers may hand over the copied code at once; the Android app refuses, then the player pastes it */
+      if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(t=>{if(!ta.value&&/^\s*FJ[01]\./.test(t))ta.value=t.trim()}).catch(()=>{})}
+    document.body.appendChild(d);fit()}
   openTransfer(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(330);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Move my farm',20,'#4a2f22',{bold:true}));
       c.add(this.txt(0,-h/2+u(70),'Paste this code on another device. It replaces the farm there.',12,'#6a4a3a',{wrap:w-u(36)}));
       const status=this.txt(0,h/2-u(30),'',11,'#367a7c',{wrap:w-u(36)});c.add(status);
       c.add(this.button(0,-h/2+u(136),w-u(48),u(42),{label:'Copy my farm code',style:'btnG',size:15,color:'#24401a',onTap:async()=>{const code=await this.farmCode();let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
-        if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else{window.prompt('Copy this farm code:',code);status.setText('Copy the code from the box.')}}}));
+        if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else this.codeCard(code)}}));
       if(navigator.share)c.add(this.button(0,-h/2+u(186),w-u(48),u(42),{label:'Send it to myself',size:15,onTap:async()=>{const code=await this.farmCode();try{await navigator.share({title:'FarmerJack farm code',text:code})}catch(e){}}}));
-      c.add(this.button(0,-h/2+u(navigator.share?236:186),w-u(48),u(42),{label:'Paste a farm code',size:15,onTap:async()=>{let code=null;try{code=await navigator.clipboard.readText()}catch(e){}if(!code||!/^\s*FJ[01]\./.test(code))code=window.prompt('Paste your farm code:','');if(!code)return;
-        let o=null;try{o=await this.readFarmCode(code)}catch(e){}if(!o){Snd.nope();status.setText('That code did not work. Copy it again and paste the whole thing.');return}
-        this.openModal(Math.min(this.W-u(24),u(300)),u(220),d=>{const hh=u(220);d.add(this.txt(0,-hh/2+u(30),'Replace this farm?',19,'#4a2f22',{bold:true}));d.add(this.ntxt(0,-hh/2+u(76),`Load the level ${o.level} farm with ${o.gold} gold. This farm (level ${st.level}) will be replaced.`,12,'#6a4a3a',{wrap:u(250)}));
-          d.add(this.button(-u(66),hh/2-u(36),u(110),u(42),{label:'Cancel',size:15,onTap:()=>this.closeModal()}));d.add(this.button(u(66),hh/2-u(36),u(120),u(42),{label:'Load it',style:'btnG',size:15,color:'#24401a',onTap:()=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}G.loading=true;location.reload()}}))})}}))})}
+      c.add(this.button(0,-h/2+u(navigator.share?236:186),w-u(48),u(42),{label:'Paste a farm code',size:15,onTap:()=>this.codeCard()}))})}
 }
