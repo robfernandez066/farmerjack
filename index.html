@@ -150,20 +150,23 @@ const RAR=[{name:'Common',col:'#8fdc5f',hex:0x7ac25a,fill:.22,drain:.14,speed:.2
 Object.assign(RAR[2],{tele:.5,glide:.6,rest:.75});Object.assign(RAR[3],{tele:.45,glide:.62,rest:.65});
 function bigPat(sp){let h=7;for(const c of String(sp))h=(h*31+c.charCodeAt(0))>>>0;const rnd=()=>{h=(h*1103515245+12345)>>>0;return (h>>>8)/16777216};
   const n=3+(h%2),p=[];let hi=rnd()<.5;for(let i=0;i<n;i++){p.push(i===n-1&&n>3?.4+rnd()*.2:(hi?.66+rnd()*.24:.1+rnd()*.24));hi=!hi}return p}
-const RODS=[{name:'Twig Rod',cost:0,odds:[80,16,3.5,.5],zone:1,max:100,perk:'None'},
-  {name:'Willow Rod',cost:40,odds:[76,19,4.3,.7],zone:1.15,max:100,perk:'Green reel bar 15% bigger'},
-  {name:'Oak Rod',cost:100,odds:[72,21,6,1],zone:1.15,max:110,perk:'Max stamina 110'},
-  {name:'Silver Rod',cost:220,odds:[67,24,7.5,1.5],zone:1.3,max:110,perk:'Green reel bar 30% bigger'},
-  {name:'Starlight Rod',cost:450,odds:[62,26,9.5,2.5],zone:1.3,max:120,perk:'Max stamina 120'}];
+/* How much fishing stamina, chopping and mining energy is stored, times what it was before Dec 23 (Rob is trying 2; 1 = as before). Refill per minute, costs and ad
+   refills don't change with it, and a new store still starts with EN_FIRST. */
+const STORE=2,EN_FIRST=100;
+const RODS=[{name:'Twig Rod',cost:0,odds:[80,16,3.5,.5],zone:1,max:100*STORE,perk:'None'},
+  {name:'Willow Rod',cost:40,odds:[76,19,4.3,.7],zone:1.15,max:100*STORE,perk:'Green reel bar 15% bigger'},
+  {name:'Oak Rod',cost:100,odds:[72,21,6,1],zone:1.15,max:110*STORE,perk:`Max stamina ${110*STORE}`},
+  {name:'Silver Rod',cost:220,odds:[67,24,7.5,1.5],zone:1.3,max:110*STORE,perk:'Green reel bar 30% bigger'},
+  {name:'Starlight Rod',cost:450,odds:[62,26,9.5,2.5],zone:1.3,max:120*STORE,perk:`Max stamina ${120*STORE}`}];
 const BOOSTS={green:{name:'Green Thumb',eff:'Crops grow 4% faster per rank',costs:[30,60,100,150,220]},
   lucky:{name:'Lucky Harvest',eff:'+4% double harvest per rank',costs:[40,80,130,190,260]},
   friendly:{name:'Friendly Face',eff:'Order gold +5% per rank',costs:[30,60,100,150,220]},
   quick:{name:'Quick Hands',eff:'Watering wets +1 extra plot',costs:[20,40,70,110,160]}};
-const STA_COST=10, STA_REGEN_MS=288000 /* 1 stamina per 4.8 min = full in 8h */, AD_STA=30, BAIT_COST=8, PITY=15, DEAL=.8, BASE_ZONE=.28;
+const STA_COST=10, STA_REGEN_MS=288000 /* 1 stamina per 4.8 min = 100 in 8h */, AD_STA=30, BAIT_COST=8, PITY=15, DEAL=.8, BASE_ZONE=.28;
 // pond layout in world px (16px tiles; Blender sprites drawn at half scale). Pond = tile cols PC0..PC1, rows PR0..PR1; dock runs right along row DR
 const TS=16,PW=720,PH=400,PC0=10,PC1=40,PR0=10,PR1=21,DR=13,DC0=10,DC1=14,FEET=DR*16+13,PLX=DC1*16+6,FOCUS_X=250,FOCUS_Y=186,SX=192,SY=164;
 /* ---- lumberjacking (numbers from the economy doc; all [guess]) ---- */
-const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100,EN_COST=10,EN_REGEN_MS=288000 /* full in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,FELL_XP=3,GLOW_XP=15;
+const LUM_UNLOCK=7 /* = MILL_UNLOCK: the woods open when the player first needs planks (Rob, Dec 13) */,EN_MAX=100*STORE,EN_COST=10,EN_REGEN_MS=288000 /* 100 in 8h */,AD_EN=30,HITS=3,GLOW_ODDS=1/50,LOG_SELL=3,FELL_XP=3,GLOW_XP=15;
 // art: row = axe sprite tier in farmer_chop.png (copper, iron, enchanted); ico = frame in lumber_items.png
 const AXES=[{name:'Copper Axe',cost:0,logs:0,lmin:2,lmax:4,plank:.04,rate:10,perk:'A trusty starter axe',row:0,ico:3},
   {name:'Sharp Copper Axe',cost:500,logs:0,lmin:2,lmax:4,plank:.07,rate:10,perk:'Plank chance 7%',row:0,ico:3},
@@ -1206,7 +1209,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261224033157';
+const FJ_BUILD='20261224040906';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1244,7 +1247,7 @@ function fjUpdCheck(){if(FJ_BUILD.startsWith('__')||!/^https?:/.test(location.pr
     d.children[1].onclick=()=>{try{save()}catch(e){}location.reload()};d.children[2].onclick=()=>d.remove();domShield(d);document.body.appendChild(d)}).catch(()=>{})}
 setTimeout(fjUpdCheck,8000);setInterval(fjUpdCheck,180000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fjUpdCheck,1500)});
 function fresh(){return{v:2,px:1,sd0:dayIdx(),made:{},gold:0,xp:0,level:1,toff:0,dev:{adSkip:false,packs:false},seeds:{wheat:6,carrot:0,turnip:0,pumpkin:0,strawberry:0},items:{turnip:0,carrot:0,wheat:0,bread:0,pumpkin:0,strawberry:0,jam:0,preserve:0,egg:0,custard:0,stew:0,pie:0},friend:{},deco:[],nails:0,coop:freshCoop(),mill:freshMill(),carp:freshCarp(),shop:{day:'',ads:0,own:{}},seen:0,smith:freshSmith(),kitch:freshKitch(),plots:INIT_PLOTS.map(([c,r])=>({c,r,crop:null,w:false,t:0})),exp:0,tut:1,cam:false,order:null,nextOrder:0,music:true,zoom:1,vis:0,fish:freshFish(),lum:freshLum()}}
-function freshFish(toff=0){return{sta:100,t:Date.now()+toff,rod:0,tok:0,bag:{},log:{},pity:0,bait:0,boost:{green:0,lucky:0,friendly:0,quick:0},day:'',adUsed:false,deal:'green',autoOn:false,force:null,autoWin:false,tut:0}}
+function freshFish(toff=0){return{sta:EN_FIRST,t:Date.now()+toff,rod:0,tok:0,bag:{},log:{},pity:0,bait:0,boost:{green:0,lucky:0,friendly:0,quick:0},day:'',adUsed:false,deal:'green',autoOn:false,force:null,autoWin:false,tut:0}}
 function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!s||s.v!==2)s=fresh();if(!s.px){(s.plots||[]).forEach(p=>p.c--);s.px=1} /* Rob: plots shifted 1 col left to line up with the fence */
   if(s.tut>=1&&s.tut<=11){const f=fresh();f.music=s.music;s=f}
   if(s.tut>=12&&s.tut<99){s.tut=!s.cam?12:(s.exp===0?13:15);if(s.tut===13&&s.gold<EXPANSIONS[0].cost)s.gold=EXPANSIONS[0].cost}
@@ -1494,20 +1497,20 @@ function makeRecap(seen,pre){const st=G.st,tn=now(),away=tn-seen;if(!seen||away<
   /* Rob (Dec 18): no Hazel nails or daily gift tiles on Welcome back */return rows.length?{away,rows,ripe:nR}:null}
 // ---- lumber helpers ----
 const lumOpen=()=>G.st.level>=LUM_UNLOCK||G.st.lum.felled>0; // old saves that already chopped keep the woods
-function freshLum(toff=0){return{en:EN_MAX,t:Date.now()+toff,logs:0,planks:0,axe:0,hits:0,glow:false,nextGlow:false,first:true,force:false,day:'',adUsed:false,tut:0,felled:0,tot:{logs:0,planks:0}}}
+function freshLum(toff=0){return{en:EN_FIRST,t:Date.now()+toff,logs:0,planks:0,axe:0,hits:0,glow:false,nextGlow:false,first:true,force:false,day:'',adUsed:false,tut:0,felled:0,tot:{logs:0,planks:0}}}
 /* ---- Mine (Dec 15, Rob): L22 third energy zone. Break rocks for ore and gems; Gemma upgrades the mine tools for ore. Numbers are guesses. ---- */
-const MINE_UNLOCK=22,MEN_MAX=100,MEN_COST=10,MEN_MS=288000,MAD_EN=30,MW=200,MH=300,MRX=112,MRY=172,MPX=82,MSX=44,MSY=92;
+const MINE_UNLOCK=22,MEN_MAX=100*STORE,MEN_COST=10,MEN_MS=288000,MAD_EN=30,MW=200,MH=300,MRX=112,MRY=172,MPX=82,MSX=44,MSY=92;
 const MROCKS=[{k:'stone',w:46,f:0},{k:'copper',w:28,f:1,drop:'ore_copper'},{k:'iron',w:15,f:2,drop:'ore_iron'},{k:'gold',w:8,f:3,drop:'ore_gold'},{k:'gem',w:3,f:4}];
 const GEMS=[['gem_amethyst',60],['gem_emerald',30],['gem_ruby',10]],ORES=['ore_copper','ore_iron','ore_gold','gem_amethyst','gem_emerald','gem_ruby'];
 const PICKS=[{name:'Copper Pick',hits:4},{name:'Iron Pick',hits:3,cost:{ore_copper:12,gold:600}},{name:'Gold Pick',hits:2,cost:{ore_iron:12,ore_gold:4,gold:2000}}];
 /* What Gemma upgrades (Rob, Dec 22: ore is for upgrades, so she buys none). Lantern: LAMP_EN more energy a level. Sifter: gem rocks turn up more often, +1 to
    their weight a level. cost(l) = what level l takes, undefined past the last one; numbers are the Balance Reviewer's */
-const LAMP_EN=10,LAMPS=[0,{ore_copper:15,gold:500},{ore_copper:30,gold:1000},{ore_copper:60,gold:2000},{ore_copper:100,gold:4000}],SIFTS=[0,{ore_iron:30},{ore_iron:75,ore_gold:6}];
+const LAMP_EN=10*STORE,LAMPS=[0,{ore_copper:15,gold:500},{ore_copper:30,gold:1000},{ore_copper:60,gold:2000},{ore_copper:100,gold:4000}],SIFTS=[0,{ore_iron:30},{ore_iron:75,ore_gold:6}];
 const MINE_UP={pick:{icon:'hudPick',name:l=>PICKS[l].name,next:l=>`${PICKS[l].name}: ${PICKS[l].hits} hits per rock`,eff:l=>`${PICKS[l].hits} hits per rock`,cost:l=>PICKS[l]&&PICKS[l].cost},
   lamp:{icon:'icLantern',name:l=>l?'Lantern '+l:'Lantern',next:l=>`Level ${l}: ${MEN_MAX+LAMP_EN*l} energy`,eff:l=>`${MEN_MAX+LAMP_EN*l} energy`,cost:l=>LAMPS[l]},
   sift:{icon:'icSifter',name:l=>l?'Sifter '+l:'Sifter',next:l=>`Level ${l}: more gems`,eff:()=>'More gems',cost:l=>SIFTS[l]}};
 const mineLv=k=>((G.st.mine||{})[k])||0,menMax=()=>MEN_MAX+LAMP_EN*mineLv('lamp');
-function mineSt(){const st=G.st;if(!st.mine)st.mine={en:MEN_MAX,t:now(),day:'',adUsed:false,pick:0,hits:0,rock:null,tot:0,met:0};return st.mine}
+function mineSt(){const st=G.st;if(!st.mine)st.mine={en:EN_FIRST,t:now(),day:'',adUsed:false,pick:0,hits:0,rock:null,tot:0,met:0};return st.mine}
 function mineEn(){const m=mineSt(),tn=now();const mx=menMax();if(m.en<mx)m.en=Math.min(mx,m.en+(tn-m.t)/MEN_MS);m.t=tn;return m.en}
 function mineDaily(){const m=mineSt(),k=dayKey();if(m.day===k)return false;m.day=k;m.adUsed=false;save();return true}
 function mineRoll(){const m=mineSt(),b=1+.5*m.pick,ws=MROCKS.map(r=>r.k==='stone'||r.k==='copper'?r.w:(r.w+(r.k==='gem'?mineLv('sift'):0))*b),tot=ws.reduce((a,x)=>a+x,0);let r=grand()*tot;for(let i=0;i<MROCKS.length;i++){r-=ws[i];if(r<0)return MROCKS[i].k}return 'stone'}
@@ -1643,7 +1646,7 @@ function tileFree(c,r,d){const st=G.st,W=d.w||1,H=d.rows||1,X=G.tix,D=X?null:(st
   return true}
 /* Free tiles the game itself leaves alone when it picks a spot (previews, critters, pet digs): the dirt road, the farmhouse's
    front walk and land that is not bought yet. The player can still build there. */
-function quietTile(c,r){const [hc,hr]=bCell('home',HOME_X,HOME_Y);return !roadAt(c,r)&&!(Math.abs(c-hc)<=1&&r>hr&&r<=hr+6)&&!EXPANSIONS.some((e,i)=>i>=(G.st.exp||0)&&c>=e.c0&&c<=e.c1&&r>=e.r0&&r<=e.r1)}
+function quietTile(c,r,land/* true = the tiles of later expansions count too */){const [hc,hr]=bCell('home',HOME_X,HOME_Y);return !roadAt(c,r)&&!(Math.abs(c-hc)<=1&&r>hr&&r<=hr+6)&&(land||!EXPANSIONS.some((e,i)=>i>=(G.st.exp||0)&&c>=e.c0&&c<=e.c1&&r>=e.r0&&r<=e.r1))}
 /* ---- Build mode storage (Rob, Dec 23): a piece the player takes away waits, the very same one with all it holds and the tile it stood on, and goes down
    again for free. Nothing stops meanwhile: every timer runs on the clock. st.store = placed pieces, st.bag = plots with their crops, st.away = buildings.
    Free pieces (dirt road, paid sets) have nothing to keep, prizes have their own stock (festOwn), so have plots that never found a tile (plotStock). ---- */
@@ -1948,12 +1951,26 @@ function actSellBin(k,n){const st=G.st;if(!binSells(k))return{ok:false,why:'unse
 function actBuyLand(id){const st=G.st,p=LAND.find(q=>q.id===id);if(!p||landHas(id))return{ok:false,why:p?'owned':'unknown'};if(!landOpen())return{ok:false,why:'level'};if(!landNext(p))return{ok:false,why:'order'};const cost=landCost();if(st.gold<cost)return{ok:false,why:'cost'};
   st.gold-=cost;st.land=(st.land||[]).concat(id);planLand([id]);return{ok:true,id,cost,n:st.land.length}}
 function actBuyExpansion(i){const st=G.st,e=EXPANSIONS[i];if(!e||i!==st.exp)return{ok:false,why:'order'};if(st.level<e.lvl)return{ok:false,why:'level'};if(st.gold<e.cost||st.lum.planks<(e.pl||0))return{ok:false,why:'cost'};st.gold-=e.cost;st.lum.planks-=(e.pl||0);return{ok:true,cost:e.cost,planks:e.pl||0,...expandLand()}}
-/* The next expansion's plots, plus starter seeds for each new plot. A plot whose usual tile is taken lands on the nearest free
-   one; with nowhere to go it waits in Build mode (plotStock). */
-function expandLand(){const st=G.st,i=st.exp,e=EXPANSIONS[i];st.exp++;
+/* Where the next n expansions put their plots, as things stand now: [{i, tiles}]. The usual tiles when all are free. With something on one of them the whole block
+   goes down together elsewhere, turned if that is better: where it touches the most plots, best as a longer rectangle, then the nearest such spot, off the road and the farmhouse's front walk.
+   With no room for a whole block, the free usual tiles are used and the rest join the field one by one. A plot with nowhere to go is left out of tiles.
+   Each expansion counts the ones before it as plots. The farm draws its weeds and sign from this, so they stand where the plots will land. */
+function landPlan(n=EXPANSIONS.length){return manyTiles(()=>{const mine=G.tix.plot,key=(c,r)=>c*4096+r,qm=new Map(),free=(c,r)=>tileFree(c,r,PLOT_D),R=16,
+    /* asked once per tile: only the plots of this plan change meanwhile */ok=(c,r)=>{const k=key(c,r);if(mine.has(k))return false;let v=qm.get(k);if(v===undefined)qm.set(k,v=free(c,r)&&quietTile(c,r,true));return v},
+    /* plots beside the block a x b at c,r */touch=(c,r,a,b)=>{let t=0;for(let i=0;i<a;i++)t+=mine.has(key(c+i,r-1))+mine.has(key(c+i,r+b));for(let j=0;j<b;j++)t+=mine.has(key(c-1,r+j))+mine.has(key(c+a,r+j));return t},
+    /* plots at its corners: none when it makes the field a longer rectangle, not a step */step=(c,r,a,b)=>[[-1,-1],[a,-1],[-1,b],[a,b]].reduce((n,[x,y])=>n+mine.has(key(c+x,r+y)),0),
+    block=(c,r,a,b)=>{const L=[];for(let j=0;j<b;j++)for(let i=0;i<a;i++)L.push([c+i,r+j]);return L},
+    fits=(c,r,a,b)=>{for(let j=0;j<b;j++)for(let i=0;i<a;i++)if(!ok(c+i,r+j))return false;return true},
+    best=(c0,r0,w,h)=>{let B=null;for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(let r=r0-R;r<=r0+R;r++)for(let c=c0-R;c<=c0+R;c++){if(!fits(c,r,a,b))continue;
+      const t=touch(c,r,a,b),s=step(c,r,a,b),d=Math.hypot(c-c0+(a-w)/2,r-r0+(b-h)/2);if(!t&&d>8)continue;/* apart from the field only while it is still in view */if(!B||t>B.t||(t===B.t&&(s<B.s||(s===B.s&&d<B.d))))B={t,s,d,L:block(c,r,a,b)}}return B&&B.L};
+  return EXPANSIONS.slice(G.st.exp,G.st.exp+n).map((e,x)=>{const w=e.c1-e.c0+1,h=e.r1-e.r0+1;let tiles=block(e.c0,e.r0,w,h);const take=L=>L.forEach(t=>mine.add(key(...t)));
+    if(!tiles.every(t=>free(...t))){const L=best(e.c0,e.r0,w,h);if(L)tiles=L;else{const over=tiles.filter(t=>!free(...t));tiles=tiles.filter(t=>free(...t));take(tiles);
+      over.forEach(([c,r])=>{const one=best(c,r,1,1),at=one?one[0]:nearTile(c,r,free);if(at){tiles.push(at);take([at])}})}}
+    take(tiles);return{i:G.st.exp+x,tiles}})})}
+/* The next expansion's plots (landPlan), plus starter seeds for each new plot. One with nowhere to go waits in Build mode (plotStock). */
+function expandLand(){const st=G.st,i=st.exp,e=EXPANSIONS[i],{tiles}=landPlan(1)[0];st.exp++;
   const n=(e.c1-e.c0+1)*(e.r1-e.r0+1),cb=i===0?4:0;st.seeds.wheat=(st.seeds.wheat||0)+n;st.seeds.carrot=(st.seeds.carrot||0)+cb;
-  const plots=[],over=[];for(let r=e.r0;r<=e.r1;r++)for(let c=e.c0;c<=e.c1;c++){if(tileFree(c,r,PLOT_D)){const p={c,r,crop:null,w:false,t:0};st.plots.push(p);plots.push(p)}else over.push([c,r])}
-  over.forEach(([c,r])=>{const at=nearTile(c,r,(a,b)=>tileFree(a,b,PLOT_D));if(!at){st.plotStock=(st.plotStock||0)+1;return}const p={c:at[0],r:at[1],crop:null,w:false,t:0};st.plots.push(p);plots.push(p)});
+  const plots=tiles.map(([c,r])=>({c,r,crop:null,w:false,t:0}));st.plots.push(...plots);if(plots.length<n)st.plotStock=(st.plotStock||0)+n-plots.length;
   return{i,seeds:n,carrots:cb,plots}}
 /* Buy and place farm building k (mill, coop, barn, kitch) at world x,y. */
 function actPlaceBuilding(k,x,y){const st=G.st,it=bItem(k);
@@ -2715,7 +2732,7 @@ class Farm extends Phaser.Scene{
     if(d.k==='fence')this.seasonDress(seasonIdx());
     this.emDirt&&this.emDirt.explode(8,d.x,d.y-4)}
   /* after anything was placed, moved or removed: visitors and the land sign step off tiles that are no longer free */
-  afterBuild(){this.visitorsCheck();const s=this.sign;if(s&&s.spot&&!this.spotOk('sign',s.spot))this.buildExpansionArea()}
+  afterBuild(){this.visitorsCheck();const s=this.sign;if(s&&s.spot&&(!this.spotOk('sign',s.spot)||!this.paint/* once, when the drag ends */&&JSON.stringify(landPlan())!==this.landKey))this.buildExpansionArea()}
   /* FJ-010 (Rob): show exactly which plots a sprinkler will water before it goes down */
   sprkCover(g,c,r){g.clear();g.fillStyle(0x6ec8ff,.16);g.fillRect((c-SPRK_R)*T,(r-SPRK_R)*T,(SPRK_R*2+1)*T,(SPRK_R*2+1)*T);g.lineStyle(1.5,0x2f8fe0,.9);g.strokeRect((c-SPRK_R)*T,(r-SPRK_R)*T,(SPRK_R*2+1)*T,(SPRK_R*2+1)*T);g.fillStyle(0x3aa0ff,.38);G.st.plots.forEach(p=>{if(Math.abs(p.c-c)<=SPRK_R&&Math.abs(p.r-r)<=SPRK_R&&!(p.c===c&&p.r===r))g.fillRect(p.c*T+2,p.r*T+2,T-4,T-4)})}
   pvClear(){if(this.pvG){this.pvG.destroy();this.pvG=null}if(this.pvF){this.pvF.destroy();this.pvF=null}}
@@ -2983,7 +3000,7 @@ class Farm extends Phaser.Scene{
     else if(this.panning){const c=this.cameras.main;c.scrollX-=(p.x-this.last.x)/c.zoom;c.scrollY-=(p.y-this.last.y)/c.zoom;this.last={x:p.x,y:p.y};this.camMoved()}}
   /* walk every tile between the last one and the finger */
   /* the end of a stroke. Laying: what was held back until now (visitors, glows, save) happens once */
-  paintEnd(){const P=this.paint;this.paint=null;if(P&&P.rc)G.ui.strokeEnd(P);return P}
+  paintEnd(){const P=this.paint;this.paint=null;if(P&&P.rc)G.ui.strokeEnd(P);else if(P&&P.n)this.afterBuild();return P}
   paintTo(p){const P=this.paint,w=this.toWorld(p.x,p.y),c=Math.floor(w.x/T),r=Math.floor(w.y/T);
     /* laying (Rob, Dec 23: drag to place): every tile the finger passed. A path keeps its corners, so a slanted drag leaves no gaps */
     if(P.k){if(!P.n&&Math.hypot(p.x-P.x,p.y-P.y)<=10)return;if(P.n&&c===P.c&&r===P.r)return;const n=Math.max(Math.abs(c-P.c),Math.abs(r-P.r)),d=decoOf(P.k),L=P.n?[]:[[P.c,P.r]];let a=P.c,b=P.r;
@@ -3086,8 +3103,9 @@ class Farm extends Phaser.Scene{
     this.poofOut(v,2100)} /* stays for the goodbye bubble, then pops away */
   // ---------- expansions ----------
   buildExpansionArea(){this.weeds.forEach(w=>w.destroy());this.weeds=[];if(this.sign){this.sign.destroy();this.sign=null}
-    EXPANSIONS.forEach((e,i)=>{if(i<G.st.exp)return;for(let c=e.c0;c<=e.c1;c++)for(let r=e.r0;r<=e.r1;r++){const w=this.add.image(c*T+8,r*T+8,'weed'+((c*7+r*3)%3)).setDepth(-6000);this.layShow(w);this.weeds.push(w);w.ex=i}});delete this.vSpots.sign;
-    const e=EXPANSIONS[G.st.exp];if(!e)return;const sx=(e.c0+e.c1+1)/2*T,sy=(e.r0+e.r1+1)/2*T+8;
+    /* weeds where the next plots will land, the sign in the middle of the first ones */const plan=landPlan();this.landKey=JSON.stringify(plan);
+    plan.forEach(({i,tiles})=>tiles.forEach(([c,r])=>{const w=this.add.image(c*T+8,r*T+8,'weed'+((c*7+r*3)%3)).setDepth(-6000);this.layShow(w);this.weeds.push(w);w.ex=i}));delete this.vSpots.sign;
+    const e=EXPANSIONS[G.st.exp];if(!e)return;const L=plan[0].tiles.length?plan[0].tiles:[[e.c0,e.r0]],mid=k=>(Math.min(...L.map(t=>t[k]))+Math.max(...L.map(t=>t[k]))+1)/2*T,sx=mid(0),sy=mid(1)+8;
     const at=this.spotFor('sign',sx,sy,1),locked=G.st.level<e.lvl;const s=this.add.image(at.x,at.y,locked?'signL':'sign').setOrigin(.5,1).setDepth(at.y);this.sign=s;castShade(this,s);s.spot=at;s.ex=G.st.exp;
     s.setInteractive(new Phaser.Geom.Rectangle(-6,-6,28,30),Phaser.Geom.Rectangle.Contains);
     s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.tweens.add({targets:s,scaleY:.85,scaleX:1.12,duration:70,yoyo:true});Snd.tap(.85);haptic();G.ev.emit('signTap',s.ex)})}
@@ -4772,20 +4790,21 @@ Object.assign(UI.prototype,{
     this.payRow(c,x0,W,y+RH+u(6)+GH/2,GH,[['coin','+'+R.gold],['star',`+${R.xp} XP`],['iplank','+'+R.planks]]);
     if(r.done){c.add([this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Done',14,'#3d6b32')]);return}
     const q=this.button(bx,cy,bw,GH,{label:n?' ':go?(CROPS[r.k]?'Plant':'Get'):'Give',size:14,style:n?'btnA':go?'btnN':'btnD',color:n?'#4a3324':go?N:'#807765',pitch:1.2,onTap:()=>{if(this.modal!==c||!this.sameSpot(['town',r.day,boardNo(r),r.k,r.got].join(':')))return;if(!n){if(go){this.tapGuard();go()}return}const z=actBoardGive();if(!z.ok){Snd.nope();return}save();haptic(10);const m=q.getWorldTransformMatrix();if(z.done){Snd.chestOpen();this.flyStars(m.tx,m.ty);this.flyCoins(z.gold,m.tx,m.ty)}else Snd.pop();this.refreshHud();G.farm.qbFx();re()}});if(n)this.payLab(q,'Give',n,null,bw,'#4a3324');q.enabled=n>0||!!go;c.add(q)},
-  openJeweler(at){gEv('jewel',this);const st=G.st,u=v=>this.u(v),J=jwSt(),N='#493126',B='#77634e',RD='#9b432f',GH=u(44),G_=u(6),RA=u(68),RB=u(52),has=k=>st.items[k]||0;if(this.jwG==null)this.jwG=[2,1,0].find(g=>has(JW_G[g])>0)??0;const gem=JW_G[this.jwG];
-    let L=null;const re=()=>{const p=L.pos();this.closeModal(true);this.still(()=>this.openJeweler(p))},rh=t=>J.eq[t]?RA+RB:u(76),HF=JW_K.length*(RA+RB+G_)-G_,H=JW_K.reduce((a,t)=>a+rh(t)+G_,-G_);
-    this.openPanel({title:"Opal's Jewels",icon:'gem_ruby',bodyH:u(12+WHO_H)+G_+GH+u(8)+HF+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12+WHO_H)+G_,y0=yt+GH+u(8),y1=b.y1-u(8),r1=H<=y1-y0?x1:x1-u(8),W=r1-x0,mx=(x0+r1)/2,bw=u(103),bx=r1-u(8)-bw/2,tx=x0+u(56);L=this.panelList(c,b,y0,y1,H);
+  openJeweler(at){gEv('jewel',this);const st=G.st,u=v=>this.u(v),J=jwSt(),N='#493126',B='#77634e',RD='#9b432f',GH=u(44),G_=u(6),has=k=>st.items[k]||0;if(this.jwG==null)this.jwG=[2,1,0].find(g=>has(JW_G[g])>0)??0;const gem=JW_G[this.jwG];
+    let L=null;const re=()=>{const p=L.pos();this.closeModal(true);this.still(()=>this.openJeweler(p))},rh=t=>u(J.eq[t]?100:76),HF=JW_K.length*(u(100)+G_)-G_,H=JW_K.reduce((a,t)=>a+rh(t)+G_,-G_);
+    this.openPanel({title:"Opal's Jewels",icon:'gem_ruby',bodyH:u(12+WHO_H)+G_+GH+u(8)+HF+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12+WHO_H)+G_,y0=yt+GH+u(8),y1=b.y1-u(8),r1=H<=y1-y0?x1:x1-u(8),W=r1-x0,mx=(x0+r1)/2,bw=u(84),bx=r1-u(8)-bw/2,tx=x0+u(56);L=this.panelList(c,b,y0,y1,H);
         let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'opal');[['coin',st.gold],['ore_gold',has('ore_gold')]].forEach(([k,n])=>{const sy=b.y0+u(12+WHO_H/2),ic=this.img(0,sy,k,1);ic.x=hx+ic.displayWidth/2;const t=this.ntxt(ic.x+ic.displayWidth/2+u(6),sy,String(n),16,N,{ox:0});hx=t.x+t.width+u(18);c.add([ic,t])});
         /* which gem the next piece uses */
-        this.tabRow(c,b,yt+GH/2,JW_G.map((k,g)=>[g,String(has(k))]),this.jwG,g=>{this.jwG=g;re()}).forEach((t,g)=>{const l=t.label,ic=this.img(0,l.y,JW_G[g],1),n=this.ntxt(0,l.y,l.text,16,g===this.jwG?'#36552e':'#755635',{ox:0}),w=ic.displayWidth+u(6)+n.width;l.setVisible(false);ic.x=-w/2+ic.displayWidth/2;n.x=w/2-n.width;t.add([ic,n])});
+        this.tabRow(c,b,yt+GH/2,JW_G.map((k,g)=>[g,String(has(k))]),this.jwG,g=>{this.jwG=g;re();/* the tab changes what every button does: a tap already on its way must not pay for a Remake */this.jwT=Date.now();this.onceShown(()=>{this.jwT=Date.now()})}).forEach((t,g)=>{const l=t.label,ic=this.img(0,l.y,JW_G[g],1),n=this.ntxt(0,l.y,l.text,16,g===this.jwG?'#36552e':'#755635',{ox:0}),w=ic.displayWidth+u(6)+n.width;l.setVisible(false);ic.x=-w/2+ic.displayWidth/2;n.x=w/2-n.width;t.add([ic,n])});
         /* a tap that changed something never counts twice: the key holds everything a piece costs */const key=()=>[st.gold,has('ore_gold'),...JW_G.map(has)].join(),mine=this.srcGo('mine');
-        /* one button: its work, or Get (to the mine) while an ore or gem is short */
-        const act=(y,word,lack,ok,fn,pay)=>{const on=ok||(lack&&mine),col=ok?'#193d21':on?'#4a3324':'#807765',q=this.button(bx,y,bw,GH,{label:pay?' ':on&&!ok?'Get':word,size:14,style:ok?'btnP':on?'btnA':'btnD',color:col,onTap:()=>{if(this.modal!==c||!this.sameSpot('jw'+word+y+key()))return;if(!ok){this.goSrc(mine);return}if(!fn().ok)return;this.goldShown=st.gold;save();Snd.chime();haptic(12);this.refreshHud();re()}});if(pay)this.payLab(q,on&&!ok?'Get':word,null,1,bw,col,null,pay);q.enabled=!!on;L.add(q)};
-        let y=0;JW_K.forEach((t,i)=>{const T=JW_T[t],p=J.eq[t],h=rh(t),ya=y+(p?RA/2+u(3):u(24)),yb=p?y+RA+RB/2-u(3):y+h/2,ic=this.add.image(x0+u(30),p?ya:y+h/2,'jewel27',i*3+(p?p.g:this.jwG));ic.setScale(this.img32());if(!p)ic.setAlpha(.5);L.add([this.slice(mx,y+h/2,W,h,'card2'),ic]);
-          const nm=this.txt(tx,ya-(p?u(18):0),T.name,16,N,{ox:0});L.add(nm);
-          if(p){const tc=this.tierChip(0,nm.y,p.t);tc.x=Math.min(tx+nm.width+u(28),bx-bw/2-u(28));L.add(tc);const s=PASSIVES[p.k].d(pPct(PASSIVES[p.k].b*PTIER_M[p.t])),d=this.twoLine(tx,ya+u(14),s,14,B,bx-bw/2-u(8)-tx);L.add(d);const pg=JW_G[p.g],sg=has(pg)<1;act(ya,'Reroll',sg,!sg,()=>actJewelReroll(t),pg)}
-          /* what a new piece costs */let cx=p?x0+u(16):tx;const yc=p?yb:y+u(52),C=[[gem,T.gems,has(gem)],['ore_gold',T.ore,has('ore_gold')],['coin',T.gold,st.gold]];C.forEach(([k,n,v])=>{const im=this.img(0,yc,k,.3);im.x=cx+im.displayWidth/2;const q=this.ntxt(im.x+im.displayWidth/2+u(4),yc,String(n),16,v<n?RD:N,{ox:0});cx=q.x+q.width+u(9);L.add([im,q])});
-          act(yb,p?'New':'Make',C[0][2]<C[0][1]||C[1][2]<C[1][1],C.every(x=>x[2]>=x[1]),()=>actJewelMake(t,this.jwG));y+=h+G_});L.refresh();if(at)L.to(at)}})},
+        /* one button a piece (Rob, Dec 23): its work, or Get (to the mine) while an ore or gem is short */
+        const act=(y,word,lack,ok,fn)=>{const on=ok||(lack&&mine),q=this.button(bx,y,bw,GH,{label:on&&!ok?'Get':word,size:14,style:ok?'btnP':on?'btnA':'btnD',color:ok?'#193d21':on?'#4a3324':'#807765',onTap:()=>{if(this.modal!==c||Date.now()-(this.jwT||0)<600||!this.sameSpot('jw'+word+y+key()))return;if(!ok){this.goSrc(mine);return}if(!fn().ok)return;this.goldShown=st.gold;save();Snd.chime();haptic(12);this.refreshHud();re()}});q.enabled=!!on;L.add(q)};
+        let y=0;JW_K.forEach((t,i)=>{const T=JW_T[t],p=J.eq[t],h=rh(t),mid=y+h/2,ic=this.add.image(x0+u(30),mid,'jewel27',i*3+(p?p.g:this.jwG));ic.setScale(this.img32());if(!p)ic.setAlpha(.5);L.add([this.slice(mx,mid,W,h,'card2'),ic]);
+          const nm=this.txt(tx,y+u(p?19:24),T.name,16,N,{ox:0});L.add(nm);
+          if(p){const tc=this.tierChip(0,nm.y,p.t);tc.x=Math.min(tx+nm.width+u(28),bx-bw/2-u(28));L.add(tc);L.add(this.twoLine(tx,y+u(50),PASSIVES[p.k].d(pPct(PASSIVES[p.k].b*PTIER_M[p.t])),14,B,bx-bw/2-u(8)-tx))}
+          /* the gem picked above decides: the piece's own gem rerolls it for one, another gem remakes it at the full price */const roll=p&&p.g===this.jwG,C=roll?[[gem,1,has(gem)]]:[[gem,T.gems,has(gem)],['ore_gold',T.ore,has('ore_gold')],['coin',T.gold,st.gold]];
+          let cx=tx;const yc=y+u(p?81:52);C.forEach(([k,n,v])=>{const im=this.img(0,yc,k,.3);im.x=cx+im.displayWidth/2;const q=this.ntxt(im.x+im.displayWidth/2+u(4),yc,String(n),16,v<n?RD:N,{ox:0});cx=q.x+q.width+u(9);L.add([im,q])});
+          act(mid,roll?'Reroll':p?'Remake':'Make',C.some(([k,n,v])=>k!=='coin'&&v<n),C.every(([,n,v])=>v>=n),()=>roll?actJewelReroll(t):actJewelMake(t,this.jwG));y+=h+G_});L.refresh();if(at)L.to(at)}})},
   openFountain(){gEv('fount',this);const st=G.st,t=townSt(),nx=FOUNT_COST;
     this.openCost({title:'Wishing Fountain',icon:'icWish',get:['2 wishes a day, bigger gifts'],rows:this.costList(nx),verb:'Build',fn:()=>{if(st.lum.planks<nx.planks||st.nails<nx.nails||st.gold<nx.gold)return;st.lum.planks-=nx.planks;st.nails-=nx.nails;st.gold-=nx.gold;t.fount=1;this.goldShown=st.gold;save();this.tapGuard();this.closeModal(true);Snd.level();haptic(15);this.refreshHud();G.farm.buildTown();const [x,y]=TPOS.well;G.farm.emSpark.explode(24,x,y-24);this.toast('The Wishing Fountain is ready!')}})},
   /* the roll and the gift are the shared rule (04b_rules.js) */

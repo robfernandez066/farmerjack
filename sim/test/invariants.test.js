@@ -27,7 +27,7 @@ const BAD = {
   'inventory-nonneg (boolean nails)': (st) => { st.nails = true; },
   'inventory-nonneg (object count)': (st) => { st.items.egg = { n: 1 }; },
   'gold-nonneg (string gold)': (st) => { st.gold = '100'; },
-  'stamina-cap': (st) => { st.fish.sta = 140; },
+  'stamina-cap': (st, a) => { st.fish.sta = a.fishMax() + 20; },
   'level-matches-xp': (st) => { st.level = 9; },
   'unlock-gates': (st) => { st.mill.built = true; },
   'claims-within-earned': (st, a) => { st.achC = { [a.ACH[0].id]: 3 }; },
