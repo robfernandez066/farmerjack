@@ -2,6 +2,10 @@
 const itemName=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k;
 /* the sorts of things Remove mode takes away at once: key (actRemoveType), name, picture */
 const TYPES=[['bld','Buildings','rmBld'],['farm','Farm','rmFarm'],['deco','Decor','rmDeco'],['plot','Plots','rmPlot'],['all','Everything','rmAll']];
+/* the shield behind the player's level (Rob, Dec 23): looks only, read from the level each time. ink = the number's color on that shield */
+const LEVEL_TIERS=[[1,'wood',1],[5,'copper',1],[10,'tin',0],[15,'bronze',0],[20,'iron',1],[30,'silver',0],[40,'gold',0],[50,'master',1]].map(([min,k,light])=>({min,art:'level_'+k,ink:light?'#f6dcad':'#302019'}));
+const levelTier=lv=>LEVEL_TIERS.filter(t=>lv>=t.min).pop()||LEVEL_TIERS[0];
+/* plain 32px pictures drawn at the one icon size */['barInv','barSeeds'].forEach(k=>ICON_UK.add(k));
 class UI extends BaseUI{
   constructor(){super('ui')}
   init(){super.init();this.cropTL=null;this.prodL=null} /* scene.restart reuses this object: drop labels from the old run */
@@ -19,8 +23,8 @@ class UI extends BaseUI{
   // ---------- layout ----------
   build(){const W=this.scale.width,H=this.scale.height,u=v=>this.u(v);this.W=W;this.H=H;
     // top bar
-    this.lvBadge=this.button(u(34),u(34),u(52),u(44),{style:'btnSel',pitch:1.1,onTap:()=>{if(G.st.tut<99){this.toast(`Level ${G.st.level}: ${G.st.xp-xpFor(G.st.level)} / ${xpFor(G.st.level+1)-xpFor(G.st.level)} XP to next level`);return}this.openAch()}});this.achDot=this.img(u(22),-u(17),'dot',.6).setVisible(false);this.lvBadge.add(this.achDot);
-    this.lvStar=this.img(-u(14),-u(1),'star',.3);/* Rob (Dec 18): smaller HUD star */this.lvBadge.add(this.lvStar);this.lvText=this.txt(u(6),-u(1),'1',18,'#4a2f22',{bold:true});this.lvBadge.add(this.lvText);
+    this.lvBadge=this.button(u(34),u(34),u(52),u(44),{style:'btn',pitch:1.1,onTap:()=>{if(G.st.tut<99){this.toast(`Level ${G.st.level}: ${G.st.xp-xpFor(G.st.level)} / ${xpFor(G.st.level+1)-xpFor(G.st.level)} XP to next level`);return}this.openAch()}});this.achDot=this.img(u(22),-u(17),'dot',.6).setVisible(false);
+    /* the shield is as big as the button's height allows in whole pixels; the number sits on the same pixel grid, above the wheat */const q=this.lvQ=Math.max(1,Math.floor(u(44)/28));this.lvShield=this.add.image(0,0,LEVEL_TIERS[0].art).setScale(q);this.lvText=this.txt(0,-2*q,'1',18,LEVEL_TIERS[0].ink,{num:true});this.lvBadge.add([this.lvShield,this.lvText,this.achDot]);
     this.xpFill=this.add.rectangle(0,u(34),u(1),u(22),0x8fdc5f).setOrigin(0,.5);this.xpTxt=this.txt(0,u(34),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});
     this.seaChip=this.add.container(0,u(34));this.seaIc=this.img(0,0,'icSun',.5);this.seaTxt=this.txt(u(11),-u(1),'',12,'#ffffff',{stroke:'#3d2b2e',bold:true});this.seaChip.add([this.seaIc,this.seaTxt]);
      this.seaChip.setSize(u(34),u(34)).setInteractive();this.seaChip.on('pointerdown',p=>{p.__ui=p.downTime;if(this.modal)return;Snd.tap(1);haptic(5);festOn()?this.openFest():this.openSeason()});this.wxObjs=null;this.time.delayedCall(0,()=>this.buildWeather());
@@ -33,7 +37,7 @@ class UI extends BaseUI{
     const B=u(44),bb=(icon,onTap)=>this.button(0,H-u(34),B,B,{icon,style:'btn',onTap}).setDepth(22),dot=b=>{const d=this.img(u(17),-u(16),'dot',.6).setVisible(false);b.add(d);return d},lock=b=>{const l=this.img(u(12),u(10),'lock',.45);b.add(l);return l},
       /* a popped-up icon does its job and the others go away */pb=(icon,go)=>bb(icon,()=>{this.popClose();go()}).setVisible(false);
     this.mapBtn=bb('barMap',()=>this.popTap('map'));this.mapDot=dot(this.mapBtn);
-    this.invBtn=bb('icSatchel',()=>this.openInv());
+    this.invBtn=bb('barInv',()=>this.openInv());
     this.bookBar=bb('recBook',()=>{if(this.bookLock.visible){Snd.nope();this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}this.enterBook()});this.bookLock=lock(this.bookBar);this.bookDot=dot(this.bookBar);
     this.moreBtn=bb('barMore',()=>this.popTap('more'));this.moreDot=dot(this.moreBtn);
     this.fishBtn=pb('hudFish',()=>this.goFishing());this.fishLock=lock(this.fishBtn);this.fishDot=dot(this.fishBtn);
@@ -56,7 +60,7 @@ class UI extends BaseUI{
     // quick action: Harvest all / Water all / Plant all, appears only when it can do something
     this.quick=this.button(W-u(84),H-u(116),u(150),u(40),{label:'Harvest all',icon:'scythe',iconScale:.7,style:'btnSel',size:14,pitch:1.15,onTap:()=>this.doQuick()});this.quick.setVisible(false).setDepth(5);
     /* Rob: the hand already plants, waters and harvests, so the four tool buttons are gone. One small seed bag opens the Seeds panel; it stays lit while seeds are in hand (bagOpen) */
-    this.bagBtn=this.button(W/2,H-u(34),u(44),u(44),{icon:'icSeedBag',style:'btn',pitch:1.1,onTap:()=>{if(G.st.tut<99&&G.tool!=='dibber')this.selectTool('dibber');this.openSeeds()}});this.bagBtn.setDepth(22).tutKey='tool:dibber';
+    this.bagBtn=this.button(W/2,H-u(34),u(44),u(44),{icon:'barSeeds',style:'btn',pitch:1.1,onTap:()=>{if(G.st.tut<99&&G.tool!=='dibber')this.selectTool('dibber');this.openSeeds()}});this.bagBtn.setDepth(22).tutKey='tool:dibber';
     this.bagSeed=this.img(-u(13),u(12),'seed_turnip',.32);this.bagBtn.add(this.bagSeed);
     // tutorial bubble
     this.tutBox=this.add.container(W/2,u(150)).setVisible(false).setDepth(50);
@@ -96,8 +100,9 @@ class UI extends BaseUI{
     foot:(c,b)=>{c.add(this.button(0,b.y0+u(32),b.w-u(24),u(44),{label:'Footer action',style:'btnP',color:'#193d21'}));c.add(this.button(0,b.y0+u(84),b.w-u(24),u(44),{label:'Second action',style:'btnN'}))}})}
   skipTutorial(){const st=G.st;st.tut=99;st.cam=true;if(st.level<2){st.level=2;st.xp=Math.max(st.xp,xpFor(2))}st.seeds.carrot+=5;st.plots.forEach(p=>p.f=false);st.nextOrder=now()+3000;if(st.order&&!G.farm.vil)G.farm.spawnVillager(st.order,true);
     G.tool=null;this.hideTut();save();this.goldShown=st.gold;this.refreshHud();this.refreshTools();G.farm.buildExpansionArea();G.farm.panTo(CAM0.x,CAM0.y,G.z0*.75,800);this.toast('Tutorial skipped.')}
+  lvLook(){const lv=String(G.st.level),t=levelTier(G.st.level),q=this.lvQ;this.lvShield.setTexture(t.art);this.lvText.setText(lv).setColor(t.ink).setFontSize(16*q*(lv.length>2?.75:1))}
   refreshHud(instant){const st=G.st,a=xpFor(st.level),b=xpFor(st.level+1),pr=Phaser.Math.Clamp((st.xp-a)/(b-a),0,1);
-    this.lvText.setText(String(st.level));this.topLay();this.xpTxt.setText(this.xpStr(Math.max(0,Math.min(st.xp,b)-a),b-a));
+    this.lvLook();this.topLay();this.xpTxt.setText(this.xpStr(Math.max(0,Math.min(st.xp,b)-a),b-a));
     this.tweens.add({targets:this.xpFill,width:Math.max(1,this.xpW*pr),duration:instant?0:400,ease:'Quad.Out'});
     if(instant||this.goldShown>st.gold)this.goldShown=st.gold; /* Rob: spends (decor etc.) left the HUD showing old gold */this.setGold(this.goldShown);
     Object.entries(this.basket).forEach(([k,c])=>{c.setVisible(CROPS[k].unlock<=st.level||st.items[k]>0);if(instant||c.shown==null||c.shown>st.items[k])c.shown=st.items[k];c.t.setText(String(c.shown))});
