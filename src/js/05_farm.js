@@ -293,7 +293,7 @@ class Farm extends Phaser.Scene{
     if(d.k==='fence')this.seasonDress(seasonIdx());
     this.emDirt&&this.emDirt.explode(8,d.x,d.y-4)}
   /* after anything was placed, moved or removed: visitors and the land sign step off tiles that are no longer free */
-  afterBuild(){this.visitorsCheck();const s=this.sign;if(s&&s.spot&&(!this.spotOk('sign',s.spot)||JSON.stringify(landPlan())!==this.landKey))this.buildExpansionArea()}
+  afterBuild(){this.visitorsCheck();const s=this.sign;if(s&&s.spot&&(!this.spotOk('sign',s.spot)||!this.paint/* once, when the drag ends */&&JSON.stringify(landPlan())!==this.landKey))this.buildExpansionArea()}
   /* FJ-010 (Rob): show exactly which plots a sprinkler will water before it goes down */
   sprkCover(g,c,r){g.clear();g.fillStyle(0x6ec8ff,.16);g.fillRect((c-SPRK_R)*T,(r-SPRK_R)*T,(SPRK_R*2+1)*T,(SPRK_R*2+1)*T);g.lineStyle(1.5,0x2f8fe0,.9);g.strokeRect((c-SPRK_R)*T,(r-SPRK_R)*T,(SPRK_R*2+1)*T,(SPRK_R*2+1)*T);g.fillStyle(0x3aa0ff,.38);G.st.plots.forEach(p=>{if(Math.abs(p.c-c)<=SPRK_R&&Math.abs(p.r-r)<=SPRK_R&&!(p.c===c&&p.r===r))g.fillRect(p.c*T+2,p.r*T+2,T-4,T-4)})}
   pvClear(){if(this.pvG){this.pvG.destroy();this.pvG=null}if(this.pvF){this.pvF.destroy();this.pvF=null}}
@@ -561,7 +561,7 @@ class Farm extends Phaser.Scene{
     else if(this.panning){const c=this.cameras.main;c.scrollX-=(p.x-this.last.x)/c.zoom;c.scrollY-=(p.y-this.last.y)/c.zoom;this.last={x:p.x,y:p.y};this.camMoved()}}
   /* walk every tile between the last one and the finger */
   /* the end of a stroke. Laying: what was held back until now (visitors, glows, save) happens once */
-  paintEnd(){const P=this.paint;this.paint=null;if(P&&P.rc)G.ui.strokeEnd(P);return P}
+  paintEnd(){const P=this.paint;this.paint=null;if(P&&P.rc)G.ui.strokeEnd(P);else if(P&&P.n)this.afterBuild();return P}
   paintTo(p){const P=this.paint,w=this.toWorld(p.x,p.y),c=Math.floor(w.x/T),r=Math.floor(w.y/T);
     /* laying (Rob, Dec 23: drag to place): every tile the finger passed. A path keeps its corners, so a slanted drag leaves no gaps */
     if(P.k){if(!P.n&&Math.hypot(p.x-P.x,p.y-P.y)<=10)return;if(P.n&&c===P.c&&r===P.r)return;const n=Math.max(Math.abs(c-P.c),Math.abs(r-P.r)),d=decoOf(P.k),L=P.n?[]:[[P.c,P.r]];let a=P.c,b=P.r;

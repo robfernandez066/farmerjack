@@ -105,15 +105,17 @@ function actBuyExpansion(i){const st=G.st,e=EXPANSIONS[i];if(!e||i!==st.exp)retu
    goes down together elsewhere, turned if that is better: where it touches the most plots, best as a longer rectangle, then the nearest such spot, off the road and the farmhouse's front walk.
    With no room for a whole block, the free usual tiles are used and the rest join the field one by one. A plot with nowhere to go is left out of tiles.
    Each expansion counts the ones before it as plots. The farm draws its weeds and sign from this, so they stand where the plots will land. */
-function landPlan(n=EXPANSIONS.length){return manyTiles(()=>{const mine=G.tix.plot,key=(c,r)=>c*4096+r,qm=new Map(),quiet=(c,r)=>{const k=key(c,r);if(!qm.has(k))qm.set(k,quietTile(c,r,true));return qm.get(k)},free=(c,r)=>tileFree(c,r,PLOT_D),R=16,
+function landPlan(n=EXPANSIONS.length){return manyTiles(()=>{const mine=G.tix.plot,key=(c,r)=>c*4096+r,qm=new Map(),free=(c,r)=>tileFree(c,r,PLOT_D),R=16,
+    /* asked once per tile: only the plots of this plan change meanwhile */ok=(c,r)=>{const k=key(c,r);if(mine.has(k))return false;let v=qm.get(k);if(v===undefined)qm.set(k,v=free(c,r)&&quietTile(c,r,true));return v},
     /* plots beside the block a x b at c,r */touch=(c,r,a,b)=>{let t=0;for(let i=0;i<a;i++)t+=mine.has(key(c+i,r-1))+mine.has(key(c+i,r+b));for(let j=0;j<b;j++)t+=mine.has(key(c-1,r+j))+mine.has(key(c+a,r+j));return t},
     /* plots at its corners: none when it makes the field a longer rectangle, not a step */step=(c,r,a,b)=>[[-1,-1],[a,-1],[-1,b],[a,b]].reduce((n,[x,y])=>n+mine.has(key(c+x,r+y)),0),
     block=(c,r,a,b)=>{const L=[];for(let j=0;j<b;j++)for(let i=0;i<a;i++)L.push([c+i,r+j]);return L},
-    best=(c0,r0,w,h,ok)=>{let B=null;for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(let r=r0-R;r<=r0+R;r++)for(let c=c0-R;c<=c0+R;c++){if(!block(c,r,a,b).every(([x,y])=>ok(x,y)))continue;
+    fits=(c,r,a,b)=>{for(let j=0;j<b;j++)for(let i=0;i<a;i++)if(!ok(c+i,r+j))return false;return true},
+    best=(c0,r0,w,h)=>{let B=null;for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(let r=r0-R;r<=r0+R;r++)for(let c=c0-R;c<=c0+R;c++){if(!fits(c,r,a,b))continue;
       const t=touch(c,r,a,b),s=step(c,r,a,b),d=Math.hypot(c-c0+(a-w)/2,r-r0+(b-h)/2);if(!t&&d>8)continue;/* apart from the field only while it is still in view */if(!B||t>B.t||(t===B.t&&(s<B.s||(s===B.s&&d<B.d))))B={t,s,d,L:block(c,r,a,b)}}return B&&B.L};
-  return EXPANSIONS.slice(G.st.exp,G.st.exp+n).map((e,x)=>{const w=e.c1-e.c0+1,h=e.r1-e.r0+1,ok=(c,r)=>quiet(c,r)&&free(c,r);let tiles=block(e.c0,e.r0,w,h);const take=L=>L.forEach(t=>mine.add(key(...t)));
-    if(!tiles.every(t=>free(...t))){const L=best(e.c0,e.r0,w,h,ok);if(L)tiles=L;else{const over=tiles.filter(t=>!free(...t));tiles=tiles.filter(t=>free(...t));take(tiles);
-      over.forEach(([c,r])=>{const one=best(c,r,1,1,ok),at=one?one[0]:nearTile(c,r,free);if(at){tiles.push(at);take([at])}})}}
+  return EXPANSIONS.slice(G.st.exp,G.st.exp+n).map((e,x)=>{const w=e.c1-e.c0+1,h=e.r1-e.r0+1;let tiles=block(e.c0,e.r0,w,h);const take=L=>L.forEach(t=>mine.add(key(...t)));
+    if(!tiles.every(t=>free(...t))){const L=best(e.c0,e.r0,w,h);if(L)tiles=L;else{const over=tiles.filter(t=>!free(...t));tiles=tiles.filter(t=>free(...t));take(tiles);
+      over.forEach(([c,r])=>{const one=best(c,r,1,1),at=one?one[0]:nearTile(c,r,free);if(at){tiles.push(at);take([at])}})}}
     take(tiles);return{i:G.st.exp+x,tiles}})})}
 /* The next expansion's plots (landPlan), plus starter seeds for each new plot. One with nowhere to go waits in Build mode (plotStock). */
 function expandLand(){const st=G.st,i=st.exp,e=EXPANSIONS[i],{tiles}=landPlan(1)[0];st.exp++;
