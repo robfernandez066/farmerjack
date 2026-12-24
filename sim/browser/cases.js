@@ -1056,11 +1056,12 @@ Object.assign(CASES, {
   },
   'jewel-new': {
     pre: JEWEL({ ring: { g: 0, k: 'grow', t: 1 } }, 600, { gem_emerald: 1, ore_gold: 2 }),
-    steps: [{ eval: `__G.ui.openJeweler()` }, { wait: 600 }, { click: 'New' }],
+    steps: [{ eval: `__G.ui.openJeweler()` }, { wait: 600 }, { click: 'Remake' }],
   },
+  // the menu opens on the best gem in the bag; the piece's own gem (the tab picked here) is the one that rerolls it
   'jewel-reroll': {
     pre: JEWEL({ ring: { g: 1, k: 'grow', t: 1 } }, 0, { gem_emerald: 2, gem_ruby: 1 }),
-    steps: [{ eval: `__G.ui.openJeweler()` }, { wait: 600 }, { click: 'Reroll' }],
+    steps: [{ eval: `__G.ui.jwG=1;__G.ui.openJeweler()` }, { wait: 600 }, { click: 'Reroll' }],
   },
   'jewel-reroll-refused-gem': {
     pre: JEWEL({ ring: { g: 1, k: 'grow', t: 1 } }, 0, { gem_ruby: 1 }),
