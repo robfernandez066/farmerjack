@@ -1,6 +1,6 @@
 {
  "case": "book-restart-all",
- "src": "8f96b766334c",
+ "src": "ac586ef4aebe",
  "pre": "(s) => { Object.assign(s, { level: 13, xp: 0, last: { bakery: 'bread' } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); Object.assign(s.coop, { built: true, hens: [0, 0, 0], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [] }); Object.assign(s.items, { flour: 5, wheat: 7 }); }",
  "steps": [
   {
