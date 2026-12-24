@@ -265,7 +265,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     const close=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}d.remove()};
     q('[data-t]').textContent=copy?'Copy my farm code':'Paste a farm code';q('[data-n]').onclick=()=>{Snd.tap(.9);close()};
     if(copy){ta.readOnly=true;ta.value=copy;yes.onclick=()=>{ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok)Snd.chime();else Snd.nope();say(ok?'Copied!':'Hold the code and choose Copy.',!ok)}}
-    else{let farm=null;
+    else{let farm=null;ta.oninput=()=>say('');
       yes.onclick=async()=>{
         if(farm){let ok=false;try{localStorage.setItem(KEY,JSON.stringify(farm));ok=true}catch(e){}if(!ok){Snd.nope();say('This device could not save the farm.',true);return}G.loading=true;location.reload();return}
         let o=null;try{o=await this.readFarmCode(ta.value)}catch(e){}if(!o){Snd.nope();say('That code did not work. Copy it again and paste the whole thing.',true);return}
