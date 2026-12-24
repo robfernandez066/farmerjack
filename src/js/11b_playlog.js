@@ -64,7 +64,7 @@ const PlayLog=(()=>{const ON='farmerjack.playlog.on',DATA='farmerjack.playlog.da
    Nothing is wrapped when the log is off. */
 if(PlayLog.on){
   actPlant=PlayLog.wrap('actPlant',actPlant);actWater=PlayLog.wrap('actWater',actWater);actHarvest=PlayLog.wrap('actHarvest',actHarvest);
-  actFulfilOrder=PlayLog.wrap('actFulfilOrder',actFulfilOrder);actDeclineOrder=PlayLog.wrap('actDeclineOrder',actDeclineOrder);actStampCard=PlayLog.wrap('actStampCard',actStampCard);actSellBin=PlayLog.wrap('actSellBin',actSellBin);
+  actFulfilOrder=PlayLog.wrap('actFulfilOrder',actFulfilOrder);actDeclineOrder=PlayLog.wrap('actDeclineOrder',actDeclineOrder);actStampCard=PlayLog.wrap('actStampCard',actStampCard);actOpenLetter=PlayLog.wrap('actOpenLetter',actOpenLetter);actSellBin=PlayLog.wrap('actSellBin',actSellBin);
   actBuyExpansion=PlayLog.wrap('actBuyExpansion',actBuyExpansion);actBuyLand=PlayLog.wrap('actBuyLand',actBuyLand);actPlaceBuilding=PlayLog.wrap('actPlaceBuilding',actPlaceBuilding);actCollectFlour=PlayLog.wrap('actCollectFlour',actCollectFlour);actPedDone=PlayLog.wrap('actPedDone',actPedDone);
   actHazel=PlayLog.wrap('actHazel',actHazel);actCast=PlayLog.wrap('actCast',actCast,r=>r&&r.cur?{known:fishLands(r.cur.sp)}:{});actCancelCast=PlayLog.wrap('actCancelCast',actCancelCast);actLandFish=PlayLog.wrap('actLandFish',actLandFish);
   actFishMiss=PlayLog.wrap('actFishMiss',actFishMiss);actChest=PlayLog.wrap('actChest',actChest);actSellFish=PlayLog.wrap('actSellFish',actSellFish);actBuyRod=PlayLog.wrap('actBuyRod',actBuyRod);

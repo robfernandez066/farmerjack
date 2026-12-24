@@ -56,13 +56,22 @@ const LEDGER = {
   }),
   actFulfilOrder: ({ a, prev, st, args: [mul = 1], res }) => {
     const o = prev.order;
-    // a new heart with the villager hands over that heart's gift (FR_GIFTS, given by giveGift)
-    const gifts = ((res.fr && res.fr.ups) || []).map((h) => a.FR_GIFTS[o.who][h - 1]);
-    const giftDelta = gifts.flatMap((g) => [['gold', g.gold], ['xp', g.xp], ...Object.entries(g.items || {}).map(([k, n]) => [`items.${k}`, n]), ...Object.entries(g.seeds || {}).map(([k, n]) => [`seeds.${k}`, n])]);
     // multi-item orders (Dec 20 design review): every line is handed over, all or nothing
     return {
-      delta: [...a.orderLines(o).map((l) => [`items.${l.crop}`, -l.qty]), ['gold', o.gold * mul], ['xp', o.xp], ['shop.stamps', mul > 1 ? 1 : 0], ...giftDelta],
-      out: st.order ? ['order still open after it was paid (could be paid twice)'] : [],
+      delta: [...a.orderLines(o).map((l) => [`items.${l.crop}`, -l.qty]), ['gold', o.gold * mul], ['xp', o.xp], ['shop.stamps', mul > 1 ? 1 : 0]],
+      out: [
+        ...(st.order ? ['order still open after it was paid (could be paid twice)'] : []),
+        // a new heart pays nothing here: it puts one letter each in the mailbox, behind the ones already there
+        ...(JSON.stringify(st.mail || []) === JSON.stringify([...(prev.mail || []), ...((res.fr && res.fr.ups) || []).map((h) => ({ who: o.who, h }))]) ? [] : ['the letters in the mailbox are not the old ones plus one per new heart']),
+      ],
+    };
+  },
+  // the oldest letter: that heart's gift (FR_GIFTS, given by giveGift), and the letter is used up
+  actOpenLetter: ({ a, prev, st }) => {
+    const m = prev.mail[0], g = a.FR_GIFTS[m.who][m.h - 1];
+    return {
+      delta: [['gold', g.gold || 0], ['xp', g.xp || 0], ...Object.entries(g.items || {}).map(([k, n]) => [`items.${k}`, n]), ...Object.entries(g.seeds || {}).map(([k, n]) => [`seeds.${k}`, n])],
+      out: JSON.stringify(st.mail) === JSON.stringify(prev.mail.slice(1)) ? [] : ['the opened letter is still in the mailbox (could be paid twice)'],
     };
   },
   // the Museum's wings: one of the item for its slot; a full wing for its keepsake. Neither pays anything

@@ -265,6 +265,19 @@ const STATE = [
     },
   },
   {
+    id: 'mail', desc: 'The mailbox: each waiting letter is from a known villager, for a heart they have reached, and no letter is there twice',
+    check: ({ api, st }) => {
+      const out = [], seen = new Set();
+      for (const m of st.mail || []) {
+        const k = `${m.who}:${m.h}`;
+        if (!api.FR_GIFTS[m.who] || !isInt(m.h) || m.h < 1 || m.h > api.hearts(m.who)) out.push(`letter ${k} without its heart`);
+        if (seen.has(k)) out.push(`letter ${k} is in the mailbox twice`);
+        seen.add(k);
+      }
+      return out;
+    },
+  },
+  {
     id: 'nail-cap', desc: "The Blacksmith's gold nails bought today never pass the daily cap",
     check: ({ api, st }) => { const n = st.smith && st.smith.bought; return n == null || (isInt(n) && n >= 0 && n <= api.NAIL_DAY) ? [] : [`${n} gold nails bought today (cap ${api.NAIL_DAY})`]; },
   },

@@ -1,0 +1,146 @@
+{
+ "case": "letter-open",
+ "src": "b83f6926b245",
+ "pre": "(s) => { Object.assign(s, { level: 5, xp: 0 }); s.friend = { granny: 40, baker: 260 }; s.mail = [{ who: 'baker', h: 4 }, { who: 'granny', h: 1 }]; s.gdone = { ...(s.gdone || {}), mail: 1 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openLetter()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Take"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 400
+    },
+    {
+     "path": "items.bread",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mail.0.who",
+     "before": "baker",
+     "after": "granny"
+    },
+    {
+     "path": "mail.0.h",
+     "before": 4,
+     "after": 1
+    },
+    {
+     "path": "mail.1",
+     "before": {
+      "who": "granny",
+      "h": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 400
+    },
+    {
+     "path": "items.bread",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mail.0.who",
+     "before": "baker",
+     "after": "granny"
+    },
+    {
+     "path": "mail.0.h",
+     "before": 4,
+     "after": 1
+    },
+    {
+     "path": "mail.1",
+     "before": {
+      "who": "granny",
+      "h": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 0,
+     "after": 400
+    },
+    {
+     "path": "items.bread",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mail.0.who",
+     "before": "baker",
+     "after": "granny"
+    },
+    {
+     "path": "mail.0.h",
+     "before": 4,
+     "after": 1
+    },
+    {
+     "path": "mail.1",
+     "before": {
+      "who": "granny",
+      "h": 1
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {}
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

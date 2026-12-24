@@ -138,6 +138,7 @@ test('claims: locked, stale, unfinished, already claimed: nothing changes, and a
   refused(s, 'unknown', 'actClaimAch', 'nope');
   refused(s, 'none', 'actClaimAch', 'harvest');
   refused(s, 'none', 'actClaimAllAch');
+  refused(s, 'none', 'actOpenLetter');
   assert.ok(s.do('actClaimLogin').ok);
   refused(s, 'today', 'actClaimLogin');
   const t = at(5, { tut: 5 });
@@ -157,7 +158,7 @@ test('sweep: every Phase 2B rule, random arguments, random farms: no refused cal
       () => ['actUpgrade', pick(['mill', 'coop', 'barn', 'kitch', 'nope'])], () => ['actUpgrade', 'deco', placed()], () => ['actUpgradeHome'],
       () => ['actStampCard', pick([undefined, 'stamp_cat', 'nope'])], () => ['actBuyNail'], () => ['actBuyPouch'], () => ['actNailAd'], () => ['actUpgradeTool', pick(['can', 'scythe', 'dibber', 'nope'])],
       () => ['actOpenQuests'], () => ['actClaimQuest', Math.floor(R() * 4)], () => ['actClaimQuestChest'],
-      () => ['actClaimAch', pick(a.ACH.map((x) => x.id).concat('nope'))], () => ['actClaimAllAch'], () => ['actClaimLogin'],
+      () => ['actClaimAch', pick(a.ACH.map((x) => x.id).concat('nope'))], () => ['actClaimAllAch'], () => ['actClaimLogin'], () => ['actOpenLetter'],
     ];
   };
   let refusedN = 0;

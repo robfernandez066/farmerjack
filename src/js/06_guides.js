@@ -12,6 +12,7 @@ const GUIDES={
   ped:{s:[{t:'You can now shop with Pete!',wp:()=>{const p=G.farm&&G.farm.ped;return p&&p.ready?[p.x+30,p.y-34]:null},ev:'ped'}],end:'Pete rolls by now and then with fresh crops to sell.'},
   smith:{s:[{t:'You can now upgrade your tools!',wp:()=>[FORGE_X,FORGE_Y-34],ev:'smith'}],end:'Greta forges nails and sturdier tools for your farm.'},
   mayor:{s:[{t:'You can now meet Mayor Maple!',wp:()=>{const v=G.farm&&G.farm.mayor;return v&&v.ready?[v.x,v.y-24]:null},ok:()=>mayorMet(),ev:'mayor'},{/* the note waits until her house is up */dl:2200,ok:()=>true,ev:'mayorUp'}],end:"Mabel's stall and the wishing well are on your farm now. Town requests wait on the quest board."},
+  mail:{c:()=>mailN()>0,s:[{t:'You have mail!',wp:()=>{const m=G.farm&&G.farm.mailSpr;return m&&m.active?[m.x,m.y-16]:null},ev:'mail'}],who:'dash',end:'Dash brings letters from your friends, rain or shine.'},
   hall:{c:()=>!!G.st.hall,s:[{t:'You can now restore the Grange Hall!',wp:()=>[TPOS.hall[0],TPOS.hall[1]-24],ev:'hall'}],end:'Bring gold and goods to bring the old hall back to life, one room at a time.'},
   drive:{c:()=>driveOpen(),s:[{t:'You can now join the Harvest Drive!',wp:()=>[TPOS.crate[0],TPOS.crate[1]-14],ev:'drive'}],end:'Give to the town each week, and it thanks you with treasures of its own.'},
   ribbon:{c:()=>ribOpen(),s:[{t:'You can now open the Blue Ribbon Book!',at:u=>u.gBtn(u.lvBadge),ev:'ach'},{inm:1,at:u=>u.modal?u.ribTab&&u.ribTab.active?u.ptOf(u.ribTab):null:u.gBtn(u.lvBadge),ev:'ribbon'}],end:'Every harvest, friend and treasure of your farm has its place in here.'},
@@ -40,5 +41,5 @@ function gBusy(){return !!(G.st.gd||G.notePend===1||(G.notePend&&G.notePend.acti
 function gStart(id){const st=G.st,D=gDef(id);if(!D||st.tut<99||gDone(id)||(D.c&&!D.c()))return false;if(st.gd||gBusy()){if(!st.gd||st.gd.id!==id){st.gq=st.gq||[];if(!st.gq.includes(id)){st.gq.push(id);save()}}return false}st.gd={id,i:0};G.gdT=Date.now();if(st.gq)st.gq=st.gq.filter(x=>x!==id);save();return true}
 function gMark(id){const st=G.st;st.gdone=st.gdone||{};st.gdone[id]=1;if(st.gq)st.gq=st.gq.filter(x=>x!==id)}
 function gEv(name,sc){const st=G.st,g=st&&st.gd;if(!g)return;const D=gDef(g.id);if(!D){st.gd=null;save();return}const j=D.s.findIndex((s,i)=>i>=g.i&&s.ev===name);if(j<0)return;g.i=j+1;G.gdT=Date.now();if(g.i<D.s.length){save();return}
-  gMark(g.id);st.gd=null;save();if(D.end)(sc&&sc.gNote?sc:G.ui).gNote(D.end);else gNext()}
+  gMark(g.id);st.gd=null;save();if(D.end)(sc&&sc.gNote?sc:G.ui).gNote(D.end,D.who);else gNext()}
 function gNext(){const st=G.st;if(gBusy())return;while(st.gq&&st.gq.length){const id=st.gq.shift();if(gStart(id))return}save()}
