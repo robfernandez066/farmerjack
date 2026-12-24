@@ -261,7 +261,7 @@ Third step of the coverage plan: everything the player buys in Build mode that m
 `actCollectHoney(o)`, `actPickFruit(o)`, `actCompostAdd(o, k)` (up to 5 a tap), `actCompostSpread(o)`, `actGhPlant(o, k)` (one bed), `actGhCollect(o)`, `actBuySheep()`.
 `actPlaceDeco`, `actSprinkle`, `actFeedBarn`, `actCollectMilk`, `actWsMake` / `actWsCollect` (Loom) and `actUpgrade` were already shared.
 Calmer timers (Rob, Dec 23, playtested as "C2"): eggs, milk, flour and every ordinary recipe take 2.5 times as long as before; a fed hen or cow
-eats double and gives double (`HEN_FEED`, `BARN_FEED`, `PEN_YIELD`). The Loom, wool, honey and exotic recipes kept their times. `test/timers.test.js` pins
+eats double and gives double (`HEN_FEED`, `BARN_FEED`, `PEN_YIELD`). Honey and exotic recipes kept their times. The wool line has its own table, `WOOL` in `00_config.js` (sheep 20 min, 2 wool, 4 wheat; the Loom makes cloth; the Tailor makes sweaters and rugs from cloth). `test/timers.test.js` pins
 the approved numbers and a farm with work running at the update. Batches from before this change are not comparable with later ones.
 Browser cases `hive-*`, `fruit-*`, `compost-*`, `greenhouse-*`, `sheep-*`, `barn-feed-sheep`, `loom-make-cloth` and `upgrade-greenhouse` were captured on the game before the move.
 The Greenhouse grows exotics only (Rob, Dec 22): the rules, ledger and `phase3c-limits` no longer know ordinary crops in its beds, and `loadState` hands one left in an old save back to the inventory.
@@ -272,7 +272,7 @@ The Greenhouse grows exotics only (Rob, Dec 22): the rules, ledger and `phase3c-
 - `comp`: fills the bins with crops nothing needs (cheapest first) and spreads a ready one when at least `minPlots` crops have `minMinutesLeft` to go.
 - `hive`, `fruit`: how many of each. Since Dec 22 both have the sprinkler's rising prices, each on its own ladder (apple and peach trees share one), and neither hives nor compost bins cost planks. Honey and fruit are collected when ready, go to orders and recipes, and the rest is sold.
 - `gh`: replants empty beds (what an order or commission lacks first, then the best gold per hour). Orders for exotics the beds cannot cover within `orderWaitHours` are declined.
-- `sheep`: buys the sheep; `usesLoom` places the free Loom and makes cloth, sweaters and rugs (else the wool is sold).
+- `sheep`: buys the sheep; `usesLoom` places the free Loom and makes cloth, then the free Tailor once the first cloth is made, for sweaters and rugs (else the wool is sold). The Tailor has the Loom's slots and speed.
 
 Purchases come after the main spending list, never while gold is short for something on it, keep `goldReserve` gold (the sheep also `planksReserve` planks), and are tried once a session at most (`visitChance`). Greenhouse and Loom upgrades also wait until nothing on the main list lacks planks or nails.
 Phase 3C metrics (`sprinklers`, `compostSpreads`, `honeyCollected`, `fruitPicked`, `exoticsHarvested`, `loomGoods`, ...) and the split bin lines (`bin: honey and fruit`, `bin: exotics`, `bin: wool goods`) only appear when a 3C system is on, so the Phase 3A + 3B list (without the 3C ids) reproduces Phase 3B exactly.
