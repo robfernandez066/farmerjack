@@ -149,6 +149,23 @@ const LEDGER = {
       out: (prev.deco[i].q || []).filter((x) => x.t <= a.now()).length === res.got.length ? [] : ['Loom/Creamery/Bakery: finished goods left behind or collected twice'],
     };
   },
+  /* Cancel one batch: back comes exactly what starting it costs, one batch is gone, and no other batch gets shorter than its own time */
+  actProdCancel: ({ a, prev, st, args: [k, e, o, slot], res }) => {
+    const tn = a.now(), c = a.batchCost(k, res.item), out = [], delta = [...c.needs.map(([i, n]) => [`items.${i}`, n]), ['gold', c.gold], ['xp', 0]];
+    if (!(e > tn)) out.push('a finished batch was cancelled');
+    const pen = { coop: ['coop', 'hens'], barn: ['barn', 'cows'], sheep: ['barn', 'sheep'] }[k], di = pen || k === 'mill' || k === 'kitch' ? -1 : at(st, o);
+    if (pen || k === 'greenhouse') {
+      const L = (s) => (pen ? s[pen[0]][pen[1]] : s.deco[di].s);
+      L(st).forEach((x, i) => { if (i === slot ? x : JSON.stringify(x) !== JSON.stringify(L(prev)[i])) out.push(`${k} ${i}: ${i === slot ? 'still working' : 'changed'}`); });
+      return { delta, out };
+    }
+    const q = (s) => (k === 'mill' ? s.mill.q.map((t) => ({ k: 'flour', t })) : k === 'kitch' ? s.kitch.q.map((x) => ({ k: x.r, t: x.e })) : s.deco[di].q);
+    const P = q(prev), Q = q(st), n = P.findIndex((x) => x.t === e), len = (L, i) => L[i].t - Math.max(tn, i ? L[i - 1].t : 0);
+    const left = P.filter((x, i) => i !== n);
+    if (n < 0 || Q.map((x) => x.k).join() !== left.map((x) => x.k).join()) out.push(`${k}: another batch was cancelled`);
+    else left.forEach((x, i) => { const j = i < n ? i : i + 1; if (x.t > tn ? len(Q, i) !== len(P, j) : Q[i].t !== x.t) out.push(`${k}: batch ${j} runs ${len(Q, i)} ms, was ${len(P, j)}`); });
+    return { delta: [...delta, [k === 'mill' ? 'mill.q.length' : k === 'kitch' ? 'kitch.q.length' : `deco.${di}.q.length`, -1]], out };
+  },
   /* The Book: collecting takes exactly what was ready in that building and leaves nothing behind; Make again is one batch of the building's own rule */
   actProdCollect: ({ a, st, args: [k], res }) => ({
     delta: [...res.got.map(([i, n]) => [`items.${i}`, n]), ['xp', res.got.reduce((s, [i, n]) => s + (a.GOODS[i] || a.EXO[i]).xp * n, 0)], ['gold', 0]],
