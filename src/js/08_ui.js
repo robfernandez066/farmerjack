@@ -2,6 +2,10 @@
 const itemName=k=>k==='plank'?'Planks':k==='nail'?'Nails':(ITEM(k)&&ITEM(k).name)||k;
 /* the sorts of things Remove mode takes away at once: key (actRemoveType), name, picture */
 const TYPES=[['bld','Buildings','rmBld'],['farm','Farm','rmFarm'],['deco','Decor','rmDeco'],['plot','Plots','rmPlot'],['all','Everything','rmAll']];
+/* the shield behind the player's level (Rob, Dec 23): looks only, read from the level each time. ink = the number's color on that shield */
+const LEVEL_TIERS=[[1,'wood',1],[5,'copper',1],[10,'tin',0],[15,'bronze',0],[20,'iron',1],[30,'silver',0],[40,'gold',0],[50,'master',1]].map(([min,k,light])=>({min,art:'level_'+k,ink:light?'#f6dcad':'#302019'}));
+const levelTier=lv=>LEVEL_TIERS.filter(t=>lv>=t.min).pop()||LEVEL_TIERS[0];
+/* plain 32px pictures drawn at the one icon size */['barInv','barSeeds'].forEach(k=>ICON_UK.add(k));
 class UI extends BaseUI{
   constructor(){super('ui')}
   init(){super.init();this.cropTL=null;this.prodL=null} /* scene.restart reuses this object: drop labels from the old run */
@@ -19,8 +23,8 @@ class UI extends BaseUI{
   // ---------- layout ----------
   build(){const W=this.scale.width,H=this.scale.height,u=v=>this.u(v);this.W=W;this.H=H;
     // top bar
-    this.lvBadge=this.button(u(34),u(34),u(52),u(44),{style:'btnSel',pitch:1.1,onTap:()=>{if(G.st.tut<99){this.toast(`Level ${G.st.level}: ${G.st.xp-xpFor(G.st.level)} / ${xpFor(G.st.level+1)-xpFor(G.st.level)} XP to next level`);return}this.openAch()}});this.achDot=this.img(u(22),-u(17),'dot',.6).setVisible(false);this.lvBadge.add(this.achDot);
-    this.lvStar=this.img(-u(14),-u(1),'star',.3);/* Rob (Dec 18): smaller HUD star */this.lvBadge.add(this.lvStar);this.lvText=this.txt(u(6),-u(1),'1',18,'#4a2f22',{bold:true});this.lvBadge.add(this.lvText);
+    this.lvBadge=this.button(u(34),u(34),u(52),u(44),{style:'btn',pitch:1.1,onTap:()=>{if(G.st.tut<99){this.toast(`Level ${G.st.level}: ${G.st.xp-xpFor(G.st.level)} / ${xpFor(G.st.level+1)-xpFor(G.st.level)} XP to next level`);return}this.openAch()}});this.achDot=this.img(u(22),-u(17),'dot',.6).setVisible(false);
+    /* the shield is as big as the button's height allows in whole pixels; the number sits on the same pixel grid, above the wheat */const q=this.lvQ=Math.max(1,Math.floor(u(44)/28));this.lvShield=this.add.image(0,0,LEVEL_TIERS[0].art).setScale(q);this.lvText=this.txt(0,-2*q,'1',18,LEVEL_TIERS[0].ink,{num:true});this.lvBadge.add([this.lvShield,this.lvText,this.achDot]);
     this.xpFill=this.add.rectangle(0,u(34),u(1),u(22),0x8fdc5f).setOrigin(0,.5);this.xpTxt=this.txt(0,u(34),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});
     this.seaChip=this.add.container(0,u(34));this.seaIc=this.img(0,0,'icSun',.5);this.seaTxt=this.txt(u(11),-u(1),'',12,'#ffffff',{stroke:'#3d2b2e',bold:true});this.seaChip.add([this.seaIc,this.seaTxt]);
      this.seaChip.setSize(u(34),u(34)).setInteractive();this.seaChip.on('pointerdown',p=>{p.__ui=p.downTime;if(this.modal)return;Snd.tap(1);haptic(5);festOn()?this.openFest():this.openSeason()});this.wxObjs=null;this.time.delayedCall(0,()=>this.buildWeather());
@@ -33,7 +37,7 @@ class UI extends BaseUI{
     const B=u(44),bb=(icon,onTap)=>this.button(0,H-u(34),B,B,{icon,style:'btn',onTap}).setDepth(22),dot=b=>{const d=this.img(u(17),-u(16),'dot',.6).setVisible(false);b.add(d);return d},lock=b=>{const l=this.img(u(12),u(10),'lock',.45);b.add(l);return l},
       /* a popped-up icon does its job and the others go away */pb=(icon,go)=>bb(icon,()=>{this.popClose();go()}).setVisible(false);
     this.mapBtn=bb('barMap',()=>this.popTap('map'));this.mapDot=dot(this.mapBtn);
-    this.invBtn=bb('icSatchel',()=>this.openInv());
+    this.invBtn=bb('barInv',()=>this.openInv());
     this.bookBar=bb('recBook',()=>{if(this.bookLock.visible){Snd.nope();this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}this.enterBook()});this.bookLock=lock(this.bookBar);this.bookDot=dot(this.bookBar);
     this.moreBtn=bb('barMore',()=>this.popTap('more'));this.moreDot=dot(this.moreBtn);
     this.fishBtn=pb('hudFish',()=>this.goFishing());this.fishLock=lock(this.fishBtn);this.fishDot=dot(this.fishBtn);
@@ -56,7 +60,7 @@ class UI extends BaseUI{
     // quick action: Harvest all / Water all / Plant all, appears only when it can do something
     this.quick=this.button(W-u(84),H-u(116),u(150),u(40),{label:'Harvest all',icon:'scythe',iconScale:.7,style:'btnSel',size:14,pitch:1.15,onTap:()=>this.doQuick()});this.quick.setVisible(false).setDepth(5);
     /* Rob: the hand already plants, waters and harvests, so the four tool buttons are gone. One small seed bag opens the Seeds panel; it stays lit while seeds are in hand (bagOpen) */
-    this.bagBtn=this.button(W/2,H-u(34),u(44),u(44),{icon:'icSeedBag',style:'btn',pitch:1.1,onTap:()=>{if(G.st.tut<99&&G.tool!=='dibber')this.selectTool('dibber');this.openSeeds()}});this.bagBtn.setDepth(22).tutKey='tool:dibber';
+    this.bagBtn=this.button(W/2,H-u(34),u(44),u(44),{icon:'barSeeds',style:'btn',pitch:1.1,onTap:()=>{if(G.st.tut<99&&G.tool!=='dibber')this.selectTool('dibber');this.openSeeds()}});this.bagBtn.setDepth(22).tutKey='tool:dibber';
     this.bagSeed=this.img(-u(13),u(12),'seed_turnip',.32);this.bagBtn.add(this.bagSeed);
     // tutorial bubble
     this.tutBox=this.add.container(W/2,u(150)).setVisible(false).setDepth(50);
@@ -96,8 +100,9 @@ class UI extends BaseUI{
     foot:(c,b)=>{c.add(this.button(0,b.y0+u(32),b.w-u(24),u(44),{label:'Footer action',style:'btnP',color:'#193d21'}));c.add(this.button(0,b.y0+u(84),b.w-u(24),u(44),{label:'Second action',style:'btnN'}))}})}
   skipTutorial(){const st=G.st;st.tut=99;st.cam=true;if(st.level<2){st.level=2;st.xp=Math.max(st.xp,xpFor(2))}st.seeds.carrot+=5;st.plots.forEach(p=>p.f=false);st.nextOrder=now()+3000;if(st.order&&!G.farm.vil)G.farm.spawnVillager(st.order,true);
     G.tool=null;this.hideTut();save();this.goldShown=st.gold;this.refreshHud();this.refreshTools();G.farm.buildExpansionArea();G.farm.panTo(CAM0.x,CAM0.y,G.z0*.75,800);this.toast('Tutorial skipped.')}
+  lvLook(){const lv=String(G.st.level),t=levelTier(G.st.level),q=this.lvQ;this.lvShield.setTexture(t.art);this.lvText.setText(lv).setColor(t.ink).setFontSize(16*q*(lv.length>2?.75:1))}
   refreshHud(instant){const st=G.st,a=xpFor(st.level),b=xpFor(st.level+1),pr=Phaser.Math.Clamp((st.xp-a)/(b-a),0,1);
-    this.lvText.setText(String(st.level));this.topLay();this.xpTxt.setText(this.xpStr(Math.max(0,Math.min(st.xp,b)-a),b-a));
+    this.lvLook();this.topLay();this.xpTxt.setText(this.xpStr(Math.max(0,Math.min(st.xp,b)-a),b-a));
     this.tweens.add({targets:this.xpFill,width:Math.max(1,this.xpW*pr),duration:instant?0:400,ease:'Quad.Out'});
     if(instant||this.goldShown>st.gold)this.goldShown=st.gold; /* Rob: spends (decor etc.) left the HUD showing old gold */this.setGold(this.goldShown);
     Object.entries(this.basket).forEach(([k,c])=>{c.setVisible(CROPS[k].unlock<=st.level||st.items[k]>0);if(instant||c.shown==null||c.shown>st.items[k])c.shown=st.items[k];c.t.setText(String(c.shown))});
@@ -158,7 +163,7 @@ class UI extends BaseUI{
     const top=u(90),foot=u(66),GR=this.itemGrid(vis);
     const re=()=>{this.closeModal(true);this.still(()=>this.openInv(true))};
     /* sized for the full list, so the tabs stay put when the filter changes */
-    this.openPanel({title:'Inventory',icon:'icSatchel',bodyH:top+Math.max(u(80),this.itemGrid(all).h)+foot,body:(c,b)=>{const y0=b.y0+top,y1=b.y1-foot,L=this.panelList(c,b,y0,y1,GR.h);let tiles={};
+    this.openPanel({title:'Inventory',icon:'barInv',bodyH:top+Math.max(u(80),this.itemGrid(all).h)+foot,body:(c,b)=>{const y0=b.y0+top,y1=b.y1-foot,L=this.panelList(c,b,y0,y1,GR.h);let tiles={};
       const strip=this.add.container(0,b.y1-u(33));c.add(strip);
       /* Rob (Dec 21): Info and Sell for the picked item; its name is on the tile already */const hw=(b.w-u(31))/2,acts=k=>{strip.removeAll(true);const can=!!k&&binSells(k),bt=(x,l,on,st,col,fn)=>{const q=this.button(x,0,hw,u(44),{label:l,style:on?st:'btnD',color:on?col:'#807765',size:16,onTap:fn});q.enabled=on;return q};strip.add([bt(-hw/2-u(3.5),'Info',!!k,'btnN','#493126',()=>this.openInfo(k)),bt(hw/2+u(3.5),'Sell',can,'btnA','#4a3324',()=>{F.at=L.pos();F.was=k;this.openSell(k)})])};if(vis.length)acts(null);
       const pick=r=>{if(tiles[F.sel])tiles[F.sel].bg.setTexture('card2');F.sel=r[2];tiles[F.sel].bg.setTexture('card2Sel');acts(r[2])};
@@ -182,7 +187,7 @@ class UI extends BaseUI{
     if(RECIPES[k])return['Made with care in the Jam Kitchen.',bld('kitch',st.kitch.built,()=>this.openKitchen(k))];return['A lucky find.',null]}
   /* Rob (Dec 22): opens over the Inventory, which stays open under it */
   openInfo(k){const u=v=>this.u(v),c=this.modal;if(!c)return;const [t,go]=this.itemSrc(k),w=c.mw-u(24),t0=this.txt(0,0,t,16,'#493126',{wrap:w-u(40)}),th=t0.height;t0.destroy();
-    this.popOver(c,{w,bodyH:th+u(go?92:40),title:itemName(k),icon:(this.invRows().find(r=>r[2]===k)||['icSatchel'])[0],body:(p,b)=>{p.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:w-u(40)}));
+    this.popOver(c,{w,bodyH:th+u(go?92:40),title:itemName(k),icon:(this.invRows().find(r=>r[2]===k)||['barInv'])[0],body:(p,b)=>{p.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:w-u(40)}));
       if(go)p.add(this.button(0,b.y1-u(34),b.w-u(24),u(44),{label:'Go',style:'btnP',color:'#193d21',onTap:()=>{if(this.modal===c)this.goSrc(go)}}))}})}
   openSell(k){const u=v=>this.u(v),back=()=>{/* a second tap while this popup fades out does nothing */if(this.modal!==m)return;this.closeModal(true);this.still(()=>this.openInv(false,this.invF&&this.invF.at))},m=this.openPanel({title:'Sell '+itemName(k),icon:'item_'+k,bodyH:u(SELL_H+50),onClose:back,body:(c,b)=>{const n=G.st.items[k]||0;
       c.add(this.ntxt(-b.w/2+u(14),b.y0+u(24),'Have '+n,14,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));this.sellBox(c,b,b.y0+u(44),k,n,(q,bt)=>{const F=this.invF,rs=this.invRows().filter(r=>!F||F.tab==='all'||r[3]===F.tab),i=rs.findIndex(r=>r[2]===k);this.sellGo(k,q,bt);/* sold out: the next item is picked */if(F&&!(G.st.items[k]>0))F.sel=(rs[i+1]||rs[i-1]||[])[2]||null;back()})}})}
@@ -208,7 +213,7 @@ class UI extends BaseUI{
      (actPlant), so nothing is bought here. Replant puts back what each plot last grew */
   openSeeds(k){const st=G.st,u=v=>this.u(v),tut=st.tut<99,N='#493126';this.seedPlant=null;this.bagOpen=false;this.bagHide=false;if(k&&k!==G.seed&&!this.pickSeed(k))return;k=G.seed;this.refreshTools();
     const ks=Object.keys(CROPS),nx=ks.find(q=>CROPS[q].unlock>st.level),vis=ks.filter(q=>CROPS[q].unlock<=st.level||q===nx),last=!tut&&st.plots.some(p=>!p.crop&&!plotBlocked(p)&&p.last&&CROPS[p.last]),pl=this.replantPlan(),RH=u(44),G_=u(7),ch=u(114),H=Math.ceil(vis.length/3)*(ch+G_)-G_;
-    this.openPanel({title:'Seeds',icon:'icSeedBag',bodyH:u(12)+H+u(12),footH:last?u(20)+RH:0,body:(c,b)=>{const x0=-b.w/2+u(12),y0=b.y0+u(12),fits=y0+H<=b.y1-u(7),cw=(b.w-u(fits?24:32)-G_*2)/3,L=this.panelList(c,b,y0,b.y1-u(8),H);
+    this.openPanel({title:'Seeds',icon:'barSeeds',bodyH:u(12)+H+u(12),footH:last?u(20)+RH:0,body:(c,b)=>{const x0=-b.w/2+u(12),y0=b.y0+u(12),fits=y0+H<=b.y1-u(7),cw=(b.w-u(fits?24:32)-G_*2)/3,L=this.panelList(c,b,y0,b.y1-u(8),H);
         vis.forEach((q,i)=>{const C=CROPS[q],lk=C.unlock>st.level,row=Math.floor(i/3),own=st.seeds[q]||0,ic=this.img(0,-u(30),'seed_'+q,1),t=this.button(x0+cw/2+i%3*(cw+G_),row*(ch+G_)+ch/2,cw,ch,{style:q===k?'card2Sel':'card2',pitch:1.2,onTap:()=>{if(lk){this.toast(`Unlocks at level ${C.unlock}.`);return}/* a second tap while the panel fades out does nothing, on the farm either */if(this.modal!==c)return;this.tapGuard();this.closeModal();this.selectSeed(q);if(!tut)this.seedMode()}});
           t.tutKey='seed:'+q;t.itemKey=q;t.add([ic,this.fitW(this.txt(0,u(1),C.name,14,N),cw-u(8))]);if(q===k)this.seedPlant=t;
           if(lk){ic.setAlpha(.35);t.add([this.img(0,-u(30),'lock',.6),this.ntxt(0,u(22),'Lv '+C.unlock,14,'#77634e')])}
