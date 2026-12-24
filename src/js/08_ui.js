@@ -34,7 +34,7 @@ class UI extends BaseUI{
       /* a popped-up icon does its job and the others go away */pb=(icon,go)=>bb(icon,()=>{this.popClose();go()}).setVisible(false);
     this.mapBtn=bb('barMap',()=>this.popTap('map'));this.mapDot=dot(this.mapBtn);
     this.invBtn=bb('icSatchel',()=>this.openInv());
-    this.bookBar=bb('recBook',()=>{if(this.bookLock.visible){Snd.nope();this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}this.enterBook()});this.bookLock=lock(this.bookBar);
+    this.bookBar=bb('recBook',()=>{if(this.bookLock.visible){Snd.nope();this.toast(`Unlocks at level ${MILL_UNLOCK}.`);return}this.enterBook()});this.bookLock=lock(this.bookBar);this.bookDot=dot(this.bookBar);
     this.moreBtn=bb('barMore',()=>this.popTap('more'));this.moreDot=dot(this.moreBtn);
     this.fishBtn=pb('hudFish',()=>this.goFishing());this.fishLock=lock(this.fishBtn);this.fishDot=dot(this.fishBtn);
     this.lumBtn=pb('hudAxe',()=>this.goLumber());this.lumLock=lock(this.lumBtn);this.lumDot=dot(this.lumBtn);
@@ -140,7 +140,8 @@ class UI extends BaseUI{
     if(P){const b=this.popB[this.pop];this.podAdd('bar',b.x-u(26),P[0].y-u(26),b.x+u(26),this.H-u(66)).setDepth(21)}
     Object.entries(this.popB).forEach(([k,b])=>b.bg.setTexture(k===this.pop?'btnSel':'btn'))}
   /* the red dots on Map and basket stand for those on their icons; the energy bars follow the clock */
-  barLook(){this.mapDot.setVisible(this.fishDot.visible||this.lumDot.visible);this.moreDot.setVisible(this.calBtn.can&&this.calDot.visible);this.popG.map.forEach(b=>b.enLook())}
+  /* the Book's dot: something in it can be collected right now */
+  barLook(){this.bookDot.setVisible(!this.bookLock.visible&&PRODS.some(prodReady));this.mapDot.setVisible(this.fishDot.visible||this.lumDot.visible);this.moreDot.setVisible(this.calBtn.can&&this.calDot.visible);this.popG.map.forEach(b=>b.enLook())}
   popTap(k){const t=Date.now();if(this.modal||this.leaving||t-(this.popAt||0)<350)return;/* a double tap opens once */this.popAt=t;const open=this.pop!==k;this.pop=open?k:null;if(this.bagOpen){this.bagOpen=false;this.refreshTools()}this.layoutBar();if(open)this.popKids(k).forEach((b,i,l)=>{this.tweens.killTweensOf(b);b.setScale(.6);this.tweens.add({targets:b,scale:1,duration:160,delay:(l.length-1-i)*30,ease:'Back.Out'})})}
   popClose(){if(!this.pop)return;this.pop=null;this.tapGuard();this.layoutBar()}
   /* Every item the player has right now (Rob, Dec 21: nothing at 0): [icon, count, key, tab] */
