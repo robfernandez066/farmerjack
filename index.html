@@ -298,7 +298,7 @@ const PRODUCTS={
   cottage:{name:'Moonlit Garden',price:'$4.99',set:[['wisteria_arch','koi_pond','moonlit_bench'],['lantern_pillar','flower_bowl','moonstone_path','miniature_tree']]}};
 const POUCH_WEEK=2,NAIL_AD=1;/* Greta sells at most this many pouches a week (from Monday midnight ET); one ad a day gives NAIL_AD nails. Both from her unlock */
 /* ---- Blacksmith (L12): nails for gold + tool upgrades, a planks/nails sink [all guesses] ---- */
-let FORGE_X=30.5*T,FORGE_Y=19.8*T;const SMITH_UNLOCK=12,NAIL_PRICES=[250,250,250,500,1000,2000],NAIL_DAY=NAIL_PRICES.length/* Rob (Dec 21): 6 gold nails a day, each priced by how many were bought today (was 3 at 250) */,SMITH_NAME='Greta the Blacksmith';
+let FORGE_X=30.5*T,FORGE_Y=19.8*T;const GRETA_AT=[[-32,3],[18,5]]/* her two spots by the forge: beside it, and right of the anvil */,GRETA_WAY=[[-28,10],[24,10]]/* between them she goes round the front of the barrel, steps, anvil and logs */;const SMITH_UNLOCK=12,NAIL_PRICES=[250,250,250,500,1000,2000],NAIL_DAY=NAIL_PRICES.length/* Rob (Dec 21): 6 gold nails a day, each priced by how many were bought today (was 3 at 250) */,SMITH_NAME='Greta the Blacksmith';
 const TOOL_TIERS=['Basic','Copper','Iron','Enchanted'],TIER_COL=['#f6e7c8','#f0a060','#cfd8e0','#d9b8ff'];
 const TOOLS_UP={can:{name:'Watering Can',icon:'can',v:[.05,.1,.15],eff:v=>`+${Math.round(v*100)}% grow speed`},
   scythe:{name:'Scythe',icon:'scythe',v:[.05,.1,.15],eff:v=>`${Math.round(v*100)}% double harvest`},
@@ -716,7 +716,7 @@ Object.assign(ICON,{item_egg:['items7',0],item_custard:['items7',1],ui_quest:['i
 const MF={site:0,build:1,idle:2,work:3};
 /* ---- Blender v6 set: forge, jam kitchen (96x128, origin px 48,112), blacksmith 32x48, tool tiers, jars, shop icons ---- */
 function loadV6Art(L){const P='sprites/v6/';L.spritesheet('forge','sprites/v44/forge.png',{frameWidth:96,frameHeight:128});L.spritesheet('jamk','sprites/v44/jam_kitchen.png',{frameWidth:96,frameHeight:128});{const P7='sprites/v7/';L.spritesheet('coop7','sprites/v17/coop.png',{frameWidth:96,frameHeight:96});L.spritesheet('board7',P7+'notice_board.png',{frameWidth:64,frameHeight:64});L.spritesheet('items7','sprites/v26/icons/items_v7.png',{frameWidth:32,frameHeight:32});L.spritesheet('henW',P7+'hen_white.png',{frameWidth:24,frameHeight:24});L.spritesheet('henB',P7+'hen_brown.png',{frameWidth:24,frameHeight:24})}
-  L.spritesheet('fx6',P+'fx_v6.png',{frameWidth:16,frameHeight:16});L.spritesheet('smith6','sprites/v17/chars/blacksmith.png',{frameWidth:32,frameHeight:48});L.spritesheet('tools6',P+'tool_tiers.png',{frameWidth:32,frameHeight:32});
+  L.spritesheet('fx6',P+'fx_v6.png',{frameWidth:16,frameHeight:16});L.spritesheet('smithW','sprites/v46/greta_work.png',{frameWidth:48,frameHeight:48});L.spritesheet('tools6',P+'tool_tiers.png',{frameWidth:32,frameHeight:32});
   L.spritesheet('items6','sprites/v26/icons/items_v6.png',{frameWidth:32,frameHeight:32});L.spritesheet('hearts8','sprites/v8/hearts.png',{frameWidth:16,frameHeight:16});L.spritesheet('fr8','sprites/v26/icons/friendship.png',{frameWidth:32,frameHeight:32});L.spritesheet('paths8','sprites/v8/paths.png',{frameWidth:32,frameHeight:32});L.spritesheet('deco8','sprites/v8/deco.png',{frameWidth:32,frameHeight:48});L.spritesheet('decoT8','sprites/v8/deco_tall.png',{frameWidth:32,frameHeight:64});L.spritesheet('bench8','sprites/v8/bench.png',{frameWidth:64,frameHeight:48});L.spritesheet('trees8','sprites/v17/trees_season.png',{frameWidth:64,frameHeight:96});L.spritesheet('bush8','sprites/v8/bushes_season.png',{frameWidth:32,frameHeight:31/* the last row is empty; leaving it out keeps the top row from wrapping round to the bottom */});L.spritesheet('wdrop','sprites/v8/weather_drop.png',{frameWidth:8,frameHeight:16});L.spritesheet('rain29','sprites/v29/icon_rain.png',{frameWidth:32,frameHeight:32});L.spritesheet('w8','sprites/v8/weather_8.png',{frameWidth:8,frameHeight:8});L.spritesheet('fest9','sprites/v9/fest_deco.png',{frameWidth:32,frameHeight:64});L.image('bunt9','sprites/v9/fest_bunting.png');L.spritesheet('fui9','sprites/v26/icons/fest_ui.png',{frameWidth:32,frameHeight:32});L.spritesheet('barn11','sprites/v17/barn.png',{frameWidth:96,frameHeight:96});L.spritesheet('items11','sprites/v26/icons/items_v11.png',{frameWidth:32,frameHeight:32});['cowB:cow_brown','cowW:cow_white'].forEach(x=>{const[k,f]=x.split(':');L.spritesheet(k,'sprites/v11/'+f+'.png',{frameWidth:32,frameHeight:32})});['petCat:pet_cat','petDog:pet_dog','petui:pet_ui','petmat:pet_mat'].forEach(x=>{const[k,f]=x.split(':');L.spritesheet(k,(f==='pet_cat'||f==='pet_dog'?'sprites/v17/':'sprites/v26/icons/')+f+'.png',{frameWidth:32,frameHeight:32})});L.spritesheet('shopui','sprites/v26/icons/shop_ui.png',{frameWidth:32,frameHeight:32})}
 Object.assign(ICON,{item_jam:['items6',0],item_preserve:['items6',1],nails_bundle:['items6',3],nails_box:['items6',4],icPlay:['shopui',0],icAdSkip:['shopui',1],icAuto:['shopui',2],ui_refill_fish:['shopui',3],ui_refill_lumber:['shopui',4],ui_bonus_gold:['shopui',5],icShop:['shopui',7]});
 Object.assign(ICON,{bld_creamery:['items23',0],item_cream:['items23',1],item_milk:['items11',0],item_cheese:['items11',1],item_butter:['items11',2],item_hay:['items11',3]});
@@ -1211,7 +1211,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261224043323';
+const FJ_BUILD='20261224044203';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2797,7 +2797,7 @@ class Farm extends Phaser.Scene{
   /* Rob (Dec 21): while a piece is carried, the camera slides gently once the finger is near an edge of the open view (below the top
      bar, above the Build panel). Only after the finger has moved, so picking something up near an edge doesn't start it. */
   edgeFrom(p){this.edge={p,x:p.x,y:p.y,go:false}}
-  update(t,dt){if(G.layout){if(G.deco)this.layoutTick();else this.layoutSet(false)}/* a finger lifted over a button or panel: the UI scene on top keeps that event, so the farm notices it here */const h=this.fmHeld;if(h&&!h.isDown)this.fmLift(h);
+  update(t,dt){this.gretaStep(dt);if(G.layout){if(G.deco)this.layoutTick();else this.layoutSet(false)}/* a finger lifted over a button or panel: the UI scene on top keeps that event, so the farm notices it here */const h=this.fmHeld;if(h&&!h.isDown)this.fmLift(h);
     const e=this.edge;if(!e)return;const p=e.p;if(!(this.moving||this.pvDrag||this.paint)){this.edge=null;return}if(!p.isDown){this.edge=null;this.pu(p);return}if(!G.st.cam)return;if(!e.go&&Math.hypot(p.x-e.x,p.y-e.y)<14*G.S)return;e.go=true;
     const S=G.S,W=this.scale.width,H=this.scale.height,z=52*S,push=(v,a,b)=>v<a+z?-Math.min(1,(a+z-v)/z):v>b-z?Math.min(1,(v-b+z)/z):0,vx=push(p.x,0,W),vy=push(p.y,62*S,H-(G.deco||G.ui.book?G.ui.decoPH||0:0));if(!vx&&!vy)return;
     const c=this.cameras.main,k=230*S*Math.min(dt,50)/1000/c.zoom,x=c.clampX(c.scrollX+vx*k),y=c.clampY(c.scrollY+vy*k);if(x===c.scrollX&&y===c.scrollY)return;c.scrollX=x;c.scrollY=y;c.preRender();this.camMoved();if(this.moving)this.moveTo(p);else if(this.paint)this.paintTo(p);else this.pvDragTo(p)}
@@ -2867,7 +2867,6 @@ class Farm extends Phaser.Scene{
     if(st.mill.built){if(millSync()){this.millFx();Snd.chime();this.emSpark.explode(6,MILL_X,MILL_Y-44)}}
     if(st.kitch.built){if(kitchSync()){Snd.chime();this.emSpark.explode(6,KITCH_X,KITCH_Y-30)}this.kitchFx();}
     this.binHint(any);this.buildQB();this.qbFx();this.townFx();this.mayorTick();this.hallTick();if(st.coop.built){if(coopSync()){Snd.pop();this.emSpark.explode(5,COOP_X,COOP_Y-20)}}this.coopFx();if(st.barn.built){if(barnSync()){Snd.pop();this.emSpark.explode(5,BARN_X,BARN_Y-24)}}this.barnFx();
-    if(this.smithSpr&&Math.random()<.02)this.clink();
     if(carpDue()&&!this.carp&&!(this.carpOut&&this.carpOut.scene)/* she leaves before she comes back with today's request */){if(carpTick())save();this.spawnCarp(false)}
     {const ph=pedTick();if(ph&&!this.ped)this.spawnPed(false);else if(!ph&&this.ped&&this.ped.ready)this.pedLeave()}
     if(this.carp&&!(this.carp.scene&&this.carp.spr.scene))this.carp=null;if(this.vil&&!(this.vil.scene&&this.vil.spr.scene))this.vil=null;
@@ -2917,7 +2916,7 @@ class Farm extends Phaser.Scene{
     const tap=(o,fn,k)=>{o.setInteractive();o.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap(k,()=>{const sx=o.scaleX,sy=o.scaleY;this.tweens.add({targets:o,scaleY:sy*.92,scaleX:sx*1.06,duration:70,yoyo:true});Snd.tap(.8);haptic();fn()})})};
     const fOpen=st.level>=SMITH_UNLOCK;const f=O(this.add.image(FORGE_X,FORGE_Y,'forge',fOpen?V6F.idle:V6F.site).setScale(.5).setOrigin(.5,112/128).setDepth(FORGE_Y));this.forgeSpr=f;castShade(this,f);
     if(!fOpen)f.setVisible(false);
-    else{const sm=O(this.add.image(FORGE_X-32,FORGE_Y+3,'smith6',0).setScale(.5).setOrigin(.5,1).setDepth(FORGE_Y+3));O(this.add.ellipse(sm.x,sm.y-1,10,3,0x000000,.2).setDepth(-4000));this.smithSpr=sm;tap(sm,()=>G.ui.openSmith())}
+    else{const sm=O(this.add.image(0,0,'smithW',0).setScale(.5).setOrigin(.5,1));sm.shade=O(this.add.ellipse(0,0,10,3,0x000000,.2).setDepth(-4000));this.smithSpr=sm;this.gretaPut();tap(sm,()=>G.ui.openSmith());sm.input.hitArea.setTo(8,0,32,48)/* her body, not the hammer */}
     if(fOpen)tap(f,()=>G.ui.openSmith(),'forge');
     const kb=st.kitch.built,kOpen=st.level>=KITCH_UNLOCK;const k=O(this.add.image(KITCH_X,KITCH_Y,'jamk',kb?V6F.idle:V6F.site).setScale(.5).setOrigin(.5,112/128).setDepth(KITCH_Y));this.kitchSpr=k;castShade(this,k);
     {const kbar=O(this.add.container(KITCH_X,artTop(k,null,0,V6F.idle)-BAR_GAP).setDepth(9001));kbar.add(this.add.image(0,0,'millbar',0).setScale(.5));const kf=this.add.image(-12,0,'millbar',1).setScale(.5).setOrigin(0,.5);kbar.add(kf);kbar.fill=kf;kbar.setVisible(false);this.kitchBar=kbar}
@@ -2929,7 +2928,19 @@ class Farm extends Phaser.Scene{
     if(k&&k.active&&st.kitch.built&&!this.kitchBuilding){const w=st.kitch.q.length>0;k.setFrame(w?V6F.work+this.lateF:V6F.idle);if(w&&this.lateF===0&&Math.random()<.4)this.puff6(KITCH_X+8,KITCH_Y-41,1);
       this.stackBub(this.kitchBub,this.kitchBar,w);const kb=this.kitchBar;if(kb&&kb.active){kb.setVisible(w);if(w){const q0=st.kitch.q[0],tot=Math.round(RECIPES[q0.r].ms*kitchMul()*(1-jb('moonfin')-pb('prod'))),pr=Phaser.Math.Clamp(1-(q0.e-now())/tot,0,1);kb.fill.setCrop(0,0,6+36*pr,16)}}}}
   puff6(x,y,row){const p=this.add.image(x,y,'fx6',row*3).setScale(.5).setDepth(9000).setAlpha(.9);this.tweens.add({targets:p,x:x+(row?2:-4),y:y-12,alpha:0,duration:1000,onUpdate:tw=>p.setFrame(row*3+Math.min(2,Math.floor(tw.progress*3))),onComplete:()=>p.destroy()})}
-  clink(){const s=this.smithSpr;if(!s||!s.active)return;this.tweens.add({targets:s,angle:{from:0,to:-6},duration:90,yoyo:true});this.time.delayedCall(90,()=>{this.emSpark.explode(3,s.x+6,s.y-10)})}
+  clink(){const s=this.smithSpr;if(!s||!s.active)return;this.tweens.add({targets:s,angle:{from:0,to:-6},duration:90,yoyo:true});this.time.delayedCall(90,()=>{this.emSpark.explode(3,s.x+(this.greta.at?-9:6),s.y-10)})}
+  /* Rob (Dec 24): Greta works at her forge: polishes a blade on the left, hammers at the anvil on the right, and rests in between. Looks only, nothing is saved.
+     this.greta outlives a redraw of the farm, so she carries on where she was. Steps: [frame, ms, sparks] or {to: spot} = walk there, which becomes one {p: point} per leg */
+  gretaPut(){const s=this.smithSpr,g=this.greta||(this.greta={at:0,x:GRETA_AT[0][0],y:GRETA_AT[0][1],f:0,q:[],t:0});if(!s||!s.active)return;
+    s.setPosition(FORGE_X+g.x,FORGE_Y+g.y).setDepth(FORGE_Y+g.y);if(s.frame.name!==g.f)s.setFrame(g.f);s.shade.setPosition(s.x,s.y-1)}
+  gretaPlan(){const g=this.greta,q=g.q,R=Phaser.Math.Between,rest=n=>{while(n-->0)q.push([0,R(2200,4200)],[1,140])/* a blink */;q.push([0,R(600,1400)])};
+    if(g.at){q.push([6,900]);for(let n=R(3,4);n>0;n--){for(let i=0;i<3;i++)q.push([7,130],[8,260],[7,60],[9,170,i===2],[6,420]);q.push([6,R(1600,2800)])}q.push({to:0});return}
+    rest(2);for(let n=R(5,7);n>0;n--)q.push([2,260],[3,200],[4,260],[3,200]);q.push([5,2200]);rest(3);q.push({to:1})}
+  gretaStep(dt){const g=this.greta;if(!g||!this.smithSpr||!this.smithSpr.active)return;dt=Math.min(dt,100);if(!g.q.length)this.gretaPlan();const s=g.q[0];
+    if(s.to!=null){g.q.splice(0,1,...(s.to?GRETA_WAY:[...GRETA_WAY].reverse()).map(p=>({p})),{p:GRETA_AT[s.to],at:s.to});return}
+    if(s.p){const [X,Y]=s.p,dx=X-g.x,dy=Y-g.y,d=Math.hypot(dx,dy),go=dt*.014;g.t+=dt;if(d<=go){g.x=X;g.y=Y;g.q.shift();if(s.at!=null){g.at=s.at;g.t=0;g.f=s.at?10:0}}else{g.x+=dx/d*go;g.y+=dy/d*go;g.f=(dx<0?10:13)+[0,1,0,2][Math.floor(g.t/170)%4]}}
+    else{if(!g.t){g.f=s[0];if(s[2])this.emSpark.explode(2,FORGE_X+g.x-9,FORGE_Y+g.y-10)}g.t+=dt;if(g.t>=s[1]){g.t=0;g.q.shift()}}
+    this.gretaPut()}
   steam(){const p=this.add.image(KITCH_X+13,KITCH_Y-46,'millfx',0).setScale(.5).setDepth(KITCH_Y+2).setAlpha(.8);this.tweens.add({targets:p,x:p.x+4,y:p.y-12,alpha:0,duration:1100,onUpdate:tw=>p.setFrame(Math.min(2,Math.floor(tw.progress*3))),onComplete:()=>p.destroy()})}
   kitchFx(){const k=G.st.kitch,n=k.built?kitchOut():0;
     if(n>0&&!this.kitchBub){const r=RK().find(x=>k.out[x])||'jam',ic=ICON['item_'+r],b=this.popBub(this.kitchBar.x,artTop(this.kitchSpr,null,0,V6F.idle)-BUB_GAP,ic?this.bubArt(ic,.4,-9):this.bubArt(['item_'+r],.8,-9),()=>this.tapKitch(),1);this.kitchBub=b;this.lateObjs.push(b);this.stackBub(b,this.kitchBar,k.q.length>0)}
