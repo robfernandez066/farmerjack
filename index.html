@@ -1204,7 +1204,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261224025340';
+const FJ_BUILD='20261224030220';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -3637,9 +3637,10 @@ class UI extends BaseUI{
     else if((s===4||s===5)&&m==='can'){if(G.tool!=='can'){G.tool='can';this.refreshTools()}if(s!==5)this.setStep(5)}
     else if((s===7||s===8)&&m==='scythe'){if(G.tool!=='scythe'){G.tool='scythe';this.refreshTools()}if(s!==8)this.setStep(8)}}
   /* seeds in hand: the bag stays lit, and dragging or holding on empty plots plants. Tapping open ground puts them away */
-  seedMode(){this.bagHide=false;this.bagOpen=G.st.tut>=99&&G.st.plots.some(p=>plotMode(p)==='dibber');if(G.st.tut>=99&&!this.bagOpen)this.toast('No empty plots.');this.refreshTools()}
-  selectSeed(k){if(this.pickSeed(k))this.tutEvent('seed',k)}
-  pickSeed(k){if(CROPS[k].unlock>G.st.level){this.toast(`Unlocks at level ${CROPS[k].unlock}.`);return false}G.seed=k;G.st.seed=k;save();this.refreshHud();this.refreshQuick();/* Rob (Dec 18): tapping an in-season crop says what that means, once per crop per visit */if(inSeason(k)){this.seaTipSeen=this.seaTipSeen||{};if(!this.seaTipSeen[k]){this.seaTipSeen[k]=1;this.toast(SEA_TIP)}}return true}
+  seedMode(){this.bagHide=false;this.bagOpen=G.st.tut>=99&&G.st.plots.some(p=>plotMode(p)==='dibber');this.refreshTools()}
+  /* Rob, Dec 23: picking a seed always says which one, also when every plot is taken; the season tip follows it */
+  selectSeed(k){this.seaTipNew=false;if(!this.pickSeed(k))return;if(G.st.tut>=99){this.toast(`${CROPS[k].name} seed selected`);const t=this.toastC;if(this.seaTipNew)this.time.delayedCall(1800,()=>{if(!this.modal&&(this.toastC===t||!this.toastC||!this.toastC.active))this.toast(SEA_TIP)})}this.tutEvent('seed',k)}
+  pickSeed(k){if(CROPS[k].unlock>G.st.level){this.toast(`Unlocks at level ${CROPS[k].unlock}.`);return false}G.seed=k;G.st.seed=k;save();this.refreshHud();this.refreshQuick();/* Rob (Dec 18): tapping an in-season crop says what that means, once per crop per visit */if(inSeason(k)){this.seaTipSeen=this.seaTipSeen||{};if(!this.seaTipSeen[k]){this.seaTipSeen[k]=1;this.seaTipNew=true;this.toast(SEA_TIP)}}return true}
   /* Seeds panel: a plain selector (Rob, Dec 22). One tap on a crop closes the panel with those seeds in hand; planting buys a seed when there are none
      (actPlant), so nothing is bought here. Replant puts back what each plot last grew */
   openSeeds(k){const st=G.st,u=v=>this.u(v),tut=st.tut<99,N='#493126';this.seedPlant=null;this.bagOpen=false;this.bagHide=false;if(k&&k!==G.seed&&!this.pickSeed(k))return;k=G.seed;this.refreshTools();
@@ -3734,7 +3735,7 @@ class UI extends BaseUI{
     const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(!t.scene||this.modal!==c0){ev.remove();return}if(dayKey()!==day){ev.remove();o.re();return}t.setText(left())}})}
   /* a villager's order (menu redesign): who and hearts in the header, what they say, one row per item (all rows must be covered to give), what it pays */
   /* a button's work when an item is short: a farm crop puts its seeds in hand (Rob, Dec 18), anything else goes to where it comes from; null = nowhere to go */
-  itemGo(k){if(CROPS[k]&&CROPS[k].unlock<=G.st.level)return()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode();this.toast(`${CROPS[k].name} seeds selected.`)};const go=this.itemSrc(k)[1];return go?()=>this.goSrc(go):null}
+  itemGo(k){if(CROPS[k]&&CROPS[k].unlock<=G.st.level)return()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode()};const go=this.itemSrc(k)[1];return go?()=>this.goSrc(go):null}
   onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),tut=st.tut<99,OL=orderLines(o),V=vill(o.who),pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]);
     const pw=Math.min(this.W-u(16),u(380)),short=OL.filter(l=>(st.items[l.crop]||0)<l.qty),ok=!short.length,adN=!tut&&ok?adsLeft():0,/* a full stamp card stays in reach on days whose ads are used up */full=!tut&&stamps()>=STAMP_CARD,G2='#193d21',N='#493126',PW=u(76),sayT=()=>this.txt(0,0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20)),RH=u(56),RG=u(6),GH=u(44);t0.destroy();
     /* short on something = a button that goes to where it comes from; a farm crop puts its seeds in hand (Rob, Dec 18) */
