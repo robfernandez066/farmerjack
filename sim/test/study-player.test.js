@@ -15,14 +15,14 @@ function richFarm() {
   return { start: new Date(s.now).toISOString(), save: JSON.stringify(s.st) };
 }
 const play = (days, set) => {
-  const systems = systemsFor('optimizer', ['approved', 'study']);
+  const systems = systemsFor('optimizer', ['approved']);
   systems.study = { ...systems.study, ...set };
   return runPlayer({ seed: 1, profile: loadProfile('optimizer'), days, systems, from: richFarm() });
 };
 const collected = (r) => Object.keys(r.milestones).filter((k) => k.startsWith('study_')).sort((a, b) => r.milestones[a].elapsedHours - r.milestones[b].elapsedHours).map((k) => k.slice(6));
 
-test('research is not in the approved set until its prices are approved, and its settings are checked', () => {
-  assert.ok(!APPROVED.includes('study'));
+test('research is in the approved set, and its settings are checked', () => {
+  assert.ok(APPROVED.includes('study')); // the approved baseline since Dec 24
   const f = loadSystems('engaged-casual'), withStudy = (x) => checkSystems({ ...f, systems: { ...f.systems, study: { ...f.systems.study, ...x } } }, 'engaged-casual');
   assert.doesNotThrow(() => withStudy({ pick: 'row' }));
   assert.throws(() => withStudy({ pick: 'dearest' }), /^Error: systems engaged-casual: study\.pick must be cheapest or row$/);
