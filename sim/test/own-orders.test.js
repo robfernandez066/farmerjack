@@ -17,6 +17,7 @@ test('each orders from their level on, about as often as the others, and never t
   for (const v of L) assert.ok(c[v.id] > 140 && c[v.id] < 260, `${v.id} ${c[v.id]}`);
   let last = null; for (let i = 0; i < 200; i++) { const w = f.a.makeOrder().who; assert.notStrictEqual(w, last); last = w; }
   assert.strictEqual(f.a.VILLS.find((v) => v.id === 'tatters').lv, f.a.SEASON_UNLOCK); // he arrives with the weather
+  assert.ok(!askers(farm(9)).vivi && askers(farm(10)).vivi); assert.strictEqual(f.a.VILLS.find((v) => v.id === 'vivi').lv, f.a.VIVI_LV);
 });
 
 test('Lark orders once he has come; the simulated farm, where nobody arrives, has him from its second season', () => {
@@ -24,6 +25,12 @@ test('Lark orders once he has come; the simulated farm, where nobody arrives, ha
   f.st.sd0 = d - f.a.SEASON_DAYS + 1; assert.ok(!f.a.vOn(lark)); f.st.sd0 = d - f.a.SEASON_DAYS; assert.ok(f.a.vOn(lark) && askers(f).lark);
   f.st.heard = ['spring']; assert.ok(!f.a.vOn(lark), 'a year later in the game, but he has not come yet');
   f.st.sd0 = d; f.st.larkIn = 1; assert.ok(f.a.vOn(lark)); f.st.level = 4; assert.ok(!f.a.vOn(lark));
+});
+
+test('Quill orders while the Museum is on the farm, and not while it is in storage', () => {
+  const f = farm(24), quill = f.a.VILLS.find((v) => v.id === 'quill'); assert.ok(!f.a.vOn(quill) && !askers(f).quill);
+  const o = { k: 'museum', c: 0, r: 0 }; f.st.deco.push(o); assert.ok(f.a.vOn(quill) && askers(f).quill);
+  f.st.deco = f.st.deco.filter((x) => x !== o); assert.ok(!f.a.vOn(quill));
 });
 
 test('Dash does not order while a letter waits', () => {

@@ -234,6 +234,35 @@ const hallTakes=()=>{const R=hallRoom();return R?['gold',...Object.keys(R.goods)
 /* ms until the week ends, Monday midnight ET */
 function driveLeft(){const et=new Date(new Date(now()).toLocaleString('en-US',{timeZone:'America/New_York'}));return(7-(dayIdx()+3)%7)*864e5-((et.getHours()*60+et.getMinutes())*60+et.getSeconds())*1e3}
 const driveOpen=()=>hallWhole()&&!hallFest(),driveSt=()=>{const d=(G.st.hall||{}).drive||{};return{n:d.wk===weekKey()?d.n:0,tok:d.tok||0,dtok:d.dtok||0}};
+/* ---- Town landmarks (Rob, Dec 24): big buildings that are only for looks, one after another in this order, for a farm whose big projects are done. The player picks a spot (the
+   site is a placed piece, DECO k), gives gold and materials bit by bit, and the building goes up by itself. Nothing on the farm earns more for it, and nothing is ever urgent.
+   live:0 = players never see this one or any after it; a cost of null = Rob has not set it yet, and a landmark with one is never offered. days = building time, say = the Mayor's words.
+   G.lmTest (tests, simulator and preview pages only, never saved) opens all of them and fills in trial costs: {clock:{ore_copper:40,...}, ...}
+   st.landmark = {id: the one being built (null = none), need: its price when it was started, g: {what was given}, end: when the building is done (0 = still collecting),
+   done: {id: when its end was welcomed}, since: the last of those, told: the one the Mayor has announced} */
+const LANDMARKS=[{id:'clock',k:'lm_clock',name:'Clock Tower',live:0,gold:200000,planks:30,nails:20,goods:{ore_copper:null,ore_iron:null},days:3,say:'A clock tower would look lovely on your farm!'},
+  {id:'band',k:'lm_band',name:'Bandstand',live:0,gold:350000,planks:40,nails:25,goods:{cloth:null},days:4,say:'Lark could play for us all on a bandstand!'},
+  {id:'observ',k:'lm_observ',name:'Observatory',live:0,gold:500000,planks:50,nails:30,goods:{ore_copper:null,ore_iron:null},days:5,say:'Quill would love an observatory. Such clear skies!'},
+  {id:'carousel',k:'lm_carousel',name:'Carousel',live:0,gold:600000,planks:60,nails:40,goods:{cloth:null},days:7,say:'Pip keeps dreaming of a carousel. So do I!'}],
+  LM_LV=25,LM_LAND=6,LM_REST=7*864e5;
+const lmSt=()=>G.st.landmark||{},lmCur=()=>LANDMARKS.find(L=>L.id===lmSt().id)||null,lmDone=L=>!!(lmSt().done||{})[L.id],lmNext=()=>LANDMARKS.find(L=>!lmDone(L))||null,
+  lmCost=L=>({gold:L.gold,planks:L.planks,nails:L.nails,...L.goods,...((G.lmTest||{})[L.id]||{})}),
+  lmOut=L=>!!(L.live||G.lmTest)&&Object.values(lmCost(L)).every(n=>Number.isInteger(n)&&n>0);/* lmOut: may players have it at all, so released and with a real price for everything */
+/* What a new landmark waits for. Only these, never "everything there is": small upgrades, the Museum and the Book may be skipped for good. A new big project of the farm gets a line here.
+   One that was started is never held up by them. */
+const LM_GATES=[['level',()=>G.st.level>=LM_LV],['hall',()=>hallWhole()&&!hallFest()],['manor',()=>homeTier()>=HOME_TIERS.length-1],['study',()=>Object.keys(STUDY).every(r=>studyN(r)>=STUDY[r].gold.length)],
+  ['land',()=>(G.st.land||[]).length>=LM_LAND],['rest',()=>now()>=lmRest()]];
+/* lmRest: a week of rest after the Grand Reopening, and after each landmark was welcomed. lmOffer: the landmark the player may start now.
+   lmNews: the Mayor speaks up about it, once, and only when all the land is bought; before that it just waits in her panel.
+   lmStage: 'fund' = collecting, 'build' = going up, 'ready' = up and waiting to be welcomed, '' = none. lmStands: its site or building is on the farm, not in storage. */
+const lmRest=()=>Math.max((G.st.hall||{}).fest||0,lmSt().since||0)+LM_REST,lmWaits=()=>LM_GATES.filter(([,ok])=>!ok()).map(([k])=>k),
+  lmOffer=()=>{if(lmCur())return null;const L=lmNext();return L&&lmOut(L)&&!lmWaits().length?L:null},
+  lmNews=()=>{const L=lmOffer();return !!L&&(G.st.land||[]).length>=LAND.length&&lmSt().told!==L.id},
+  lmStage=()=>{if(!lmCur())return'';const e=lmSt().end;return!e?'fund':now()<e?'build':'ready'},
+  lmHas=k=>{const st=G.st;return k==='gold'?st.gold:k==='planks'?st.lum.planks:k==='nails'?st.nails:st.items[k]||0},lmNeed=k=>(lmSt().need||{})[k]||0,lmGot=k=>(lmSt().g||{})[k]||0,
+  lmStands=id=>(G.st.deco||[]).some(o=>(decoOf(o.k)||{}).lm===id);
+/* how much of k the panel gives at one tap: gold a tenth of the price at a time, of the rest all the player has. Nothing while its site is in storage */
+const lmGives=k=>{if(lmStage()!=='fund'||!lmStands(lmCur().id))return 0;const left=lmNeed(k)-lmGot(k),q=k==='gold'?Math.min(left,Math.ceil(lmNeed(k)/10)):Math.min(left,lmHas(k));return k==='gold'&&lmHas(k)<q?0:Math.max(0,q)};
 const cafeGoods=()=>['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].filter(k=>GOODS[k]);
 function cafeSpec(){const R=tRng('cafe'),a=cafeGoods();return a[Math.floor(R()*a.length)]}
 const cafeLeft=()=>{const t=G.st.town||{};return CAFE_SPEC_MAX-(t.cafeDay===dayKey()?t.cafeN||0:0)};

@@ -1,5 +1,5 @@
 /* ================= VIVI THE PAINTER AND PICTURE MODE ================= */
-/* Rob's painter (Dec 24). She stands at her easel and paints; tapped, she frames the view with her hands and picture mode opens. Only for show: she gives nothing.
+/* Rob's painter (Dec 24). She stands at her easel and paints; tapped, she frames the view with her hands and picture mode opens. She orders like the others (09e_own_orders.js).
    She walks in once, at level 10: st.viviIn = she is here, st.bpos.easel = her place, two tiles (she on the left one, the easel on the right), which can be moved but never
    put away (BSTAY). viviSpr and easelSpr = the two at work. vivi = her walking in. Never both. */
 const VIVI_SP=40/* pixels a second */,VIVI_BEAT=800/* one brush stroke, ms */;
@@ -31,7 +31,9 @@ Object.assign(Farm.prototype,{
   viviReady(){return viviOn()&&!!this.viviSpr},
   viviAt(){const s=this.viviSpr;return s?[s.x+4,s.y-18]:null},
   /* she frames the view with her hands, then it is the player's turn */
-  viviTap(){const s=this.viviSpr;Snd.tap(1);haptic();s.pose=this.time.now+1400;s.setTexture('viviR53',0);this.time.delayedCall(600,()=>{if(this.viviSpr===s&&this.sys.isActive())G.ui.picOpen()})},
+  viviTap(){const s=this.viviSpr;Snd.tap(1);haptic();this.viviPose(0,1400);this.time.delayedCall(600,()=>{if(this.viviSpr===s&&this.sys.isActive())G.ui.picOpen()})},
+  /* holds one pose for a moment: 0 = hands up as a frame, 1 = leans back and squints, 2 = her palette. Nothing while she walks */
+  viviPose(f,ms){const s=this.viviSpr;if(!s)return;s.pose=this.time.now+ms;s.setTexture('viviR53',f)},
   viviTick(){if(!viviOn()&&this.viviDue()&&this.time.now>this.viviT0&&!G.deco&&!G.ui.modal&&!this.moving)this.viviCome()},
   viviStep(dt){const v=this.vivi,t=this.time.now;
     /* brush up, brush down; now and then she leans back and squints, or studies her palette */
@@ -98,7 +100,7 @@ Object.assign(UI.prototype,{
     P.photo={dim,c,k,g,b:way?this.button(this.W/2,this.H-u(38),u(150),u(44),{label:'Save',size:16,style:'btnP',color:'#193d21',pitch:1.2,onTap:()=>this.picSave(file,way)}).setDepth(90):null};P.snap.setVisible(false);
     P.x.setDepth(91).onTap=()=>this.picDrop(true);if(!way)this.tweens.add({targets:P.x,alpha:0,delay:1500,duration:300,onComplete:()=>P.x.setVisible(false)});gEv('snap',this)},
   picDrop(back){const P=this.pic,f=P&&P.photo;if(!f)return;P.photo=null;[f.dim,f.c,f.b,f.g].forEach(o=>o&&o.destroy());this.textures.remove(f.k);if(!back)return;P.snap.setVisible(true);this.tweens.killTweensOf(P.x);P.x.setScale(1).setAlpha(1).setVisible(true).setDepth(87).onTap=()=>this.picShut();this.tapGuard()},
-  picSave(file,way){const f=this.pic&&this.pic.photo;if(!f||f.busy)return;const done=()=>{if(this.pic&&this.pic.photo===f&&f.b&&f.b.label)f.b.label.setText('Saved!')};if(way==='file'){picFile(file);done();return}
-    f.busy=true;/* one sheet at a time */
+  picSave(file,way){const f=this.pic&&this.pic.photo;if(!f||f.busy)return;const done=()=>{if(this.pic&&this.pic.photo===f&&f.b&&f.b.label)f.b.label.setText('Saved!')};f.busy=true;if(way==='file'){picFile(file);done();/* a double tap saves it once */setTimeout(()=>{f.busy=false},1500);return}
+    /* one sheet at a time */
     navigator.share({files:[file]}).then(done,e=>{/* closed without choosing, or a sheet is still open: nothing to say */if(e&&(e.name==='AbortError'||e.name==='InvalidStateError'))return;picFile(file);done()}).finally(()=>{f.busy=false})}
 });

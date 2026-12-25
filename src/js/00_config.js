@@ -110,7 +110,9 @@ const VILLS=[
      One who doesn't talk has no lines. To add one: a row here, one in FR_GIFTS, one in OWN_SPOT, and a portrait. */
   {id:'dash',key:'dash48',name:'Dash',lv:6,own:1,likes:['strawberry','blueberry','apple','milk','bread','muffin','cocoa'],bye:['No sweat! Gotta run!','Next round, then!'],thx:"You're the best!",q:'"Got any {pl}? I\'m starving and I\'ve six more stops!"'},
   {id:'tatters',key:'tat50',name:'Tatters',lv:5/* SEASON_UNLOCK, when he arrives */,own:1,likes:['corn','pumpkin','sunflower','wheat','wool','cloth','rug']},
-  {id:'lark',key:'lark51',name:'Lark',on:()=>G.st.level>=SEASON_UNLOCK&&(!!G.st.larkIn||!G.st.heard&&sdIdx()>=SEASON_DAYS)/* once he has come. A farm without st.heard was never opened in the game (the simulator): there he counts as here from its second season */,own:1,likes:['stew','cornbread','pie','butter','egg','apple','corn'],bye:['No hurry.','Mm. Later, then.'],thx:'Mm. Kind of you.',q:'"Mm. Some {pl} would sit well tonight."'}];
+  {id:'lark',key:'lark51',name:'Lark',on:()=>G.st.level>=SEASON_UNLOCK&&(!!G.st.larkIn||!G.st.heard&&sdIdx()>=SEASON_DAYS)/* once he has come. A farm without st.heard was never opened in the game (the simulator): there he counts as here from its second season */,own:1,likes:['stew','cornbread','pie','butter','egg','apple','corn'],bye:['No hurry.','Mm. Later, then.'],thx:'Mm. Kind of you.',q:'"Mm. Some {pl} would sit well tonight."'},
+  {id:'vivi',key:'vivi53',name:'Vivi',lv:10/* VIVI_LV, when she arrives */,own:1,likes:['lavender','sunflower','orchid','peach','honey','soap','bpie'],bye:['The light will keep.','Another day, dear.'],thx:'Oh, lovely.',q:'"I need {pl}. The color is just right today."'},
+  {id:'quill',key:'quill52',name:'Quill',on:()=>hasMuseum()/* he lives by the Museum (09f_quill.js) and is away while it is in storage */,own:1,likes:['coffee','vanilla','custard','honeycake','cheese','sweater','preserve'],bye:['Quite all right.','I shall make a note.'],thx:'Noted. Splendid.',q:'"Might I trouble you for {pl}? For the records."'}];
 /* who lives on the farm and orders; who counts for the Best Friends achievement and the Book's Friends page (not the new ones, for now) */
 const vOn=v=>v.on?v.on():v.lv<=G.st.level,BEST_V=VILLS.filter(v=>!v.own);
 const vill=id=>VILLS.find(v=>v.id===id)||VILLS[0];
@@ -123,9 +125,11 @@ const FR_GIFTS={
   florist:[{gold:120,t:'For the lovely carrots!'},{seeds:{carrot:10},t:'Carrots make bouquets so cheerful.'},{gold:250,t:'My shop has never looked better.'},{seeds:{strawberry:4},t:'Strawberry seeds! Sweet things for a sweet friend.'},{gold:600,xp:120,t:'You make the whole valley bloom.'}],
   baker:[{items:{bread:1},t:'A loaf fresh from my oven!'},{gold:200,t:'Business is good, thanks to you.'},{recipe:'pie',t:'My Pumpkin Pie recipe. Bake it in your Bakery!'},{gold:400,items:{bread:2},t:'Two loaves, still warm.'},{gold:800,xp:150,t:'Mon ami, you are the best farmer in the valley!'}],
   /* The new ones: the size of Fern's gifts. What Tatters writes is what lies in the envelope: he doesn't talk */
-  dash:[{seeds:{strawberry:6},t:'These fell out of my bag. Finders keepers!'},{gold:120,t:'Tips! I\'m sharing.'},{items:{bread:2},t:'Still warm. I ran.'},{gold:250,t:'Best stop on my route.'},{gold:600,xp:120,t:'You\'re my favourite address.'}],
+  dash:[{seeds:{strawberry:6},t:'These fell out of my bag. Finders keepers!'},{gold:120,t:'Tips! I\'m sharing.'},{items:{bread:2},t:'Still warm. I ran.'},{gold:250,t:'Best stop on my route.'},{gold:600,xp:120,t:'You\'re my favorite address.'}],
   tatters:[{seeds:{corn:10},t:'A handful of seeds, wrapped in a leaf.'},{gold:120,t:'Coins in a knotted rag.'},{seeds:{pumpkin:4},t:'Seeds, and one crow feather.'},{gold:250,t:'A patched little purse.'},{gold:600,xp:120,t:'A straw heart, tied with twine.'}],
-  lark:[{items:{cornbread:2},t:'Mm. Supper\'s on me.'},{gold:120,t:'For the tune you hummed.'},{gold:250,t:'Played at a wedding. Share and share.'},{items:{stew:2},t:'Still hot. Mind the pot.'},{gold:600,xp:120,t:'Mm. This farm sings.'}]};
+  lark:[{items:{cornbread:2},t:'Mm. Supper\'s on me.'},{gold:120,t:'For the tune you hummed.'},{gold:250,t:'Played at a wedding. Share and share.'},{items:{stew:2},t:'Still hot. Mind the pot.'},{gold:600,xp:120,t:'Mm. This farm sings.'}],
+  vivi:[{gold:120,t:'For color, wherever you like.'},{seeds:{lavender:10},t:'Plant these where I can see them.'},{gold:250,t:'A sketch sold. Half is yours.'},{items:{soap:2},t:'It smells like the field.'},{gold:600,xp:120,t:'I painted your farm. It\'s my best one.'}],
+  quill:[{gold:120,t:'A small entry in your favor.'},{items:{honeycake:2},t:'Do try these. Exquisite.'},{gold:250,t:'For services to the record.'},{items:{coffee:2},t:'I could not finish a ledger without it.'},{gold:600,xp:120,t:'Recorded: one dear friend.'}]};
 const frPts=id=>(G.st.friend&&G.st.friend[id])||0;
 const hearts=id=>{const p=frPts(id);let h=0;while(h<5&&p>=HEART_PTS[h])h++;return h};
 const learned=r=>(!RECIPES[r].learn||hearts(RECIPES[r].learn)>=3)&&(!RECIPES[r].lv||G.st.level>=RECIPES[r].lv);
@@ -137,7 +141,7 @@ const mailN=()=>(G.st.mail||[]).length;
 /* Goods from friends at max hearts (Rob, Dec 24): points keep counting past the last heart, and every GIFT_PTS of them bring a letter with goods, {who, k, n}, in the same mailbox.
    n = 3 of one good, 2 of a dear one. The goods are picked by giftGoods (04b_rules.js). */
 const GIFT_PTS=400,GIFT_N=3,GIFT_N_DEAR=2,GIFT_DEAR=500/* gold */,
-  FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.',dash:'Extra delivery. From me this time!',tatters:'A small bundle, tied with straw.',lark:'Mm. Thought of you.'};
+  FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.',dash:'Extra delivery. From me this time!',tatters:'A small bundle, tied with straw.',lark:'Mm. Thought of you.',vivi:'Too pretty to keep to myself.',quill:'Filed under: friends.'};
 const giftsAt=p=>Math.max(0,Math.floor((p-HEART_PTS[4])/GIFT_PTS));/* letters with goods earned with p points */
 /* what a letter holds, as giveGift takes it, with its line t */
 const letterGift=m=>m.k?{items:{[m.k]:m.n},t:FR_THANKS[m.who]||'A little thank you.'}:FR_GIFTS[m.who][m.h-1];
@@ -309,7 +313,7 @@ const bBuilt=k=>!!(G.st[k]&&G.st[k].built);
 const PLOT_D={k:'plot',name:'Plot',plot:1,lv:1,cost:0};
 function bItem(k){if(k==='plot')return{k,name:'Plot',lv:1,cost:0,ic:'d_plot',is:.5,d:PLOT_D};const b=BLDS.find(x=>x.k===k);if(b)return{...b,bld:true,own:bAway(k)?1:0,cost:bAway(k)?0:b.cost};/* the farmhouse, bin, town pieces...: only seen here while they are in storage */if(BDEF[k])return{k,name:LAY_NAME[k],lv:1,cost:0,bld:true,svc:1,own:bAway(k)?1:0};const d=DECO.find(x=>x.k===k);const own=d?storedN(k):0;return d?{k,name:d.name,lv:d.lv,/* stored ones go down first, for free */own,cost:own?0:decoCost(d),pl:own?0:d.pl,ic:'d_'+k,is:d.w?.3:d.h?.32:d.g?.5:.4,d}:null}
 const bigPiece=d=>!!(d&&(d.gh||d.mus||d.loom));
-function bTab(k){if(k==='plot')return 'farm';if(BDEF[k])return 'bld';const d=DECO.find(x=>x.k===k);return bigPiece(d)?'bld':isBuild(d)?'farm':'deco'}
+function bTab(k){if(k==='plot')return 'farm';if(BDEF[k])return 'bld';const d=DECO.find(x=>x.k===k);return bigPiece(d)||d.lm?'bld':isBuild(d)?'farm':'deco'}
 const needConf=it=>!!it&&(it.bld||isBuild(it.d)||it.d.rows>1||(it.own?it.d.cost:it.cost)>=300);
 function bOwned(it){const st=G.st;if(it.bld)return !bAway(it.k)&&(it.svc||bBuilt(it.k));return !!(it.d.max&&(st.deco||[]).filter(o=>o.k===it.k).length>=it.d.max)}
 const BTXT={sprinkler:'Waters nearby crops',beehive:'Makes honey',tree_apple:'Grows apples',tree_peach:'Grows peaches',creamery:'Cheese and butter',loom:'Wool into cloth',tailor:'Sweaters and rugs',museum:'Trophies, more gold',greenhouse:'Grows exotic crops'};

@@ -504,6 +504,13 @@ const WALK = (re, test) => `{const h=[];const w=o=>{if(!o||!o.list)return;o.list
 const UTAP = (re) => WALK(re, `c.label&&${re}.test(c.label.text.replace(/\\u200c/g,''))`);
 const FTAP = (re) => WALK(re, `!c.label&&${re}.test(String(c.onTap))`);
 const HALL_PRE = (hall) => (s) => { TOWN_PRE(s); s.made = { ...(s.made || {}), jam: 1 }; s.hall = hall; }; // Dec 22: the Old Grange Hall
+/* Town landmarks: switched off in the game, so each case opens them with trial costs (G.lmTest is never saved) */
+const LM_COST = { clock: { ore_copper: 40, ore_iron: 30 } }, LM_NEED = { gold: 200000, planks: 30, nails: 20, ore_copper: 40, ore_iron: 30 }, LM_ON = `__G.lmTest=${JSON.stringify(LM_COST)}`;
+const LM_PRE = (m) => (s) => {
+  Object.assign(s, { level: 26, xp: 0, gold: 300000, made: { ...(s.made || {}), jam: 1 }, home: { ...(s.home || {}), tier: 4 }, land: ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'], study: { n: { crops: 6, harvest: 6, orders: 6 } } });
+  s.hall = { cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, fest: 1, claimed: 1 };
+  if (m) { s.landmark = JSON.parse(JSON.stringify(m)); s.deco = (s.deco || []).concat({ k: 'lm_clock', c: 22, r: 24 }); }
+};
 const CAFE_ITEMS = `['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].forEach(k=>st.items[k]=9)`;
 const TOWN_ITEMS = `Object.assign(st.items,{wheat:40,carrot:40,turnip:40,pumpkin:40,strawberry:40})`;
 Object.assign(CASES, {
@@ -594,6 +601,26 @@ Object.assign(CASES, {
     pre: HALL_PRE({ cur: 4, g: 180000, it: { bread: 100, butter: 80, cornbread: 60, muffin: 50 }, end: 1, done: { rose: 1, pip: 1, walt: 1, fern: 1 } }),
     steps: [{ eval: `__G.ui.openHall()` }, { wait: 300 }, { eval: UTAP('/^Open the room$/') }, { wait: 300 }],
     node: (x) => x.actHallOpen(),
+  },
+  'landmark-place': { // the site goes down from Build mode and costs nothing
+    pre: LM_PRE(null), setup: `${LM_ON};st.seenB={};['mill','coop','barn','kitch','greenhouse','museum','loom','tailor','creamery','bakery'].forEach(k=>st.seenB[k]=1)`, // Build mode marks the cards of its open tab as seen
+    run: `__G.ui.openLandmark();${UTAP('/^Choose a spot$/')};__G.ui.placeDecoAt(22,24)`,
+    node: (x) => { x.G.lmTest = LM_COST; return x.actPlaceDeco('lm_clock', 22, 24); },
+  },
+  'landmark-give-planks': {
+    pre: LM_PRE({ id: 'clock', need: LM_NEED, g: {}, end: 0, done: {} }), setup: `${LM_ON};st.lum.planks=12`,
+    steps: [{ eval: `__G.ui.openLandmark()` }, { wait: 300 }, { eval: TAP('/^Give ?12$/') }, { wait: 300 }],
+    node: (x) => { x.G.lmTest = LM_COST; return x.actLandmarkGive('planks', 12); },
+  },
+  'landmark-give-last': { // the last gift starts the building
+    pre: LM_PRE({ id: 'clock', need: LM_NEED, g: { ...LM_NEED, nails: 15 }, end: 0, done: {} }), setup: `${LM_ON};st.nails=9`,
+    steps: [{ eval: `__G.ui.openLandmark()` }, { wait: 300 }, { eval: TAP('/^Give ?5$/') }, { wait: 300 }],
+    node: (x) => { x.G.lmTest = LM_COST; return x.actLandmarkGive('nails', 5); },
+  },
+  'landmark-celebrate': {
+    pre: LM_PRE({ id: 'clock', need: LM_NEED, g: LM_NEED, end: 1, done: {} }), setup: LM_ON,
+    steps: [{ eval: `__G.ui.openLandmark()` }, { wait: 300 }, { eval: UTAP('/^Celebrate$/') }, { wait: 300 }],
+    node: (x) => { x.G.lmTest = LM_COST; return x.actLandmarkDone(); },
   },
   'drive-give-tier': {
     pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, claimed: 1 }), setup: `st.gold=12000`,
