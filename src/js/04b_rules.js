@@ -63,8 +63,9 @@ function orderLine(k,v,fG,fX,scale=1){const st=G.st,vg=v.gold||1,tap=1-Math.exp(
   const qty=Math.max(scale<1?2:2,Math.round((3+.3*L+grand()*(1.5+.5*L))*(v.qty||1)*sp*(1+1.2*(1-Math.exp(-Math.max(0,(st.plots||[]).length+(st.bag||[]).length+(st.plotStock||0)-6)/16)))*scale));
   return line(k,qty,CROPS[k].seedCost*2.6,CROPS[k].xp*6,1);
   function line(k,qty,val,xpe){return{crop:k,qty,gold:qty*val*fG,g0:qty*val*vg,xp:(qty*xpe+8*scale)*(v.xp||1)*fX,x0:(qty*xpe+8*scale)*(v.xp||1)}}}
-function makeOrder(){const st=G.st;
-  const vs=VILLS.filter(v=>v.lv<=st.level&&v.id!==st.lastWho);const v=vs.length?vs[grand()*vs.length|0]:VILLS[0];st.lastWho=v.id;
+/* who = this villager (dev menu); else anyone on the farm except the last one. Dash's mail comes first: he doesn't order while a letter waits */
+function makeOrder(who){const st=G.st;
+  const vs=VILLS.filter(v=>vOn(v)&&v.id!==st.lastWho&&!(v.id==='dash'&&mailN()));const v=who?vill(who):vs.length?vs[grand()*vs.length|0]:VILLS[0];st.lastWho=v.id;
   // everything the player can make now; liked items 3x as likely; the shipping bin is the safety net. Flour: Bruno only
   const all=Object.keys(CROPS).concat(EXO_K,['egg','milk','wool','honey','apple','peach'],Object.keys(RECIPES),Object.keys(CREAM_R),Object.keys(LOOM_R),Object.keys(TAILOR_R)).filter((k,i,l)=>l.indexOf(k)===i);
   const cands=all.filter(k=>canMake(k));if(v.id==='baker'&&canMake('flour'))cands.push('flour');
