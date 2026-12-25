@@ -1,0 +1,87 @@
+{
+ "case": "tackle-buy",
+ "src": "ccdc9eb49f41",
+ "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, tok, log: { perch: 3, koi: 1 } }); }",
+ "steps": [
+  {
+   "eval": "__G.fui.openMonger('tackle')"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "eval": "{const T=o=>typeof o.text==='string'?o.text.replace(/\\u200c/g,''):o.list?o.list.map(T).join(''):'';let h;const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(!h&&typeof c.onTap==='function'&&c.visible!==false&&/^100$/.test(T(c).trim()))h=c;w(c)})};w(__G.fui.modal);if(!h)throw new Error('no button /^100$/');h.onTap()}"
+  }
+ ],
+ "scene": "fish",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "fish.tok",
+     "before": 120,
+     "after": 20
+    },
+    {
+     "path": "tackle",
+     "after": {
+      "own": {
+       "bob_acorn": true
+      },
+      "on": {
+       "bob": "bob_acorn"
+      }
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "fish.tok",
+     "before": 120,
+     "after": 20
+    },
+    {
+     "path": "tackle",
+     "after": {
+      "own": {
+       "bob_acorn": true
+      },
+      "on": {
+       "bob": "bob_acorn"
+      }
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "fish.tok",
+     "before": 120,
+     "after": 20
+    },
+    {
+     "path": "tackle",
+     "after": {
+      "own": {
+       "bob_acorn": true
+      },
+      "on": {
+       "bob": "bob_acorn"
+      }
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

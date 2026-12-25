@@ -463,6 +463,16 @@ const STATE = [
     },
   },
   {
+    id: 'tackle-box', desc: 'Tackle Box looks are known ones, and only owned ones are worn, each in its own slot',
+    check: ({ api, st }) => {
+      const t = st.tackle, out = [];
+      if (!t) return out;
+      for (const k of Object.keys(t.own)) if (!api.TACKLE[k] || t.own[k] !== true) out.push(`unknown look ${k} is owned`);
+      for (const [s, k] of Object.entries(t.on)) if (!t.own[k] || !api.TACKLE_SLOT[s] || k.split('_')[0] !== s) out.push(`${k} is worn as ${s}`);
+      return out;
+    },
+  },
+  {
     id: 'pond-fish', desc: 'The stocked pond holds only fish that were caught; the player\'s picks are stocked, listed once and at most POND_MAX',
     check: ({ api, st }) => {
       const p = st.pondFish, out = [];
@@ -519,6 +529,7 @@ const TRANSITION = [
       }
       for (const [k, c] of Object.entries(prev.achC || {})) if (((st.achC || {})[k] || 0) < c) out.push(`achievement ${k} claimed tiers went ${c} -> ${(st.achC || {})[k] || 0}`);
       if (prev.fish && prev.fish.jc && st.fish) for (const [k, c] of Object.entries(prev.fish.jc)) if (((st.fish.jc || {})[k] || 0) < c) out.push(`fish journal ${k} claimed tier went ${c} -> ${(st.fish.jc || {})[k] || 0}`);
+      for (const k of Object.keys((prev.tackle || {}).own || {})) if (!((st.tackle || {}).own || {})[k]) out.push(`${k} was bought and is for sale again`);
       for (const k of Object.keys((prev.pondFish || {}).unlocked || {})) if (!((st.pondFish || {}).unlocked || {})[k]) out.push(`pond fish ${k} was stocked and is for sale again`);
       if (prev.login && st.login && prev.login.last === st.login.last && st.login.n > prev.login.n) out.push('daily gift counted twice on the same day');
       return out;

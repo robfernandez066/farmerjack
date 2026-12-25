@@ -32,6 +32,7 @@ class FishWorld extends Phaser.Scene{
     // line, bobber, fx
     this.g=this.add.graphics().setDepth(FEET+2);
     this.bob=this.add.image(0,0,'fbob',0).setScale(.5).setVisible(false);
+    /* the dock's prop stands behind the farmer, on the planks */this.prop=this.add.image(PLX-34,DR*TS+11,'dock59',0).setOrigin(.5,1).setScale(.5).setDepth(DR*TS+1);
     this.sh=this.add.image(0,0,'fshadow').setAlpha(0).setVisible(false).setDepth(-955);
     this.excl=this.add.image(PLX,FEET-26,'bubble').setOrigin(.5,1).setDepth(9000).setVisible(false);
     this.held=this.add.image(PLX,FEET-30,'fish_minnow').setDepth(801).setVisible(false).setScale(.45);
@@ -68,9 +69,11 @@ class FishWorld extends Phaser.Scene{
   }
   /* Rob (Dec 21): coming to the water never starts auto-fishing; it runs once the player taps Auto or casts */
   autoRun(){return !!(this.autoGo&&G.st.fish.autoOn&&ownAuto('autoFish'))}
-  enter(){this.autoGo=false;if(G.fishDirty){G.fishDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb();if(this.water)this.applyLoc();this.hold=false;this.space=false;if(this.state==='idle')this.setPose('idle')}
+  enter(){this.autoGo=false;if(G.fishDirty){G.fishDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb();if(this.water)this.applyLoc();this.tackle();this.hold=false;this.space=false;if(this.state==='idle')this.setPose('idle')}
   fit(){const S=G.S,W=this.scale.width,H=this.scale.height,top=100*S,bot=112*S,ah=Math.max(120,H-top-bot);const z=Math.max(1.2,Math.min(W/160,ah/150));const c=this.cameras.main;c.setZoom(z);c.centerOn(FOCUS_X,FOCUS_Y-(top-bot)/2/z)}
   setPose(k){this.pose=k;this.pl.setFrame(FF[k])}
+  /* the Tackle Box looks worn now; the rod is painted into the farmer's own sheet */
+  tackle(){const b=tackleOn('bob'),d=tackleOn('dock');this.bob.setTexture(b||'fbob',this.bob.frame.name);this.prop.setVisible(!!d);if(d)this.prop.setFrame(TACKLE[d].f);lookPaint(this,'ffarmer')}
   holding(){return this.hold||this.space}
   tip(){const t=FTIP[FF[this.pose]]||FTIP[0];return{x:this.pl.x+t[0]*.5,y:this.pl.y+t[1]*.5}}
   later(ms,fn){const e=this.time.delayedCall(ms,fn);this.timers.push(e);return e}
@@ -264,17 +267,17 @@ class FishUI extends BaseUI{
     if(!ownAuto('autoFish')){this.buyStub('autoFish',()=>{f.autoOn=true;if(G.fw)G.fw.autoGo=true;/* bought by tapping Auto: that tap starts it */save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
     f.autoOn=!autoRunning();if(G.fw)G.fw.autoGo=f.autoOn;save();this.toast(f.autoOn?'Auto-fishing on.':'Auto-fishing off.');this.refresh()}
   // ---------- Fish Monger ----------
-  /* Gus the Fish Monger (menu redesign): who and tokens on top, then Sell, Rod, Boosts, Journal and, from the first fish caught, Extras (looks only: the farm pond's fish and mounted fish). at = scroll position to come back to */
-  openMonger(tab='sell',at){const st=G.st,f=st.fish,u=v=>this.u(v),GH=u(44),G_=u(6);fishDaily();if(f.tut===2&&f.jHint===1&&tab==='log'){this.hint(null)}else if(f.tut===2&&f.jHint!==1){f.tut=3;save();this.hint(null)}
+  /* Gus the Fish Monger (menu redesign): who and tokens on top, then Sell, Rod, Boosts, Journal and, from the first fish caught, Extras (looks only: the farm pond's fish, mounted fish and the Tackle Box). at = scroll position to come back to */
+  openMonger(tab='sell',at){if(at==null)this.tryT=null;/* a look is only tried on while the shop is open */const st=G.st,f=st.fish,u=v=>this.u(v),GH=u(44),G_=u(6);fishDaily();if(f.tut===2&&f.jHint===1&&tab==='log'){this.hint(null)}else if(f.tut===2&&f.jHint!==1){f.tut=3;save();this.hint(null)}
     const ks=Object.keys(FISH).filter(k=>(f.bag[k]||0)>0),tot=ks.reduce((a,k)=>a+f.bag[k]*FISH[k].tok,0);this.mTab=tab;this.mL=null;
-    this.openPanel({title:'Gus the Fish Monger',icon:'hudFish',bodyH:this.H,footH:tab==='sell'?u(20)+GH:0,body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_,loc=this.logLoc||fishLoc(),yl=yt+GH+u(8),ext=tab==='pond'||tab==='mount',top=tab==='pond'&&pondOwn().length?GH+G_:0/* Auto / Pick fish, first in the list */,y=yl+((tab==='log'&&riverOpen())||ext?GH+u(8):0),y1=b.y1-u(8),n={sell:ks.length,rod:3,boost:4,log:locKs(loc).length,pond:this.pondKs().length,mount:this.pondKs().length}[tab],RH=u({sell:60,rod:110,boost:100,log:84,pond:60,mount:84}[tab]),H=tab==='rod'?(RODS[f.rod+1]?2:1)*(RH+G_)+u(84):top+n*(RH+G_)-G_,r1=H<=y1-y?x1:x1-u(8),L=this.mL=this.panelList(c,b,y,y1,H);let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'gus');
+    this.openPanel({title:'Gus the Fish Monger',icon:'hudFish',bodyH:this.H,footH:tab==='sell'?u(20)+GH:0,body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_,loc=this.logLoc||fishLoc(),yl=yt+GH+u(8),ext=tab==='pond'||tab==='mount'||tab==='tackle',top=tab==='pond'&&pondOwn().length?GH+G_:0/* Auto / Pick fish, first in the list */,y=yl+((tab==='log'&&riverOpen())||ext?GH+u(8):0)+(tab==='tackle'?u(84)+G_:0),y1=b.y1-u(8),n={sell:ks.length,rod:3,boost:4,log:locKs(loc).length,pond:this.pondKs().length,mount:this.pondKs().length,tackle:Object.keys(TACKLE).length}[tab],RH=u({sell:60,rod:110,boost:100,log:84,pond:60,mount:84,tackle:60}[tab]),H=tab==='rod'?(RODS[f.rod+1]?2:1)*(RH+G_)+u(84):top+n*(RH+G_)-G_,r1=H<=y1-y?x1:x1-u(8),L=this.mL=this.panelList(c,b,y,y1,H);let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'gus');
         const has=(ic,n)=>{const t=this.ntxt(0,b.y0+u(12+WHO_H/2),String(n),16,'#493126',{ox:0});ic.y=t.y;ic.x=hx+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(6);hx=t.x+t.width+u(20);c.add([ic,t])};has(this.img(0,0,'token',1).setScale(this.img32()),f.tok);
-        const T=this.tabRow(c,b,yt+GH/2,[['sell','Sell'],['rod','Rod'],['boost','Boosts'],['log','Journal']].concat(Object.values(f.log).some(q=>q>0)?[['pond','Extras']]:[]),ext?'pond':tab,k=>this.monTab(k==='pond'?this.exT||k:k));if(tab!=='log'&&jAny())T[3].add(this.add.circle(T[3].width/2-u(9),-T[3].height/2+u(9),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));
+        const T=this.tabRow(c,b,yt+GH/2,[['sell','Sell'],['rod','Rod'],['boost','Boosts'],['log','Journal']].concat(Object.values(f.log).some(q=>q>0)?[['pond','Extras']]:[]),ext?'pond':tab,k=>{this.tryT=null;this.monTab(k==='pond'?this.exT||k:k)});if(tab!=='log'&&jAny())T[3].add(this.add.circle(T[3].width/2-u(9),-T[3].height/2+u(9),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));
         if(tab==='log'){has(this.img(0,0,'icBook',1),`${locGot(loc)}/${n}`);
           /* the river's tab shows once it is open; the lake's is locked until then */if(riverOpen()){const lk=!lakeOpen(),q=this.tabRow(c,b,yl+GH/2,LOCS.map(l=>[l,l==='lake'&&st.level<LAKE_UNLOCK&&lk?`Lv ${LAKE_UNLOCK}`:FLOC[l].name]),loc,l=>{if(!locOk(l)){this.toast('Catch every Willow River fish to open Misty Lake.');return}this.logLoc=l;this.monTab('log')});if(lk){const l0=q[2].label,i=this.img(0,0,'lock',.3),t=this.ntxt(0,l0.y,l0.text,14,'#755635',{bold:true}),d=(i.displayWidth+u(4))/2;l0.setVisible(false);t.x=d;i.x=d-t.width/2-u(4)-i.displayWidth/2;q[2].add([t,i])}}}
-        if(ext){this.exT=tab;if(tab==='pond')has(this.img(0,0,'hudFish',1),`${pondOwn().length}/${n}`);this.tabRow(c,b,yl+GH/2,[['pond','Pond'],['mount','Mounted fish']],tab,k=>this.monTab(k))}
+        if(ext){this.exT=tab;if(tab==='pond')has(this.img(0,0,'hudFish',1),`${pondOwn().length}/${n}`);this.tabRow(c,b,yl+GH/2,[['pond','Pond'],['mount','Mounted fish'],['tackle','Tackle Box']],tab,k=>{this.tryT=null;this.monTab(k)});if(tab==='tackle')this.tackleShow(c,(x0+x1)/2,y-u(84)-G_,x1-x0,u(84))}
                 if(tab==='sell'&&!n)c.add(this.txt(0,(y+y1)/2,'Your bucket is empty',16,'#77634e'));
-        const o={c,L,x0,r1,mx:(x0+r1)/2,W:r1-x0,RH,G_,GH,tx:x0+u(64),ic:x0+u(33),N:'#493126',B:'#77634e',GR:'#3d6b32',top};({sell:this.secSell,rod:this.secRod,boost:this.secBoost,log:this.secLog,pond:this.secPond,mount:this.secMount})[tab].call(this,o,ks);L.refresh();if(at)L.to(at)},
+        const o={c,L,x0,r1,mx:(x0+r1)/2,W:r1-x0,RH,G_,GH,tx:x0+u(64),ic:x0+u(33),N:'#493126',B:'#77634e',GR:'#3d6b32',top};({sell:this.secSell,rod:this.secRod,boost:this.secBoost,log:this.secLog,pond:this.secPond,mount:this.secMount,tackle:this.secTackle})[tab].call(this,o,ks);L.refresh();if(at)L.to(at)},
       foot:(c,b)=>{const w=b.w-u(24),q=this.button(0,b.y0+u(10)+GH/2,w,GH,{style:tot?'btnP':'btnD',onTap:()=>{if(this.modal===c&&this.sameSpot('fish:all'))this.sellFish(ks,q)}});this.payLab(q,'Sell all',null,tot||null,w,tot?'#193d21':'#807765',null,'token');q.enabled=tot>0;c.add(q)}})}
   /* redraws the panel in place; the same tab keeps its scroll position */
   monTab(tab,at){if(at==null)at=0;this.closeModal(true);this.still(()=>this.openMonger(tab,at))}
@@ -326,6 +329,20 @@ class FishUI extends BaseUI{
       o.L.add([this.fitW(this.txt(o.tx,cy-u(n?23:11),fd.name,16,o.N,{ox:0}),w),this.txt(o.tx,cy+(n?0:u(12)),RAR[fd.r].name,14,RAR_INK[fd.r],{ox:0})]);if(n)o.L.add(this.ntxt(o.tx,cy+u(22),'Have '+n,14,o.B,{ox:0}));
       this.tokBtn(o,bx,cy,bw,'',null,c,f.tok>=c,'mount:'+k+f.tok/* the tokens change with every buy: a double tap buys once */,()=>this.buyMount(k))})}
   buyMount(k){const f=G.st.fish,r=actBuyMount(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();haptic(12);this.toast(`${FISH[k].name} is yours!`);this.monAgain();this.refresh()}
+  /* how the looks go together: the worn ones, with the tapped one (tryT) tried on */
+  tackleShow(c,x,y,w,h){const u=v=>this.u(v),z=this.crispSc(h/56),t=this.tryT,on=s=>t&&t.startsWith(s+'_')?t:tackleOn(s),x0=x-w/2,im=(px,py,k,f)=>{const i=this.add.image(x0+px*z,y+py*z,k,f).setScale(z);c.add(i);return i};
+    c.add(this.add.rectangle(x,y+h/2,w,h,0x50accd));for(let i=0;i<4;i++)im(i*32,6,'fdock',i<3?1:2).setOrigin(0).setCrop(0,0,32,Math.floor(h/z)-6);
+    const d=on('dock'),b=on('bob'),R=on('rod');if(d)im(38,46,'dock59',TACKLE[d].f).setOrigin(.5,1);im(60,-16,'ffarmer',0).setOrigin(0);if(R)im(60,-16,R+'_'+lookSt().g,0).setOrigin(0);
+    const bx=Math.min(190,w/z-14),g=this.add.graphics();g.lineStyle(Math.max(1,z),0xfffaf0,.85);new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(x0+144*z,y+19*z),new Phaser.Math.Vector2(x0+(144+bx)/2*z,y+40*z),new Phaser.Math.Vector2(x0+bx*z,y+34*z)).draw(g,18);c.add(g);im(bx,37,b||'fbob',1);
+    c.add(this.add.rectangle(x,y+h/2,w,h).setStrokeStyle(Math.max(1,u(2)),0x4a2f22))}
+  /* the Tackle Box: tap a card to try it on above (again to stop), then buy it; owned looks are changed for free */
+  secTackle(o){const f=G.st.fish,u=v=>this.u(v),bw=u(92),bx=o.r1-u(8)-bw/2;
+    Object.entries(TACKLE).forEach(([k,t],i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,s=k.split('_')[0],own=tackleOwn(k),on=tackleOn(s)===k,sel=this.tryT===k,card=this.button(o.mx,cy,o.W,o.RH,{label:' ',style:sel?'card2Sel':'card2',onTap:()=>{if(this.modal!==o.c||!this.sameSpot('try:'+k+sel))return;this.tryT=sel?null:k;this.monAgain()}}),
+      im=s==='bob'?this.add.image(o.ic,cy,k,0).setScale(this.crispSc(this.img32()*2)):this.add.image(o.ic,cy,s==='rod'?'rodic59':'dock59',t.f).setScale(this.crispSc(this.img32()*(s==='rod'?1.4:1.2)));if(s==='dock')im.setOrigin(.5,.62);
+      o.L.add([card,im,this.fitW(this.txt(o.tx,cy-u(11),t.name,16,o.N,{ox:0}),bx-bw/2-u(6)-o.tx),this.txt(o.tx,cy+u(12),TACKLE_SLOT[s],14,o.B,{ox:0})]);
+      if(!own){this.tokBtn(o,bx,cy,bw,'',null,t.cost,f.tok>=t.cost,'tackle:'+k,()=>this.buyTackle(k));return}
+      o.L.add(this.button(bx,cy,bw,o.GH,{label:on?'Remove':'Use',size:14,style:on?'btnA':'btnN',color:'#4a3324',onTap:()=>{if(this.modal!==o.c||!this.sameSpot('wear:'+k+on)||!actWearTackle(k,!on).ok)return;save();Snd.tap(1);this.tryT=null;G.fw.tackle();this.monAgain()}}))})}
+  buyTackle(k){const f=G.st.fish,r=actBuyTackle(k);if(!r.ok)return;this.tryT=null;this.tokShown=f.tok;save();Snd.buy();haptic(12);G.fw.tackle();this.toast(`${TACKLE[k].name} is yours!`);this.monAgain();this.refresh()}
   stockFish(k){const f=G.st.fish,r=actStockFish(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();Snd.splash();haptic(12);const n=FISH[k].name;const full=pondSt().displayMode==='custom'&&!pondShown().includes(k);this.toast(!pondAt()?`${n} waits for your pond.`:full?`Stocked! ${POND_MAX} fish already swim.`:`${n} joined your pond.`,{num:pondAt()&&full});this.monAgain();this.refresh()}
   // ---------- dev ----------
   devPanel(){const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
