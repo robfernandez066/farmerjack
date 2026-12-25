@@ -63,6 +63,13 @@ test('the Museum goes into storage: he walks off the land; placed again, he walk
   w.G.st.deco = []; w.run(1500); assert.strictEqual(w.farm.quill.mode, 'out'); w.G.st.deco = d; assert.ok(w.jump(30000) < 3); assert.strictEqual(w.farm.quill.mode, 'idle');
 });
 
+test('Build mode puts the Museum away and back, with the farm drawn again each time: he never leaves his spot', () => {
+  const w = world({ st: { quillIn: 1 } }); w.on(); w.run(1000); const d = w.G.st.deco, same = () => { assert.strictEqual(w.at(), '9,9'); assert.strictEqual(w.farm.quill.spr.alpha, 1); }; w.G.deco = {};
+  w.G.st.deco = []; w.redraw(); w.run(5000, same); w.redraw(); w.run(5000, same); w.G.st.deco = d; w.redraw(); w.run(5000, same); w.G.deco = null; w.run(500, same);
+  w.G.deco = {}; w.G.st.deco = []; w.redraw(); w.G.deco = null; w.run(3000); assert.strictEqual(w.farm.quill.mode, 'out'); w.redraw(); assert.strictEqual(w.farm.quill.mode, 'out'); w.run(40000); assert.ok(!w.farm.quill);
+  w.G.st.deco = d; w.run(30000); w.G.deco = {}; w.G.st.deco = []; w.redraw(); w.G.st.deco = [{ k: 'museum', c: 2, r: 14 }]; w.redraw(); const x = w.farm.quill.x; w.run(100); assert.ok(Math.abs(w.farm.quill.x - x) < 16); w.run(20000); assert.strictEqual(w.farm.quill.home.r, 15);
+});
+
 test('fenced in or walled off he still gets to his place, and a redraw leaves him where he is', () => {
   const ring = (w) => { for (let c = 5; c <= 13; c++) for (let r = 5; r <= 12; r++) if (c === 5 || c === 13 || r === 5 || r === 12) w.walls.add(`${c},${r}`); };
   const w = world(); ring(w); w.on(); assert.strictEqual(w.at(), '9,9'); assert.ok(w.G.st.quillIn);

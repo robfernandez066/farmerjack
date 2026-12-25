@@ -15,10 +15,12 @@ Object.assign(Farm.prototype,{
   quillHome(){const o=(G.st.deco||[]).find(x=>x.k==='museum');if(!o)return null;const fm=this.fmCR().join(),c=o.c+1,r=o.r+1;
     return this.quillOwn(()=>{const ok=(a,b)=>a+','+b!==fm&&this.fmRest(a,b),at=[[c,r],[c-1,r],[c+1,r]].find(p=>ok(...p))||nearTile(c,r,ok,8)||nearTile(c,r,(a,b)=>this.fmTile(a,b),8);return at&&{c:at[0],r:at[1],key:o.c+','+o.r}})},
   quillLost(v){const o=(G.st.deco||[]).find(x=>x.k==='museum'),h=v.home;return !!o&&(!h||h.key!==o.c+','+o.r||!this.quillFree(h.c,h.r))},
-  /* the farm comes into view (he is at his place), or was drawn again (was = him before that) */
-  quillOpen(was){if(this.quill)this.quillGone();const st=G.st;if(!this.quillDue())return;const h=this.quillHome();if(!h)return;
+  /* the farm comes into view (he is at his place), or was drawn again (was = him before that: he keeps his place and his way, also while the Museum is in storage) */
+  quillOpen(was){if(this.quill)this.quillGone();const st=G.st,due=this.quillDue();
+    if(was&&was.mode!=='fade'){const v=this.quillMake(was.x,was.y,was.mode);v.from=was.from;v.spr.setAlpha(was.spr.alpha);v.sh.setAlpha(was.spr.alpha);v.home=was.home;
+      if(was.mode==='out'&&!due)this.quillOut(v);else if(!due||v.mode==='idle'&&this.quillAtHome(v)){v.mode='idle';this.quillStop(v,1500)/* quillTick sees to the rest */}else this.quillGoHome(v);return}
+    if(!due)return;const h=this.quillHome();if(!h)return;
     if(!st.quillIn){if(G.deco||this.dashWay(h.c,h.r,true))return;/* no way in from outside: he is simply there */st.quillIn=1;save()}
-    if(was&&was.mode!=='fade'){const v=this.quillMake(was.x,was.y,was.mode);v.from=was.from;v.spr.setAlpha(was.spr.alpha);v.sh.setAlpha(was.spr.alpha);v.home=was.home;if(v.mode==='idle'&&this.quillAtHome(v))this.quillStop(v,1500);else this.quillGoHome(v);return}
     const v=this.quillMake(h.c*T+8,h.r*T+11,'idle');v.home=h;this.quillStop(v,2000)},
   quillMake(x,y,mode){const s=this.add.image(x,y+1,'quill52',0).setScale(.5).setOrigin(.5,1).setDepth(y),v=this.quill={x,y,mode,spr:s,sh:this.add.ellipse(x,y,10,3,0x000000,.22).setDepth(-4000),path:[],ft:0,rest:0,miss:0,acts:0,give:0/* until then he hands over a ribbon */,base:0};
     s.setInteractive(new Phaser.Geom.Rectangle(-4,6,40,46),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco||this.moving||this.time.now<v.give||v.mode==='out'||v.mode==='fade')return;Snd.tap(.9);haptic();v.tap=!v.tap;v.wait=0;this.quillPose(v,v.tap?'glasses':'ledger',1200);gEv('quill',G.ui)});return v},
@@ -64,8 +66,8 @@ Object.assign(Farm.prototype,{
 });
 Object.assign(UI.prototype,{
   /* a prize was claimed: the panel makes way, Quill presents the ribbon and bows, then the panel comes back (then) with the prize in it. false = he is not there: nothing happens here */
-  quillGift(then){const F=G.farm,v=F.quill;if(!F.quillCan())return false;this.tapGuard();this.closeModal(true);v.base=0;v.give=F.time.now+2600;F.quillPose(v,'ribbon',1900);F.panTo(v.x,v.y-14,null,450);
-    this.time.delayedCall(450,()=>{Snd.chime();if(F.quill===v)F.emSpark.explode(8,v.x,v.y-18)});
-    this.time.delayedCall(1700,()=>{if(F.quill===v&&v.mode!=='out'&&v.mode!=='fade')F.quillPose(v,'bow',900)});
-    this.time.delayedCall(2600,()=>{if(!this.modal&&!this.leaving&&!this.book&&!G.deco&&F.sys.isActive())then()});return true}
+  quillGift(then){const F=G.farm,v=F.quill;if(!F.quillCan())return false;this.tapGuard();this.closeModal(true);v.base=0;v.give=F.time.now+2600;F.quillPose(v,'ribbon',1900);F.panTo(v.x,v.y-14,null,450);/* the farm's clock: this scene starts anew when the screen turns */
+    F.time.delayedCall(450,()=>{Snd.chime();if(F.quill===v)F.emSpark.explode(8,v.x,v.y-18)});
+    F.time.delayedCall(1700,()=>{if(F.quill===v&&v.mode!=='out'&&v.mode!=='fade')F.quillPose(v,'bow',900)});
+    F.time.delayedCall(2600,()=>{if(!this.modal&&!this.leaving&&!this.book&&!G.deco&&!F.moving&&this.sys.isActive()&&F.sys.isActive())then()});return true}
 });
