@@ -11,7 +11,9 @@ const OWN_WAIT=20000/* ms an order waits for them before the stand shows it */,O
     tatters:{at:f=>{const b=f.tat||f.tatSpr;return b?{x:b.x,y:b.y,top:b.y-OWN_TOP}:null},body:f=>f.tat||f.tatSpr,hail:f=>{if(f.tat)f.tat.rest=f.time.now+5000},
       bye:(f,sad)=>{const v=f.tat;if(!v){if(f.tatSpr)f.tatSway(sad?170:90);return}/* tips his hat, or hides his face and then waves */if(v.mode==='fade')return;v.rest=0;v.react=sad?2:1;if(sad)f.time.delayedCall(1200,()=>{if(f.tat===v&&v.mode!=='fade'){v.rest=0;v.react=0}})}},
     lark:{at:f=>{const b=f.lark||f.larkSpr;return b?{x:b.x,y:b.y,top:b.y-OWN_TOP}:null},body:f=>f.lark||f.larkSpr,bye:f=>{f.larkNod=f.time.now+1000}/* a nod */},
-    vivi:{at:f=>{const b=f.vivi||f.viviSpr;return b?{x:b.x,y:b.y,top:b.y-OWN_TOP}:null},body:f=>f.vivi||f.viviSpr,bye:(f,sad)=>f.viviPose(sad?2:1,1200)/* leans back, pleased; or back to her palette */}
+    vivi:{at:f=>{const b=f.vivi||f.viviSpr;return b?{x:b.x,y:b.y,top:b.y-OWN_TOP}:null},body:f=>f.vivi||f.viviSpr,bye:(f,sad)=>f.viviPose(sad?2:1,1200)/* leans back, pleased; or back to her palette */},
+    quill:{at:f=>{const v=f.quill;return v&&(v.mode==='in'||v.mode==='idle')&&v.spr.alpha===1?{x:v.x,y:v.y,top:v.y-OWN_TOP}:null},body:f=>f.quill,no:f=>!f.quillDue()/* the Museum was put away meanwhile */,hail:f=>{f.quill.rest=f.time.now+5000},
+      bye:(f,sad)=>{const v=f.quill;if(v.mode==='in'||v.mode==='idle')f.quillPose(v,sad?'ledger':'bow',1400)}}
   };
 Object.assign(Farm.prototype,{
   /* the place in front of the order stand, and the top of its roof */

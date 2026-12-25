@@ -15,13 +15,15 @@
 | 04_systems.js | Seasons, weather, day/night, festivals, decorations, farmhouse, daily gift, greenhouse, quests, achievements, compost, wagon, loom, `G`, `save()` |
 | 04b_rules.js | Gameplay rules shared with the headless simulator (`sim/`): the state-changing half of planting, watering, harvesting, level-ups, villager orders, shipping bin, land, building placement, Mill bread, Hazel, fishing and woods actions (`act*()` functions). No drawing or sound; gameplay rolls use `grand()` |
 | 05_farm.js | Boot scene, Farm scene, villager order visits |
+| 05b_pond.js | The stocked farm pond: the fish that swim in it (which ones: `pondShown` in 04b_rules.js) |
 | 06_guides.js | Post-tutorial hint guides (GUIDES engine) |
 | 07_baseui.js | BaseUI: shared HUD, popups, buttons, guide drawing |
 | 08_ui.js | UI scene: farm HUD and every farm menu |
 | 08b_book.js | The Book: tray of production building cards (collect, make again, go to the building) |
 | 09b_mail.js | Dash the mail carrier: the mailbox painted on the farmhouse, his walk, and the letter panel |
 | 09c_tatters.js | Tatters the scarecrow: his weather post by day, his hops round the farm at night |
-| 09e_own_orders.js | Orders of the new villagers (Dash, Tatters, Lark): the bubble over them where they are, or at the order stand |
+| 09e_own_orders.js | Orders of the new villagers (Dash, Tatters, Lark, Quill): the bubble over them where they are, or at the order stand |
+| 09f_quill.js | Quill the keeper of records: his walks by the Museum, and the ribbon he hands over with a prize |
 | 09d_lark.js | Lark the fiddler: his walk in, his stump, the row of songs over his head |
 | 09g_vivi.js | Vivi the painter: her walk in, her easel; picture mode (HUD away, shutter, the framed picture, saving it) |
 | 09_town.js | Maple Town world + HUD |

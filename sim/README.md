@@ -125,6 +125,8 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `stamina-cap` | Fishing stamina, woods energy, mine energy within 0..max (since Dec 23 two times the old maximum, `STORE` in 00_config.js) |
 | `level-matches-xp` | Level never ahead of XP |
 | `unlock-gates` | Mill, Coop, Barn, Kitchen, expansions, fishing, woods, mine, Blacksmith never used before their unlock level |
+| `mounted-fish` | Mounted fish, placed or waiting, are only of kinds that were caught, and never a negative count |
+| `pond-fish` | The stocked pond holds only fish that were caught; the player's picks are stocked, listed once and at most `POND_MAX` |
 | `claims-within-earned` | Achievement and fish journal rewards never claimed beyond what was earned |
 | `valid-save` | Save version 2, plain JSON, no NaN/Infinity |
 | `nail-cap` | Gold nails bought today never pass the Blacksmith's daily cap |
@@ -382,6 +384,14 @@ runs only as-is vs calibrated on 6 seeds.
 - `.github/workflows/sim-batch.yml` (started by hand: Actions > "sim batch" > Run workflow, choose `smoke` or `standard`, optional seeds/days): runs the batch, puts the Markdown report in the run summary and uploads `sim/out/` as the `sim-batch-report` artifact. Fails only on invalid states, deadlocks or save reload failures.
 - The browser checks (`browser:*`) need a server and Chromium; they stay a manual gate before refactors.
 
+## The stocked farm pond (Dec 25)
+
+Gus stocks the farm's own pond with kinds of fish already caught: `actStockFish(kind)` takes `POND_COST` (by rarity, `00_config.js`) in fishing tokens, once per kind, 6,350 for all 20. `pondShown()` says which swim now (at most `POND_MAX`), `actPondMode` and `actPondPick` let the player choose. Looks only: nothing reads `st.pondFish` but the pond itself. The fish on screen are scene code (`05b_pond.js`).
+
+Mounted fish (`actBuyMount(kind)`, `MOUNT_COST` by rarity, 4,960 for one of each) are farm decor for the same tokens, as many as wanted. They use the prizes' stock (`festOwn.mount_<kind>`), so placing, moving and putting away follow the existing decor rules. With every caught kind stocked, the same system buys at most `mountsPerVisit` a visit, one of each kind (metrics `mounts`, `mountTokens`). Covered by `test/mounted-fish.test.js`.
+
+`--systems approved,pond` lets the players buy them (not in `approved`: buying is a choice, and a player who never does is valid). `visitChance` = chance per session at the pond, `kindsPerVisit`, `tokenReserve`, and `afterGear`: `true` waits until every rod and boost is bought, `false` buys pond fish as soon as the tokens are there. The Idle Checker doesn't fish, so it never applies. Metrics: `pondKinds`, `pondTokens`, `fishTokensLeft`, `pondFullDay`. Covered by `test/pond.test.js`.
+
 ## Limitations (after Phase 3D)
 
 - **Still scene-only (not callable headless):** the wishing fountain's build, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; Phase 3C and 3D the Build-mode producers, the Market Wagon, the mine, the Jeweler and the Museum; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)
@@ -390,6 +400,7 @@ runs only as-is vs calibrated on 6 seeds.
 - **Letters (Rob, Dec 23):** the gift of a new heart is no longer paid with the order. It waits as a letter (`st.mail`, oldest first) and `actOpenLetter` pays it once. The simulated players open every waiting letter right after the crops, so a gift comes a little later than before; the gifts are the same. In reports their gold is on its own line, `friendship letters`; before, it was inside `villager orders`. The walk itself is scene code. Covered by `test/mail.test.js`, `test/dash-walk.test.js` (his walk, on a stubbed farm), the `mail` invariant and the `letter-open` browser cases.
 - **Orders of the new villagers (Rob, Dec 24):** Tatters (level 5), Dash (level 6), Vivi (level 10) and Lark share the orders with the first five: same pace, amounts and pay, their own likes and heart gifts. Who asks is `vOn` in `makeOrder`, a test on the save, so the simulated farm has them too. Lark orders once he has arrived (`st.larkIn`); the simulated farm, where nobody arrives, has him from its second season. Dash doesn't ask while a letter waits. Where they wait is scene code (`src/js/09e_own_orders.js`). Covered by `test/own-orders.test.js`.
 - **Tatters the scarecrow (Rob, Dec 24):** his post is only for show. He turns up on the open farm, not in a rule, so the simulated farm never has him or the one tile his post takes (`st.tatIn`, `st.bpos.tatters`). `test/tatters.test.js` covers his post, tomorrow's weather and his hops.
+- **Quill the keeper of records (Rob, Dec 24):** he orders like the other new villagers while the Museum is placed (`on` in `VILLS`), on the simulated farm too. His walks by the Museum and the ribbon he hands over with a Book prize or a wing keepsake are only for show (`st.quillIn`); the claims are unchanged. Covered by `test/quill.test.js` and `test/own-orders.test.js`.
 - **Lark the fiddler (Rob, Dec 24):** his stump and his songs are only for show, like Tatters' post: he comes to the open farm once it has been in two seasons, and picks which season's song plays. The simulated farm never has him (`st.larkIn`, `st.bpos.lark`, `st.heard`, `st.song`). Covered by `test/lark.test.js`.
 - **Vivi the painter (Rob, Dec 24):** her easel and picture mode are only for show: she comes to the open farm at level 10, and tapping her opens picture mode. The simulated farm never has her at her easel (`st.viviIn`, `st.bpos.easel`). Covered by `test/vivi.test.js`.
 - **50 plots (Rob, Dec 23):** the last expansion gives 4 plots instead of 6, at the same price and level, so a whole farm has `PLOT_MAX` = 50, what two sprinklers cover. A save with 52 gives 2 back when it loads (`plotsTrim` in 03_state.js, `test/plots-cap.test.js`). Batches run before this have 52.
