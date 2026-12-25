@@ -126,8 +126,16 @@ const giftText=g=>[g.recipe&&'Recipe: '+RECIPES[g.recipe].name,g.gold&&g.gold+' 
 /* Letters (Rob, Dec 23): a new heart's gift comes by mail. st.mail = the unopened letters, oldest first, [{who, h}] (h = the heart). Opening one hands over its gift (actOpenLetter, 04b_rules.js).
    The mailbox is the red one painted on the farmhouse (09b_mail.js). */
 const mailN=()=>(G.st.mail||[]).length;
-// returns the hearts newly reached; their gifts wait in the mailbox
-function frGain(id,crop){const st=G.st;if(!st.friend)st.friend={};const h0=hearts(id),add=Math.round((vill(id).likes.includes(crop)?FR_LIKED:FR_ORDER)*(1+pb('fr')+jb('catfish')));st.friend[id]=frPts(id)+add;const ups=[];for(let h=h0+1;h<=hearts(id);h++){(st.mail=st.mail||[]).push({who:id,h});ups.push(h)}if(ups.length)achCheck();return{add,ups}}
+/* Goods from friends at max hearts (Rob, Dec 24): points keep counting past the last heart, and every GIFT_PTS of them bring a letter with goods, {who, k, n}, in the same mailbox.
+   n = 3 of one good, 2 of a dear one. The goods are picked by giftGoods (04b_rules.js). */
+const GIFT_PTS=400,GIFT_N=3,GIFT_N_DEAR=2,GIFT_DEAR=500/* gold */,
+  FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.',dash:'Extra delivery. From me this time!',tatters:'A small bundle, tied with straw.',lark:'Mm. Thought of you.',quill:'Filed under: friends.'};
+const giftsAt=p=>Math.max(0,Math.floor((p-HEART_PTS[4])/GIFT_PTS));/* letters with goods earned with p points */
+/* what a letter holds, as giveGift takes it, with its line t */
+const letterGift=m=>m.k?{items:{[m.k]:m.n},t:FR_THANKS[m.who]||'A little thank you.'}:FR_GIFTS[m.who][m.h-1];
+// returns the hearts newly reached and the goods sent by a friend at max hearts; both wait in the mailbox
+function frGain(id,crop){const st=G.st;if(!st.friend)st.friend={};const h0=hearts(id),g0=giftsAt(frPts(id)),add=Math.round((vill(id).likes.includes(crop)?FR_LIKED:FR_ORDER)*(1+pb('fr')+jb('catfish')));st.friend[id]=frPts(id)+add;const ups=[];for(let h=h0+1;h<=hearts(id);h++){(st.mail=st.mail||[]).push({who:id,h});ups.push(h)}
+  const gift=giftsAt(frPts(id))>g0?friendGift(id):null;if(ups.length)achCheck();return gift?{add,ups,gift}:{add,ups}}
 const GOODS={bread:{name:'Bread',pl:'fresh bread',sell:90,xp:12,seedCost:0},flour:{name:'Flour',pl:'flour',sell:3,xp:1,seedCost:0}/* Dec 21 (Rob, option B): flour sells for 3 in the bin (same as wheat); Bruno pays FLOUR_ORDER_PAY a flour */};
 const ITEM=k=>CROPS[k]||GOODS[k];
 /* ---- fish journal bonuses (Rob's idea, Dec 13): each species unlocks a small permanent bonus; tiers at 1/3/5/10/20 caught [amounts are guesses] ---- */

@@ -39,7 +39,7 @@ test('Dash does not order while a letter waits', () => {
 
 test('likes and gifts name real things, five gifts each, and they order for normal amounts and pay', () => {
   const { a } = farm(12);
-  for (const v of a.VILLS) { assert.strictEqual(a.FR_GIFTS[v.id].length, 5, v.id); for (const k of v.likes) assert.ok(a.ITEM(k), `${v.id} ${k}`);
+  for (const v of a.VILLS) { assert.strictEqual(a.FR_GIFTS[v.id].length, 5, v.id); assert.ok(a.FR_THANKS[v.id], v.id); for (const k of v.likes) assert.ok(a.ITEM(k), `${v.id} ${k}`);
     for (const g of a.FR_GIFTS[v.id]) { assert.ok(g.t); Object.keys(g.seeds || {}).forEach((k) => assert.ok(a.CROPS[k], k)); Object.keys(g.items || {}).forEach((k) => assert.ok(a.ITEM(k), k)); } }
   for (const v of a.VILLS.filter((x) => x.own)) assert.deepStrictEqual([v.qty, v.gold, v.xp], [undefined, undefined, undefined], v.id);
 });
