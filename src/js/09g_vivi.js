@@ -63,7 +63,7 @@ function picFrame(img,w,h,k){const W=Math.ceil(w/k)+PIC_B*2,H=Math.ceil(h/k)+PIC
   /* the name on a little plate */const fs=10,pw=62,ph=13,px=Math.round((W-pw)/2),py=H-PIC_F+5;R(px,py,pw,ph,'#5c3b2b');R(px+1,py+1,pw-2,ph-2,'#f3dfb4');R(px+1,py+1,pw-2,1,'#fff4d6');
   x.fillStyle='#4a2f22';x.font=fs*k+'px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText('FarmerJack',(px+pw/2)*k,(py+ph/2+.5)*k);return cv}
 /* how this device keeps a picture: 'share' = the phone's own sheet, 'file' = a download, '' = neither (the Android app has no way to pass a file on) */
-function picWay(f){const app=!!(window.androidBridge||(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())),touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);let can=false;try{can=!!(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]}))}catch(e){}
+function picWay(f){const app=!!(/; wv\)/.test(navigator.userAgent)||window.androidBridge||(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())),touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);let can=false;try{can=!!(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]}))}catch(e){}
   return can&&(touch||app)?'share':app?'':'file'}
 function picFile(f){const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 Object.assign(UI.prototype,{
@@ -82,7 +82,7 @@ Object.assign(UI.prototype,{
   /* each frame: whatever came up meanwhile is hidden too; a panel that opens by itself ends picture mode */
   picTick(){const P=this.pic;if(!P)return;if(this.modal||this.leaving||G.deco||this.book||!G.farm.sys.isActive()){this.picShut();return}
     const id=this.cameras.main.id,own=new Set([P.z,...(P.busy?[]:[P.x,P.snap,this.gH,this.gC]),P.flash,P.photo&&P.photo.dim,P.photo&&P.photo.c,P.photo&&P.photo.b,this.star,...(this.wxObjs||[])]);if(this.gStepOf()!=='vivi'){own.delete(this.gH);own.delete(this.gC)}
-    this.children.list.forEach(o=>{const hide=!own.has(o),h=P.hid.has(o);if(hide&&!h&&!(o.cameraFilter&id)){o.cameraFilter|=id;P.hid.add(o)}else if(!hide&&h){o.cameraFilter&=~id;P.hid.delete(o)}});G.farm.picHide()},
+    this.children.list.forEach(o=>{const hide=!own.has(o)&&!o.guard/* hidden, it would let the second tap of a double tap through */,h=P.hid.has(o);if(hide&&!h&&!(o.cameraFilter&id)){o.cameraFilter|=id;P.hid.add(o)}else if(!hide&&h){o.cameraFilter&=~id;P.hid.delete(o)}});G.farm.picHide()},
   gStepOf(){return gStep()&&G.st.gd?G.st.gd.id:null},
   /* click: the buttons go, the next frame is the picture */
   picSnap(){const P=this.pic;if(!P||P.busy||P.photo)return;P.busy=true;P.on.clear();this.tweens.killTweensOf(P.snap);P.snap.setScale(1);Snd.shutter();haptic(12);this.picTick();
@@ -94,9 +94,11 @@ Object.assign(UI.prototype,{
   picPhoto(cv,file){const P=this.pic,u=v=>this.u(v),way=picWay(file),k='vivipic',T_=this.textures;if(T_.exists(k))T_.remove(k);T_.addCanvas(k,cv).setFilter(Phaser.Textures.FilterMode.LINEAR);
     const bot=way?u(74):u(6),top=way?u(66):u(6),im=this.add.image(0,0,k),dim=this.add.rectangle(0,0,this.W,this.H,0x1e1414,way?.72:1).setOrigin(0).setDepth(88).setInteractive(),c=this.add.container(this.W/2,top+(this.H-top-bot)/2,[im]).setDepth(89);
     let one=null;dim.on('pointerdown',p=>{p.__ui=p.downTime;one=one&&one.isDown&&one!==p?null:p});dim.on('pointerup',p=>{if(!way&&one===p&&p.upTime-p.downTime<400&&Math.hypot(p.x-p.downX,p.y-p.downY)<u(8))this.picDrop(true)});const sc=Math.min((this.W-u(way?20:8))/im.width,(this.H-top-bot)/im.height,1);c.setScale(sc*1.12).setAngle(-1.5);this.tweens.add({targets:c,scale:sc,angle:0,duration:320,ease:'Back.Out'});
-    P.photo={dim,c,k,b:way?this.button(this.W/2,this.H-u(38),u(150),u(44),{label:'Save',size:16,style:'btnP',color:'#193d21',pitch:1.2,onTap:()=>this.picSave(file,way)}).setDepth(90):null};P.snap.setVisible(false);
+    /* the second tap of a double tap on the shutter must not close the picture or save it: for a moment only the X answers */const g=this.add.zone(0,0,this.W,this.H).setOrigin(0).setDepth(90.5).setInteractive();g.guard=1;g.on('pointerdown',p=>p.__ui=p.downTime);this.onceShown(()=>setTimeout(()=>{if(g.scene)g.destroy()},600));
+    P.photo={dim,c,k,g,b:way?this.button(this.W/2,this.H-u(38),u(150),u(44),{label:'Save',size:16,style:'btnP',color:'#193d21',pitch:1.2,onTap:()=>this.picSave(file,way)}).setDepth(90):null};P.snap.setVisible(false);
     P.x.setDepth(91).onTap=()=>this.picDrop(true);if(!way)this.tweens.add({targets:P.x,alpha:0,delay:1500,duration:300,onComplete:()=>P.x.setVisible(false)});gEv('snap',this)},
-  picDrop(back){const P=this.pic,f=P&&P.photo;if(!f)return;P.photo=null;[f.dim,f.c,f.b].forEach(o=>o&&o.destroy());this.textures.remove(f.k);if(!back)return;P.snap.setVisible(true);this.tweens.killTweensOf(P.x);P.x.setScale(1).setAlpha(1).setVisible(true).setDepth(87).onTap=()=>this.picShut();this.tapGuard()},
-  picSave(file,way){const done=()=>{const f=this.pic&&this.pic.photo;if(f&&f.b&&f.b.label)f.b.label.setText('Saved!')};if(way==='file'){picFile(file);done();return}
-    navigator.share({files:[file]}).then(done,e=>{/* closed without choosing: nothing to say */if(e&&e.name==='AbortError')return;picFile(file);done()})}
+  picDrop(back){const P=this.pic,f=P&&P.photo;if(!f)return;P.photo=null;[f.dim,f.c,f.b,f.g].forEach(o=>o&&o.destroy());this.textures.remove(f.k);if(!back)return;P.snap.setVisible(true);this.tweens.killTweensOf(P.x);P.x.setScale(1).setAlpha(1).setVisible(true).setDepth(87).onTap=()=>this.picShut();this.tapGuard()},
+  picSave(file,way){const f=this.pic&&this.pic.photo;if(!f||f.busy)return;const done=()=>{if(this.pic&&this.pic.photo===f&&f.b&&f.b.label)f.b.label.setText('Saved!')};if(way==='file'){picFile(file);done();return}
+    f.busy=true;/* one sheet at a time */
+    navigator.share({files:[file]}).then(done,e=>{/* closed without choosing, or a sheet is still open: nothing to say */if(e&&(e.name==='AbortError'||e.name==='InvalidStateError'))return;picFile(file);done()}).finally(()=>{f.busy=false})}
 });

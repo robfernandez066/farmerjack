@@ -1,7 +1,8 @@
 /* frames of the redesigned menus (01_art.js) */
 const UI2=new Set(['pnl2','hdr2','ftr2','card2','card2Sel','strip2','tag2','tag2G','tag2R','tab2','tab2On','btnP','btnA','btnAd','btnN','btnD','btnX2','btnQ']),HDR_H=56,SELL_H=98,WHO_H=72; /* panel header and sell controls height, in u() */
 class BaseUI extends Phaser.Scene{
-  init(){this.events.off('update',this.gTick,this);this.events.on('update',this.gTick,this);this.gC=null;this.gH=null;this.gK=null}
+  init(){this.events.off('update',this.gTick,this);this.events.on('update',this.gTick,this);this.gC=null;this.gH=null;this.gK=null;
+    /* a note still waiting for its turn when the screen was turned: its timer went with the old run, so it is asked for again */const n=G.noteOf;if(G.notePend===1&&n&&n.key===this.sys.settings.key)this.gNote(n.m,n.who)}
   /* guide box + hand for the current step, in whichever scene the step belongs to */
   gTick(){const st=G.st;if(!st||!this.W)return;const s=gStep(),g=st.gd,key=this.sys.settings.key,u=v=>this.u(v);
     if(!this.gC){this.gC=this.add.container(0,0).setDepth(52).setVisible(false);this.gH=this.img(0,0,'hand',1).setVisible(false).setDepth(96).setOrigin(.4,0);this.gBob=0}
@@ -18,7 +19,7 @@ class BaseUI extends Phaser.Scene{
   gPt(s){if(s.at)return s.at(this);if(s.wp){const p=s.wp();return p&&G.farm?G.farm.toScreen(p[0],p[1]):null}return null}
   /* the short cozy note that ends a guide: waits for any open popup to close first */
   /* who: their portrait beside the words */
-  gNote(m,who){G.notePend=1;const go=()=>{if(!this.sys.isActive()||this.leaving||this.modal||this.pic){this.time.delayedCall(300,go);return}const u=v=>this.u(v),w=Math.min(this.W-u(40),u(300)),pw=who?u(76):0,px=pw?pw+u(12):0,tw=w-u(44)-px,t0=this.txt(0,0,m,15,'#4a2f22',{wrap:tw}),th=Math.max(t0.height,pw),h=th+u(100);t0.destroy();
+  gNote(m,who){G.notePend=1;G.noteOf={m,who,key:this.sys.settings.key};const go=()=>{if(!this.sys.isActive()||this.leaving||this.modal||this.pic){this.time.delayedCall(300,go);return}const u=v=>this.u(v),w=Math.min(this.W-u(40),u(300)),pw=who?u(76):0,px=pw?pw+u(12):0,tw=w-u(44)-px,t0=this.txt(0,0,m,15,'#4a2f22',{wrap:tw}),th=Math.max(t0.height,pw),h=th+u(100);t0.destroy();
       const fin=()=>{this.closeModal();G.notePend=0;if(G.ui)G.ui.hintAt=Date.now();gNext()};
       const c=this.openModal(w,h,c=>{const y=-h/2+u(30)+th/2;c.add(this.txt(px/2,y,m,15,'#4a2f22',{wrap:tw}));if(who)c.add(this.portrait(-w/2+u(22)+pw/2,y,who,1,pw));c.add(this.button(0,h/2-u(34),u(120),u(42),{label:'Got it',style:'btnG',size:16,onTap:fin}))},{onClose:fin,lock:true,keep:true});G.notePend=c};this.time.delayedCall(450,go)}
 
@@ -124,7 +125,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
   /* runs once what was just made has been drawn, so a slow phone gets the same time to see it */
   /* the second tap of a double tap must not press what was under a panel that just closed: that one spot takes no taps for a moment.
      An invisible zone on top, so buttons and the world below both stay quiet */
-  tapGuard(){const p=this.input.activePointer;if(!p)return;const z=this.add.zone(p.x,p.y,this.u(80),this.u(56)).setDepth(999).setInteractive();z.on('pointerdown',q=>q.__ui=q.downTime);this.onceShown(()=>setTimeout(()=>{if(z.scene)z.destroy()},600))/* real time from when the panel is gone: a slow phone handles the tap late */}
+  tapGuard(){const p=this.input.activePointer;if(!p)return;const z=this.add.zone(p.x,p.y,this.u(80),this.u(56)).setDepth(999).setInteractive();z.guard=1;z.on('pointerdown',q=>q.__ui=q.downTime);this.onceShown(()=>setTimeout(()=>{if(z.scene)z.destroy()},600))/* real time from when the panel is gone: a slow phone handles the tap late */}
   onceShown(fn){const E=this.game.events;E.once('postrender',()=>E.once('postrender',fn))}
   /* Rob (Dec 22): a panel that redraws itself after a tap (bake, sell, next page) swaps in place, with no close/open animation. Call right after closeModal(true) */
   still(fn){(this.lastM||[]).forEach(x=>{if(x&&x.scene){this.tweens.killTweensOf(x);x.destroy()}});this.lastM=null;this.swap=true;try{return fn()}finally{this.swap=false}}
