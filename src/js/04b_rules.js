@@ -87,7 +87,7 @@ function actFulfilOrder(mul=1){const st=G.st,o=st.order;if(!o||orderLines(o).som
 /* Open the oldest letter in the mailbox: the gift of that heart (FR_GIFTS), or the goods a friend sent, are handed over now, once. */
 function actOpenLetter(){const m=(G.st.mail||[]).shift();if(!m)return{ok:false,why:'none'};const g=letterGift(m);giveGift(g);return m.k?{ok:true,who:m.who,k:m.k,n:m.n,g}:{ok:true,who:m.who,h:m.h,g}}
 /* What friends at max hearts send (Rob, Dec 24): finished goods and Greenhouse crops the player can make right now; a crop while there are none. */
-const giftGoods=()=>{const L=[RECIPES,CREAM_R,LOOM_R,TAILOR_R,EXO].flatMap(R=>Object.keys(R)).filter(k=>canMake(k));return L.length?L:Object.keys(CROPS).filter(k=>canMake(k))};
+const giftGoods=()=>{const L=[...new Set([RECIPES,CREAM_R,LOOM_R,TAILOR_R,EXO].flatMap(R=>Object.keys(R)))]/* cheese and butter are in two tables */.filter(k=>canMake(k));return L.length?L:Object.keys(CROPS).filter(k=>canMake(k))};
 /* A letter with a few of one of them (called by frGain). */
 function friendGift(who){const st=G.st,L=giftGoods(),k=L[grand()*L.length|0],n=ITEM(k).sell>=GIFT_DEAR?GIFT_N_DEAR:GIFT_N;(st.mail=st.mail||[]).push({who,k,n});return{k,n}}
 /* A farm from before these letters may have thousands of points past the last heart. It gets one letter, from its best friend, not one for every GIFT_PTS;

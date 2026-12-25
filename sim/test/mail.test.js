@@ -69,6 +69,9 @@ test('no goods the player cannot make, Greenhouse crops only with a Greenhouse, 
   s.st.deco.push({ k: 'greenhouse', c: 0, r: 0, s: [] });
   assert.ok(Object.keys(a.EXO).every((k) => a.giftGoods().includes(k)));
   s.st.mill.built = true;
+  s.st.barn.built = true; s.st.kitch.built = true; s.st.deco.push({ k: 'creamery', c: 0, r: 0 });
+  assert.ok(a.giftGoods().includes('cheese'));
+  assert.strictEqual(new Set(a.giftGoods()).size, a.giftGoods().length, 'each good once, so all are equally likely');
   for (const k of ['flour', 'egg', 'milk', 'wool', 'wheat']) assert.ok(!a.giftGoods().includes(k), k);
 });
 
