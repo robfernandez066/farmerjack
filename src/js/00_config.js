@@ -105,7 +105,8 @@ const VILLS=[
      One who doesn't talk has no lines. To add one: a row here, one in FR_GIFTS, one in OWN_SPOT, and a portrait. */
   {id:'dash',key:'dash48',name:'Dash',lv:6,own:1,likes:['strawberry','blueberry','apple','milk','bread','muffin','cocoa'],bye:['No sweat! Gotta run!','Next round, then!'],thx:"You're the best!",q:'"Got any {pl}? I\'m starving and I\'ve six more stops!"'},
   {id:'tatters',key:'tat50',name:'Tatters',lv:5/* SEASON_UNLOCK, when he arrives */,own:1,likes:['corn','pumpkin','sunflower','wheat','wool','cloth','rug']},
-  {id:'lark',key:'lark51',name:'Lark',on:()=>G.st.level>=SEASON_UNLOCK&&(!!G.st.larkIn||!G.st.heard&&sdIdx()>=SEASON_DAYS)/* once he has come. A farm without st.heard was never opened in the game (the simulator): there he counts as here from its second season */,own:1,likes:['stew','cornbread','pie','butter','egg','apple','corn'],bye:['No hurry.','Mm. Later, then.'],thx:'Mm. Kind of you.',q:'"Mm. Some {pl} would sit well tonight."'}];
+  {id:'lark',key:'lark51',name:'Lark',on:()=>G.st.level>=SEASON_UNLOCK&&(!!G.st.larkIn||!G.st.heard&&sdIdx()>=SEASON_DAYS)/* once he has come. A farm without st.heard was never opened in the game (the simulator): there he counts as here from its second season */,own:1,likes:['stew','cornbread','pie','butter','egg','apple','corn'],bye:['No hurry.','Mm. Later, then.'],thx:'Mm. Kind of you.',q:'"Mm. Some {pl} would sit well tonight."'},
+  {id:'quill',key:'quill52',name:'Quill',on:()=>hasMuseum()/* he lives by the Museum (09f_quill.js) and is away while it is in storage */,own:1,likes:['coffee','vanilla','custard','honeycake','cheese','sweater','preserve'],bye:['Quite all right.','I shall make a note.'],thx:'Noted. Splendid.',q:'"Might I trouble you for {pl}? For the records."'}];
 /* who lives on the farm and orders; who counts for the Best Friends achievement and the Book's Friends page (not the new ones, for now) */
 const vOn=v=>v.on?v.on():v.lv<=G.st.level,BEST_V=VILLS.filter(v=>!v.own);
 const vill=id=>VILLS.find(v=>v.id===id)||VILLS[0];
@@ -120,7 +121,8 @@ const FR_GIFTS={
   /* The new ones: the size of Fern's gifts. What Tatters writes is what lies in the envelope: he doesn't talk */
   dash:[{seeds:{strawberry:6},t:'These fell out of my bag. Finders keepers!'},{gold:120,t:'Tips! I\'m sharing.'},{items:{bread:2},t:'Still warm. I ran.'},{gold:250,t:'Best stop on my route.'},{gold:600,xp:120,t:'You\'re my favourite address.'}],
   tatters:[{seeds:{corn:10},t:'A handful of seeds, wrapped in a leaf.'},{gold:120,t:'Coins in a knotted rag.'},{seeds:{pumpkin:4},t:'Seeds, and one crow feather.'},{gold:250,t:'A patched little purse.'},{gold:600,xp:120,t:'A straw heart, tied with twine.'}],
-  lark:[{items:{cornbread:2},t:'Mm. Supper\'s on me.'},{gold:120,t:'For the tune you hummed.'},{gold:250,t:'Played at a wedding. Share and share.'},{items:{stew:2},t:'Still hot. Mind the pot.'},{gold:600,xp:120,t:'Mm. This farm sings.'}]};
+  lark:[{items:{cornbread:2},t:'Mm. Supper\'s on me.'},{gold:120,t:'For the tune you hummed.'},{gold:250,t:'Played at a wedding. Share and share.'},{items:{stew:2},t:'Still hot. Mind the pot.'},{gold:600,xp:120,t:'Mm. This farm sings.'}],
+  quill:[{gold:120,t:'A small entry in your favour.'},{items:{honeycake:2},t:'Do try these. Exquisite.'},{gold:250,t:'For services to the record.'},{items:{coffee:2},t:'I could not finish a ledger without it.'},{gold:600,xp:120,t:'Recorded: one dear friend.'}]};
 const frPts=id=>(G.st.friend&&G.st.friend[id])||0;
 const hearts=id=>{const p=frPts(id);let h=0;while(h<5&&p>=HEART_PTS[h])h++;return h};
 const learned=r=>(!RECIPES[r].learn||hearts(RECIPES[r].learn)>=3)&&(!RECIPES[r].lv||G.st.level>=RECIPES[r].lv);
@@ -132,7 +134,7 @@ const mailN=()=>(G.st.mail||[]).length;
 /* Goods from friends at max hearts (Rob, Dec 24): points keep counting past the last heart, and every GIFT_PTS of them bring a letter with goods, {who, k, n}, in the same mailbox.
    n = 3 of one good, 2 of a dear one. The goods are picked by giftGoods (04b_rules.js). */
 const GIFT_PTS=400,GIFT_N=3,GIFT_N_DEAR=2,GIFT_DEAR=500/* gold */,
-  FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.',dash:'Extra delivery. From me this time!',tatters:'A small bundle, tied with straw.',lark:'Mm. Thought of you.'};
+  FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.',dash:'Extra delivery. From me this time!',tatters:'A small bundle, tied with straw.',lark:'Mm. Thought of you.',quill:'Filed under: friends.'};
 const giftsAt=p=>Math.max(0,Math.floor((p-HEART_PTS[4])/GIFT_PTS));/* letters with goods earned with p points */
 /* what a letter holds, as giveGift takes it, with its line t */
 const letterGift=m=>m.k?{items:{[m.k]:m.n},t:FR_THANKS[m.who]||'A little thank you.'}:FR_GIFTS[m.who][m.h-1];

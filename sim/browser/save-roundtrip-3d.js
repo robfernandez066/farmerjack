@@ -19,7 +19,7 @@ const { runPlayer } = require('../lib/player');
 const { loadProfile } = require('../lib/config');
 const { systemsFor } = require('../lib/systems');
 
-const BOOT = ['camX', 'camY', 'zoom', 'login', 'ped.next'];
+const BOOT = ['camX', 'camY', 'zoom', 'login', 'ped.next', 'quillIn' /* he comes with the Museum when the farm opens (09f_quill.js) */];
 const isBoot = (p) => BOOT.some((k) => p === k || p.startsWith(k + '.'));
 const J = (x) => JSON.stringify(x);
 const LATER_BY = 25 * 60 * MIN; // past the next midnight ET, when the market's new crates come
