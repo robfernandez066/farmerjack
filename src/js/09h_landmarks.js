@@ -1,35 +1,37 @@
 /* ================= TOWN LANDMARKS ================= */
 /* The big buildings of LANDMARKS (03_state.js) on the farm and their panel. Each is a placed piece (DECO lm) that is drawn in three stages:
    frame 0 = the site, 1 = under construction, 2 = the building. The rules are actPlaceDeco, actLandmarkGive and actLandmarkDone (04b_rules.js).
-   Art: sprites/v59, a sheet a landmark and its 32 x 32 icon. New art for one: put it in under the same key with the same frames and set its row in LIGHTS (01b_lights.js),
-   and LM_CLOCK, LM_STAGE or LM_TURN below where they fit it.
-   Clock Tower: hands that tell the time. Bandstand: Lark plays there in the evening. Observatory: frames 2 to 5 = the dome opens for the night. Carousel: it turns. */
+   Art: Rob's (Dec 25), sprites/v59, a sheet a landmark and its 32 x 32 icon. New art for one: put it in under the same key with the same frames and set its row in LIGHTS
+   (01b_lights.js), and LM_CLOCK, LM_STAGE or LM_TURN below where they fit it.
+   Clock Tower: hands that tell the time. Bandstand: Lark plays there in the evening, and it wears bunting on festival days. Observatory: frames 2 to 5 = the dome opens for the
+   night. Carousel: frames 2 to 9 = one turn. */
 /* the clock's face in its picture: middle of the dial, length of the hour and the minute hand, all in art pixels */
-const LM_CLOCK={x:64,y:66,hour:6,min:9};
-/* where Lark's stump stands on the bandstand, in art pixels, and the hours he plays there */
-const LM_STAGE={x:64,y:98,from:17,to:22};
-/* the carousel's turn: a sheet of its own, fetched when a farm has the carousel; its first frame is frame 2 of the building */
-const LM_TURN={key:'lm_carousel_turn',frames:48,ms:170};
-const LM_DOME=180/* ms a frame */;
-function loadLmArt(L){DECO.filter(d=>d.lm).forEach(d=>{L.spritesheet(d.k,`sprites/v59/${d.k}.png`,{frameWidth:128,frameHeight:d.fh});L.image(d.icon,`sprites/v59/icon_${d.k}.png`)})}
+const LM_CLOCK={x:63,y:52,hour:4,min:6,ink:'#62442f'};
+/* Lark on the bandstand: where his stump stands and how far down the roof reaches in front of him, in art pixels; the hours he plays there */
+const LM_STAGE={x:64,y:104,roof:68,from:17,to:22};
+const LM_TURN={from:2,frames:8,ms:300},LM_DOME=275/* ms a frame */;
+function loadLmArt(L){DECO.filter(d=>d.lm).forEach(d=>{L.spritesheet(d.k,`sprites/v59/${d.k}.png`,{frameWidth:128,frameHeight:128});L.image(d.icon,`sprites/v59/icon_${d.k}.png`)});L.image('lm_band_fest','sprites/v59/lm_band_fest.png')}
 /* the picture a landmark shows now. One that is only held in hand (not started yet) shows what it will be */
 const lmFrame=o=>{const L=lmCur();if(!L||L.k!==o.k)return 2;return{fund:0,build:1,ready:2}[lmStage()]},
   /* the same, with the observatory's dome open at night */
   lmLook=(sc,o)=>{const f=lmFrame(o);return f===2&&decoOf(o.k).lm==='observ'&&(sc.glowA||0)>=.6?5:f};
 Object.assign(Farm.prototype,{
   lmSprite(o,d){const im=this.add.image((o.c+d.w/2)*T,(o.r+1)*T,d.sh,lmLook(this,o)).setScale(.5).setOrigin(.5,d.foot).setDepth(o.r*T+15),W=im.width,H=im.height,w=d.w*32;im.lm=o;
-    im.setInteractive(new Phaser.Geom.Rectangle((W-w)/2,H*.2,w,H*.8),Phaser.Geom.Rectangle.Contains);im.on('pointerdown',p=>{if(G.deco||G.ui.modal)return;p.__ui=p.downTime;this.holdArm(p,o,()=>{Snd.tap(.9);haptic();G.ui.openLandmark()})});if(d.lm==='clock')this.lmHands(im);if(d.lm==='carousel')this.lmTurn(im);return im},
+    im.setInteractive(new Phaser.Geom.Rectangle((W-w)/2,H*.2,w,H*.8),Phaser.Geom.Rectangle.Contains);im.on('pointerdown',p=>{if(G.deco||G.ui.modal)return;p.__ui=p.downTime;this.holdArm(p,o,()=>{Snd.tap(.9);haptic();G.ui.openLandmark()})});const more={clock:'lmHands',band:'lmBand',carousel:'lmTurn'}[d.lm];if(more)this[more](im);return im},
   /* q, a picture that belongs on the finished building im, follows it: at art pixel x,y, a hair in front of it. fn(on) runs before each frame */
   lmFollow(im,q,x,y,z,fn){const tick=()=>{const on=im.visible&&im.frame.name===2&&!im.parentContainer/* not on a group in hand */;q.setVisible(on);fn(on);if(on)q.setScale(im.scaleX,im.scaleY).setAlpha(im.alpha).setDepth(im.depth+z).setPosition(im.x+(x-im.width*im.originX)*im.scaleX,im.y+(y-im.height*im.originY)*im.scaleY)};
     tick();this.events.on('postupdate',tick);im.once('destroy',()=>{this.events.off('postupdate',tick);q.destroy()})},
   /* the clock tells the player's own time (dayHour): both hands are one small picture that follows the tower and is drawn again when the minute changes */
   lmHands(im){const N=LM_CLOCK.min*2+3,mid=LM_CLOCK.min+1,h=this.add.image(im.x,im.y,'__DEFAULT').setOrigin(.5);let at=-1;
     const draw=m=>{if(!this.textures.exists('lm_hands'))this.textures.createCanvas('lm_hands',N,N);const t=this.textures.get('lm_hands'),x=t.getContext();x.clearRect(0,0,N,N);const line=(turn,len,wide,c)=>{const a=turn*Math.PI*2,s=Math.sin(a),e=-Math.cos(a);x.fillStyle=c;for(let i=0;i<=len*2;i++){const X=Math.round(mid+s*i/2),Y=Math.round(mid+e*i/2);x.fillRect(X,Y,1,1);if(wide&&i<len*2)x.fillRect(X+(Math.abs(e)>=Math.abs(s)?1:0),Y+(Math.abs(e)>=Math.abs(s)?0:1),1,1)}};
-        line(m%60/60,LM_CLOCK.min,0,'#5b3b33');line(m/720,LM_CLOCK.hour,1,'#3d2b2e');x.fillStyle='#b1514a';x.fillRect(mid,mid,1,1);t.refresh();h.setTexture('lm_hands')};
+        line(m%60/60,LM_CLOCK.min,0,LM_CLOCK.ink);line(m/720,LM_CLOCK.hour,1,LM_CLOCK.ink);t.refresh();h.setTexture('lm_hands')};
     this.lmFollow(im,h,LM_CLOCK.x+.5,LM_CLOCK.y+.5,.006,on=>{if(!on)return;const m=Math.floor(dayHour()*60+1e-6);if(m!==at){at=m;draw(m)}})},
-  /* the turning picture lies over the carousel, which is cut to nothing meanwhile: its shadow, lights and taps stay as they are. Until the sheet is there, it stands still */
-  lmTurn(im){const K=LM_TURN,go=()=>{if(!im.active)return;const q=this.add.image(im.x,im.y,K.key,0).setOrigin(.5);let cut=false;this.lmFollow(im,q,im.width/2,im.height/2,.002,on=>{if(on!==cut){cut=on;if(on)im.setCrop(0,0,0,0);else im.setCrop()}if(on)q.setFrame(Math.floor(this.time.now/K.ms)%K.frames)})};
-    if(this.textures.exists(K.key)){go();return}const L=this.load,ev='filecomplete-spritesheet-'+K.key;L.once(ev,go);im.once('destroy',()=>L.off(ev,go));L.spritesheet(K.key,`sprites/v59/${K.key}.png`,{frameWidth:128,frameHeight:128});L.start()},
+  /* festival bunting, behind Lark so that his face stays free; the edge of the roof hangs in front of him */
+  lmBand(im){const mk=(k,f)=>this.add.image(im.x,im.y,k,f).setOrigin(.5),flags=mk('lm_band_fest'),roof=mk(im.texture.key,2).setCrop(0,0,im.width,LM_STAGE.roof);
+    this.lmFollow(im,flags,im.width/2,im.height/2,.005,on=>{if(on&&!festOn())flags.setVisible(false)});this.lmFollow(im,roof,im.width/2,im.height/2,.012,()=>{})},
+  /* the turning picture lies over the carousel, which is cut to nothing meanwhile: its shadow, lights and taps stay as they are */
+  lmTurn(im){const K=LM_TURN,q=this.add.image(im.x,im.y,im.texture.key,K.from).setOrigin(.5);let cut=false;
+    this.lmFollow(im,q,im.width/2,im.height/2,.002,on=>{if(on!==cut){cut=on;if(on)im.setCrop(0,0,0,0);else im.setCrop()}if(on)q.setFrame(K.from+Math.floor(this.time.now/K.ms)%K.frames)})},
   lmSpr(id){return(this.decoObjs||[]).find(s=>s.active&&s.lm&&decoOf(s.lm.k).lm===id)},
   /* every second: the picture follows the stage, so the building stands there on time without a tap. The dome opens and closes frame by frame */
   lmTick(){(this.decoObjs||[]).forEach(s=>{if(!s.lm||!s.active)return;const f=lmLook(this,s.lm),at=s.frame.name;if(at===f||s.dome&&s.dome.getOverallProgress()<1)return;if(at<2||f<2){s.setFrame(f);return}
@@ -49,7 +51,7 @@ Object.assign(UI.prototype,{
     const days=ms=>ms>=864e5?`${Math.floor(ms/864e5)}d`+(ms%864e5>=36e5?` ${Math.floor(ms%864e5/36e5)}h`:''):fmtT(ms),re=()=>{const p=L.pos();this.closeModal(true);this.still(()=>this.openLandmark(p))},
       /* a cost: its icon, its name, and where to get more */of=k=>k==='gold'?['coin','Gold',null]:k==='planks'?['iplank','Planks',this.srcGo('plank')]:k==='nails'?['inails','Nails',this.srcGo('nail')]:['item_'+k,ITEM(k).name,this.itemGo(k)];
     this.openPanel({title:'Landmarks',icon:'icMayorH',bodyH:u(12)+H+u(12),footH:foot?u(20)+GH:0,body:(c,b)=>{c0=c;const x0=-b.w/2+u(12),y0=b.y0+u(12),fits=y0+H<=b.y1-u(7),x1=b.w/2-u(fits?12:20),W=x1-x0,mx=(x0+x1)/2,bx=x1-u(8)-bw/2,room=bw+u(16);L=this.panelList(c,b,y0,b.y1-u(8),H);let y=0;
-        if(L_){const d=decoOf(L_.k),im=this.add.image(x0+u(52),y+IH/2,L_.k,2),tx=x0+u(104),mw=x1-tx-u(10),s=(IH-u(12))/d.fh;im.setScale(s);L.add([this.slice(mx,y+IH/2,W,IH,'strip2'),im,this.fitW(this.ntxt(tx,y+IH/2-u(strip?12:25),L_.name,16,N,{ox:0}),mw),this.fitW(this.ntxt(tx,y+IH/2+(strip?u(13):0),'Just for looks',14,GR,{ox:0}),mw),...(strip?[]:[this.fitW(this.ntxt(tx,y+IH/2+u(24),`Takes ${L_.days} days`,14,'#77634e',{ox:0}),mw)])]);y+=IH+G_;
+        if(L_){const d=decoOf(L_.k),im=this.add.image(x0+u(52),y+IH/2,L_.k,2),tx=x0+u(104),mw=x1-tx-u(10),s=(IH-u(12))/im.height;im.setScale(s);L.add([this.slice(mx,y+IH/2,W,IH,'strip2'),im,this.fitW(this.ntxt(tx,y+IH/2-u(strip?12:25),L_.name,16,N,{ox:0}),mw),this.fitW(this.ntxt(tx,y+IH/2+(strip?u(13):0),'Just for looks',14,GR,{ox:0}),mw),...(strip?[]:[this.fitW(this.ntxt(tx,y+IH/2+u(24),`Takes ${L_.days} days`,14,'#77634e',{ox:0}),mw)])]);y+=IH+G_;
           rows.forEach(k=>{const [ic,nm,src]=of(k),cy=y+RH/2;if(offer){this.goodsRow(L,x0,x1,cy,RH,ic,nm,null,u(100));L.add(this.ntxt(x1-u(14),cy,String(cost[k]),16,N,{ox:1}));y+=RH+G_;return}
             const got=lmGot(k),left=lmNeed(k)-got,n=lmGives(k),go=k!=='gold'&&!n&&left&&lmStands(L_.id)?src:null;this.goodsRow(L,x0,x1,cy,RH,ic,nm,`${got}/${lmNeed(k)}`,left?room:u(46),left?'#77634e':GR);
             if(!left){L.add(this.img(x1-u(26),cy,'recOk',1));y+=RH+G_;return}
