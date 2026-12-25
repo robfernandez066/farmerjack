@@ -298,7 +298,7 @@ class FishUI extends BaseUI{
       for(let j=0;j<bd.costs.length;j++)o.L.add(this.add.rectangle(tx+u(6)+j*u(17),cy+u(35),u(12),u(10),j<rk?0x74a958:0xd9c39a).setStrokeStyle(Math.max(1,Q),0x6e5338));
       if(cost==null){o.L.add([this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Max',14,o.GR)]);return}
       if(f.deal===k)o.L.add(this.ntxt(o.r1-u(12),cy-u(33),'20% off today',14,o.GR,{ox:1}));this.tokBtn(o,bx,cy+u(10),bw,'',null,cost,f.tok>=cost,'boost:'+k+rk,()=>this.buyBoost(k))})}
-  buyBoost(k){const f=G.st.fish,r=actBuyBoost(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();haptic(12);this.toast(`${BOOSTS[k].name} is now rank ${r.rank}!`);this.monAgain();this.refresh()}
+  buyBoost(k){const f=G.st.fish,r=actBuyBoost(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();haptic(12);this.toast(`${BOOSTS[k].name} is now rank ${r.rank}!`,{num:1});this.monAgain();this.refresh()}
   secLog(o){const f=G.st.fish,u=v=>this.u(v),bw=u(92),bx=o.r1-u(8)-bw/2,Q=this.q2(),mw=bx-bw/2-u(8)-o.tx;
     locKs(this.logLoc||fishLoc()).forEach((k,i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,y2=cy+u(12),n=f.log[k]||0,has=n>0,fd=FISH[k],J=JOURNAL[k],t=jTier(k),tc=jCl(k),im=this.img(o.ic,cy,'fish_'+k,1).setScale(this.crispSc(this.img32()*1.4)),when={rain:'Bites in the rain',night:'Bites at night',morn:'Bites in the morning'}[fd.cond];if(!has)im.setTintFill(0x6e5338);
       o.L.add([this.slice(o.mx,cy,o.W,o.RH,'card2'),im,this.txt(o.tx,cy-u(24),has?fd.name:'???',16,has?o.N:o.B,{ox:0})]);if(has)o.L.add(this.txt(o.r1-u(12),cy-u(24),RAR[fd.r].name,14,RAR_INK[fd.r],{ox:1}));
