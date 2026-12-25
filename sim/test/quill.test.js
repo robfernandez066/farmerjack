@@ -57,6 +57,14 @@ test('the Museum is moved: he walks over; something on his tile: he steps aside'
   w.farm.quillOpen(); w.walls.add('3,15'); w.run(8000); assert.notStrictEqual(w.at(), '3,15'); assert.notDeepStrictEqual([w.farm.quill.home.c, w.farm.quill.home.r], [3, 15]);
 });
 
+test('the Museum is moved while his order is open or Build is: he sets off within seconds, and at once when it covers him', () => {
+  const sets = [(w) => { w.farm.vil = { own: w.own }; }, (w) => { w.G.deco = {}; }];
+  for (const set of sets) for (let i = 0; i < 12; i++) {
+    const w = world({ st: { quillIn: 1 } }); w.on(); set(w); w.run(3000 + i * 700); Object.assign(w.G.st.deco[0], { c: 2, r: 14 }); let t = 0; while (!w.farm.quill.path.length && t < 60000) { w.run(50); t += 50; } assert.ok(t <= 5200, `${t}`);
+    const q = world({ st: { quillIn: 1 } }); q.on(); set(q); q.run(3000 + i * 700); q.walls.add('9,9'); t = 0; while (!q.farm.quill.path.length && t < 60000) { q.run(50); t += 50; } assert.ok(t <= 1500, `covered ${t}`);
+  }
+});
+
 test('the Museum goes into storage: he walks off the land; placed again, he walks back in', () => {
   const w = world({ st: { quillIn: 1 } }); w.on(); w.run(3000); const d = w.G.st.deco; w.G.st.deco = []; let a = 1; w.run(40000, (v) => { if (v) a = v.spr.alpha; }); assert.ok(!w.farm.quill && a < 0.3, `${a}`); assert.ok(!w.farm.vSpots.quill);
   w.G.st.deco = d; w.run(250); assert.ok(w.farm.quill && w.farm.quill.spr.alpha < 0.5); w.run(30000); assert.ok(w.farm.quill.mode === 'idle');
