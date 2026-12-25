@@ -265,10 +265,16 @@ const STATE = [
     },
   },
   {
-    id: 'mail', desc: 'The mailbox: each waiting letter is from a known villager, for a heart they have reached, and no letter is there twice',
+    id: 'mail', desc: 'The mailbox: each waiting letter is from a known villager, for a heart they have reached, and no such letter is there twice; or it brings goods in the set amount from a friend at max hearts',
     check: ({ api, st }) => {
       const out = [], seen = new Set();
       for (const m of st.mail || []) {
+        if (m.k) {
+          const g = api.ITEM(m.k);
+          if (!api.VILLS.some((v) => v.id === m.who) || api.hearts(m.who) < 5) out.push(`goods from ${m.who}, who is not at max hearts`);
+          if (!g || m.n !== (g.sell >= api.GIFT_DEAR ? api.GIFT_N_DEAR : api.GIFT_N)) out.push(`${m.n} ${m.k} in a letter`);
+          continue;
+        }
         const k = `${m.who}:${m.h}`;
         if (!api.FR_GIFTS[m.who] || !isInt(m.h) || m.h < 1 || m.h > api.hearts(m.who)) out.push(`letter ${k} without its heart`);
         if (seen.has(k)) out.push(`letter ${k} is in the mailbox twice`);
