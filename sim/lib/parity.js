@@ -25,6 +25,8 @@ const UI_ONLY = {
   'bpos.lark': 'where Lark put his stump when he arrived (scene)',
   heard: 'seasons whose songs Lark offers (scene)',
   song: 'the song picked with Lark (scene)',
+  viviIn: 'Vivi has arrived (scene, only for show)',
+  'bpos.easel': 'where Vivi put her easel when she arrived (scene)',
   hints: 'hint queue (UI)',
   hintQ: 'hint queue (UI)',
   guide: 'guide state (UI)',
