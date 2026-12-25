@@ -504,8 +504,8 @@ const WALK = (re, test) => `{const h=[];const w=o=>{if(!o||!o.list)return;o.list
 const UTAP = (re) => WALK(re, `c.label&&${re}.test(c.label.text.replace(/\\u200c/g,''))`);
 const FTAP = (re) => WALK(re, `!c.label&&${re}.test(String(c.onTap))`);
 const HALL_PRE = (hall) => (s) => { TOWN_PRE(s); s.made = { ...(s.made || {}), jam: 1 }; s.hall = hall; }; // Dec 22: the Old Grange Hall
-/* Town landmarks: switched off in the game, so each case opens them with trial costs (G.lmTest is never saved) */
-const LM_COST = { clock: { ore_copper: 40, ore_iron: 30 } }, LM_NEED = { gold: 200000, planks: 30, nails: 20, ore_copper: 40, ore_iron: 30 }, LM_ON = `__G.lmTest=${JSON.stringify(LM_COST)}`;
+/* Town landmarks */
+const LM_NEED = { gold: 200000, planks: 30, nails: 20, ore_copper: 20, ore_iron: 10 };
 const LM_PRE = (m) => (s) => {
   Object.assign(s, { level: 26, xp: 0, gold: 300000, made: { ...(s.made || {}), jam: 1 }, home: { ...(s.home || {}), tier: 4 }, land: ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'], study: { n: { crops: 6, harvest: 6, orders: 6 } } });
   s.hall = { cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, fest: 1, claimed: 1 };
@@ -594,24 +594,24 @@ Object.assign(CASES, {
     node: (x) => x.actHallOpen(),
   },
   'landmark-place': { // the site goes down from Build mode and costs nothing
-    pre: LM_PRE(null), setup: `${LM_ON};st.seenB={};['mill','coop','barn','kitch','greenhouse','museum','loom','tailor','creamery','bakery'].forEach(k=>st.seenB[k]=1)`, // Build mode marks the cards of its open tab as seen
+    pre: LM_PRE(null), setup: `st.seenB={};['mill','coop','barn','kitch','greenhouse','museum','loom','tailor','creamery','bakery'].forEach(k=>st.seenB[k]=1)`, // Build mode marks the cards of its open tab as seen
     run: `__G.ui.openLandmark();${UTAP('/^Choose a spot$/')};__G.ui.placeDecoAt(22,24)`,
-    node: (x) => { x.G.lmTest = LM_COST; return x.actPlaceDeco('lm_clock', 22, 24); },
+    node: (x) => x.actPlaceDeco('lm_clock', 22, 24),
   },
   'landmark-give-planks': {
-    pre: LM_PRE({ id: 'clock', need: LM_NEED, g: {}, end: 0, done: {} }), setup: `${LM_ON};st.lum.planks=12`,
+    pre: LM_PRE({ id: 'clock', need: LM_NEED, g: {}, end: 0, done: {} }), setup: `st.lum.planks=12`,
     steps: [{ eval: `__G.ui.openLandmark()` }, { wait: 300 }, { eval: TAP('/^Give ?12$/') }, { wait: 300 }],
-    node: (x) => { x.G.lmTest = LM_COST; return x.actLandmarkGive('planks', 12); },
+    node: (x) => x.actLandmarkGive('planks', 12),
   },
   'landmark-give-last': { // the last gift starts the building
-    pre: LM_PRE({ id: 'clock', need: LM_NEED, g: { ...LM_NEED, nails: 15 }, end: 0, done: {} }), setup: `${LM_ON};st.nails=9`,
+    pre: LM_PRE({ id: 'clock', need: LM_NEED, g: { ...LM_NEED, nails: 15 }, end: 0, done: {} }), setup: `st.nails=9`,
     steps: [{ eval: `__G.ui.openLandmark()` }, { wait: 300 }, { eval: TAP('/^Give ?5$/') }, { wait: 300 }],
-    node: (x) => { x.G.lmTest = LM_COST; return x.actLandmarkGive('nails', 5); },
+    node: (x) => x.actLandmarkGive('nails', 5),
   },
   'landmark-celebrate': {
-    pre: LM_PRE({ id: 'clock', need: LM_NEED, g: LM_NEED, end: 1, done: {} }), setup: LM_ON,
+    pre: LM_PRE({ id: 'clock', need: LM_NEED, g: LM_NEED, end: 1, done: {} }),
     steps: [{ eval: `__G.ui.openLandmark()` }, { wait: 300 }, { eval: UTAP('/^Celebrate$/') }, { wait: 300 }],
-    node: (x) => { x.G.lmTest = LM_COST; return x.actLandmarkDone(); },
+    node: (x) => x.actLandmarkDone(),
   },
   'drive-give-tier': {
     pre: HALL_PRE({ cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, claimed: 1 }), setup: `st.gold=12000`,

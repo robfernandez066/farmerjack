@@ -278,7 +278,6 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
      crops to grow for it, directly or as ingredients. Planted on a share of the plots nothing else needs (plotShare). */
   const HALL = a.HALL, hall = sys.hall ? { opened: 0, rooms: [] } : null; // days per room, for the report; the state is the game's st.hall
   const lm = sys.landmark ? { gates: {}, each: {} } : null, lmDay = (t) => +((t - t0) / DAY).toFixed(2); // town landmarks: days for the report
-  if (lm) s.G.lmTest = require('../config/landmarks-trial.json').goods;
   function hallWants() {
     if (!hall || !sys.hall.plansGoods || (st().hall && st().hall.end)) return {};
     if (!st().hall) return a.madeOnce('jam') ? {} : { jam: 1 };

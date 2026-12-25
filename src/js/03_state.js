@@ -234,18 +234,17 @@ function driveLeft(){const et=new Date(new Date(now()).toLocaleString('en-US',{t
 const driveOpen=()=>hallWhole()&&!hallFest(),driveSt=()=>{const d=(G.st.hall||{}).drive||{};return{n:d.wk===weekKey()?d.n:0,tok:d.tok||0,dtok:d.dtok||0}};
 /* ---- Town landmarks (Rob, Dec 24): big buildings that are only for looks, one after another in this order, for a farm whose big projects are done. The player picks a spot (the
    site is a placed piece, DECO k), gives gold and materials bit by bit, and the building goes up by itself. Nothing on the farm earns more for it, and nothing is ever urgent.
-   live:0 = players never see this one or any after it; a cost of null = Rob has not set it yet, and a landmark with one is never offered. days = building time, say = the Mayor's words.
-   G.lmTest (tests, simulator and preview pages only, never saved) opens all of them and fills in trial costs: {clock:{ore_copper:40,...}, ...}
+   Prices, building times and the week of rest: Rob, Dec 25. live:0 = players never see this one or any after it. days = building time, say = the Mayor's words.
    st.landmark = {id: the one being built (null = none), need: its price when it was started, g: {what was given}, end: when the building is done (0 = still collecting),
    done: {id: when its end was welcomed}, since: the last of those, told: the one the Mayor has announced} */
-const LANDMARKS=[{id:'clock',k:'lm_clock',name:'Clock Tower',live:0,gold:200000,planks:30,nails:20,goods:{ore_copper:null,ore_iron:null},days:3,say:'A clock tower would look lovely on your farm!'},
-  {id:'band',k:'lm_band',name:'Bandstand',live:0,gold:350000,planks:40,nails:25,goods:{cloth:null},days:4,say:'Lark could play for us all on a bandstand!'},
-  {id:'observ',k:'lm_observ',name:'Observatory',live:0,gold:500000,planks:50,nails:30,goods:{ore_copper:null,ore_iron:null},days:5,say:'Quill would love an observatory. Such clear skies!'},
-  {id:'carousel',k:'lm_carousel',name:'Carousel',live:0,gold:600000,planks:60,nails:40,goods:{cloth:null},days:7,say:'Pip keeps dreaming of a carousel. So do I!'}],
+const LANDMARKS=[{id:'clock',k:'lm_clock',name:'Clock Tower',live:1,gold:200000,planks:30,nails:20,goods:{ore_copper:20,ore_iron:10},days:3,say:'A clock tower would look lovely on your farm!'},
+  {id:'band',k:'lm_band',name:'Bandstand',live:1,gold:350000,planks:40,nails:25,goods:{cloth:15},days:4,say:'Lark could play for us all on a bandstand!'},
+  {id:'observ',k:'lm_observ',name:'Observatory',live:1,gold:500000,planks:50,nails:30,goods:{ore_copper:50,ore_iron:40},days:5,say:'Quill would love an observatory. Such clear skies!'},
+  {id:'carousel',k:'lm_carousel',name:'Carousel',live:1,gold:600000,planks:60,nails:40,goods:{cloth:25},days:7,say:'Pip keeps dreaming of a carousel. So do I!'}],
   LM_LV=25,LM_LAND=6,LM_REST=7*864e5;
 const lmSt=()=>G.st.landmark||{},lmCur=()=>LANDMARKS.find(L=>L.id===lmSt().id)||null,lmDone=L=>!!(lmSt().done||{})[L.id],lmNext=()=>LANDMARKS.find(L=>!lmDone(L))||null,
-  lmCost=L=>({gold:L.gold,planks:L.planks,nails:L.nails,...L.goods,...((G.lmTest||{})[L.id]||{})}),
-  lmOut=L=>!!(L.live||G.lmTest)&&Object.values(lmCost(L)).every(n=>Number.isInteger(n)&&n>0);/* lmOut: may players have it at all, so released and with a real price for everything */
+  lmCost=L=>({gold:L.gold,planks:L.planks,nails:L.nails,...L.goods}),
+  lmOut=L=>!!L.live&&Object.values(lmCost(L)).every(n=>Number.isInteger(n)&&n>0);/* lmOut: may players have it at all, so released and with a real price for everything */
 /* What a new landmark waits for. Only these, never "everything there is": small upgrades, the Museum and the Book may be skipped for good. A new big project of the farm gets a line here.
    One that was started is never held up by them. */
 const LM_GATES=[['level',()=>G.st.level>=LM_LV],['hall',()=>hallWhole()&&!hallFest()],['manor',()=>homeTier()>=HOME_TIERS.length-1],['study',()=>Object.keys(STUDY).every(r=>studyN(r)>=STUDY[r].gold.length)],

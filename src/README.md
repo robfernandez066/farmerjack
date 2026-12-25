@@ -26,7 +26,7 @@
 | 09f_quill.js | Quill the keeper of records: his walks by the Museum, and the ribbon he hands over with a prize |
 | 09d_lark.js | Lark the fiddler: his walk in, his stump, the row of songs over his head |
 | 09g_vivi.js | Vivi the painter: her walk in, her easel; picture mode (HUD away, shutter, the framed picture, saving it) |
-| 09h_landmarks.js | Town landmarks: their stand-in pictures, the clock's hands, the Landmarks panel (rules in 04b_rules.js, table `LANDMARKS` in 03_state.js) |
+| 09h_landmarks.js | Town landmarks: how they look (stages, the clock's hands, the dome, the turning carousel, Lark on the bandstand), the Landmarks panel (rules in 04b_rules.js, table `LANDMARKS` in 03_state.js) |
 | 09_town.js | Maple Town world + HUD |
 | 10_fishing.js | Fishing world, reel minigame, Fish Monger |
 | 11_lumber_mine.js | Forest, mine, their HUDs and shops |

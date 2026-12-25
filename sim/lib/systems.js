@@ -17,7 +17,7 @@ const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'c
   'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'land', 'drive', 'wings', 'study', 'pond'];
 /* What only a paying player does (settings under `payer`). Never part of 'all' or 'approved': the baseline is a free player. */
 const PAYER = ['pouch'];
-/* What is built but not released (settings under `trial`): only in runs that name it, never part of 'all' or 'approved'. It moves to SYSTEMS when Rob releases it. */
+/* Settings under `trial`: only in runs that name it, never part of 'all' or 'approved'. landmark: in the game since Dec 25; it joins SYSTEMS with the next approved baseline. */
 const TRIAL = ['landmark'];
 const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
 /* Baselines (Rob, Dec 20):
