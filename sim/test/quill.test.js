@@ -71,6 +71,6 @@ test('fenced in or walled off he still gets to his place, and a redraw leaves hi
 
 test('a tap: ledger or glasses, then he goes on; he can hand over a ribbon only when he is in full view', () => {
   const w = world(); w.on(); assert.ok(!w.farm.quillCan()); w.run(3000); assert.ok(!w.farm.quillCan(), 'still between the trees'); w.run(30000); assert.ok(w.farm.quillCan());
-  const v = w.farm.quill; w.run(9000, () => {}); while (v.pose) w.run(50); v.spr.tap({ downTime: 1 }); assert.strictEqual(w.ev, 'quill'); assert.strictEqual(v.spr.texture.key, 'quillR52'); w.run(1300); assert.strictEqual(v.spr.texture.key, 'quill52');
+  const v = w.farm.quill; w.run(9000, () => {}); while (!v.pose) w.run(50); /* also in the middle of an idle pose */ v.spr.tap({ downTime: 1 }); assert.strictEqual(w.ev, 'quill'); assert.strictEqual(v.spr.texture.key, 'quillR52'); w.run(1300); assert.strictEqual(v.spr.texture.key, 'quill52');
   w.G.deco = {}; assert.ok(!w.farm.quillCan());
 });

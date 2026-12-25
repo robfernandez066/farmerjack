@@ -20,8 +20,8 @@ Object.assign(Farm.prototype,{
     if(!st.quillIn){if(G.deco||this.dashWay(h.c,h.r,true))return;/* no way in from outside: he is simply there */st.quillIn=1;save()}
     if(was&&was.mode!=='fade'){const v=this.quillMake(was.x,was.y,was.mode);v.from=was.from;v.spr.setAlpha(was.spr.alpha);v.sh.setAlpha(was.spr.alpha);v.home=was.home;if(v.mode==='idle'&&this.quillAtHome(v))this.quillStop(v,1500);else this.quillGoHome(v);return}
     const v=this.quillMake(h.c*T+8,h.r*T+11,'idle');v.home=h;this.quillStop(v,2000)},
-  quillMake(x,y,mode){const s=this.add.image(x,y+1,'quill52',0).setScale(.5).setOrigin(.5,1).setDepth(y),v=this.quill={x,y,mode,spr:s,sh:this.add.ellipse(x,y,10,3,0x000000,.22).setDepth(-4000),path:[],ft:0,rest:0,miss:0,acts:0,base:0};
-    s.setInteractive(new Phaser.Geom.Rectangle(-4,6,40,46),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco||this.moving||v.pose||v.mode==='out'||v.mode==='fade')return;Snd.tap(.9);haptic();v.tap=!v.tap;this.quillPose(v,v.tap?'glasses':'ledger',1200);gEv('quill',G.ui)});return v},
+  quillMake(x,y,mode){const s=this.add.image(x,y+1,'quill52',0).setScale(.5).setOrigin(.5,1).setDepth(y),v=this.quill={x,y,mode,spr:s,sh:this.add.ellipse(x,y,10,3,0x000000,.22).setDepth(-4000),path:[],ft:0,rest:0,miss:0,acts:0,give:0/* until then he hands over a ribbon */,base:0};
+    s.setInteractive(new Phaser.Geom.Rectangle(-4,6,40,46),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco||this.moving||this.time.now<v.give||v.mode==='out'||v.mode==='fade')return;Snd.tap(.9);haptic();v.tap=!v.tap;v.wait=0;this.quillPose(v,v.tap?'glasses':'ledger',1200);gEv('quill',G.ui)});return v},
   quillGone(){const v=this.quill;this.quill=null;delete this.vSpots.quill;if(v){v.spr.destroy();v.sh.destroy()}},
   quillAtHome(v){const h=v.home;return !!h&&Math.hypot(v.x-h.c*T-8,v.y-h.r*T-11)<1},
   /* a gesture, held for a moment. On his way he stops for it and then walks on */
@@ -64,7 +64,7 @@ Object.assign(Farm.prototype,{
 });
 Object.assign(UI.prototype,{
   /* a prize was claimed: the panel makes way, Quill presents the ribbon and bows, then the panel comes back (then) with the prize in it. false = he is not there: nothing happens here */
-  quillGift(then){const F=G.farm,v=F.quill;if(!F.quillCan())return false;this.tapGuard();this.closeModal(true);v.base=0;F.quillPose(v,'ribbon',1900);F.panTo(v.x,v.y-14,null,450);
+  quillGift(then){const F=G.farm,v=F.quill;if(!F.quillCan())return false;this.tapGuard();this.closeModal(true);v.base=0;v.give=F.time.now+2600;F.quillPose(v,'ribbon',1900);F.panTo(v.x,v.y-14,null,450);
     this.time.delayedCall(450,()=>{Snd.chime();if(F.quill===v)F.emSpark.explode(8,v.x,v.y-18)});
     this.time.delayedCall(1700,()=>{if(F.quill===v&&v.mode!=='out'&&v.mode!=='fade')F.quillPose(v,'bow',900)});
     this.time.delayedCall(2600,()=>{if(!this.modal&&!this.leaving&&!this.book&&!G.deco&&F.sys.isActive())then()});return true}
