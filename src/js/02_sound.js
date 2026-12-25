@@ -50,6 +50,7 @@ const Snd={ctx:null,
   build(i){if(this.smp('farm_hammer',1,0,.1))return;this.noise({type:'lowpass',f:1000,d:.06,v:.3});this.tone({f:160+i*30,f2:90,d:.09,v:.2})},
   /* visitors pop in and out: a soft breath of air with a small round pop, no chime */
   /* a letter came */
+  shutter(){this.noise({type:'bandpass',f:2600,f2:1500,q:1.2,d:.035,v:.16});this.tone({f:420,f2:300,type:'triangle',d:.05,v:.08});this.noise({type:'bandpass',f:1700,f2:900,q:1.2,d:.06,v:.13,t:.085});this.tone({f:300,f2:210,type:'triangle',d:.07,v:.07,t:.085})},
   mail(){this.noise({type:'lowpass',f:900,f2:500,d:.07,v:.1});this.tone({f:this.n(79),type:'triangle',d:.22,v:.07,t:.08});this.tone({f:this.n(84),type:'triangle',d:.34,v:.06,t:.2})},
   poof(){this.noise({type:'lowpass',f:1100,f2:350,d:.24,v:.13});this.tone({f:300,f2:480,d:.09,v:.06,t:.03})},
   villager(){this.tone({f:520,f2:600,d:.08,v:.1});this.tone({f:660,f2:760,d:.1,v:.1,t:.12})},

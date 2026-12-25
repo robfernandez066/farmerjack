@@ -23,6 +23,7 @@
 | 09c_tatters.js | Tatters the scarecrow: his weather post by day, his hops round the farm at night |
 | 09e_own_orders.js | Orders of the new villagers (Dash, Tatters, Lark): the bubble over them where they are, or at the order stand |
 | 09d_lark.js | Lark the fiddler: his walk in, his stump, the row of songs over his head |
+| 09g_vivi.js | Vivi the painter: her walk in, her easel; picture mode (HUD away, shutter, the framed picture, saving it) |
 | 09h_landmarks.js | Town landmarks: their stand-in pictures, the clock's hands, the Landmarks panel (rules in 04b_rules.js, table `LANDMARKS` in 03_state.js) |
 | 09_town.js | Maple Town world + HUD |
 | 10_fishing.js | Fishing world, reel minigame, Fish Monger |
