@@ -74,7 +74,7 @@ Object.assign(Farm.prototype,{
 Object.assign(UI.prototype,{
   /* the oldest letter: who wrote it, their line, the gift. Take hands it over and shows the next one; closing keeps the rest in the mailbox. */
   openLetter(){const st=G.st,m=(st.mail||[])[0];if(!m)return;const u=v=>this.u(v),V=vill(m.who),g=letterGift(m),N='#493126',GH=u(44),PW=u(76),pw=Math.min(this.W-u(16),u(380)),
-      sayT=()=>this.txt(0,0,'"'+g.t+'"',16,N,{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20));t0.destroy();
+      line=(V.q||[]).length?'"'+g.t+'"':g.t/* someone who doesn't talk: what lies in the envelope */,sayT=()=>this.txt(0,0,line,16,N,{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20));t0.destroy();
     const P=[g.recipe&&['recipeCard',RECIPES[g.recipe].name],g.gold&&['coin','+'+g.gold],g.xp&&['star',`+${g.xp} XP`]].concat(Object.entries(g.seeds||{}).map(([k,n])=>['seed_'+k,'+'+n]),Object.entries(g.items||{}).map(([k,n])=>['item_'+k,'+'+n])).filter(Boolean);
     const lv=()=>this.time.delayedCall(900,()=>{if(!this.modal)this.checkLevel()});let c0=null;const shown=this.time.now;
     c0=this.openPanel({title:V.name,icon:'icLetter',bodyH:u(12)+qh+u(8)+GH+u(12),footH:u(20)+GH,onClose:()=>{this.closeModal();lv()/* a letter taken before this one may have brought a level */},
