@@ -529,7 +529,7 @@ Object.assign(CASES, {
   'pond-stock-refused': { pre: POND_PRE(20), scene: 'fish', run: `__G.fui.stockFish('perch')` },
   'pond-pick-fish': {
     pre: (s) => { POND_PRE(0)(s); s.pondFish = { unlocked: { perch: true, koi: true }, displayMode: 'auto', selected: [] }; }, scene: 'fish',
-    steps: [{ eval: `__G.fui.openMonger('pond')` }, { wait: 400 }, { click: 'Pick fish', nth: 0 }, { wait: 700 }, { click: 'Hide', nth: 0 }],
+    steps: [{ eval: `__G.fui.openMonger('pond')` }, { wait: 400 }, { click: 'Pick fish', nth: 0 }, { wait: 700 }, { eval: `__G.fui.footTap = null` } /* the clock stands still here, so the double-tap guard would never let go */, { click: 'Hide', nth: 0 }],
   },
   'town-board-give-complete': {
     pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=40`,
