@@ -1,6 +1,6 @@
 {
  "case": "order-arrives",
- "src": "9d3d02cd11db",
+ "src": "df7b1781007f",
  "pre": "(s) => { Object.assign(s, { level: 9, xp: 0, order: null, nextOrder: 9e15 }); s.mill.built = true; s.mill.v2 = 1; s.coop.built = true; }",
  "run": "st.nextOrder=0;__G.farm.tick()",
  "start": "2027-03-01T14:00:00.000Z",
@@ -62,12 +62,12 @@
      "before": null,
      "after": {
       "crop": "carrot",
-      "qty": 11,
-      "gold": 132,
-      "g0": 132,
-      "xp": 140,
-      "x0": 140,
-      "who": "grandpa"
+      "qty": 8,
+      "gold": 92,
+      "g0": 92,
+      "xp": 104,
+      "x0": 104,
+      "who": "florist"
      }
     },
     {
@@ -77,7 +77,7 @@
     },
     {
      "path": "lastWho",
-     "after": "grandpa"
+     "after": "florist"
     }
    ],
    "errors": []
@@ -94,13 +94,13 @@
      "path": "order",
      "before": null,
      "after": {
-      "crop": "flour",
-      "qty": 9,
+      "crop": "egg",
+      "qty": 3,
       "gold": 135,
       "g0": 135,
-      "xp": 31,
-      "x0": 31,
-      "who": "baker"
+      "xp": 53,
+      "x0": 53,
+      "who": "tatters"
      }
     },
     {
@@ -110,7 +110,7 @@
     },
     {
      "path": "lastWho",
-     "after": "baker"
+     "after": "tatters"
     }
    ],
    "errors": []
