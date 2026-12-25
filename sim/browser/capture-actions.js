@@ -88,6 +88,8 @@ async function capture(name, c, r) {
     await g.page.evaluate(`(()=>{const F=__G.farm,st=__G.st;F.tatDue=()=>false;if(!st.tatIn)return;F.tatGone();if(F.tatSpr)F.tatSpr.destroy();F.tatSpr=null;delete st.tatIn;delete st.bpos.tatters;if(!Object.keys(st.bpos).length)delete st.bpos})()`);
     // the same for Lark, and the list of seasons he keeps
     await g.page.evaluate(`(()=>{const F=__G.farm,st=__G.st;F.larkDue=()=>false;F.larkHear=()=>{};delete st.heard;if(!st.larkIn)return;F.larkGone();if(F.larkSpr)F.larkSpr.destroy();F.larkSpr=null;delete st.larkIn;delete st.bpos.lark;if(!Object.keys(st.bpos).length)delete st.bpos})()`);
+    // and for Quill, who comes with the Museum
+    await g.page.evaluate(`(()=>{const F=__G.farm;F.quillDue=()=>false;if(F.quill)F.quillGone();delete __G.st.quillIn})()`);
     await g.page.evaluate(`(()=>{const st=__G.st;if(__G.ui.modal)__G.ui.closeModal(true,true);${c.setup || ''};})()`);
     if (c.scene) await travel(g.page, c.scene);
     // state the scene's own create() would reset (e.g. the bite on the line) is set once the scene is open

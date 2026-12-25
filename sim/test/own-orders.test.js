@@ -26,6 +26,12 @@ test('Lark orders once he has come; the simulated farm, where nobody arrives, ha
   f.st.sd0 = d; f.st.larkIn = 1; assert.ok(f.a.vOn(lark)); f.st.level = 4; assert.ok(!f.a.vOn(lark));
 });
 
+test('Quill orders while the Museum is on the farm, and not while it is in storage', () => {
+  const f = farm(24), quill = f.a.VILLS.find((v) => v.id === 'quill'); assert.ok(!f.a.vOn(quill) && !askers(f).quill);
+  const o = { k: 'museum', c: 0, r: 0 }; f.st.deco.push(o); assert.ok(f.a.vOn(quill) && askers(f).quill);
+  f.st.deco = f.st.deco.filter((x) => x !== o); assert.ok(!f.a.vOn(quill));
+});
+
 test('Dash does not order while a letter waits', () => {
   const f = farm(12); f.st.friend = { granny: 30 }; f.st.mail = [{ who: 'granny', h: 1 }]; assert.ok(!askers(f).dash);
   f.st.mail = []; assert.ok(askers(f).dash);
