@@ -1,6 +1,6 @@
 /* ================= TATTERS THE SCARECROW ================= */
-/* Rob's living scarecrow (Dec 24). By day he stands on his post beside the plots, dressed for TOMORROW's weather; at night he hops round the farm. Silent, only for show:
-   he gives nothing and does no farm work. He comes once, when weather starts (SEASON_UNLOCK): st.tatIn = he is here, st.bpos.tatters = his post, a piece that can be moved
+/* Rob's living scarecrow (Dec 24). By day he stands on his post beside the plots, dressed for TOMORROW's weather; at night he hops round the farm. Silent, and he does no farm work;
+   he orders like the other villagers (09e_own_orders.js). He comes once, when weather starts (SEASON_UNLOCK): st.tatIn = he is here, st.bpos.tatters = his post, a piece that can be moved
    but never put away (BSTAY). The post keeps its tile while he is out. The post picture and the hopping one are never both in view.
    tatSpr = the post picture. tat = him off his post: mode 'in' the first arrival, 'out' at night, 'home' on the way back, 'fade' when there is no way back. */
 const TAT_HOP=8/* pixels a hop: half a tile */,TAT_LIFT=2.5,TAT_MS={out:420,in:260,home:260,fast:130}/* one hop */,TAT_FAR=9/* tiles from his post */;
@@ -16,8 +16,9 @@ Object.assign(Farm.prototype,{
   tatOpen(was){if(this.tat)this.tatGone();if(!tatOn()){if(!this.tatDue()||G.deco)return;const at=this.tatSpot();if(!at||this.dashWay(...at,true))return;/* no way in from outside: he is simply there */this.tatSettle(at)}
     this.tatPost();if(was&&was.mode==='in'&&!G.deco){const v=this.tatMake(was.x,was.y,'in');v.path=was.path;v.from=was.from;v.spr.setAlpha(was.spr.alpha)}else if(isNight()&&!G.deco)this.tatOut(was&&was.mode!=='in'?this.tatCell(was):0)},
   tatPost(){let s=this.tatSpr;if(!s){const [x,y]=bAt('tatters',...this.tatHome());s=this.tatSpr=this.add.image(x,y,'tatP50',tatLook()).setScale(.5).setOrigin(.5,1).setDepth(y);castShade(this,s);s.setInteractive(new Phaser.Geom.Rectangle(-4,18,40,48),Phaser.Geom.Rectangle.Contains);
-      s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('tatters',()=>{Snd.tap(.9);haptic();this.tweens.killTweensOf(s);s.setAngle(0);this.tweens.add({targets:s,angle:{from:-4,to:4},duration:90,yoyo:true,repeat:2,onComplete:()=>s.setAngle(0)});gEv('tatters',G.ui)})})}
+      s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('tatters',()=>{Snd.tap(.9);haptic();this.tatSway();gEv('tatters',G.ui)})})}
     s.setVisible(true)},
+  tatSway(ms=90){const s=this.tatSpr;this.tweens.killTweensOf(s);s.setAngle(0);this.tweens.add({targets:s,angle:{from:-4,to:4},duration:ms,yoyo:true,repeat:2,onComplete:()=>s.setAngle(0)})},
   tatMake(x,y,mode){if(this.tatSpr)this.tatSpr.setVisible(false);const s=this.add.image(x,y+1,'tat50',0).setScale(.5).setOrigin(.5,1).setDepth(y),v=this.tat={x,y,mode,spr:s,sh:this.add.ellipse(x,y,9,3,0x000000,.22).setDepth(-4000),path:[],hop:null,base:0,rest:0,miss:0,ms:TAT_MS[mode]};lightUp(this,s);this.breathe(s);
     s.setInteractive(new Phaser.Geom.Rectangle(-4,6,40,46),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco||this.moving||v.pose||v.mode==='fade')return;Snd.tap(.9);haptic();/* wave, tip the hat, or hide his face: never the same twice running */v.react=v.last===undefined?0:(v.last+1+Math.floor(Math.random()*2))%3;v.last=v.react;v.rest=0;gEv('tatters',G.ui)});return v},
   tatGone(){const v=this.tat;this.tat=null;if(v){v.spr.destroy();v.sh.destroy()}},
