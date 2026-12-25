@@ -499,6 +499,7 @@ const TOWN0 = (extra = '') => `st.town={day:'${DAY}',bought:{},sold:0,hello:{},w
 /* Press the first button in the open panel whose text (icons left out) matches `re`: shop prices and "Sell N <gold>" are computed. */
 const TAP = (re) => `{const T=o=>typeof o.text==='string'?o.text.replace(/\\u200c/g,''):o.list?o.list.map(T).join(''):'';let h;const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(!h&&typeof c.onTap==='function'&&c.visible!==false&&${re}.test(T(c).trim()))h=c;w(c)})};w(__G.ui.modal);if(!h)throw new Error('no button ${re}');h.onTap()}`;
 const TOWN_PRE = (s) => { Object.assign(s, { level: 10, xp: 0, gold: 1000 }); };
+const POND_PRE = (tok) => (s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, tok, log: { perch: 3, koi: 1 } }); };
 const WALK = (re, test) => `{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(typeof c.onTap==='function'&&c.visible!==false&&(${test}))h.push(c);w(c)})};w(__G.ui.modal);if(!h[0])throw new Error('no button ${re}');h[0].onTap()}`;
 const UTAP = (re) => WALK(re, `c.label&&${re}.test(c.label.text.replace(/\\u200c/g,''))`);
 const FTAP = (re) => WALK(re, `!c.label&&${re}.test(String(c.onTap))`);
@@ -520,6 +521,15 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 6, xp: 0 }); s.fish.tut = 5; s.fish.log = { perch: 3 }; s.fish.jc = { perch: 0 }; s.fish.jHint = 1; },
     scene: 'fish',
     steps: [{ eval: `__G.fui.openMonger('log')` }, { wait: 400 }, { click: 'Claim', nth: 0 }],
+  },
+  'pond-stock': {
+    pre: POND_PRE(200), scene: 'fish',
+    steps: [{ eval: `__G.fui.openMonger('pond')` }, { wait: 400 }, { eval: TAP('/^50$/').replace('__G.ui.modal', '__G.fui.modal') }],
+  },
+  'pond-stock-refused': { pre: POND_PRE(20), scene: 'fish', run: `__G.fui.stockFish('perch')` },
+  'pond-pick-fish': {
+    pre: (s) => { POND_PRE(0)(s); s.pondFish = { unlocked: { perch: true, koi: true }, displayMode: 'auto', selected: [] }; }, scene: 'fish',
+    steps: [{ eval: `__G.fui.openMonger('pond')` }, { wait: 400 }, { click: 'Pick fish', nth: 0 }, { wait: 700 }, { click: 'Hide', nth: 0 }],
   },
   'town-board-give-complete': {
     pre: TOWN_PRE, setup: `${TOWN0()};st.items.wheat=40`,
@@ -1249,6 +1259,9 @@ const NODE = {
   'monger-buy-boost': (a) => a.actBuyBoost('green'),
   'monger-buy-boost-refused': (a) => a.actBuyBoost('friendly'),
   'journal-claim': (a) => a.actClaimJournal('perch'),
+  'pond-stock': (a) => a.actStockFish('perch'),
+  'pond-stock-refused': (a) => a.actStockFish('perch'),
+  'pond-pick-fish': (a) => [a.actPondMode('custom'), a.actPondPick('perch', false)],
   'town-board-give-complete': (a) => a.actBoardGive(),
   'town-board-give-partial': (a) => a.actBoardGive(),
   'town-shop-buy': (a) => a.actTownBuy(a.townStock()[0].id),
