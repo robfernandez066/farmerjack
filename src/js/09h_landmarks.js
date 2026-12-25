@@ -1,7 +1,7 @@
 /* ================= TOWN LANDMARKS ================= */
 /* The big buildings of LANDMARKS (03_state.js) on the farm and their panel. Each is a placed piece (DECO lm) that is drawn in three stages:
    frame 0 = the site, 1 = under construction, 2 = the building. The rules are actPlaceDeco, actLandmarkGive and actLandmarkDone (04b_rules.js).
-   Art: Rob's (Dec 25), sprites/v59, a sheet a landmark and its 32 x 32 icon. New art for one: put it in under the same key with the same frames and set its row in LIGHTS
+   Art: Rob's (Dec 25), sprites/v61, a sheet a landmark and its 32 x 32 icon. New art for one: put it in under the same key with the same frames and set its row in LIGHTS
    (01b_lights.js), and LM_CLOCK, LM_STAGE or LM_TURN below where they fit it.
    Clock Tower: hands that tell the time. Bandstand: Lark plays there in the evening, and it wears bunting on festival days. Observatory: frames 2 to 5 = the dome opens for the
    night. Carousel: frames 2 to 9 = one turn. */
@@ -10,7 +10,7 @@ const LM_CLOCK={x:63,y:52,hour:4,min:6,ink:'#62442f'};
 /* Lark on the bandstand: where his stump stands and how far down the roof reaches in front of him, in art pixels; the hours he plays there */
 const LM_STAGE={x:64,y:104,roof:68,from:17,to:22};
 const LM_TURN={from:2,frames:8,ms:300},LM_DOME=275/* ms a frame */;
-function loadLmArt(L){DECO.filter(d=>d.lm).forEach(d=>{L.spritesheet(d.k,`sprites/v59/${d.k}.png`,{frameWidth:128,frameHeight:128});L.image(d.icon,`sprites/v59/icon_${d.k}.png`)});L.image('lm_band_fest','sprites/v59/lm_band_fest.png')}
+function loadLmArt(L){DECO.filter(d=>d.lm).forEach(d=>{L.spritesheet(d.k,`sprites/v61/${d.k}.png`,{frameWidth:128,frameHeight:128});L.image(d.icon,`sprites/v61/icon_${d.k}.png`)});L.image('lm_band_fest','sprites/v61/lm_band_fest.png')}
 /* the picture a landmark shows now. One that is only held in hand (not started yet) shows what it will be */
 const lmFrame=o=>{const L=lmCur();if(!L||L.k!==o.k)return 2;return{fund:0,build:1,ready:2}[lmStage()]},
   /* the same, with the observatory's dome open at night */
