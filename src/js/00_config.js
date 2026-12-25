@@ -69,6 +69,8 @@ const BOOSTS={green:{name:'Green Thumb',eff:'Crops grow 4% faster per rank',cost
 /* Gus stocks the farm's own pond (Rob, Dec 24): once per kind of fish already caught, tokens only, looks only. POND_COST by rarity; at most POND_MAX swim at once, and
    when more are stocked they take turns, one new fish every POND_TURN ms */
 const POND_COST=[50,150,400,1000],POND_MAX=6,POND_TURN=60000;
+/* mounted fish (Gus): farm decor bought with tokens, price by rarity, as many as the player likes */
+const MOUNT_COST=[40,120,300,800];
 /* Quill's research desk in the Museum (Rob, Dec 24): permanent farm bonuses for gold alone, never fish or materials. A study is worth half a rank of `boost`, so
    2 Monger ranks + 6 studies reach the old 5 ranks. gold, hrs = price and timer of each study in the row (prices picked by Rob, Dec 24) */
 const STUDY={crops:{name:'Crops',icon:'can',boost:'green',eff:n=>`Crops grow ${2*n}% faster`,gold:[1000,2000,3000,4000,5000,6000],hrs:[8,8,16,16,24,24]},
