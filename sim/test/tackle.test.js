@@ -51,9 +51,16 @@ test('a look that Rob\'s art replaced turns into the look in its place, owned an
   const s = farm(50), a = s.api, was = J(a.TACKLE_WAS);
   Object.values(was).forEach((k) => assert.ok(a.TACKLE[k], k)); Object.keys(was).forEach((k) => assert.ok(!a.TACKLE[k], k));
   s.st.tackle = { own: { bob_duck: true, bob_acorn: true, dock_flowers: true }, on: { bob: 'bob_duck', dock: 'dock_flowers' } };
-  const g = loadGame({ clock: new VirtualClock(s.now), rng: createStreams('1:tackle'), log: [] });
-  g.storage.setItem(g.api.KEY, s.exportSave());
-  const back = g.api.loadState();
+  const load = () => {
+    const g = loadGame({ clock: new VirtualClock(s.now), rng: createStreams('1:tackle'), log: [] });
+    g.storage.setItem(g.api.KEY, s.exportSave());
+    return g.api.loadState();
+  };
+  const back = load();
   assert.deepStrictEqual(J(back.tackle), { own: { bob_bee: true, bob_acorn: true, dock_chest: true }, on: { bob: 'bob_bee', dock: 'dock_chest' } });
   assert.strictEqual(back.fish.tok, 50);
+  s.st.tackle = {}; assert.deepStrictEqual(J(load().tackle), { own: {}, on: {} }, 'a save with half of it still loads');
+  s.st.tackle = { own: { bob_duck: true } }; assert.deepStrictEqual(J(load().tackle), { own: { bob_bee: true }, on: {} });
+  s.st.tackle = { on: { bob: 'bob_duck' } }; assert.deepStrictEqual(J(load().tackle), { own: {}, on: { bob: 'bob_bee' } });
+  delete s.st.tackle; assert.strictEqual(load().tackle, undefined);
 });
