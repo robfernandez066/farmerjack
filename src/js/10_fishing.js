@@ -32,7 +32,7 @@ class FishWorld extends Phaser.Scene{
     // line, bobber, fx
     this.g=this.add.graphics().setDepth(FEET+2);
     this.bob=this.add.image(0,0,'fbob',0).setScale(.5).setVisible(false);
-    /* the dock's prop stands behind the farmer, on the planks */this.prop=this.add.image(PLX-34,DR*TS+11,'dock59',0).setOrigin(.5,1).setScale(.5).setDepth(DR*TS+1);
+    /* the dock's prop stands behind the farmer, on the planks */this.prop=this.add.image(PLX-34,DR*TS+11,'dock60',0).setOrigin(.5,44/48/* its feet */).setScale(.5).setDepth(DR*TS+1);
     this.sh=this.add.image(0,0,'fshadow').setAlpha(0).setVisible(false).setDepth(-955);
     this.excl=this.add.image(PLX,FEET-26,'bubble').setOrigin(.5,1).setDepth(9000).setVisible(false);
     this.held=this.add.image(PLX,FEET-30,'fish_minnow').setDepth(801).setVisible(false).setScale(.45);
@@ -332,13 +332,13 @@ class FishUI extends BaseUI{
   /* how the looks go together: the worn ones, with the tapped one (tryT) tried on */
   tackleShow(c,x,y,w,h){const u=v=>this.u(v),z=this.crispSc(h/56),t=this.tryT,on=s=>t&&t.startsWith(s+'_')?t:tackleOn(s),x0=x-w/2,im=(px,py,k,f)=>{const i=this.add.image(x0+px*z,y+py*z,k,f).setScale(z);c.add(i);return i};
     c.add(this.add.rectangle(x,y+h/2,w,h,0x50accd));for(let i=0;i<4;i++)im(i*32,6,'fdock',i<3?1:2).setOrigin(0).setCrop(0,0,32,Math.floor(h/z)-6);
-    const d=on('dock'),b=on('bob'),R=on('rod');if(d)im(38,46,'dock59',TACKLE[d].f).setOrigin(.5,1);im(60,-16,'ffarmer',0).setOrigin(0);if(R)im(60,-16,R+'_'+lookSt().g,0).setOrigin(0);
+    const d=on('dock'),b=on('bob'),R=on('rod');if(d)im(38,46,'dock60',TACKLE[d].f).setOrigin(.5,44/48);im(60,-16,'ffarmer',0).setOrigin(0);if(R)im(60,-16,R+'_'+lookSt().g,0).setOrigin(0);
     const bx=Math.min(190,w/z-14),g=this.add.graphics();g.lineStyle(Math.max(1,z),0xfffaf0,.85);new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(x0+144*z,y+19*z),new Phaser.Math.Vector2(x0+(144+bx)/2*z,y+40*z),new Phaser.Math.Vector2(x0+bx*z,y+34*z)).draw(g,18);c.add(g);im(bx,37,b||'fbob',1);
     c.add(this.add.rectangle(x,y+h/2,w,h).setStrokeStyle(Math.max(1,u(2)),0x4a2f22))}
   /* the Tackle Box: tap a card to try it on above (again to stop), then buy it; owned looks are changed for free */
   secTackle(o){const f=G.st.fish,u=v=>this.u(v),bw=u(92),bx=o.r1-u(8)-bw/2;
     Object.entries(TACKLE).forEach(([k,t],i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,s=k.split('_')[0],own=tackleOwn(k),on=tackleOn(s)===k,sel=this.tryT===k,card=this.button(o.mx,cy,o.W,o.RH,{label:' ',style:sel?'card2Sel':'card2',onTap:()=>{if(this.modal!==o.c||!this.sameSpot('try:'+k+sel))return;this.tryT=sel?null:k;this.monAgain()}}),
-      im=s==='bob'?this.add.image(o.ic,cy,k,0).setScale(this.crispSc(this.img32()*2)):this.add.image(o.ic,cy,s==='rod'?'rodic59':'dock59',t.f).setScale(this.crispSc(this.img32()*(s==='rod'?1.4:1.2)));if(s==='dock')im.setOrigin(.5,.62);
+      im=s==='bob'?this.add.image(o.ic,cy,k,0).setScale(this.crispSc(this.img32()*3)):this.add.image(o.ic,cy,s==='rod'?'rodic59':'dock60',t.f).setScale(this.crispSc(this.img32()*(s==='rod'?1.4:1.2)));if(s==='dock')im.setOrigin(.5,.68);
       o.L.add([card,im,this.fitW(this.txt(o.tx,cy-u(11),t.name,16,o.N,{ox:0}),bx-bw/2-u(6)-o.tx),this.txt(o.tx,cy+u(12),TACKLE_SLOT[s],14,o.B,{ox:0})]);
       if(!own){this.tokBtn(o,bx,cy,bw,'',null,t.cost,f.tok>=t.cost,'tackle:'+k,()=>this.buyTackle(k));return}
       o.L.add(this.button(bx,cy,bw,o.GH,{label:on?'Remove':'Use',size:14,style:on?'btnA':'btnN',color:'#4a3324',onTap:()=>{if(this.modal!==o.c||!this.sameSpot('wear:'+k+on)||!actWearTackle(k,!on).ok)return;save();Snd.tap(1);this.tryT=null;G.fw.tackle();this.monAgain()}}))})}
