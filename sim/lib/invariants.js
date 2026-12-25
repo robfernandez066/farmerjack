@@ -438,6 +438,14 @@ const STATE = [
     },
   },
   {
+    id: 'mounted-fish', desc: 'Mounted fish, placed or waiting, are only of kinds that were caught, and never a negative count',
+    check: ({ api, st }) => {
+      const out = [], all = st.deco.map((o) => o.k).concat(Object.keys(st.festOwn || {}).filter((k) => st.festOwn[k])).filter((k) => String(k).startsWith('mount_'));
+      for (const id of new Set(all)) { const k = id.slice(6); if (!api.FISH[k] || !(st.fish.log[k] > 0)) out.push(`mounted ${k}, which was never caught`); if ((st.festOwn || {})[id] < 0) out.push(`${st.festOwn[id]} of ${id} wait to be placed`); }
+      return out;
+    },
+  },
+  {
     id: 'pond-fish', desc: 'The stocked pond holds only fish that were caught; the player\'s picks are stocked, listed once and at most POND_MAX',
     check: ({ api, st }) => {
       const p = st.pondFish, out = [];
