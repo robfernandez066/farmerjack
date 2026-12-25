@@ -365,6 +365,16 @@ const LEDGER = {
     const c = Math.round(a.BOOSTS[k].costs[prev.fish.boost[k]] * (prev.fish.deal === k ? a.DEAL : 1));
     return { delta: [['fish.tok', -c], [`fish.boost.${k}`, 1]], out: res.tok === c ? [] : [`boost paid ${res.tok} tokens, table says ${c}`] };
   },
+  /* The stocked farm pond: tokens for one more kind, once, and only for a kind already caught. Choosing which fish swim costs nothing. */
+  actStockFish: ({ a, prev, st, args: [k], res }) => {
+    const c = a.POND_COST[a.FISH[k].r], had = (prev.pondFish || {}).unlocked || {}, now = st.pondFish.unlocked;
+    const out = res.tok === c ? [] : [`stocking ${k} paid ${res.tok} tokens, table says ${c}`];
+    if (had[k] || !(num(prev, `fish.log.${k}`) > 0)) out.push(`${k} stocked twice or before it was caught`);
+    if (!now[k] || Object.keys(now).length !== Object.keys(had).length + 1) out.push(`stocking ${k} changed other fish`);
+    return { delta: [...STILL, ['fish.tok', -c], [`fish.bag.${k}`, 0]], out };
+  },
+  actPondMode: () => ({ delta: [...STILL, ['fish.tok', 0]] }),
+  actPondPick: () => ({ delta: [...STILL, ['fish.tok', 0]] }),
   actClaimJournal: ({ a, prev, st, args: [k] }) => {
     const tier = a.JT.filter((t) => num(prev, `fish.log.${k}`) >= t).length;
     return { delta: [[`fish.jc.${k}`, tier - num(prev, `fish.jc.${k}`)]], out: tier > num(prev, `fish.jc.${k}`) || !(prev.fish.jc) ? [] : ['journal tier claimed twice'] };

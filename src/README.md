@@ -15,6 +15,7 @@
 | 04_systems.js | Seasons, weather, day/night, festivals, decorations, farmhouse, daily gift, greenhouse, quests, achievements, compost, wagon, loom, `G`, `save()` |
 | 04b_rules.js | Gameplay rules shared with the headless simulator (`sim/`): the state-changing half of planting, watering, harvesting, level-ups, villager orders, shipping bin, land, building placement, Mill bread, Hazel, fishing and woods actions (`act*()` functions). No drawing or sound; gameplay rolls use `grand()` |
 | 05_farm.js | Boot scene, Farm scene, villager order visits |
+| 05b_pond.js | The stocked farm pond: the fish that swim in it (which ones: `pondShown` in 04b_rules.js) |
 | 06_guides.js | Post-tutorial hint guides (GUIDES engine) |
 | 07_baseui.js | BaseUI: shared HUD, popups, buttons, guide drawing |
 | 08_ui.js | UI scene: farm HUD and every farm menu |

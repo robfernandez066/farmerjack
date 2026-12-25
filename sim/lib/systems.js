@@ -5,7 +5,7 @@
    Phase 3C systems (Dec 22), the Build-mode producers: sprinklers (sprk), compost bins (comp), beehives (hive), fruit
    trees (fruit), the greenhouse (gh), sheep and the Loom (sheep).
    Phase 3D systems (Dec 22): the Market Wagon (wagon), the mine and its picks (mine), the Jeweler (jewel), the Museum (museum).
-   Dec 22: the Grange Hall (hall); the 8 parcels of new land (land); the daily ad nail at the Blacksmith (nailAd); Dec 23: the weekly Harvest Drive (drive), only with hall; the Museum's wings (wings), only with museum; the paid nail pouch (pouch) is a payer's habit, see PAYER.
+   Dec 22: the Grange Hall (hall); the 8 parcels of new land (land); the daily ad nail at the Blacksmith (nailAd); Dec 23: the weekly Harvest Drive (drive), only with hall; the Museum's wings (wings), only with museum; Dec 25: the stocked farm pond (pond), tokens only; the paid nail pouch (pouch) is a payer's habit, see PAYER.
    Each is switched on separately, per batch, and each profile says how often and how well that kind of player uses
    it (config/systems/<profile>.json). The profile files themselves stay unchanged. No system listed = the historical
    player (Phase 2B / PR 7 behaviour, no extra random draws), kept for regression comparisons. */
@@ -14,7 +14,7 @@ const path = require('path');
 const DIR = path.join(__dirname, '..', 'config', 'systems');
 
 const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped', 'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep',
-  'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'land', 'drive', 'wings', 'study'];
+  'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'land', 'drive', 'wings', 'study', 'pond'];
 /* What only a paying player does (settings under `payer`). Never part of 'all' or 'approved': the baseline is a free player. */
 const PAYER = ['pouch'];
 /* What is built but not released (settings under `trial`): only in runs that name it, never part of 'all' or 'approved'. It moves to SYSTEMS when Rob releases it. */
@@ -92,6 +92,7 @@ function checkSystems(f, id) {
   { const y = S.study || {}; if (!['cheapest', 'row'].includes(y.pick)) errs.push(`systems ${id}: study.pick must be cheapest or row`); if (!(Array.isArray(y.order) && [...y.order].sort().join() === 'crops,harvest,orders')) errs.push(`systems ${id}: study.order must list crops, harvest, orders`); }
   nn('drive', 'goldReserve', 'extraPerWeek');
   { const t = (f.trial || {}).landmark || {}; if (!p01(t.visitChance)) errs.push(`systems ${id}: landmark.visitChance must be 0..1`); if (typeof t.early !== 'boolean') errs.push(`systems ${id}: landmark.early must be true or false`); if (!(Number.isInteger(t.goldReserve) && t.goldReserve >= 0)) errs.push(`systems ${id}: landmark.goldReserve must be a whole number >= 0`); }
+  nn('pond', 'tokenReserve', 'kindsPerVisit'); tf('pond', 'afterGear');
   require('./config').scanSettings(f, `systems ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));
   return f;
