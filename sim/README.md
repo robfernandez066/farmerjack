@@ -126,6 +126,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `stamina-cap` | Fishing stamina, woods energy, mine energy within 0..max (since Dec 23 two times the old maximum, `STORE` in 00_config.js) |
 | `level-matches-xp` | Level never ahead of XP |
 | `unlock-gates` | Mill, Coop, Barn, Kitchen, expansions, fishing, woods, mine, Blacksmith never used before their unlock level |
+| `tackle-box` | Tackle Box looks are known ones, and only owned ones are worn, each in its own slot |
 | `mounted-fish` | Mounted fish, placed or waiting, are only of kinds that were caught, and never a negative count |
 | `pond-fish` | The stocked pond holds only fish that were caught; the player's picks are stocked, listed once and at most `POND_MAX` |
 | `claims-within-earned` | Achievement and fish journal rewards never claimed beyond what was earned |
@@ -400,6 +401,8 @@ runs only as-is vs calibrated on 6 seeds.
 Gus stocks the farm's own pond with kinds of fish already caught: `actStockFish(kind)` takes `POND_COST` (by rarity, `00_config.js`) in fishing tokens, once per kind, 6,350 for all 20. `pondShown()` says which swim now (at most `POND_MAX`), `actPondMode` and `actPondPick` let the player choose. Looks only: nothing reads `st.pondFish` but the pond itself. The fish on screen are scene code (`05b_pond.js`).
 
 Mounted fish (`actBuyMount(kind)`, `MOUNT_COST` by rarity, 4,960 for one of each) are farm decor for the same tokens, as many as wanted. They use the prizes' stock (`festOwn.mount_<kind>`), so placing, moving and putting away follow the existing decor rules. With every caught kind stocked, the same system buys at most `mountsPerVisit` a visit, one of each kind (metrics `mounts`, `mountTokens`). Covered by `test/mounted-fish.test.js`.
+
+The Tackle Box (`TACKLE`: bobbers, rod looks, dock props, 4,000 tokens for all) is bought once with `actBuyTackle(id)` and changed for free with `actWearTackle(id, on)`. No rule reads `st.tackle`, and the simulated players don't buy it. Covered by `test/tackle.test.js`.
 
 `--systems approved,pond` lets the players buy them (not in `approved`: buying is a choice, and a player who never does is valid). `visitChance` = chance per session at the pond, `kindsPerVisit`, `tokenReserve`, and `afterGear`: `true` waits until every rod and boost is bought, `false` buys pond fish as soon as the tokens are there. The Idle Checker doesn't fish, so it never applies. Metrics: `pondKinds`, `pondTokens`, `fishTokensLeft`, `pondFullDay`. Covered by `test/pond.test.js`.
 
