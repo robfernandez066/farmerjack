@@ -1170,15 +1170,12 @@ const Snd={ctx:null,
   // change the song when the season does, or when another one was picked
   refreshSeason(){if(!G.st||(!this.musT&&!this.musF))return;const slot=this.musSlot(),has=!!(this.musBufs&&this.musBufs[slot]);
     if(this.musF?this.musF.slot===slot:(!has&&this.syn===this.synth())){if(!has)this.musLoad(slot);return}const t=this.track;this.track='';this.setTrack(t)},
-  // ---- "First Snow": winter farm song, 4/4 at 66 bpm in D major. Soft sine pads, a music-box melody and faint sleigh bells ----
+  // ---- "First Snow": winter farm song, 4/4 at 66 bpm in D major. Soft sine pads over a slow bass.
+  // Rob (Dec 24): its random music-box melody and sleigh bells are out ----
   winChords:[[50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61],[50,57,62,64],[42,49,54,57],[43,50,55,59],[45,52,55,61]],
   playWinterBar(b,t){const c=this.ctx,ch=this.winChords[b%8],bl=this.bl,beat=bl/4;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=800;lp.connect(this.mus);
     ch.forEach((m,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=this.n(m);o.detune.value=(i-1.5)*5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+1.4);g.gain.setValueAtTime(.05,t+bl-.6);g.gain.linearRampToValueAtTime(0,t+bl+.4);o.connect(g);g.connect(lp);o.start(t);o.stop(t+bl+.5)});
-    {const o=c.createOscillator(),g=c.createGain();o.frequency.value=this.n(ch[0]-12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+beat*3);o.connect(g);g.connect(this.mus);o.start(t);o.stop(t+beat*3+.1)}
-    [1,3].forEach(bt=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),tt=t+bt*beat;s.buffer=this.nb;f.type='highpass';f.frequency.value=6500;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.022,tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+.22);s.connect(f);f.connect(g);g.connect(this.mus);s.start(tt,Math.random()*.5);s.stop(tt+.25)});
-    const scale=[74,76,78,81,83,86,88,90,93];
-    for(let s=0;s<8;s++){const prob=s%2===0?.5:.22;if(Math.random()>prob)continue;this.mel=Math.max(0,Math.min(8,this.mel+[-2,-1,-1,0,1,1,2][Math.random()*7|0]));const m=scale[this.mel],tt=t+s*beat/2;
-      [[1,.05],[3,.008],[4.2,.004]].forEach(([h,v])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=this.n(m)*h;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(v,tt+.004);g.gain.exponentialRampToValueAtTime(.0001,tt+1.3/h);o.connect(g);g.connect(this.mus);g.connect(this.dl);o.start(tt);o.stop(tt+1.4)})}},
+    {const o=c.createOscillator(),g=c.createGain();o.frequency.value=this.n(ch[0]-12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+beat*3);o.connect(g);g.connect(this.mus);o.start(t);o.stop(t+beat*3+.1)}},
   chords:[[53,57,60,64],[50,57,60,65],[46,53,57,62],[48,55,60,62],[53,57,60,64],[45,52,57,60],[46,53,58,62],[48,52,55,60]],
   playBar(b,t){const c=this.ctx,ch=this.chords[b%8],bl=this.bl,beat=bl/4;
     const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=950;lp.connect(this.mus);
@@ -1244,7 +1241,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261225005025';
+const FJ_BUILD='20261225023714';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
