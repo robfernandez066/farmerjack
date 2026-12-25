@@ -13,6 +13,7 @@ const { Simulation } = require('../lib/sim');
 
 /* What opening the game itself writes (scene code on boot, not a load/save problem): */
 const BOOT = {
+  giftV: 'the one-time look at points saved up past the last heart (giftCatchUp), done when the farm opens',
   camX: 'camera position remembered by the farm view', camY: 'camera position', zoom: 'camera zoom',
   login: 'daily login gift: opening the game on a new day records it (12_boot / welcome flow)',
   'ped.next': "Produce Peddler's next visit, scheduled by the farm scene when it opens",

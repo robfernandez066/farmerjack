@@ -1,0 +1,113 @@
+{
+ "case": "friend-gift-open",
+ "src": "57721fb90aa9",
+ "pre": "(s) => { Object.assign(s, { level: 15, xp: 0 }); s.friend = { granny: 400 }; s.mail = [{ who: 'granny', k: 'sweater', n: 2 }]; s.gdone = { ...(s.gdone || {}), mail: 1 }; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openLetter()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Take"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "items.sweater",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mail.0",
+     "before": {
+      "who": "granny",
+      "k": "sweater",
+      "n": 2
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "friends": 1,
+      "level": 2
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "items.sweater",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mail.0",
+     "before": {
+      "who": "granny",
+      "k": "sweater",
+      "n": 2
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "friends": 1,
+      "level": 2
+     }
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "items.sweater",
+     "before": 0,
+     "after": 2
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "mail.0",
+     "before": {
+      "who": "granny",
+      "k": "sweater",
+      "n": 2
+     }
+    },
+    {
+     "path": "achSeen",
+     "after": {
+      "friends": 1,
+      "level": 2
+     }
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

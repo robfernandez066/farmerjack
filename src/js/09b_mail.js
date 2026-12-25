@@ -3,7 +3,7 @@
    until the last letter is taken, then walks off again. He never pops in or out where the player can see it.
    The mailbox is the red one painted on the farmhouse (Rob, Dec 24): a bubble floats over it while mail waits, and it follows the house.
    He also orders like the other villagers: then he waits at the order stand instead (dashOrd, 09e_own_orders.js).
-   What a letter gives is in 04b_rules.js (actOpenLetter). This file finds the mailbox, moves Dash, and opens the letters. */
+   What a letter gives is in 04b_rules.js (actOpenLetter; friendGift for the goods from friends at max hearts). This file finds the mailbox, moves Dash, and opens the letters. */
 const DASH_SP=52/* pixels a second */,DASH_MAX=26/* tiles: about 8 seconds */,DASH_GRASS=4/* a tile off the road counts as this many on it */,
   /* the painted mailbox in each farmhouse tier's picture (farmhouse23, 160 x 144 frames): middle, top, foot of the post */
   MAILBOX=[[19,113,140],[16,114,143],[15,113,141],[16,113,140],[16,114,139]];
@@ -79,8 +79,8 @@ Object.assign(Farm.prototype,{
 });
 Object.assign(UI.prototype,{
   /* the oldest letter: who wrote it, their line, the gift. Take hands it over and shows the next one; closing keeps the rest in the mailbox. */
-  openLetter(){const st=G.st,m=(st.mail||[])[0];if(!m)return;const u=v=>this.u(v),V=vill(m.who),g=FR_GIFTS[m.who][m.h-1],N='#493126',GH=u(44),PW=u(76),pw=Math.min(this.W-u(16),u(380)),
-      sayT=()=>this.txt(0,0,'"'+g.t+'"',16,N,{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20));t0.destroy();
+  openLetter(){const st=G.st,m=(st.mail||[])[0];if(!m)return;const u=v=>this.u(v),V=vill(m.who),g=letterGift(m),N='#493126',GH=u(44),PW=u(76),pw=Math.min(this.W-u(16),u(380)),
+      line=(V.q||[]).length?'"'+g.t+'"':g.t/* someone who doesn't talk: what lies in the envelope */,sayT=()=>this.txt(0,0,line,16,N,{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20));t0.destroy();
     const P=[g.recipe&&['recipeCard',RECIPES[g.recipe].name],g.gold&&['coin','+'+g.gold],g.xp&&['star',`+${g.xp} XP`]].concat(Object.entries(g.seeds||{}).map(([k,n])=>['seed_'+k,'+'+n]),Object.entries(g.items||{}).map(([k,n])=>['item_'+k,'+'+n])).filter(Boolean);
     const lv=()=>this.time.delayedCall(900,()=>{if(!this.modal)this.checkLevel()});let c0=null;const shown=this.time.now;
     c0=this.openPanel({title:V.name,icon:'icLetter',bodyH:u(12)+qh+u(8)+GH+u(12),footH:u(20)+GH,onClose:()=>{this.closeModal();lv()/* a letter taken before this one may have brought a level */},
