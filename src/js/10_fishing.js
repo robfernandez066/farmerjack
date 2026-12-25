@@ -295,7 +295,7 @@ class FishUI extends BaseUI{
   buyBait(){const f=G.st.fish;if(f.tok<BAIT_COST)return;f.tok-=BAIT_COST;f.bait++;this.tokShown=f.tok;save();Snd.buy();this.monTab('rod');this.refresh()}
   secBoost(o){const f=G.st.fish,u=v=>this.u(v),bw=u(92),bx=o.r1-u(8)-bw/2,tx=o.x0+u(14),Q=this.q2();
     Object.entries(BOOSTS).forEach(([k,bd],i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,rk=f.boost[k],cost=boostCost(k);o.L.add([this.slice(o.mx,cy,o.W,o.RH,'card2'),this.txt(tx,cy-u(33),bd.name,16,o.N,{ox:0}),...this.twoLine(tx,cy,bd.eff,14,o.B,bx-bw/2-u(6)-tx)]);
-      for(let j=0;j<5;j++)o.L.add(this.add.rectangle(tx+u(6)+j*u(17),cy+u(35),u(12),u(10),j<rk?0x74a958:0xd9c39a).setStrokeStyle(Math.max(1,Q),0x6e5338));
+      for(let j=0;j<bd.costs.length;j++)o.L.add(this.add.rectangle(tx+u(6)+j*u(17),cy+u(35),u(12),u(10),j<rk?0x74a958:0xd9c39a).setStrokeStyle(Math.max(1,Q),0x6e5338));
       if(cost==null){o.L.add([this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Max',14,o.GR)]);return}
       if(f.deal===k)o.L.add(this.ntxt(o.r1-u(12),cy-u(33),'20% off today',14,o.GR,{ox:1}));this.tokBtn(o,bx,cy+u(10),bw,'',null,cost,f.tok>=cost,'boost:'+k+rk,()=>this.buyBoost(k))})}
   buyBoost(k){const f=G.st.fish,r=actBuyBoost(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();haptic(12);this.toast(`${BOOSTS[k].name} is now rank ${r.rank}!`);this.monAgain();this.refresh()}

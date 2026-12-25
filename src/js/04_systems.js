@@ -271,6 +271,8 @@ const wingN=w=>w.l().filter(k=>wingHas(w,k)).length,wingFull=w=>wingN(w)>=w.l().
 const wingNews=()=>WINGS.filter(wingOpen).length>((G.st.museum||{}).ws||0)||WINGS.some(w=>wingOpen(w)&&!wingGot(w)&&wingFull(w));
 /* an open wing with an empty slot for something the player holds, or with its keepsake to claim (the red dot) */
 const wingGives=w=>wingOpen(w)&&!w.auto&&w.l().some(k=>!wingHas(w,k)&&wingHeld(w,k)>0),wingTodo=w=>wingGives(w)||(wingOpen(w)&&!wingGot(w)&&wingFull(w));
+/* what waits at the Museum, as the tab that has it: a trophy to place, a finished study, news from the wings ('' = nothing). Its bubble shows this and a tap opens it */
+const musNow=()=>musReady()>0?'tro':studyReady()?'study':wingNews()?'wings':'';
 /* ---- Blue Ribbon Book (L24, Rob Dec 23: new goals start at 24): every finishable thing once, counted from what the save already holds, so new content adds its own lines.
    A line is [id, name, icon, done]. Only things that can't be lost again count: a Creamery, Loom, Greenhouse, Bakery or Museum can be put away in Build mode,
    so st.bTop keeps the best level each one reached (actRemoveDeco). Jewelry is only ever replaced. Not here: achievements and big counts, which follow production speed ---- */
@@ -301,7 +303,7 @@ function qProg(ev,d={}){const st=G.st;st.stats=st.stats||{};st.stats[ev]=(st.sta
 /* the first tab of the quest board with something to claim, finish or pack ('' = none) */
 const boardNow=()=>{const m=wagHere()&&wagCan();return qReady()?'day':townOpen()&&boardReady()?'town':m?'market':''};
 const qReady=()=>{const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return false;const q=questDaily();return q.list.some(x=>x.p>=x.n&&!x.claimed)||(!q.chest&&q.list.length&&q.list.every(x=>x.claimed))};
-function fishDaily(){const f=G.st.fish,k=dayKey();if(f.day===k)return false;f.day=k;f.adUsed=false;const ks=Object.keys(BOOSTS);f.deal=ks[grand()*ks.length|0];save();return true}
+function fishDaily(){const f=G.st.fish,k=dayKey();if(f.day===k)return false;f.day=k;f.adUsed=false;/* never a boost already at Max (Rob, Dec 24); with all four at Max there is no deal */const ks=Object.keys(BOOSTS).filter(b=>boostCost(b)!=null),r=grand();f.deal=ks.length?ks[r*ks.length|0]:null;save();return true}
 const boostCost=k=>{const f=G.st.fish,c=BOOSTS[k].costs[f.boost[k]];return c==null?null:Math.round(c*(f.deal===k?DEAL:1))};
 const fmtT=ms=>{const m=Math.max(1,Math.ceil(ms/60000));return m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`};
 function rollFish(){const f=G.st.fish,o=RODS[f.rod].odds;let r=0,bait=false;

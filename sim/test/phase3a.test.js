@@ -27,7 +27,18 @@ function refused(s, why, rule, ...args) {
 const same = (x, y, m) => assert.strictEqual(JSON.stringify(x), JSON.stringify(y), m);
 const town = (lv = 10, more = {}) => { const s = at(lv, more); s.do('townSt'); s.do('boardSt'); return s; };
 
-test('Fish Monger boosts: locked before fishing, need tokens, stop at rank 5, deal price from the table', () => {
+test("Fish Monger's daily deal: never a boost already at Max, and none once all are (Rob, Dec 24)", () => {
+  const s = at(6), f = s.st.fish, B = s.api.BOOSTS, deals = (n) => { const seen = new Set(); for (let i = 0; i < n; i++) { f.day = ''; s.do('fishDaily'); seen.add(f.deal); } return [...seen].sort(); };
+  for (const k of Object.keys(B)) f.boost[k] = 0;
+  same(deals(60), Object.keys(B).sort(), 'every boost can be the deal');
+  for (const k of ['green', 'lucky']) f.boost[k] = B[k].costs.length;
+  same(deals(60), Object.keys(B).filter((k) => k !== 'green' && k !== 'lucky').sort(), 'maxed ones are skipped');
+  for (const k of Object.keys(B)) f.boost[k] = B[k].costs.length;
+  same(deals(3), [null], 'nothing left to discount');
+  refused(s, 'max', 'actBuyBoost', 'green');
+});
+
+test('Fish Monger boosts: locked before fishing, need tokens, stop at the last rank, deal price from the table', () => {
   refused(at(3, {}), 'locked', 'actBuyBoost', 'green');
   const s = at(6);
   s.st.fish.tok = 5;
@@ -35,7 +46,7 @@ test('Fish Monger boosts: locked before fishing, need tokens, stop at rank 5, de
   refused(s, 'unknown', 'actBuyBoost', 'gold');
   s.st.fish.tok = 10000; s.st.fish.deal = 'green';
   const paid = [];
-  for (let i = 0; i < 5; i++) { const r = s.do('actBuyBoost', 'green'); assert.ok(r.ok); paid.push(r.tok); }
+  for (let i = 0; i < 2; i++) { const r = s.do('actBuyBoost', 'green'); assert.ok(r.ok); paid.push(r.tok); }
   same(paid, s.api.BOOSTS.green.costs.map((c) => Math.round(c * s.api.DEAL)));
   refused(s, 'max', 'actBuyBoost', 'green');
   assert.ok(s.api.growMul('wheat') < 1, 'Green Thumb ranks make crops grow faster');

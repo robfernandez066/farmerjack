@@ -1098,6 +1098,25 @@ Object.assign(CASES, {
     steps: [{ eval: `__G.ui.openMuseum()` }, { wait: 600 }, { click: 'Place' }, { wait: 600 }, { eval: `if(__G.st.museum.ws)throw new Error('the panel moved on to the Wings tab')` }],
     node: (x) => x.actPlaceTrophy('harvest'),
   },
+  // the research desk (Rob, Dec 24): start, finish while away, an off button while one runs, and an old farm's Monger ranks
+  'study-start': {
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0, gold: 9000, study: { n: { orders: 1 }, run: null } }); s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { study: 1 }; },
+    steps: [{ eval: `__G.ui.openMuseum(0,'study')` }, { wait: 600 }, { click: 'Start', nth: 2 }, { wait: 300 }],
+    node: (x) => x.actStartStudy('orders'),
+  },
+  'study-start-refused-busy': {
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0, gold: 9000, study: { n: {}, run: { row: 'crops', end: START + 36e5 } } }); s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { study: 1 }; },
+    run: `actStartStudy('orders')`, // the button is off
+  },
+  'study-collect': {
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0, study: { n: { harvest: 2 }, run: { row: 'harvest', end: 1 } } }); s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { study: 1 }; },
+    steps: [{ eval: `__G.ui.openMuseum()` }, { wait: 600 }, { click: 'Collect' }, { wait: 300 }], // it opens on the tab with something to collect
+    node: (x) => x.actCollectStudy(),
+  },
+  'study-old-ranks': {
+    pre: (s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.fish.boost, { green: 5, lucky: 3, friendly: 2 }); s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { study: 1 }; },
+    run: `actStartStudy('crops')`, // all six are done already
+  },
   // Get on a recipe not learned yet opens the Recipe Book on its page (QA, Dec 23)
   'wing-get-unlearned': {
     pre: (s) => { Object.assign(s, { level: 26, xp: 0, museum: { got: {}, ws: 1, w: { bread: 1, honeycake: 1, jam: 1, preserve: 1, custard: 1, cheese: 1, butter: 1 } } }); s.kitch.built = true; s.friend = {}; s.deco.push({ k: 'museum', c: 3, r: 26 }); s.gdone = { ribbon: 1, wings: 1 }; },
@@ -1309,6 +1328,8 @@ const NODE = {
   'jewel-new': (a) => a.actJewelMake('ring', 1),
   'jewel-reroll': (a) => a.actJewelReroll('ring'),
   'jewel-reroll-refused-gem': (a) => a.actJewelReroll('ring'),
+  'study-start-refused-busy': (a) => a.actStartStudy('orders'),
+  'study-old-ranks': (a) => a.actStartStudy('crops'),
   'museum-place': (a) => a.actPlaceTrophy('harvest'),
   // not compared headless: 'mill-build' (spot picked by the Build-mode preview)
 };
