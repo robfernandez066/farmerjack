@@ -579,7 +579,7 @@ Object.assign(CASES, {
     node: (x) => x.actHallOpen(),
   },
   'landmark-place': { // the site goes down from Build mode and costs nothing
-    pre: LM_PRE(null), setup: LM_ON,
+    pre: LM_PRE(null), setup: `${LM_ON};st.seenB={};['mill','coop','barn','kitch','greenhouse','museum','loom','tailor','creamery','bakery'].forEach(k=>st.seenB[k]=1)`, // Build mode marks the cards of its open tab as seen
     run: `__G.ui.openLandmark();${UTAP('/^Choose a spot$/')};__G.ui.placeDecoAt(22,24)`,
     node: (x) => { x.G.lmTest = LM_COST; return x.actPlaceDeco('lm_clock', 22, 24); },
   },
