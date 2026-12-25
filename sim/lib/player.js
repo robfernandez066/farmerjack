@@ -62,7 +62,7 @@ const SPEND = {
   actBuyNail: 'nails', actUpgradeTool: 'tool upgrades', actBuyRod: 'fishing rods', actBuyAxe: 'axes',
   actTownBuy: 'town shop: offers', actPetReroll: 'pet rerolls', actPedBuy: 'Produce Peddler',
   actGhPlant: 'exotic seeds', actBuySheep: 'sheep',
-  actBuyMineUp: 'mine upgrades', actJewelMake: 'jewelry', actHallGive: 'Grange Hall', actDriveGive: 'Harvest Drive', actDriveExtra: 'Harvest Drive', actBuyLand: 'new land', actStartStudy: 'research',
+  actBuyMineUp: 'mine upgrades', actJewelMake: 'jewelry', actHallGive: 'Grange Hall', actDriveGive: 'Harvest Drive', actDriveExtra: 'Harvest Drive', actLandmarkGive: 'landmarks', actBuyLand: 'new land', actStartStudy: 'research',
 };
 /* XP, planks and nails are booked by the rule that moved them (name without 'act'): where each resource came from. */
 const SRC = (rule) => rule.replace(/^act/, '');

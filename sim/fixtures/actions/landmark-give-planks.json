@@ -1,0 +1,84 @@
+{
+ "case": "landmark-give-planks",
+ "src": "218a1014e9e5",
+ "pre": "(s) => {\n  Object.assign(s, { level: 26, xp: 0, gold: 300000, made: { ...(s.made || {}), jam: 1 }, home: { ...(s.home || {}), tier: 4 }, land: ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'], study: { n: { crops: 6, harvest: 6, orders: 6 } } });\n  s.hall = { cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, fest: 1, claimed: 1 };\n  if (m) { s.landmark = JSON.parse(JSON.stringify(m)); s.deco = (s.deco || []).concat({ k: 'lm_clock', c: 20, r: 28 }); }\n}",
+ "setup": "__G.lmTest={\"clock\":{\"ore_copper\":40,\"ore_iron\":30}};st.lum.planks=12",
+ "steps": [
+  {
+   "eval": "__G.ui.openLandmark()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "{const T=o=>typeof o.text==='string'?o.text.replace(/\\u200c/g,''):o.list?o.list.map(T).join(''):'';let h;const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(!h&&typeof c.onTap==='function'&&c.visible!==false&&/^Give ?12$/.test(T(c).trim()))h=c;w(c)})};w(__G.ui.modal);if(!h)throw new Error('no button /^Give ?12$/');h.onTap()}"
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 12,
+     "after": 0
+    },
+    {
+     "path": "landmark.g.planks",
+     "after": 12
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 12,
+     "after": 0
+    },
+    {
+     "path": "landmark.g.planks",
+     "after": 12
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "lum.planks",
+     "before": 12,
+     "after": 0
+    },
+    {
+     "path": "landmark.g.planks",
+     "after": 12
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -217,6 +217,10 @@ const LEDGER = {
   },
   actPlaceDeco: ({ a, prev, st, args: [k, c, r], res }) => {
     const d = a.decoOf(k);
+    if (d.lm && !inStore(prev, k)) { // a landmark's site: costs nothing yet, and it takes the price of this moment
+      const L = a.LANDMARKS.find((x) => x.id === d.lm), m = st.landmark || {}, was = prev.landmark || {};
+      return { delta: [...STILL, ['deco.length', 1]], out: !was.id && m.id === L.id && !m.end && !Object.keys(m.g).length && !(was.done || {})[L.id] && JSON.stringify(m.need) === JSON.stringify(a.lmCost(L)) && !res.cost && !res.planks ? [] : [`${L.id} did not start cleanly`] };
+    }
     if (inStore(prev, k)) return { delta: [...STILL, ['deco.length', 1]], out: [...stock(prev, st, k, -1), ...(res.cost || res.planks ? ['a stored piece was paid for again'] : [])] };
     const cost = d.lad ? d.costs[Math.min(ladder(a, prev, d), d.costs.length - 1)] : d.cost; // the price step for the next one
     const p = d.sprk && st.plots.find((x) => x.c === c && x.r === r);
@@ -227,6 +231,7 @@ const LEDGER = {
   /* Undo of a placement: a stored piece goes back into storage, a bought one gives back its price */
   actUnplaceDeco: ({ a, prev, st, args: [rc], res }) => {
     const d = a.decoOf(rc.o.k), own = !!rc.from;
+    if (rc.start) return { delta: [...STILL, ['deco.length', -1]], out: [...stock(prev, st, d.k, 0), ...(!Object.keys(prev.landmark.g).length && !st.landmark.id ? [] : ['a landmark with gifts in it was taken back'])] };
     return { delta: [['gold', own || d.fest ? 0 : rc.cost], ['lum.planks', own || d.fest ? 0 : d.pl || 0], ['nails', 0], ['xp', 0], ['deco.length', -1]], out: [...stock(prev, st, d.k, own ? 1 : 0), ...(res.gold === rc.cost && (own || d.lad || d.fest || rc.cost === d.cost) ? [] : ['an undone placement paid back another amount'])] };
   },
   /* Dec 21, free placement. Moves and plots never move a resource. Dec 23: what was bought goes into storage and pays nothing; a farm piece refunds exactly what the table says. */
@@ -246,6 +251,17 @@ const LEDGER = {
     const last = prev.hall.cur === a.HALL.length - 1; // the last room starts the Grand Reopening and gives the weathervane, once
     return { delta: [['lum.planks', a.HALL_THANKS.planks], ['nails', a.HALL_THANKS.nails], ['gold', 0], ['hall.cur', 1], [`festOwn.${a.HALL_GIFT}`, last ? 1 : 0]], out: last !== (st.hall.fest === a.now() + a.HALL_FEST) ? ['the Grand Reopening did not start with the last room'] : !prev.hall.done[R.id] && st.hall.done[R.id] && !st.hall.end && prev.hall.end <= a.now() ? [] : [`${R.id} opened out of turn`] };
   },
+  // town landmarks: gifts go to the one being built, the last one starts the clock, once; welcoming it pays nothing
+  actLandmarkGive: ({ a, prev, st, args: [k, n], res }) => {
+    const p = prev.landmark, m = st.landmark, L = a.LANDMARKS.find((x) => x.id === p.id), out = [];
+    if ((m.g[k] || 0) !== (p.g[k] || 0) + n || m.g[k] > p.need[k]) out.push(`${n} ${k} given to ${p.id}: ${p.g[k] || 0} -> ${m.g[k]} of ${p.need[k]}`);
+    if (JSON.stringify(m.need) !== JSON.stringify(p.need)) out.push(`${p.id}: its price changed`);
+    const full = Object.entries(m.need).every(([g, x]) => m.g[g] === x);
+    if (full !== !!res.full || m.end !== (full ? a.now() + L.days * 864e5 : 0)) out.push(`${p.id}: building ends ${m.end}, everything given: ${full}`);
+    return { delta: [...STILL.filter(([f]) => f !== ({ gold: 'gold', planks: 'lum.planks', nails: 'nails' })[k]), [({ gold: 'gold', planks: 'lum.planks', nails: 'nails' })[k] || `items.${k}`, -n], ['deco.length', 0]], out };
+  },
+  actLandmarkDone: ({ a, prev, st }) => ({ delta: [...STILL, ['deco.length', 0]], out: prev.landmark.end && prev.landmark.end <= a.now() && !(prev.landmark.done || {})[prev.landmark.id] && st.landmark.done[prev.landmark.id] === a.now() && st.landmark.since === a.now() && !st.landmark.id ? [] : ['a landmark was welcomed out of turn'] }),
+  actLandmarkTold: () => ({ delta: [...STILL, ['deco.length', 0]] }),
   // the Harvest Drive: a tier is paid once a week, in order; the extra step pays decor-only tokens, which never buy materials
   actDriveGive: ({ a, prev, st, args: [i], res }) => {
     const p = prev.hall.drive || {}, d = st.hall.drive, was = p.wk === a.weekKey() ? p.n : 0, R = a.DRIVE[i];

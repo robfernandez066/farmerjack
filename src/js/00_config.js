@@ -285,7 +285,7 @@ const bBuilt=k=>!!(G.st[k]&&G.st[k].built);
 const PLOT_D={k:'plot',name:'Plot',plot:1,lv:1,cost:0};
 function bItem(k){if(k==='plot')return{k,name:'Plot',lv:1,cost:0,ic:'d_plot',is:.5,d:PLOT_D};const b=BLDS.find(x=>x.k===k);if(b)return{...b,bld:true,own:bAway(k)?1:0,cost:bAway(k)?0:b.cost};/* the farmhouse, bin, town pieces...: only seen here while they are in storage */if(BDEF[k])return{k,name:LAY_NAME[k],lv:1,cost:0,bld:true,svc:1,own:bAway(k)?1:0};const d=DECO.find(x=>x.k===k);const own=d?storedN(k):0;return d?{k,name:d.name,lv:d.lv,/* stored ones go down first, for free */own,cost:own?0:decoCost(d),pl:own?0:d.pl,ic:'d_'+k,is:d.w?.3:d.h?.32:d.g?.5:.4,d}:null}
 const bigPiece=d=>!!(d&&(d.gh||d.mus||d.loom));
-function bTab(k){if(k==='plot')return 'farm';if(BDEF[k])return 'bld';const d=DECO.find(x=>x.k===k);return bigPiece(d)?'bld':isBuild(d)?'farm':'deco'}
+function bTab(k){if(k==='plot')return 'farm';if(BDEF[k])return 'bld';const d=DECO.find(x=>x.k===k);return bigPiece(d)||d.lm?'bld':isBuild(d)?'farm':'deco'}
 const needConf=it=>!!it&&(it.bld||isBuild(it.d)||it.d.rows>1||(it.own?it.d.cost:it.cost)>=300);
 function bOwned(it){const st=G.st;if(it.bld)return !bAway(it.k)&&(it.svc||bBuilt(it.k));return !!(it.d.max&&(st.deco||[]).filter(o=>o.k===it.k).length>=it.d.max)}
 const BTXT={sprinkler:'Waters nearby crops',beehive:'Makes honey',tree_apple:'Grows apples',tree_peach:'Grows peaches',creamery:'Cheese and butter',loom:'Wool into cloth',tailor:'Sweaters and rugs',museum:'Trophies, more gold',greenhouse:'Grows exotic crops'};

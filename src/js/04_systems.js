@@ -15,7 +15,9 @@ const inSeason=k=>!!G.st&&G.st.level>=SEASON_UNLOCK&&G.st.tut>=99&&(CROP_SEASONS
 function weather(day){const st=G.st,d=day==null?dayIdx():day;/* Rob (Dec 17): tutorial and a new farm's first day are always clear */if(st.tut<99||(st.sd0!=null&&sdIdx(d)<=0))return 'clear';const o=st.dev&&(d===dayIdx()?st.dev.weather:st.dev.tom);if(o)return o;if(st.level<SEASON_UNLOCK)return 'clear';const s=seasonIdx(d);let h=Math.sin(d*12.9898+78.233)*43758.5453;h-=Math.floor(h);return h<RAIN_P[s]?'rain':h<RAIN_P[s]+SNOW_P[s]?'snow':'clear'}
 // ---- day/night (round 5): follows the player's own clock; dusk 17-19:30, night until 5:30, dawn to 7 ----
 const NIGHT_A=.4;
-function nightLevel(){const st=G.st,o=st&&st.dev&&st.dev.hour;const d=new Date(now()),h=o!=null?o:d.getHours()+d.getMinutes()/60;
+/* the hour of the farm's day, 0 to 24: the player's own clock (Dev can set it) */
+const dayHour=()=>{const st=G.st,o=st&&st.dev&&st.dev.hour,d=new Date(now());return o!=null?o:d.getHours()+d.getMinutes()/60};
+function nightLevel(){const h=dayHour();
   if(h>=7&&h<17)return{d:0,dusk:0};if(h>=17&&h<19.5){const k=(h-17)/2.5;return{d:k*NIGHT_A,dusk:1-k}}if(h>=19.5||h<5.5)return{d:NIGHT_A,dusk:0};const k=(7-h)/1.5;return{d:k*NIGHT_A,dusk:0}}
 // ---- weekly festival (round 4): the last FEST_DAYS days of every season; bring crops to the basket for tier prizes [numbers are guesses] ----
 const FEST=[{name:'Blossom Fair',deco:'fest_arch'},{name:'Sunny Fest',deco:'fest_lantern'},{name:'Harvest Festival',deco:'fest_pumpkins'},{name:'Starlight Night',deco:'fest_snowman'}],FEST_DAYS=2,FEST_TIERS=[40,100,200],FEST_UNLOCK=8,FEST_ORDER=1.25;
@@ -66,6 +68,8 @@ const DECO_UNLOCK=6,DECO=[
   /* Harvest Drive pieces (DRIVE_DECO): bought with tokens, never sold for money */...[['arch','Rose Arch'],['table','Tea Table'],['picnic','Picnic'],['cart','Flower Cart'],['sundial','Sundial'],['can','Can Planter']].map(([k,name],f)=>({k:'drive_'+k,name,sh:'drive39',f,cost:0,lv:1,fest:1,...(k==='picnic'?{flat:1}:{})/* a blanket lies on the ground: no shadow */})),
   /* Blue Ribbon Book prizes (RIB_PRIZES) */{k:'rib_post',name:'Blue Ribbon Post',sh:'ribbon_post',f:0,cost:0,lv:1,fest:1},{k:'rib_scarecrow',name:'Golden Scarecrow',sh:'golden_scarecrow',f:0,cost:0,lv:1,h:64,fest:1},{k:'rib_arch',name:'Ribbon Arch',sh:'ribbon_arch',f:0,cost:0,lv:1,w:2,h:80,fest:1},{k:'rib_statue',name:'Farmer Statue',sh:'farmer_statue',f:0,cost:0,lv:1,w:2,rows:2,h:96,fest:1},
   /* keepsakes of the Museum's wings (WINGS) */...[['pantry_shelf','Pantry Shelf'],['fish_tank','Fish Tank'],['crystal_geode','Crystal Geode'],['orchid_terrarium','Orchid Terrarium'],['golden_sheaf','Golden Sheaf']].map(([k,name])=>({k:'keep_'+k,name,sh:'keep_'+k,f:0,cost:0,lv:1,fest:1})),
+  /* town landmarks (LANDMARKS): placed as a site, never bought here. fh and foot = height of the picture and the row on the footprint's bottom edge */
+  ...[['clock',3,2,160,156],['band',4,3,128,124],['observ',4,3,128,124],['carousel',4,3,128,124]].map(([id,w,rows,fh,foot])=>({k:'lm_'+id,name:LANDMARKS.find(L=>L.id===id).name,sh:'lm_'+id,f:2,cost:0,lv:1,w,rows,fh,foot:foot/fh,max:1,lm:id})),
   /* paid sets (PRODUCTS, set): free once owned, up to max of each (no max: as many as the player likes). an = [frames, ms a frame], foot = the row of the picture on the footprint's bottom edge */
   {k:'koi_pond',name:'Koi Pond',sh:'koi35',f:0,cost:0,lv:3,w:3,rows:3,max:1,flat:1/* lies in the ground: no shadow */,set:'cottage',an:[32,160],foot:104/112},
   {k:'wisteria_arch',name:'Wisteria Arch',sh:'wisteria_arch',f:0,cost:0,lv:3,w:2,h:80,set:'cottage'},{k:'moonlit_bench',name:'Moonlit Bench',sh:'moonlit_bench',f:0,cost:0,lv:3,w:2,set:'cottage'},
@@ -124,9 +128,10 @@ function quietTile(c,r,land/* true = the tiles of later expansions count too */)
 /* ---- Build mode storage (Rob, Dec 23): a piece the player takes away waits, the very same one with all it holds and the tile it stood on, and goes down
    again for free. Nothing stops meanwhile: every timer runs on the clock. st.store = placed pieces, st.bag = plots with their crops, st.away = buildings.
    Free pieces (dirt road, paid sets) have nothing to keep, prizes have their own stock (festOwn), so have plots that never found a tile (plotStock). ---- */
-const canStore=d=>!!d&&d!==PLOT_D&&!d.fest&&(isBuild(d)||!!(d.cost||d.pl)),storedN=k=>(G.st.store||[]).reduce((n,o)=>n+(o.k===k),0),
+const canStore=d=>!!d&&d!==PLOT_D&&!d.fest&&(isBuild(d)||!!(d.cost||d.pl||d.lm)),storedN=k=>(G.st.store||[]).reduce((n,o)=>n+(o.k===k),0),
   /* how many of k wait to be placed, whatever stock they are in */waitN=k=>k==='plot'?(G.st.bag||[]).length+(G.st.plotStock||0):BDEF[k]?+bAway(k):(decoOf(k)||{}).fest?(G.st.festOwn||{})[k]||0:storedN(k),
-  /* Rob: everything except decorations, roads and sprinklers must be placed again before Build mode closes: how many still wait */mustDeco=o=>{const d=decoOf(o.k);return isBuild(d)&&!d.sprk&&!o.opt},
+  /* Rob: everything except decorations, roads and sprinklers must be placed again before Build mode closes: how many still wait */mustDeco=o=>{const d=decoOf(o.k);return (isBuild(d)||lmBusy(o))&&!d.sprk&&!o.opt},
+  lmBusy=o=>{const id=(decoOf(o.k)||{}).lm;return !!id&&lmSt().id===id},
   mustN=()=>{const st=G.st;return Object.keys(st.away||{}).length+(st.store||[]).filter(mustDeco).length+(st.bag||[]).length};
 /* The plots in storage, in the order they go down: planted ones first, crop by crop, the ripest of each first; then the empty ones. */
 const bagOrder=()=>{const i=k=>k?Object.keys(CROPS).indexOf(k):99;return[...(G.st.bag||[])].sort((a,b)=>i(a.crop)-i(b.crop)||(b.g||0)-(a.g||0)||(a.t||0)-(b.t||0))};
@@ -253,7 +258,7 @@ const ACH=[
   {id:'deco',name:'Decorator',d:'Place {n} decorations',g:[10,50,150]},{id:'festival',name:'Festival Star',d:'Win {n} festival prizes',g:[1,4,12]},
   {id:'honey',name:'Busy Bee',d:'Collect {n} honey',g:[10,100,400]},{id:'fruit',name:'Orchard Keeper',d:'Pick {n} fruit',g:[15,150,600]},{id:'chest',name:'Treasure Hunter',d:'Fish up {n} treasure chests',g:[1,10,40]},{id:'golden',name:'Midas Touch',d:'Harvest {n} golden crops',g:[1,10,50]},{id:'level',name:'Seasoned Farmer',d:'Reach level {n}',g:[10,15,20]}];
 const ACH_GOLD=[60,200,600],ROMAN=['I','II','III'];
-function achVal(id){const st=G.st,S=st.stats||{};if(id==='species')return Object.keys(st.fish.log||{}).filter(k=>st.fish.log[k]>0).length;if(id==='friends')return VILLS.filter(v=>hearts(v.id)>=5).length;if(id==='deco')return (st.deco||[]).filter(o=>{const d=decoOf(o.k);return !(d&&(d.own||d.set))}).length;/* paid sets are looks only: they earn no reward. The farm's own road and pond don't count */if(id==='level')return st.level;if(id==='festival')return S.festival||0;return S[id]||0}
+function achVal(id){const st=G.st,S=st.stats||{};if(id==='species')return Object.keys(st.fish.log||{}).filter(k=>st.fish.log[k]>0).length;if(id==='friends')return VILLS.filter(v=>hearts(v.id)>=5).length;if(id==='deco')return (st.deco||[]).filter(o=>{const d=decoOf(o.k);return !(d&&(d.own||d.set||d.lm))}).length;/* paid sets and landmarks are looks only: they earn no reward. The farm's own road and pond don't count */if(id==='level')return st.level;if(id==='festival')return S.festival||0;return S[id]||0}
 const achTier=a=>a.g.filter(n=>achVal(a.id)>=n).length;
 const achClaimable=()=>ACH.reduce((s,a)=>s+Math.max(0,achTier(a)-((G.st.achC||{})[a.id]||0)),0);
 /* ---- Museum wings (Rob, Dec 23): five collections that open one by one. The player gives one of each item it holds (a fish from the bag: past catches don't count);

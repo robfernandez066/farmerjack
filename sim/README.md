@@ -131,6 +131,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `pouch-cap` | Paid nail pouches bought in one week (from Monday midnight ET) never pass the cap of 2; the rule itself refuses them until the day's forged nails are bought (`sim/test/nail-offers.test.js`) |
 | `free-placement` | No two plots, buildings or pieces on one tile, nothing planted under a sprinkler, one road piece per tile (road may lie under anything but the pond), sane counts of put-away plots, and no more old-price pieces listed (`oldPaid`) than stand on the farm |
 | `hall` | Grange Hall rooms finished in order, nothing given beyond what the open room takes, building only once it has everything |
+| `landmarks` | Town landmarks done in order, one at a time, each exactly one piece (placed or stored), nothing given beyond the price fixed at the start, building only once it has everything |
 | `drive` | Harvest Drive only with the hall whole, every tier at most once a week, token counts whole and never negative |
 | `museum-wings` | Museum wings: only known slots of open wings, each once, and a keepsake only from a full wing |
 | `last-recipe` | The recipe the Book remembers for Make again (`last`) is one that building can make |
