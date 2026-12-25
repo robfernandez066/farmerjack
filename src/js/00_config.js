@@ -113,7 +113,7 @@ const GIFT_PTS=400,GIFT_N=3,GIFT_N_DEAR=2,GIFT_DEAR=500/* gold */,
   FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.'};
 const giftsAt=p=>Math.max(0,Math.floor((p-HEART_PTS[4])/GIFT_PTS));/* letters with goods earned with p points */
 /* what a letter holds, as giveGift takes it, with its line t */
-const letterGift=m=>m.k?{items:{[m.k]:m.n},t:FR_THANKS[m.who]}:FR_GIFTS[m.who][m.h-1];
+const letterGift=m=>m.k?{items:{[m.k]:m.n},t:FR_THANKS[m.who]||'A little thank you.'}:FR_GIFTS[m.who][m.h-1];
 // returns the hearts newly reached and the goods sent by a friend at max hearts; both wait in the mailbox
 function frGain(id,crop){const st=G.st;if(!st.friend)st.friend={};const h0=hearts(id),g0=giftsAt(frPts(id)),add=Math.round((vill(id).likes.includes(crop)?FR_LIKED:FR_ORDER)*(1+pb('fr')+jb('catfish')));st.friend[id]=frPts(id)+add;const ups=[];for(let h=h0+1;h<=hearts(id);h++){(st.mail=st.mail||[]).push({who:id,h});ups.push(h)}
   const gift=giftsAt(frPts(id))>g0?friendGift(id):null;if(ups.length)achCheck();return gift?{add,ups,gift}:{add,ups}}

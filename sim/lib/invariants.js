@@ -271,7 +271,7 @@ const STATE = [
       for (const m of st.mail || []) {
         if (m.k) {
           const g = api.ITEM(m.k);
-          if (!api.FR_THANKS[m.who] || api.hearts(m.who) < 5) out.push(`goods from ${m.who}, who is not at max hearts`);
+          if (!api.VILLS.some((v) => v.id === m.who) || api.hearts(m.who) < 5) out.push(`goods from ${m.who}, who is not at max hearts`);
           if (!g || m.n !== (g.sell >= api.GIFT_DEAR ? api.GIFT_N_DEAR : api.GIFT_N)) out.push(`${m.n} ${m.k} in a letter`);
           continue;
         }
