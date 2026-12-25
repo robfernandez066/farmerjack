@@ -17,6 +17,8 @@ const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'c
   'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'land', 'drive', 'wings', 'study'];
 /* What only a paying player does (settings under `payer`). Never part of 'all' or 'approved': the baseline is a free player. */
 const PAYER = ['pouch'];
+/* What is built but not released (settings under `trial`): only in runs that name it, never part of 'all' or 'approved'. It moves to SYSTEMS when Rob releases it. */
+const TRIAL = ['landmark'];
 const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
 /* Baselines (Rob, Dec 20):
    - 'none' stays the historical regression baseline (Phase 2B / PR 7 player).
@@ -33,7 +35,7 @@ function parseSystems(v) {
   if (v == null || v === 'none' || (Array.isArray(v) && !v.length)) return [];
   const raw = Array.isArray(v) ? v : String(v).split(',').map((x) => x.trim()).filter(Boolean);
   const list = raw.flatMap((x) => (x === 'all' ? SYSTEMS : x === 'approved' ? APPROVED : [x]));
-  for (const k of list) if (![...SYSTEMS, ...PAYER].includes(k)) throw new Error(`unknown system ${k} (${[...SYSTEMS, ...PAYER].join(' | ')})`);
+  for (const k of list) if (![...SYSTEMS, ...PAYER, ...TRIAL].includes(k)) throw new Error(`unknown system ${k} (${[...SYSTEMS, ...PAYER, ...TRIAL].join(' | ')})`);
   return [...new Set(list)].sort();
 }
 
@@ -89,6 +91,7 @@ function checkSystems(f, id) {
   nn('study', 'goldReserve'); tf('study', 'savesFirst');
   { const y = S.study || {}; if (!['cheapest', 'row'].includes(y.pick)) errs.push(`systems ${id}: study.pick must be cheapest or row`); if (!(Array.isArray(y.order) && [...y.order].sort().join() === 'crops,harvest,orders')) errs.push(`systems ${id}: study.order must list crops, harvest, orders`); }
   nn('drive', 'goldReserve', 'extraPerWeek');
+  { const t = (f.trial || {}).landmark || {}; if (!p01(t.visitChance)) errs.push(`systems ${id}: landmark.visitChance must be 0..1`); if (typeof t.early !== 'boolean') errs.push(`systems ${id}: landmark.early must be true or false`); if (!(Number.isInteger(t.goldReserve) && t.goldReserve >= 0)) errs.push(`systems ${id}: landmark.goldReserve must be a whole number >= 0`); }
   require('./config').scanSettings(f, `systems ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));
   return f;
@@ -105,7 +108,7 @@ function systemsFor(profileId, enabled) {
   const ids = parseSystems(enabled);
   if (!ids.length) return {};
   const f = loadSystems(profileId);
-  return Object.fromEntries(ids.map((k) => [k, f.systems[k] || f.payer[k]]));
+  return Object.fromEntries(ids.map((k) => [k, f.systems[k] || f.payer[k] || f.trial[k]]));
 }
 
-module.exports = { SYSTEMS, PAYER, APPROVED, parseSystems, loadSystems, systemsFor, checkSystems };
+module.exports = { SYSTEMS, PAYER, TRIAL, APPROVED, parseSystems, loadSystems, systemsFor, checkSystems };

@@ -181,5 +181,13 @@
     "pouch": {
       "visitChance": 1
     }
+  },
+  "trial": {
+    "_about": "Systems that are built but not released, only in runs that name them (never in 'approved' or 'all'). landmark = the town landmarks (needs hall, land and study): visitChance = chance per session to look at them; early = start one as soon as the Mayor's panel offers it (6 parcels) instead of waiting for her to announce it (all 8); goldReserve = gold kept back besides the price of the next purchase and study.",
+    "landmark": {
+      "visitChance": 1,
+      "early": false,
+      "goldReserve": 5000
+    }
   }
 }

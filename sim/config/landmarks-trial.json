@@ -1,0 +1,9 @@
+{
+  "_about": "Trial amounts of ore and cloth for the town landmarks, only for runs with the `landmark` system (sim.G.lmTest, never saved). Not game values: the game's own table (LANDMARKS, 03_state.js) holds null until Rob sets them, and these numbers are the ones of test/landmarks.test.js, not candidates.",
+  "goods": {
+    "clock": { "ore_copper": 40, "ore_iron": 30 },
+    "band": { "cloth": 20 },
+    "observ": { "ore_copper": 40, "ore_iron": 40 },
+    "carousel": { "cloth": 30 }
+  }
+}

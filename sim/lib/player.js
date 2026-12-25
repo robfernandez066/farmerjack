@@ -236,7 +236,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (sys.comm && sys.comm.plansFor && commSeen === a.dayKey() && S.town && S.town.comm !== commSeen) for (const l of a.commList()) if (canMake(l.k)) want(l.k, l.n);
     // Phase 3D wagon.plansFor: the parked wagon's crates, once seen, come after everything above
     if (sys.wagon && sys.wagon.plansFor && S.wagon && S.wagon.cr && wagSeen === S.wagon.n) for (const c of S.wagon.cr) if (!c.done && canMake(c.k)) want(c.k, c.n);
-    if (withHall) for (const [k, n] of Object.entries(hallWants())) if (canMake(k)) want(k, n); // last of all
+    if (withHall) for (const [k, n] of [...Object.entries(hallWants()), ...Object.entries(landmarkWants())]) if (canMake(k)) want(k, n); // last of all
     return need;
   }
   /* Items kept back from the bin: the needs, plus feed for idle hens/cows and wheat for empty Mill slots.
@@ -277,6 +277,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   /* The Grange Hall: what the open room still lacks (before it is revealed: the one jam that reveals it), and the
      crops to grow for it, directly or as ingredients. Planted on a share of the plots nothing else needs (plotShare). */
   const HALL = a.HALL, hall = sys.hall ? { opened: 0, rooms: [] } : null; // days per room, for the report; the state is the game's st.hall
+  const lm = sys.landmark ? { gates: {}, each: {} } : null, lmDay = (t) => +((t - t0) / DAY).toFixed(2); // town landmarks: days for the report
+  if (lm) s.G.lmTest = require('../config/landmarks-trial.json').goods;
   function hallWants() {
     if (!hall || !sys.hall.plansGoods || (st().hall && st().hall.end)) return {};
     if (!st().hall) return a.madeOnce('jam') ? {} : { jam: 1 };
@@ -516,7 +518,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     const spare = (k) => (st().items[k] || 0) - Math.max(keep[k] || 0, a.CROPS[k] ? dec.keepForOrders || 0 : 0);
     const list = [...unlocked(), ...goods];
     // Phase 3D: ore and gems an upgrade or the Jeweler still wants are kept; what is over goes into the bin
-    if (sys.mine) { const w = oreWanted(); for (const k of a.ORES) { keep[k] = w[k] || 0; list.push(k); } }
+    if (sys.mine) { const w = oreWanted(); for (const [k, n] of Object.entries(landmarkWants())) if (a.ORES.includes(k)) w[k] = (w[k] || 0) + n; for (const k of a.ORES) { keep[k] = w[k] || 0; list.push(k); } }
     /* decisions.binOnlyToBuy (optional): the bin is a way to finish a purchase, not the main income. Sell spare stock
        only when it covers the gold the next purchase lacks (goldShort, from the last spending pass), or when gold is
        below dec.cashFloor (seed money). Prices come from the game's own tables. */
@@ -1245,6 +1247,53 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
   }
 
+  /* ---------- Dec 24: the town landmarks (trial, not released) ----------
+     On a visit (visitChance per session) the player looks at the Mayor's landmarks: hears her out, welcomes a finished one, starts
+     the one on offer and gives what is spare. By default it starts one only after she announced it (all 8 parcels) and once it can
+     pay the first tenth; early = as soon as the panel offers it. Gold in tenths, above goldReserve, the next purchase and the next
+     study; planks and nails above what the waiting purchase takes; ore and cloth above what orders, upgrades and requests take.
+     Off: returns at once, no random draw. landmarkWants: what the open site still lacks (kept from the bin, cloth is made for it). */
+  function landmarkWants() {
+    return lm && a.lmStage() === 'fund' ? Object.fromEntries(Object.keys(a.lmCur().goods).map((k) => [k, a.lmNeed(k) - a.lmGot(k)]).filter(([, n]) => n > 0)) : {};
+  }
+  function landmarkGates() {
+    const open = lmDay(s.now), waits = a.lmWaits(), all = (st().land || []).length >= a.LAND.length;
+    for (const k of ['level', 'hall', 'manor', 'study', 'land']) if (!waits.includes(k) && !(k in lm.gates)) lm.gates[k] = open;
+    if (all && !('land8' in lm.gates)) lm.gates.land8 = open;
+    const L = a.lmOffer();
+    if (L) { const x = (lm.each[L.id] = lm.each[L.id] || { offered: open }); if (all && x.quiet == null) x.quiet = open; }
+  }
+  function landmarks() {
+    if (!lm) return;
+    landmarkGates();
+    if (!once.has('landmark')) { once.add('landmark'); lm.on = chance(sys.landmark.visitChance); }
+    if (!lm.on) return;
+    const secs = (n = 1) => menu('landmark') + cost.tapSeconds * n, C = sys.landmark;
+    const spareGold = () => (goldShort > 0 ? 0 : st().gold - C.goldReserve - nextGold - studySave);
+    area = 'landmark';
+    if (a.lmStage() === 'ready') { const x = lm.each[a.lmSt().id]; if (go('actLandmarkDone', secs()).ok) { x.done = lmDay(s.now); mark(`landmarkDone${Object.keys(st().landmark.done).length}`); } }
+    if (has() && a.lmNews()) { const L = a.lmOffer(); if (go('actLandmarkTold', secs() + cost.menuReadSeconds).ok) (lm.each[L.id] = lm.each[L.id] || { offered: lmDay(s.now) }).told = lmDay(s.now); }
+    const L = a.lmOffer();
+    if (L && has() && (C.early || a.lmSt().told === L.id) && spareGold() >= Math.ceil(L.gold / 10) && placePiece(L.k)) { lm.each[L.id].start = lmDay(s.now); mark(`landmark_${L.id}`); }
+    if (a.lmStage() !== 'fund') return;
+    const x = lm.each[a.lmSt().id], keep = reserve(), ore = sys.mine ? oreWanted() : {}, next = (targets().find((t) => t.eligible) || { cost: {} }).cost;
+    const taps = (k, n) => (k === 'gold' ? Math.ceil(n / Math.ceil(a.lmNeed(k) / 10)) : 1);
+    for (const k of ['gold', 'planks', 'nails', ...Object.keys(a.lmCur().goods)]) {
+      const left = a.lmNeed(k) - a.lmGot(k), step = Math.ceil(a.lmNeed(k) / 10);
+      const spare = k === 'gold' ? Math.floor(Math.max(0, spareGold()) / step) * step : a.lmHas(k) - ((k === 'planks' || k === 'nails' ? next[k] : a.ORES.includes(k) ? ore[k] : keep[k]) || 0);
+      const n = k === 'gold' && spareGold() >= left ? left : Math.min(left, spare);
+      if (n <= 0 || !has()) continue;
+      const r = go('actLandmarkGive', secs(taps(k, n)), k, n);
+      if (r.ok) { x.first = x.first == null ? lmDay(s.now) : x.first; if (n === left) (x.lines = x.lines || {})[k] = lmDay(s.now); }
+      if (r.full) { x.funded = lmDay(s.now); return; }
+    }
+    // nails are all that is missing: from the Blacksmith for gold, like for a building
+    while (dec.buysNails && has() && a.lmNeed('nails') > a.lmGot('nails') && Object.keys(a.lmSt().need).every((k) => k === 'nails' || a.lmGot(k) === a.lmNeed(k)) && a.nailsLeft() > 0 && spareGold() >= a.nailPrice()) {
+      if (!go('actBuyNail', menu('smith') + cost.tapSeconds).ok || !go('actLandmarkGive', cost.tapSeconds, 'nails', 1).ok) break;
+      if (a.lmStage() !== 'fund') { x.lines.nails = x.funded = lmDay(s.now); return; }
+    }
+  }
+
   /* ---------- new land ----------
      Looked at once a session (visitChance), last of all: the next parcel, in the table's order, for gold above goldReserve plus
      the price of the next purchase. */
@@ -1290,7 +1339,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) handHazel(); if (has()) letters(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has() && sys.study && sys.study.savesFirst) research(); if (has()) grangeHall(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) wings(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand(); if (has() && sys.study && !sys.study.savesFirst) research();
+      farm(); if (has()) handHazel(); if (has()) letters(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has() && sys.study && sys.study.savesFirst) research(); if (has()) grangeHall(); if (has()) landmarks(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) wings(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand(); if (has() && sys.study && !sys.study.savesFirst) research();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
@@ -1459,6 +1508,10 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     metrics.studyFreeHours = +(tally.studyFreeHours || 0).toFixed(1);
     metrics.studyGoldHours = +(tally.studyGoldHours || 0).toFixed(1);
   }
+  if (lm) {
+    metrics.landmarksDone = Object.keys((S.landmark || {}).done || {}).length;
+    metrics.landmarkGold = spent.landmarks || 0;
+  }
   if (sys.land) {
     metrics.landParcels = (S.land || []).length;
     a.LAND.forEach((_, i) => { metrics[`land${i + 1}Day`] = m(`land${i + 1}`, 'day'); });
@@ -1475,6 +1528,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     systems: Object.keys(sys).sort(),
     ...(hall ? { hall: { rooms: hall.rooms, open: a.hallRoom() ? { id: hallName(a.hallRoom()), gold: st().hall.g, given: st().hall.it } : null } } : {}),
     ...(drive ? { drive: { weeks: drive.weeks, extra: drive.extra, bought: drive.bought } } : {}),
+    ...(lm ? { landmarks: { gates: lm.gates, each: lm.each, waits: a.lmWaits(), open: a.lmCur() ? { id: a.lmSt().id, stage: a.lmStage(), given: a.lmSt().g, need: a.lmSt().need } : null } } : {}),
     shortages: { minutes: sorted(Object.fromEntries(Object.entries(shortMin).map(([k, v]) => [k, +v.toFixed(2)]))), sessions: sorted(shortSessions), playMinutes: sorted(Object.fromEntries(Object.entries(shortPlay).map(([k, v]) => [k, +(v / MIN).toFixed(2)]))) },
     upgrades: upg,
     time: { activeMinByArea: round(timeBy) },
