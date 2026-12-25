@@ -481,6 +481,10 @@ function actPondMode(m){if(m!=='auto'&&m!=='custom')return{ok:false,why:'unknown
 /* Show or hide one stocked kind ('custom' only) */
 function actPondPick(k,on){const p=pondSt(),has=p.selected.includes(k);if(p.displayMode!=='custom')return{ok:false,why:'auto'};if(!pondOwn().includes(k))return{ok:false,why:'unowned'};if(has===!!on)return{ok:false,why:'same'};if(on&&p.selected.length>=POND_MAX)return{ok:false,why:'full'};
   G.st.pondFish=p;p.selected=on?p.selected.concat(k):p.selected.filter(x=>x!==k);return{ok:true,n:p.selected.length}}
+/* One more mounted fish of a kind already caught: it waits in Build mode with the other prizes (festOwn). The fish in the bucket stay. */
+const mountCost=k=>MOUNT_COST[FISH[k].r],mountN=k=>((G.st.festOwn||{})['mount_'+k]||0)+G.st.deco.filter(o=>o.k==='mount_'+k).length;
+function actBuyMount(k){const st=G.st,f=st.fish;if(st.level<FISH_UNLOCK)return{ok:false,why:'locked'};if(!Object.keys(FISH).includes(k))return{ok:false,why:'unknown'};if(!(f.log[k]>0))return{ok:false,why:'uncaught'};
+  const c=mountCost(k),id='mount_'+k;if(f.tok<c)return{ok:false,why:'tokens'};f.tok-=c;st.festOwn=st.festOwn||{};st.festOwn[id]=(st.festOwn[id]||0)+1;return{ok:true,k:id,tok:c}}
 /* Claim a species' journal tiers: its bonus only counts once claimed (jb). */
 function actClaimJournal(k){if(!JOURNAL[k]||!FISH[k])return{ok:false,why:'unknown'};if(!jCan(k))return{ok:false,why:'nothing'};const f=G.st.fish,c=jcSt();c[k]=jTier(k);if(f.jHint===1)f.jHint=2;return{ok:true,k,tier:c[k]}}
 /* Greet Mayor Maple: she moves in and her house goes up. */

@@ -89,7 +89,7 @@ function checkSystems(f, id) {
   nn('study', 'goldReserve'); tf('study', 'savesFirst');
   { const y = S.study || {}; if (!['cheapest', 'row'].includes(y.pick)) errs.push(`systems ${id}: study.pick must be cheapest or row`); if (!(Array.isArray(y.order) && [...y.order].sort().join() === 'crops,harvest,orders')) errs.push(`systems ${id}: study.order must list crops, harvest, orders`); }
   nn('drive', 'goldReserve', 'extraPerWeek');
-  nn('pond', 'tokenReserve', 'kindsPerVisit'); tf('pond', 'afterGear');
+  nn('pond', 'tokenReserve', 'kindsPerVisit', 'mountsPerVisit'); tf('pond', 'afterGear');
   require('./config').scanSettings(f, `systems ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));
   return f;
