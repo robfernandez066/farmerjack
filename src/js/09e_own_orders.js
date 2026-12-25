@@ -9,7 +9,8 @@ const OWN_WAIT=20000/* ms an order waits for them before the stand shows it */,O
   OWN_SPOT={
     dash:{at:f=>{const v=f.dash,s=f.ownStand();return v&&!v.dir&&!v.stuck&&Math.floor(v.x/T)===s.tile[0]&&Math.floor((v.y-1)/T)===s.tile[1]?s:null},body:f=>f.dash,no:f=>f.dashNo&&!f.dash,bye:()=>{}/* he salutes before he goes (mailTick) */},
     tatters:{at:f=>{const b=f.tat||f.tatSpr;return b?{x:b.x,y:b.y,top:b.y-OWN_TOP}:null},body:f=>f.tat||f.tatSpr,hail:f=>{if(f.tat)f.tat.rest=f.time.now+5000},
-      bye:(f,sad)=>{const v=f.tat;if(!v){if(f.tatSpr)f.tatSway(sad?170:90);return}/* tips his hat, or hides his face and then waves */if(v.mode==='fade')return;v.rest=0;v.react=sad?2:1;if(sad)f.time.delayedCall(1200,()=>{if(f.tat===v&&v.mode!=='fade'){v.rest=0;v.react=0}})}}
+      bye:(f,sad)=>{const v=f.tat;if(!v){if(f.tatSpr)f.tatSway(sad?170:90);return}/* tips his hat, or hides his face and then waves */if(v.mode==='fade')return;v.rest=0;v.react=sad?2:1;if(sad)f.time.delayedCall(1200,()=>{if(f.tat===v&&v.mode!=='fade'){v.rest=0;v.react=0}})}},
+    lark:{at:f=>{const b=f.lark||f.larkSpr;return b?{x:b.x,y:b.y,top:b.y-OWN_TOP}:null},body:f=>f.lark||f.larkSpr,bye:f=>{f.larkNod=f.time.now+1000}/* a nod */}
   };
 Object.assign(Farm.prototype,{
   /* the place in front of the order stand, and the top of its roof */

@@ -10,7 +10,7 @@ const Snd={ctx:null,
     const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;this.master.connect(comp);comp.connect(c.destination);
     this.sfx=c.createGain();this.sfx.gain.value=(G.st&&G.st.sfx===false)?0:.6;const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=5200;this.sfx.connect(soft);soft.connect(this.master);
     this.mus=c.createGain();this.mus.gain.value=0;this.musV=c.createGain();this.mus.connect(this.musV);this.musV.connect(this.master);this.ambB=c.createGain();this.ambB.connect(this.master);this.applyVol();
-    this.dl=c.createDelay();this.dl.delayTime.value=.59;const fb=c.createGain();fb.gain.value=.32;const dlf=c.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=1800;this.dl.connect(dlf);dlf.connect(fb);fb.connect(this.dl);dlf.connect(this.mus);
+    this.dl=c.createDelay();this.dl.delayTime.value=.59;const fb=c.createGain();fb.gain.value=.32;const dlf=c.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=1800;this.dl.connect(dlf);dlf.connect(fb);fb.connect(this.dl);dlf.connect(this.mus);this.dlf=dlf;
     const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;window.__Snd=this;this.loadSmp();
     setTimeout(()=>{if(G.ui&&G.ui.buildWeather&&G.ui.sys.isActive())G.ui.buildWeather()},200);
   },
@@ -140,25 +140,34 @@ const Snd={ctx:null,
   musicOn:false,track:'farm',
   setTrack(k){if(this.track===k)return;this.track=k;if(!this.ctx||(!this.musT&&!this.musF))return;const c=this.ctx;clearInterval(this.musT);this.musT=null;if(this.musF){const f=this.musF;this.musF=null;try{f.stop(c.currentTime+.65)}catch(e){}}
     this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,c.currentTime);this.mus.gain.linearRampToValueAtTime(0,c.currentTime+.6);
+    /* the next song gets a gain of its own, so the last notes of this one don't come back with it */const old=this.mus;this.mus=c.createGain();this.mus.gain.value=0;this.mus.connect(this.musV);this.dlf.disconnect(old);this.dlf.connect(this.mus);setTimeout(()=>old.disconnect(),700);
     clearTimeout(this.swT);this.swT=setTimeout(()=>{if(G.st.music)this.startMusic()},750)},
   /* Rob (Dec 18): music slots. Farm, woods and pond play the season's track; the mine plays its own all year.
      Files go in sprites/music/ and are listed in sprites/music/music.json ({"farm_spring":"farm_spring.mp3",...,"mine":"mine.mp3"}).
-     A slot with no file plays the old synth song as a stand-in. */
-  musSlot(){return this.track==='mine'?'mine':'farm_'+SEASONS[G.st?seasonIdx():1]},
+     A slot with no file plays its synth song as a stand-in (SYNTH).
+     The song on the farm, at the pond and in the woods is the season's, or the one picked with Lark (st.song). Without a file for that pick, but with one for the season, the season's plays */
+  songIdx(){if(!G.st)return 1;const own=seasonIdx(),i=SEASONS.indexOf(G.st.song),no=j=>{const n='farm_'+SEASONS[j];return !(this.musMan&&this.musMan[n])||!!this.musBufs&&this.musBufs[n]===false};return i<0||(no(i)&&!no(own))?own:i},
+  musSlot(){return this.track==='mine'?'mine':'farm_'+SEASONS[this.songIdx()]},
+  /* a song can be heard right now */
+  playing(){const v=this.vol();return !!this.ctx&&this.ctx.state==='running'&&!!(this.musT||this.musF)&&v.m>0&&v.mu>0},
   musLoad(n){const c=this.ctx;if(!c)return;this.musBufs=this.musBufs||{};
     const get=f=>fetch('sprites/music/'+f).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no)));
     /* .ogg first (clean loops); .m4a copy as a fallback for browsers that can't decode Ogg (older Safari) */
-    const go=(late)=>{const f=this.musMan&&this.musMan[n];if(!f&&late&&this.musicOn&&G.st&&G.st.music&&this.musSlot()===n&&!this.musF&&!this.musT)return this.startMusic();if(!f||n in this.musBufs)return;this.musBufs[n]=null;get(f).catch(()=>/\.ogg$/.test(f)?get(f.replace(/\.ogg$/,'.m4a')):Promise.reject()).then(b=>{this.musBufs[n]=b;if(this.musicOn&&G.st&&G.st.music&&this.musSlot()===n&&!this.musF){if(this.musT){const t=this.track;this.track='';this.setTrack(t)}else this.startMusic()}}).catch(()=>{this.musBufs[n]=false;if(this.musicOn&&G.st&&G.st.music&&this.musSlot()===n&&!this.musF&&!this.musT)this.startMusic()})};
+    const go=(late)=>{const f=this.musMan&&this.musMan[n];if((!f||this.musSlot()!==n)&&late&&this.musicOn&&G.st&&G.st.music&&!this.musF&&!this.musT)return this.startMusic();if(!f||n in this.musBufs)return;this.musBufs[n]=null;get(f).catch(()=>/\.ogg$/.test(f)?get(f.replace(/\.ogg$/,'.m4a')):Promise.reject()).then(b=>{this.musBufs[n]=b;/* another song may have been picked while this one loaded */if(this.musicOn&&G.st&&G.st.music&&!this.musF&&(!this.musT||this.musSlot()===n)){if(this.musT){const t=this.track;this.track='';this.setTrack(t)}else this.startMusic()}}).catch(()=>{this.musBufs[n]=false;if(this.musicOn&&G.st&&G.st.music&&!this.musF&&!this.musT)this.startMusic()})};
     if(this.musMan)return go();if(this.musManP)return this.musManP.then(()=>go(1));this.musManP=fetch('sprites/music/music.json').then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>{this.musMan=m||{}});this.musManP.then(()=>go(1))},
+  /* the stand-in songs, by season: [bar player, seconds a bar, echo]. Until Rob's own files are in, summer has the song that used to play at the pond and fall the one from the woods.
+     The mine's stand-in is the spring song */
+  SYNTH:[['playBar',4*60/74,.59],['playFishBar',3*60/80,.5625],['playLumBar',4*60/88,.511],['playWinterBar',4*60/66,.59]],
+  synth(){return this.track==='mine'?0:this.songIdx()},
   startMusic(){if(!this.ctx||this.musT||this.musF)return;this.musicOn=true;
-    {const slot=this.musSlot(),b=this.musBufs&&this.musBufs[slot];if(b){const c=this.ctx,s=c.createBufferSource();s.buffer=b;s.loop=true;s.connect(this.mus);s.start(c.currentTime+.1);s.slot=slot;this.musF=s;this.winter=seasonIdx()===3;
-      this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,c.currentTime);this.mus.gain.linearRampToValueAtTime(.28,c.currentTime+2.5);return}/* no sync musLoad when the slot has no file: its callback restarts startMusic (stack overflow, Dec 18) */if(!this.musMan||(this.musMan[slot]&&!(this.musBufs&&this.musBufs[slot]===false))){this.musLoad(slot);return}}this.bar=0;this.next=this.ctx.currentTime+.2;const tk=this.track,fish=tk==='fish',lum=tk==='lum',win=this.winter=tk==='farm'&&!!G.st&&seasonIdx()===3;this.bl=fish?3*60/80:lum?4*60/88:win?4*60/66:4*60/74;this.mel=7;this.dl.delayTime.value=fish?.5625:lum?.511:.59;
-    this.musT=setInterval(()=>{const c=this.ctx;if(c.state!=='running')return;while(this.next<c.currentTime+.8){const b=this.bar++;fish?this.playFishBar(b,this.next):lum?this.playLumBar(b,this.next):win?this.playWinterBar(b,this.next):this.playBar(b,this.next);this.next+=this.bl}},120);
+    {const slot=this.musSlot(),b=this.musBufs&&this.musBufs[slot];if(b){const c=this.ctx,s=c.createBufferSource();s.buffer=b;s.loop=true;s.connect(this.mus);s.start(c.currentTime+.1);s.slot=slot;this.musF=s;
+      this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,c.currentTime);this.mus.gain.linearRampToValueAtTime(.28,c.currentTime+2.5);return}/* no sync musLoad when the slot has no file: its callback restarts startMusic (stack overflow, Dec 18) */if(!this.musMan||(this.musMan[slot]&&!(this.musBufs&&this.musBufs[slot]===false))){this.musLoad(slot);return}}const sg=this.syn=this.synth(),[play,bl,dl]=this.SYNTH[sg];this.bar=0;this.next=this.ctx.currentTime+.2;this.bl=bl;this.mel=7;this.dl.delayTime.value=dl;
+    this.musT=setInterval(()=>{const c=this.ctx;if(c.state!=='running')return;while(this.next<c.currentTime+.8){this[play](this.bar++,this.next);this.next+=this.bl}},120);
     this.mus.gain.cancelScheduledValues(this.ctx.currentTime);this.mus.gain.linearRampToValueAtTime(.28,this.ctx.currentTime+3)},
   stopMusic(){if(!this.ctx)return;this.musicOn=false;clearInterval(this.musT);this.musT=null;if(this.musF){const f=this.musF;this.musF=null;try{f.stop(this.ctx.currentTime+.85)}catch(e){}}this.mus.gain.cancelScheduledValues(this.ctx.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,this.ctx.currentTime);this.mus.gain.linearRampToValueAtTime(0,this.ctx.currentTime+.8)},
-  // restart the farm song when the season flips into or out of winter
+  // change the song when the season does, or when another one was picked
   refreshSeason(){if(!G.st||(!this.musT&&!this.musF))return;const slot=this.musSlot(),has=!!(this.musBufs&&this.musBufs[slot]);
-    if(this.musF?this.musF.slot===slot:(!has&&(this.track!=='farm'||(seasonIdx()===3)===!!this.winter))){if(!has)this.musLoad(slot);return}const t=this.track;this.track='';this.setTrack(t)},
+    if(this.musF?this.musF.slot===slot:(!has&&this.syn===this.synth())){if(!has)this.musLoad(slot);return}const t=this.track;this.track='';this.setTrack(t)},
   // ---- "First Snow": winter farm song, 4/4 at 66 bpm in D major. Soft sine pads, a music-box melody and faint sleigh bells ----
   winChords:[[50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61],[50,57,62,64],[42,49,54,57],[43,50,55,59],[45,52,55,61]],
   playWinterBar(b,t){const c=this.ctx,ch=this.winChords[b%8],bl=this.bl,beat=bl/4;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=800;lp.connect(this.mus);
@@ -179,7 +188,7 @@ const Snd={ctx:null,
       const m=scale[this.mel],tt=t+s*beat;[[1,.035],[2,.004]].forEach(([h,v])=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=this.n(m)*h;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(v,tt+.09);g.gain.exponentialRampToValueAtTime(.0005,tt+2.2/h);o.connect(g);g.connect(mlp);o.start(tt);o.stop(tt+2.3)})}
   },
   // ---- "Timber Hollow": cozy woodland folk tune, 4/4 at 88 bpm in G major. 16-bar loop: plucked guitar boom-chick,
-  // soft woodblock + shaker, an ocarina melody on even loops, kalimba drops on odd loops ----
+  // soft shaker, an ocarina melody on even loops. Rob (Dec 18): soothing, no random chimes, so its woodblock and kalimba drops are out ----
   lumProg:[[43,[55,59,62]],[40,[55,59,64]],[48,[55,60,64]],[50,[54,57,62]],[43,[55,59,62]],[47,[54,59,62]],[48,[55,60,64]],[50,[54,57,62]],
     [40,[55,59,64]],[48,[55,60,64]],[43,[55,59,62]],[50,[54,57,62]],[48,[55,60,64]],[47,[55,59,62]],[45,[57,60,64]],[50,[54,57,60]]],
   lumMel:[[[0,74,2],[2,71,1],[3,74,1],[4,79,3],[7,78,1]],[[0,76,3],[3,74,1],[4,71,4]],[[0,72,2],[2,76,2],[4,79,2],[6,76,2]],[[0,74,6],[6,72,1],[7,71,1]],
@@ -197,16 +206,14 @@ const Snd={ctx:null,
     [[0,bass],[4,bass+7]].forEach(([s,m])=>this.pluck(this.n(m),T(s),.12,1.1));
     // guitar strum: chick on 2 and 4 plus light upstrokes
     [[2,.03],[3,.014],[6,.03],[7,.014]].forEach(([s,v])=>ch.forEach((m,k)=>this.pluck(this.n(m),T(s)+(s%2?(2-k):k)*.012,v,.45)));
-    // woodblock on 2 and 4, shaker on the off-beats
-    [2,6].forEach(s=>{const tt=T(s),o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(1050,tt);o.frequency.exponentialRampToValueAtTime(780,tt+.04);g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.02,tt+.002);g.gain.exponentialRampToValueAtTime(.0003,tt+.07);o.connect(g);g.connect(this.mus);o.start(tt);o.stop(tt+.1)});
+    // shaker on the off-beats
     for(let s=1;s<8;s+=2){const tt=T(s),src=c.createBufferSource(),hp=c.createBiquadFilter(),g=c.createGain();src.buffer=this.nb;hp.type='highpass';hp.frequency.value=6500;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.011,tt+.01);g.gain.exponentialRampToValueAtTime(.0003,tt+.08);src.connect(hp);hp.connect(g);g.connect(this.mus);src.start(tt,Math.random()*.5);src.stop(tt+.1)}
     if(loop%2===0)this.lumMel[i].forEach(([s,m,d])=>{const tt=T(s),dur=d*e,o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),g2=c.createGain(),vib=c.createOscillator(),vg=c.createGain();
       o.frequency.value=this.n(m);o2.type='triangle';o2.frequency.value=this.n(m)*2;vib.frequency.value=5.2;vg.gain.value=3;vib.connect(vg);vg.connect(o.frequency);g2.gain.value=.08;o2.connect(g2);g2.connect(g);o.connect(g);
       g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.05,tt+.05);g.gain.setValueAtTime(.045,tt+Math.max(.06,dur-.08));g.gain.exponentialRampToValueAtTime(.0005,tt+dur+.3);g.connect(this.mus);g.connect(this.dl);[o,o2,vib].forEach(x=>{x.start(tt);x.stop(tt+dur+.35)})});
-    else for(let s=0;s<8;s++){if(Math.random()>.2)continue;const m=ch[Math.random()*3|0]+24,tt=T(s);[[1,.022],[3.01,.005]].forEach(([h,v])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=this.n(m)*h;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(v,tt+.004);g.gain.exponentialRampToValueAtTime(.0003,tt+1.4/h);o.connect(g);g.connect(this.mus);g.connect(this.dl);o.start(tt);o.stop(tt+1.5)})}
   },
   // ---- "Lantern Dock": cozy fishing waltz, 3/4 at 80 bpm in D major. 16-bar loop: harp arpeggios + soft pad,
-  // a composed flute melody on even loops, sparse music-box sparkles on odd loops ----
+  // a composed flute melody on even loops. Its random music-box sparkles are out (Rob, Dec 18: no random chimes) ----
   fishProg:[[38,[62,66,69,73]],[43,[62,66,67,71]],[47,[62,66,69,71]],[43,[62,66,67,71]],[38,[62,66,69,73]],[40,[62,64,67,71]],[43,[62,66,67,71]],[45,[62,64,67,69]],
     [47,[62,66,69,71]],[42,[61,64,66,69]],[43,[62,66,67,71]],[42,[62,66,69,74]],[40,[62,64,67,71]],[43,[62,66,67,71]],[45,[62,64,69,74]],[45,[61,64,69,73]]],
   fishMel:[[[0,78,2],[2,76,1],[3,74,3]],[[0,71,2],[2,74,1],[3,78,3]],[[0,81,3],[3,78,1],[4,76,2]],[[0,74,6]],[[0,78,2],[2,81,1],[3,78,1],[4,76,2]],[[0,79,2],[2,78,1],[3,76,3]],[[0,74,2],[2,76,1],[3,78,2],[5,79,1]],[[0,76,6]],
@@ -220,7 +227,6 @@ const Snd={ctx:null,
     if(loop%2===0){this.fishMel[i].forEach(([s,m,d])=>{const tt=t+s*e,dur=d*e,o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),g2=c.createGain(),vib=c.createOscillator(),vg=c.createGain();
       o.frequency.value=this.n(m);o2.type='triangle';o2.frequency.value=this.n(m);vib.frequency.value=4.6;vg.gain.value=2.5;vib.connect(vg);vg.connect(o.frequency);vg.connect(o2.frequency);g2.gain.value=.25;o2.connect(g2);g2.connect(g);o.connect(g);
       g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.055,tt+.08);g.gain.setValueAtTime(.05,tt+Math.max(.09,dur-.1));g.gain.exponentialRampToValueAtTime(.0005,tt+dur+.35);g.connect(this.mus);g.connect(this.dl);[o,o2,vib].forEach(x=>{x.start(tt);x.stop(tt+dur+.4)})})}
-    else for(let s=0;s<6;s++){if(Math.random()>.22)continue;const m=ch[Math.random()*4|0]+24,tt=t+s*e;[[1,.02],[3.01,.005]].forEach(([h,v])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=this.n(m)*h;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(v,tt+.004);g.gain.exponentialRampToValueAtTime(.0003,tt+1.6/h);o.connect(g);g.connect(this.mus);g.connect(this.dl);o.start(tt);o.stop(tt+1.7)})}
   }
 };
 /* Rob (Dec 18): one sound per action. The first sound of an action owns a short window and other action sounds in it are dropped

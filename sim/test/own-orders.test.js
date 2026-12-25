@@ -19,6 +19,12 @@ test('each orders from their level on, about as often as the others, and never t
   assert.strictEqual(f.a.VILLS.find((v) => v.id === 'tatters').lv, f.a.SEASON_UNLOCK); // he arrives with the weather
 });
 
+test('Lark orders from the second season on, by the farm\'s own calendar or once he has come', () => {
+  const f = farm(12), lark = f.a.VILLS.find((v) => v.id === 'lark'), d = f.a.dayIdx(); delete f.st.larkIn;
+  f.st.sd0 = d - f.a.SEASON_DAYS + 1; assert.ok(!f.a.vOn(lark)); f.st.sd0 = d - f.a.SEASON_DAYS; assert.ok(f.a.vOn(lark) && askers(f).lark);
+  f.st.sd0 = d; f.st.larkIn = 1; assert.ok(f.a.vOn(lark)); f.st.level = 4; assert.ok(!f.a.vOn(lark));
+});
+
 test('Dash does not order while a letter waits', () => {
   const f = farm(12); f.st.friend = { granny: 30 }; f.st.mail = [{ who: 'granny', h: 1 }]; assert.ok(!askers(f).dash);
   f.st.mail = []; assert.ok(askers(f).dash);
