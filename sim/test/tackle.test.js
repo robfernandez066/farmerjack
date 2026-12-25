@@ -24,12 +24,12 @@ test('6 bobbers, 4 rods, 4 dock props, 100 to 800 tokens each, 4,000 in all', ()
 
 test('buying: once, for its price, and it is put on; another of the same slot replaces it, other slots stay', () => {
   const s = farm(700), a = s.api;
-  refused(s, 'unknown', 'actBuyTackle', 'bob_gold'); refused(s, 'unknown', 'actBuyTackle', 'constructor'); refused(s, 'tokens', 'actBuyTackle', 'rod_moon'); refused(s, 'unowned', 'actWearTackle', 'bob_bee', true);
+  refused(s, 'unknown', 'actBuyTackle', 'bob_gold'); refused(s, 'unknown', 'actBuyTackle', 'constructor'); refused(s, 'tokens', 'actBuyTackle', 'rod_celestial'); refused(s, 'unowned', 'actWearTackle', 'bob_bee', true);
   assert.strictEqual(s.st.tackle, undefined, 'a player without looks has nothing in the save');
   assert.deepStrictEqual(J(s.do('actBuyTackle', 'bob_bee')), { ok: true, k: 'bob_bee', tok: 200 });
-  assert.ok(s.do('actBuyTackle', 'rod_fern').ok); assert.ok(s.do('actBuyTackle', 'bob_acorn').ok);
+  assert.ok(s.do('actBuyTackle', 'rod_bamboo').ok); assert.ok(s.do('actBuyTackle', 'bob_acorn').ok);
   assert.strictEqual(s.st.fish.tok, 200); refused(s, 'owned', 'actBuyTackle', 'bob_bee');
-  assert.deepStrictEqual([a.tackleOn('bob'), a.tackleOn('rod'), a.tackleOn('dock')], ['bob_acorn', 'rod_fern', null]);
+  assert.deepStrictEqual([a.tackleOn('bob'), a.tackleOn('rod'), a.tackleOn('dock')], ['bob_acorn', 'rod_bamboo', null]);
   refused(farm(5000, { level: 3, xp: postTut().api.xpFor(3) }), 'locked', 'actBuyTackle', 'bob_bee');
 });
 

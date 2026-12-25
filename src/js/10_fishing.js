@@ -338,7 +338,7 @@ class FishUI extends BaseUI{
   /* the Tackle Box: tap a card to try it on above (again to stop), then buy it; owned looks are changed for free */
   secTackle(o){const f=G.st.fish,u=v=>this.u(v),bw=u(92),bx=o.r1-u(8)-bw/2;
     Object.entries(TACKLE).forEach(([k,t],i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,s=k.split('_')[0],own=tackleOwn(k),on=tackleOn(s)===k,sel=this.tryT===k,card=this.button(o.mx,cy,o.W,o.RH,{label:' ',style:sel?'card2Sel':'card2',onTap:()=>{if(this.modal!==o.c||!this.sameSpot('try:'+k+sel))return;this.tryT=sel?null:k;this.monAgain()}}),
-      im=s==='bob'?this.add.image(o.ic,cy,k,0).setScale(this.crispSc(this.img32()*3)):this.add.image(o.ic,cy,s==='rod'?'rodic59':'dock60',t.f).setScale(this.crispSc(this.img32()*(s==='rod'?1.4:1.2)));if(s==='dock')im.setOrigin(.5,.68);
+      im=s==='bob'?this.add.image(o.ic,cy,k,0).setScale(this.crispSc(this.img32()*3)):this.add.image(o.ic,cy,s==='rod'?'rodic60':'dock60',t.f).setScale(this.crispSc(this.img32()*(s==='rod'?1.4:1.2)));if(s==='dock')im.setOrigin(.5,.68);
       o.L.add([card,im,this.fitW(this.txt(o.tx,cy-u(11),t.name,16,o.N,{ox:0}),bx-bw/2-u(6)-o.tx),this.txt(o.tx,cy+u(12),TACKLE_SLOT[s],14,o.B,{ox:0})]);
       if(!own){this.tokBtn(o,bx,cy,bw,'',null,t.cost,f.tok>=t.cost,'tackle:'+k,()=>this.buyTackle(k));return}
       o.L.add(this.button(bx,cy,bw,o.GH,{label:on?'Remove':'Use',size:14,style:on?'btnA':'btnN',color:'#4a3324',onTap:()=>{if(this.modal!==o.c||!this.sameSpot('wear:'+k+on)||!actWearTackle(k,!on).ok)return;save();Snd.tap(1);this.tryT=null;G.fw.tackle();this.monAgain()}}))})}
