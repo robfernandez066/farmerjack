@@ -46,6 +46,9 @@ Object.assign(Farm.prototype,{
   quillCan(){const v=this.quill;return !!v&&(v.mode==='in'||v.mode==='idle')&&v.spr.alpha===1&&!G.deco&&!this.moving&&this.sys.isActive()},
   /* the Museum was moved, is back again, or something was put where he stands: he goes to his place */
   quillShift(v){if(!this.quillDue()||!(this.quillLost(v)||!this.quillFree(...this.quillCell(v))))return false;this.quillGoHome(v);return true},
+  /* the view goes gently closer to him, so the ribbon shows, and back to the player's own view (st.zoom, st.camX, st.camY) while he bows. That one stays the saved view all the while */
+  quillView(v){const c=this.cameras.main,go=(z,x,y,ms,then)=>{const p={z:c.zoom,x:c.scrollX+c.width/2,y:c.scrollY+c.height/2};this.tweens.add({targets:p,z,x,y,duration:ms,ease:'Sine.InOut',onUpdate:()=>{c.setZoom(p.z);c.centerOn(p.x,p.y)},onComplete:then})};
+    this.camMoved();go(Math.max(c.zoom,Math.min(c.zoom*2.5,G.z0*1.5)),v.x,v.y-14,700);this.time.delayedCall(2000,()=>go(this.zlim(G.z0*G.st.zoom),G.st.camX,G.st.camY,550,()=>this.fit()))},
   quillTick(){const v=this.quill;if(this.moving)return;
     if(!v){if(this.quillDue()&&this.time.now>this.quillT0&&!G.deco&&!G.ui.modal)this.quillCome();return}
     if(v.mode==='fade'||v.give)return;if(!this.quillDue()){if(v.mode!=='out'&&!G.deco)this.quillOut(v);return}
@@ -69,9 +72,9 @@ Object.assign(Farm.prototype,{
 });
 Object.assign(UI.prototype,{
   /* a prize was claimed: the panel makes way, Quill presents the ribbon and bows, then the panel comes back (then) with the prize in it. false = he is not there: nothing happens here */
-  quillGift(then){const F=G.farm,v=F.quill;if(!F.quillCan())return false;this.tapGuard();this.closeModal(true);v.base=0;v.give=1;F.quillPose(v,'ribbon',1900);F.panTo(v.x,v.y-14,null,450);/* the farm's clock: this scene starts anew when the screen turns */
+  quillGift(then){const F=G.farm,v=F.quill;if(!F.quillCan())return false;this.tapGuard();this.closeModal(true);v.base=0;v.give=1;F.quillPose(v,'ribbon',1900);F.quillView(v);/* the farm's clock: this scene starts anew when the screen turns */
     /* until the panel is back, no tap reaches the farm or the buttons */const z=this.add.zone(0,0,this.W,this.H).setOrigin(0).setDepth(999).setInteractive();z.guard=1;z.on('pointerdown',p=>p.__ui=p.downTime);this.time.delayedCall(2600,()=>z.destroy());
-    F.time.delayedCall(450,()=>{Snd.chime();if(F.quill===v)F.emSpark.explode(8,v.x,v.y-18)});
+    F.time.delayedCall(600,()=>{Snd.chime();if(F.quill===v)F.emSpark.explode(8,v.x,v.y-18)});
     F.time.delayedCall(1700,()=>{if(F.quill===v&&v.mode!=='out'&&v.mode!=='fade')F.quillPose(v,'bow',900)});
     F.time.delayedCall(2600,()=>{v.give=0;if(!this.modal&&!this.leaving&&!this.book&&!G.deco&&!F.moving&&this.sys.isActive()&&F.sys.isActive())then()});return true}
 });

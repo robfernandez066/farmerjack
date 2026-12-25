@@ -120,11 +120,11 @@ const FR_GIFTS={
   florist:[{gold:120,t:'For the lovely carrots!'},{seeds:{carrot:10},t:'Carrots make bouquets so cheerful.'},{gold:250,t:'My shop has never looked better.'},{seeds:{strawberry:4},t:'Strawberry seeds! Sweet things for a sweet friend.'},{gold:600,xp:120,t:'You make the whole valley bloom.'}],
   baker:[{items:{bread:1},t:'A loaf fresh from my oven!'},{gold:200,t:'Business is good, thanks to you.'},{recipe:'pie',t:'My Pumpkin Pie recipe. Bake it in your Bakery!'},{gold:400,items:{bread:2},t:'Two loaves, still warm.'},{gold:800,xp:150,t:'Mon ami, you are the best farmer in the valley!'}],
   /* The new ones: the size of Fern's gifts. What Tatters writes is what lies in the envelope: he doesn't talk */
-  dash:[{seeds:{strawberry:6},t:'These fell out of my bag. Finders keepers!'},{gold:120,t:'Tips! I\'m sharing.'},{items:{bread:2},t:'Still warm. I ran.'},{gold:250,t:'Best stop on my route.'},{gold:600,xp:120,t:'You\'re my favourite address.'}],
+  dash:[{seeds:{strawberry:6},t:'These fell out of my bag. Finders keepers!'},{gold:120,t:'Tips! I\'m sharing.'},{items:{bread:2},t:'Still warm. I ran.'},{gold:250,t:'Best stop on my route.'},{gold:600,xp:120,t:'You\'re my favorite address.'}],
   tatters:[{seeds:{corn:10},t:'A handful of seeds, wrapped in a leaf.'},{gold:120,t:'Coins in a knotted rag.'},{seeds:{pumpkin:4},t:'Seeds, and one crow feather.'},{gold:250,t:'A patched little purse.'},{gold:600,xp:120,t:'A straw heart, tied with twine.'}],
   lark:[{items:{cornbread:2},t:'Mm. Supper\'s on me.'},{gold:120,t:'For the tune you hummed.'},{gold:250,t:'Played at a wedding. Share and share.'},{items:{stew:2},t:'Still hot. Mind the pot.'},{gold:600,xp:120,t:'Mm. This farm sings.'}],
   vivi:[{gold:120,t:'For color, wherever you like.'},{seeds:{lavender:10},t:'Plant these where I can see them.'},{gold:250,t:'A sketch sold. Half is yours.'},{items:{soap:2},t:'It smells like the field.'},{gold:600,xp:120,t:'I painted your farm. It\'s my best one.'}],
-  quill:[{gold:120,t:'A small entry in your favour.'},{items:{honeycake:2},t:'Do try these. Exquisite.'},{gold:250,t:'For services to the record.'},{items:{coffee:2},t:'I could not finish a ledger without it.'},{gold:600,xp:120,t:'Recorded: one dear friend.'}]};
+  quill:[{gold:120,t:'A small entry in your favor.'},{items:{honeycake:2},t:'Do try these. Exquisite.'},{gold:250,t:'For services to the record.'},{items:{coffee:2},t:'I could not finish a ledger without it.'},{gold:600,xp:120,t:'Recorded: one dear friend.'}]};
 const frPts=id=>(G.st.friend&&G.st.friend[id])||0;
 const hearts=id=>{const p=frPts(id);let h=0;while(h<5&&p>=HEART_PTS[h])h++;return h};
 const learned=r=>(!RECIPES[r].learn||hearts(RECIPES[r].learn)>=3)&&(!RECIPES[r].lv||G.st.level>=RECIPES[r].lv);
