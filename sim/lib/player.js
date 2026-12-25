@@ -383,10 +383,10 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       let short = need[k] - (S.items[k] || 0) - coming(k);
       while (short-- > 0 && has() && cookFor(k, 0, {})) { /* one jar per cook */ }
     }
-    // then what the hall still lacks, without the stock anything above needs
-    if (hall) {
+    // then what the hall and an open landmark still lack, without the stock anything above needs
+    if (hall || lm) {
       const all = needs(false, true), base = needs();
-      const order = Object.keys(hallWants()).filter((k) => ['kitch', 'cream', 'bake'].includes(maker(k)));
+      const order = [...Object.keys(hallWants()).filter((k) => ['kitch', 'cream', 'bake'].includes(maker(k))), ...Object.keys(landmarkWants()).filter((k) => maker(k) === 'loom')];
       for (let on = true; on && has();) { // one of each in turn, so one good does not take every slot
         on = false;
         for (const k of order) if (has() && all[k] - (S.items[k] || 0) - coming(k) > 0 && cookFor(k, 0, base)) on = true;
