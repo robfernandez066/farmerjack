@@ -94,7 +94,15 @@ const VILLS=[
   {id:'kid',key:'v_kid',file:'villager_kid.png',name:'Pip',lv:2,likes:['carrot','strawberry','jam','milk','honey','blueberry','wool'],bye:["Okay! I'll ask Mom!","That's okay! See ya!"],thx:'Yay, thanks!',qty:.6,xp:1.3,q:'"Mom sent me for {pl}! Can I have some, please?"'},
   {id:'grandpa',key:'v_grandpa',file:'villager_grandpa.png',name:'Old Walt',lv:3,likes:['turnip','wheat','pumpkin','preserve','stew','cheese','corn','rug'],bye:['Fair enough. No rush.','Crops take time. I know.'],thx:'Much obliged.',qty:1.3,gold:1.15,q:'"Back in my day we had {pl} by the cartload. Spare some?"'},
   {id:'florist',key:'v_florist',file:'villager_florist.png',name:'Fern the Florist',lv:4,likes:['carrot','strawberry','jam','peach','bpie','sunflower','lavender'],bye:['No worries! Next bloom!',"That's fine, petal!"],thx:'Lovely, thank you!',gold:1.1,q:'"I\'m making a harvest bouquet! I need {pl}."'},
-  {id:'baker',key:'v_baker',file:'villager_baker.png',name:'Bruno the Baker',lv:5,likes:['wheat','bread','pumpkin','egg','pie','butter','cornbread','muffin','truffle'],bye:['Pas de problème, mon ami!','Next time, mon ami!'],thx:'Merci, mon ami!',qty:1.2,q:'"Bonjour! The ovens are hungry for {pl}!"'}];
+  {id:'baker',key:'v_baker',file:'villager_baker.png',name:'Bruno the Baker',lv:5,likes:['wheat','bread','pumpkin','egg','pie','butter','cornbread','muffin','truffle'],bye:['Pas de problème, mon ami!','Next time, mon ami!'],thx:'Merci, mon ami!',qty:1.2,q:'"Bonjour! The ovens are hungry for {pl}!"'},
+  /* The new villagers (Rob, Dec 24): they order like the others, for normal amounts and pay, and wait in their own way instead of popping in at the order stand.
+     own = that way is a row in OWN_SPOT (09e_own_orders.js); lv = the level they are there from, or on = a test on the save (never on the scene: the simulator runs it too).
+     One who doesn't talk has no lines. To add one: a row here, one in FR_GIFTS, one in OWN_SPOT, and a portrait. */
+  {id:'dash',key:'dash48',name:'Dash',lv:6,own:1,likes:['strawberry','blueberry','apple','milk','bread','muffin','cocoa'],bye:['No sweat! Gotta run!','Next round, then!'],thx:"You're the best!",q:'"Got any {pl}? I\'m starving and I\'ve six more stops!"'},
+  {id:'tatters',key:'tat50',name:'Tatters',lv:5/* SEASON_UNLOCK, when he arrives */,own:1,likes:['corn','pumpkin','sunflower','wheat','wool','cloth','rug']},
+  {id:'lark',key:'lark51',name:'Lark',on:()=>G.st.level>=SEASON_UNLOCK&&(!!G.st.larkIn||!G.st.heard&&sdIdx()>=SEASON_DAYS)/* once he has come. A farm without st.heard was never opened in the game (the simulator): there he counts as here from its second season */,own:1,likes:['stew','cornbread','pie','butter','egg','apple','corn'],bye:['No hurry.','Mm. Later, then.'],thx:'Mm. Kind of you.',q:'"Mm. Some {pl} would sit well tonight."'}];
+/* who lives on the farm and orders; who counts for the Best Friends achievement and the Book's Friends page (not the new ones, for now) */
+const vOn=v=>v.on?v.on():v.lv<=G.st.level,BEST_V=VILLS.filter(v=>!v.own);
 const vill=id=>VILLS.find(v=>v.id===id)||VILLS[0];
 // ---- villager friendship (round 3): every filled order adds points, liked items add more; each heart gives a gift [numbers are guesses] ----
 const HEART_PTS=[30,80,150,250,400],FR_ORDER=10,FR_LIKED=15,FR_GOLD=.03,FR_UNLOCK=2;
@@ -103,7 +111,11 @@ const FR_GIFTS={
   kid:[{seeds:{carrot:6},t:'I found these seeds behind the barn!'},{gold:100,t:'My allowance! Mom said to share.'},{seeds:{wheat:10},t:'Can we grow a giant wheat field?'},{gold:300,t:'You\'re the coolest farmer ever.'},{gold:500,xp:120,t:'You\'re my best friend!'}],
   grandpa:[{seeds:{turnip:10},t:'Turnips. The backbone of any farm.'},{gold:150,t:'Don\'t spend it all on candy.'},{seeds:{pumpkin:4},t:'Pumpkin seeds from my old patch. Plant them when you\'re ready.'},{gold:350,t:'You work harder than I did.'},{gold:700,xp:100,t:'This farm is in good hands.'}],
   florist:[{gold:120,t:'For the lovely carrots!'},{seeds:{carrot:10},t:'Carrots make bouquets so cheerful.'},{gold:250,t:'My shop has never looked better.'},{seeds:{strawberry:4},t:'Strawberry seeds! Sweet things for a sweet friend.'},{gold:600,xp:120,t:'You make the whole valley bloom.'}],
-  baker:[{items:{bread:1},t:'A loaf fresh from my oven!'},{gold:200,t:'Business is good, thanks to you.'},{recipe:'pie',t:'My Pumpkin Pie recipe. Bake it in your Bakery!'},{gold:400,items:{bread:2},t:'Two loaves, still warm.'},{gold:800,xp:150,t:'Mon ami, you are the best farmer in the valley!'}]};
+  baker:[{items:{bread:1},t:'A loaf fresh from my oven!'},{gold:200,t:'Business is good, thanks to you.'},{recipe:'pie',t:'My Pumpkin Pie recipe. Bake it in your Bakery!'},{gold:400,items:{bread:2},t:'Two loaves, still warm.'},{gold:800,xp:150,t:'Mon ami, you are the best farmer in the valley!'}],
+  /* The new ones: the size of Fern's gifts. What Tatters writes is what lies in the envelope: he doesn't talk */
+  dash:[{seeds:{strawberry:6},t:'These fell out of my bag. Finders keepers!'},{gold:120,t:'Tips! I\'m sharing.'},{items:{bread:2},t:'Still warm. I ran.'},{gold:250,t:'Best stop on my route.'},{gold:600,xp:120,t:'You\'re my favourite address.'}],
+  tatters:[{seeds:{corn:10},t:'A handful of seeds, wrapped in a leaf.'},{gold:120,t:'Coins in a knotted rag.'},{seeds:{pumpkin:4},t:'Seeds, and one crow feather.'},{gold:250,t:'A patched little purse.'},{gold:600,xp:120,t:'A straw heart, tied with twine.'}],
+  lark:[{items:{cornbread:2},t:'Mm. Supper\'s on me.'},{gold:120,t:'For the tune you hummed.'},{gold:250,t:'Played at a wedding. Share and share.'},{items:{stew:2},t:'Still hot. Mind the pot.'},{gold:600,xp:120,t:'Mm. This farm sings.'}]};
 const frPts=id=>(G.st.friend&&G.st.friend[id])||0;
 const hearts=id=>{const p=frPts(id);let h=0;while(h<5&&p>=HEART_PTS[h])h++;return h};
 const learned=r=>(!RECIPES[r].learn||hearts(RECIPES[r].learn)>=3)&&(!RECIPES[r].lv||G.st.level>=RECIPES[r].lv);
@@ -115,7 +127,7 @@ const mailN=()=>(G.st.mail||[]).length;
 /* Goods from friends at max hearts (Rob, Dec 24): points keep counting past the last heart, and every GIFT_PTS of them bring a letter with goods, {who, k, n}, in the same mailbox.
    n = 3 of one good, 2 of a dear one. The goods are picked by giftGoods (04b_rules.js). */
 const GIFT_PTS=400,GIFT_N=3,GIFT_N_DEAR=2,GIFT_DEAR=500/* gold */,
-  FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.'};
+  FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.',dash:'Extra delivery. From me this time!',tatters:'A small bundle, tied with straw.',lark:'Mm. Thought of you.'};
 const giftsAt=p=>Math.max(0,Math.floor((p-HEART_PTS[4])/GIFT_PTS));/* letters with goods earned with p points */
 /* what a letter holds, as giveGift takes it, with its line t */
 const letterGift=m=>m.k?{items:{[m.k]:m.n},t:FR_THANKS[m.who]||'A little thank you.'}:FR_GIFTS[m.who][m.h-1];

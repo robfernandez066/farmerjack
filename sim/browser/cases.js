@@ -508,7 +508,7 @@ const LM_COST = { clock: { ore_copper: 40, ore_iron: 30 } }, LM_NEED = { gold: 2
 const LM_PRE = (m) => (s) => {
   Object.assign(s, { level: 26, xp: 0, gold: 300000, made: { ...(s.made || {}), jam: 1 }, home: { ...(s.home || {}), tier: 4 }, land: ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'], study: { n: { crops: 6, harvest: 6, orders: 6 } } });
   s.hall = { cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, fest: 1, claimed: 1 };
-  if (m) { s.landmark = JSON.parse(JSON.stringify(m)); s.deco = (s.deco || []).concat({ k: 'lm_clock', c: 20, r: 28 }); }
+  if (m) { s.landmark = JSON.parse(JSON.stringify(m)); s.deco = (s.deco || []).concat({ k: 'lm_clock', c: 22, r: 24 }); }
 };
 const CAFE_ITEMS = `['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].forEach(k=>st.items[k]=9)`;
 const TOWN_ITEMS = `Object.assign(st.items,{wheat:40,carrot:40,turnip:40,pumpkin:40,strawberry:40})`;
@@ -580,8 +580,8 @@ Object.assign(CASES, {
   },
   'landmark-place': { // the site goes down from Build mode and costs nothing
     pre: LM_PRE(null), setup: LM_ON,
-    run: `__G.ui.openLandmark();${UTAP('/^Choose a spot$/')};__G.ui.placeDecoAt(20,28)`,
-    node: (x) => { x.G.lmTest = LM_COST; return x.actPlaceDeco('lm_clock', 20, 28); },
+    run: `__G.ui.openLandmark();${UTAP('/^Choose a spot$/')};__G.ui.placeDecoAt(22,24)`,
+    node: (x) => { x.G.lmTest = LM_COST; return x.actPlaceDeco('lm_clock', 22, 24); },
   },
   'landmark-give-planks': {
     pre: LM_PRE({ id: 'clock', need: LM_NEED, g: {}, end: 0, done: {} }), setup: `${LM_ON};st.lum.planks=12`,

@@ -258,7 +258,7 @@ const ACH=[
   {id:'deco',name:'Decorator',d:'Place {n} decorations',g:[10,50,150]},{id:'festival',name:'Festival Star',d:'Win {n} festival prizes',g:[1,4,12]},
   {id:'honey',name:'Busy Bee',d:'Collect {n} honey',g:[10,100,400]},{id:'fruit',name:'Orchard Keeper',d:'Pick {n} fruit',g:[15,150,600]},{id:'chest',name:'Treasure Hunter',d:'Fish up {n} treasure chests',g:[1,10,40]},{id:'golden',name:'Midas Touch',d:'Harvest {n} golden crops',g:[1,10,50]},{id:'level',name:'Seasoned Farmer',d:'Reach level {n}',g:[10,15,20]}];
 const ACH_GOLD=[60,200,600],ROMAN=['I','II','III'];
-function achVal(id){const st=G.st,S=st.stats||{};if(id==='species')return Object.keys(st.fish.log||{}).filter(k=>st.fish.log[k]>0).length;if(id==='friends')return VILLS.filter(v=>hearts(v.id)>=5).length;if(id==='deco')return (st.deco||[]).filter(o=>{const d=decoOf(o.k);return !(d&&(d.own||d.set||d.lm))}).length;/* paid sets and landmarks are looks only: they earn no reward. The farm's own road and pond don't count */if(id==='level')return st.level;if(id==='festival')return S.festival||0;return S[id]||0}
+function achVal(id){const st=G.st,S=st.stats||{};if(id==='species')return Object.keys(st.fish.log||{}).filter(k=>st.fish.log[k]>0).length;if(id==='friends')return BEST_V.filter(v=>hearts(v.id)>=5).length;if(id==='deco')return (st.deco||[]).filter(o=>{const d=decoOf(o.k);return !(d&&(d.own||d.set||d.lm))}).length;/* paid sets and landmarks are looks only: they earn no reward. The farm's own road and pond don't count */if(id==='level')return st.level;if(id==='festival')return S.festival||0;return S[id]||0}
 const achTier=a=>a.g.filter(n=>achVal(a.id)>=n).length;
 const achClaimable=()=>ACH.reduce((s,a)=>s+Math.max(0,achTier(a)-((G.st.achC||{})[a.id]||0)),0);
 /* ---- Museum wings (Rob, Dec 23): five collections that open one by one. The player gives one of each item it holds (a fish from the bag: past catches don't count);
@@ -288,7 +288,7 @@ const RIB=[
   {id:'fields',name:'Fields',icon:'item_strawberry',l:()=>ribMade([...Object.keys(CROPS),...EXO_K,...FRUITS])},
   {id:'pantry',name:'Pantry',icon:'item_bread',l:()=>ribMade(Object.keys(GOODS).filter(k=>!ORES.includes(k)&&!EXO[k]&&!FRUITS.includes(k)))},
   {id:'angler',name:'Angler',icon:'hudFish',l:()=>Object.keys(FISH).map(k=>{const has=G.st.fish.log[k]>0;return[k,has?FISH[k].name:'???','fish_'+k,has]})},
-  {id:'friends',name:'Friends',icon:'heartBig',l:()=>VILLS.map(v=>[v.id,v.name,'who',hearts(v.id)>=5])},
+  {id:'friends',name:'Friends',icon:'heartBig',l:()=>BEST_V.map(v=>[v.id,v.name,'who',hearts(v.id)>=5])},
   {id:'builder',name:'Builder',icon:'icBuild',l:()=>BLDS.map(b=>[b.k,b.name,b.ic]).concat(DECO.filter(bigPiece).map(d=>[d.k,d.name,'bld_'+d.k])).map(([k,n,ic])=>[k,bTopLv(k)>1?`${n} Lv ${bTopLv(k)}`:n,ic,bBest(k)>=bTopLv(k)])},
   {id:'home',name:'Homestead',icon:'icLand',l:()=>[['manor',HOME_TIERS[HOME_TIERS.length-1].name,'house',homeTier()>=HOME_TIERS.length-1],['hall','Grange Hall','icHall',hallWhole()],...LAND.map((p,i)=>['land_'+p.id,`New land ${i+1}`,'icLand',(G.st.land||[]).length>i])]},
   {id:'work',name:'Workshop',icon:'hudPick',l:()=>{const st=G.st,T3=TOOL_COST.length;return[...Object.keys(MINE_UP).map(k=>{let n=0;while(MINE_UP[k].cost(n+1))n++;return[k,MINE_UP[k].name(n),MINE_UP[k].icon,mineLv(k)>=n]}),
