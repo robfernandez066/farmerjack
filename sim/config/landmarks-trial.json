@@ -1,0 +1,9 @@
+{
+  "_about": "Trial amounts of ore and cloth for the town landmarks, only for runs with the `landmark` system (sim.G.lmTest, never saved). Not game values: the game's own table (LANDMARKS, 03_state.js) holds null until Rob sets them. These are the candidates of the Dec 25 runs (farmerjack-sim/landmarks-dec25).",
+  "goods": {
+    "clock": { "ore_copper": 20, "ore_iron": 10 },
+    "band": { "cloth": 15 },
+    "observ": { "ore_copper": 50, "ore_iron": 40 },
+    "carousel": { "cloth": 25 }
+  }
+}

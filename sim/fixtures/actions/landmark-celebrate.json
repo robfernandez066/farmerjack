@@ -1,0 +1,204 @@
+{
+ "case": "landmark-celebrate",
+ "src": "138eeb50fed0",
+ "pre": "(s) => {\n  Object.assign(s, { level: 26, xp: 0, gold: 300000, made: { ...(s.made || {}), jam: 1 }, home: { ...(s.home || {}), tier: 4 }, land: ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'], study: { n: { crops: 6, harvest: 6, orders: 6 } } });\n  s.hall = { cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, fest: 1, claimed: 1 };\n  if (m) { s.landmark = JSON.parse(JSON.stringify(m)); s.deco = (s.deco || []).concat({ k: 'lm_clock', c: 22, r: 24 }); }\n}",
+ "setup": "__G.lmTest={\"clock\":{\"ore_copper\":40,\"ore_iron\":30}}",
+ "steps": [
+  {
+   "eval": "__G.ui.openLandmark()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "{const h=[];const w=o=>{if(!o||!o.list)return;o.list.forEach(c=>{if(typeof c.onTap==='function'&&c.visible!==false&&(c.label&&/^Celebrate$/.test(c.label.text.replace(/\\u200c/g,''))))h.push(c);w(c)})};w(__G.ui.modal);if(!h[0])throw new Error('no button /^Celebrate$/');h[0].onTap()}"
+  },
+  {
+   "wait": 300
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "landmark.id",
+     "before": "clock",
+     "after": null
+    },
+    {
+     "path": "landmark.need",
+     "before": {
+      "gold": 200000,
+      "planks": 30,
+      "nails": 20,
+      "ore_copper": 40,
+      "ore_iron": 30
+     },
+     "after": null
+    },
+    {
+     "path": "landmark.g.gold",
+     "before": 200000
+    },
+    {
+     "path": "landmark.g.planks",
+     "before": 30
+    },
+    {
+     "path": "landmark.g.nails",
+     "before": 20
+    },
+    {
+     "path": "landmark.g.ore_copper",
+     "before": 40
+    },
+    {
+     "path": "landmark.g.ore_iron",
+     "before": 30
+    },
+    {
+     "path": "landmark.end",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "landmark.done.clock",
+     "after": 1803909600000
+    },
+    {
+     "path": "landmark.since",
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "landmark.id",
+     "before": "clock",
+     "after": null
+    },
+    {
+     "path": "landmark.need",
+     "before": {
+      "gold": 200000,
+      "planks": 30,
+      "nails": 20,
+      "ore_copper": 40,
+      "ore_iron": 30
+     },
+     "after": null
+    },
+    {
+     "path": "landmark.g.gold",
+     "before": 200000
+    },
+    {
+     "path": "landmark.g.planks",
+     "before": 30
+    },
+    {
+     "path": "landmark.g.nails",
+     "before": 20
+    },
+    {
+     "path": "landmark.g.ore_copper",
+     "before": 40
+    },
+    {
+     "path": "landmark.g.ore_iron",
+     "before": 30
+    },
+    {
+     "path": "landmark.end",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "landmark.done.clock",
+     "after": 1803909600000
+    },
+    {
+     "path": "landmark.since",
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "landmark.id",
+     "before": "clock",
+     "after": null
+    },
+    {
+     "path": "landmark.need",
+     "before": {
+      "gold": 200000,
+      "planks": 30,
+      "nails": 20,
+      "ore_copper": 40,
+      "ore_iron": 30
+     },
+     "after": null
+    },
+    {
+     "path": "landmark.g.gold",
+     "before": 200000
+    },
+    {
+     "path": "landmark.g.planks",
+     "before": 30
+    },
+    {
+     "path": "landmark.g.nails",
+     "before": 20
+    },
+    {
+     "path": "landmark.g.ore_copper",
+     "before": 40
+    },
+    {
+     "path": "landmark.g.ore_iron",
+     "before": 30
+    },
+    {
+     "path": "landmark.end",
+     "before": 1,
+     "after": 0
+    },
+    {
+     "path": "landmark.done.clock",
+     "after": 1803909600000
+    },
+    {
+     "path": "landmark.since",
+     "after": 1803909600000
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -324,6 +324,23 @@ const STATE = [
     },
   },
   {
+    id: 'landmarks', desc: 'Town landmarks: done in order, one at a time, each one piece, nothing given beyond its price, building only when it has everything',
+    check: ({ api, st }) => {
+      const m = st.landmark, out = [], all = (st.deco || []).concat(st.store || []), n = (L) => all.filter((o) => o.k === L.k).length;
+      const done = (m && m.done) || {}, at = api.LANDMARKS.findIndex((L) => !done[L.id]);
+      api.LANDMARKS.forEach((L, i) => {
+        if (done[L.id] && at >= 0 && i > at) out.push(`${L.id} done before ${api.LANDMARKS[at].id}`);
+        const want = done[L.id] || (m && m.id === L.id) ? 1 : 0;
+        if (n(L) !== want) out.push(`${n(L)} of ${L.k}, should be ${want}`);
+      });
+      if (!m || !m.id) return m && m.end ? out.concat('building nothing') : out;
+      if (at < 0 || api.LANDMARKS[at].id !== m.id) out.push(`building ${m.id} out of turn`);
+      for (const [k, v] of Object.entries(m.g)) if (!isInt(v) || v < 0 || v > (m.need[k] || 0)) out.push(`${v} ${k} given, ${m.id} takes ${m.need[k] || 0}`);
+      if (m.end && !Object.entries(m.need).every(([k, v]) => m.g[k] === v)) out.push('building with things missing');
+      return out;
+    },
+  },
+  {
     id: 'drive', desc: 'Harvest Drive: only with the hall whole, at most every tier once a week, token counts whole and never negative',
     check: ({ api, st }) => {
       const d = st.hall && st.hall.drive, out = [];

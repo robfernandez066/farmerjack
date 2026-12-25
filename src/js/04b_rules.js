@@ -207,15 +207,18 @@ function actCollectKitchen(){const st=G.st,k=st.kitch;if(!k||!k.built)return{ok:
   RK().forEach(r=>{const m=k.out[r];if(!m)return;k.out[r]=0;qProg('jar',{n:m});st.items[r]+=m;noteMade(r,m);st.xp+=GOODS[r].xp*m;xp+=GOODS[r].xp*m;got.push([r,m])});return{ok:true,got,xp}}
 
 /* ---- Build-mode decor (was the state half of UI.placeDecoAt): Creamery, Loom, sprinklers, hives, trees, decor. ---- */
-function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.k==='bakery'&&!st.mill.built)return{ok:false,why:'locked'};/* it bakes the Mill's flour */if(d.k==='tailor'&&!loomObj())return{ok:false,why:'locked'};/* it sews the Loom's cloth */if(!setOwned(d))return{ok:false,why:'set'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
+function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.k==='bakery'&&!st.mill.built)return{ok:false,why:'locked'};/* it bakes the Mill's flour */if(d.k==='tailor'&&!loomObj())return{ok:false,why:'locked'};/* it sews the Loom's cloth */if(!setOwned(d))return{ok:false,why:'set'};/* a landmark's site: only the one on offer now */const L=d.lm&&!storedN(k)?lmOffer():null;if(d.lm&&!storedN(k)&&(!L||L.k!==k))return{ok:false,why:'locked'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
   /* a stored one first (the one put away last), for free; a sprinkler still costs the crop it lands on */
   if(storedN(k)){const L=st.store;let i=L.length-1;while(L[i].k!==k)i--;const o=L.splice(i,1)[0],from=[o.c,o.r];o.c=c;o.r=r;delete o.opt/* it counts again (actPutBack) */;st.deco.push(o);return{ok:true,o,d,cost:0,planks:0,lost:d.sprk?clearPlot(c,r):null,from}}
   const cost=decoCost(d);if(st.gold<cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
   if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};if(d.k==='loom')o.v=2;/* nothing to move to a Tailor (tailorMigrate) */st.deco.push(o);const lost=d.sprk?clearPlot(c,r):null;
-  return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost}}
+  if(L)lmOn(L.id,lmCost(L));return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost,...(L?{start:L.id}:{})}}
 /* Undo of a placement: rc is what actPlaceDeco gave. A stored piece goes back into storage, a bought one gives back what it cost. */
-function actUnplaceDeco(rc){return rc&&rc.ok&&!rc.back&&G.st.deco.includes(rc.o)?unplace(rc):{ok:false,why:'none'}}
-function unplace(rc){const st=G.st,{o,d}=rc;st.deco.splice(st.deco.indexOf(o),1);rc.back=1;if(rc.from)toStore(o,rc.from);else if(d.fest)st.festOwn[d.k]=(st.festOwn[d.k]||0)+1;else{st.gold+=rc.cost;st.lum.planks+=rc.planks}return{ok:true,o,d,gold:rc.cost,planks:rc.planks}}
+function actUnplaceDeco(rc){return rc&&rc.ok&&!rc.back&&G.st.deco.includes(rc.o)&&(!rc.start||lmFresh(rc.start))?unplace(rc):{ok:false,why:'none'}}
+/* a landmark's site with nothing given yet: only then can the player take it back (Undo, or Remove in Build mode). lmOn starts a landmark at this price, lmOff ends it and returns its price */
+const lmFresh=id=>lmSt().id===id&&!lmSt().end&&!Object.keys(lmSt().g).length,
+  lmOn=(id,need)=>{const st=G.st;st.landmark={done:{},...st.landmark,id,need,g:{},end:0}},lmOff=()=>{const m=G.st.landmark,need=m.need;Object.assign(m,{id:null,need:null,g:{}});return need};
+function unplace(rc){const st=G.st,{o,d}=rc;if(rc.start)lmOff();st.deco.splice(st.deco.indexOf(o),1);rc.back=1;if(rc.from)toStore(o,rc.from);else if(d.fest)st.festOwn[d.k]=(st.festOwn[d.k]||0)+1;else{st.gold+=rc.cost;st.lum.planks+=rc.planks}return{ok:true,o,d,gold:rc.cost,planks:rc.planks}}
 /* put piece o in storage; at = the tile it remembers (the one it stood on) */
 function toStore(o,at){if(at){o.c=at[0];o.r=at[1]}(G.st.store=G.st.store||[]).push(o)}
 /* ---- laying many at once with one drag (Rob, Dec 23). What a drag can lay: one tile, one fixed price, no limit. Everything whose price climbs or that
@@ -241,15 +244,16 @@ function actMoveDeco(o,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'lock
 function actMoveNat(d,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!d||!DECOR.includes(d)||!(natKind(d) in CLEAR_COST))return{ok:false,why:'unknown'};
   if(Math.floor(d.x/T)===c&&Math.floor(d.y/T)===r)return{ok:false,why:'same'};if(!natFree(d,c,r))return{ok:false,why:'blocked'};(st.moved=st.moved||{})[d.id]=[c,r];[d.x,d.y]=natXY(d,c,r);return{ok:true}}
 /* Take a placed piece away (Rob, Dec 23): what the player bought goes into storage with all it holds, and pays nothing back. The result is the receipt actRestoreDeco needs to undo it. */
-function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};const d=decoOf(o.k);if(mustDeco(o))layMark();return{ok:true,o,d,at:[o.c,o.r],to:lift(o)}}
+function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};const d=decoOf(o.k);/* a landmark's site with nothing given yet is not stored but taken back: the landmark is on offer again */if(d.lm&&lmFresh(d.lm)){st.deco.splice(st.deco.indexOf(o),1);return{ok:true,o,d,at:[o.c,o.r],to:'',need:lmOff()}}
+  if(mustDeco(o))layMark();return{ok:true,o,d,at:[o.c,o.r],to:lift(o)}}
 /* off the farm: 'store', 'fest' (the prizes' own stock) or '' (free pieces are simply gone) */
 function lift(o){const st=G.st,d=decoOf(o.k);st.deco.splice(st.deco.indexOf(o),1);if(d.fest){(st.festOwn=st.festOwn||{})[d.k]=(st.festOwn[d.k]||0)+1;return'fest'}if(!canStore(d))return'';if(bigPiece(d)){(st.bTop=st.bTop||{})[o.k]=Math.max(st.bTop[o.k]||0,bBest(o.k),(o.lv||0)+1)}/* the Blue Ribbon Book keeps what it reached */toStore(o);return'store'}
 /* Undo of a removal: the piece goes back to where it stood. rc is the result actRemoveDeco gave. */
-const canBack=rc=>!!rc&&rc.ok&&!rc.back&&!G.st.deco.includes(rc.o)&&(rc.to==='store'?(G.st.store||[]).includes(rc.o):rc.to!=='fest'||(G.st.festOwn||{})[rc.d.k]>0);
+const canBack=rc=>!!rc&&rc.ok&&!rc.back&&!G.st.deco.includes(rc.o)&&!(rc.need&&(lmCur()||(lmNext()||{}).id!==rc.d.lm))&&(rc.to==='store'?(G.st.store||[]).includes(rc.o):rc.to!=='fest'||(G.st.festOwn||{})[rc.d.k]>0);
 function actRestoreDeco(rc){const st=G.st;if(!canBack(rc))return{ok:false,why:'none'};if(!backFree(rc))return{ok:false,why:'blocked'};putBack(rc);return{ok:true,o:rc.o}}
 /* its old tile is free (for a sprinkler: with nothing growing on it) */
 const backFree=rc=>tileFree(...rc.at,rc.d)&&!(rc.d.sprk&&(plotAt(...rc.at)||{}).crop);
-function putBack(rc){const st=G.st,{o,d}=rc;if(rc.to==='store')st.store.splice(st.store.indexOf(o),1);else if(rc.to==='fest')st.festOwn[d.k]--;[o.c,o.r]=rc.at;st.deco.push(o);if(d.sprk)clearPlot(o.c,o.r);rc.back=1}
+function putBack(rc){const st=G.st,{o,d}=rc;if(rc.to==='store')st.store.splice(st.store.indexOf(o),1);else if(rc.to==='fest')st.festOwn[d.k]--;[o.c,o.r]=rc.at;st.deco.push(o);if(rc.need)lmOn(d.lm,rc.need);if(d.sprk)clearPlot(o.c,o.r);rc.back=1}
 /* A building goes into storage: it keeps working, and must be placed again (actPlaceBuilding) before Build mode closes. The farmhouse, the bin and the town pieces too. */
 function actStoreBuilding(k){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(BSTAY[k])return{ok:false,why:'stays'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};layMark();(st.away=st.away||{})[k]=[b[1],b[2]];applyBpos();return{ok:true,k,from:st.away[k]}}
 /* Undo of actPlaceBuilding for one from storage: back into it, with the place it remembers */
@@ -294,13 +298,13 @@ function actRestoreMany(rc){const st=G.st;if(!rc||!rc.ok||rc.back||!rc.rcs)retur
   [...rc.rcs].reverse().forEach(putBack);rc.back=1;return{ok:true,n:rc.n}}
 /* ---- Leaving Build mode, and Put back (Rob, Dec 23) ---- */
 /* The first time something that must be placed again goes into storage, every such piece notes where it stands now: that layout surely fits, so Put back can always return to it. */
-function layMark(){const st=G.st;if(st.lay0)return;const b={};bList().forEach(([k,x,y])=>b[k]=[x,y]);st.lay0={b,moved:{...(st.moved||{})}};st.deco.filter(o=>isBuild(decoOf(o.k))).concat(st.plots).forEach(o=>o.at0=[o.c,o.r])}
+function layMark(){const st=G.st;if(st.lay0)return;const b={};bList().forEach(([k,x,y])=>b[k]=[x,y]);st.lay0={b,moved:{...(st.moved||{})}};st.deco.filter(o=>isBuild(decoOf(o.k))||lmBusy(o)).concat(st.plots).forEach(o=>o.at0=[o.c,o.r])}
 /* Build mode closes only when everything that must be placed is; what Put back noted is forgotten then. */
 function actBuildDone(){const st=G.st,n=mustN();if(n)return{ok:false,why:'waiting',n};if(st.lay0){delete st.lay0;st.deco.concat(st.plots,st.store||[]).forEach(o=>delete o.at0)}if(st.away&&!Object.keys(st.away).length)delete st.away;return{ok:true}}
 /* trees and rocks stand where st.moved says, or where they grew (their id tells) */
 function natSet(){const m=G.st.moved||{};DECOR.forEach(d=>{if(!d.id)return;[d.x,d.y]=m[d.id]?natXY(d,...m[d.id]):d.id.slice(d.id.indexOf('@')+1).split(',').map(Number)})}
 /* the decorations and roads on these tiles go into storage */
-const clearWay=(d,c,r)=>G.st.deco.filter(o=>!isBuild(decoOf(o.k))&&d.some(([a,b])=>decoOn(o,c+a,r+b))).forEach(lift);
+const clearWay=(d,c,r)=>G.st.deco.filter(o=>!isBuild(decoOf(o.k))&&!lmBusy(o)&&d.some(([a,b])=>decoOn(o,c+a,r+b))).forEach(lift);
 const footOf=d=>{const L=[];for(let i=0;i<(d.rows||1);i++)for(let j=0;j<(d.w||1);j++)if(decoCov(d,0,0,j,-i))L.push([j,-i]);return L};
 /* Everything that must be placed goes back: each to the tile it was lifted from, else, when something stands there now, to the nearest free one. If one finds no room, what is
    only decoration makes way, and at the very last everything goes back to where it stood when the first piece was lifted (layMark). So nothing is ever left over.
@@ -331,7 +335,7 @@ function actLayBack(s){const st=G.st;if(!s||!s.deco||s.used)return{ok:false,why:
   const L=l=>l.map(([o,c,r,opt])=>{o.c=c;o.r=r;if(opt)o.opt=opt;else delete o.opt;return o}),set=(k,v,on)=>{if(on||st[k])st[k]=v};st.deco=L(s.deco);set('store',L(s.store),s.store.length);st.plots=L(s.plots);set('bag',L(s.bag),s.bag.length);set('plotStock',s.stock,s.stock);
   set('festOwn',{...s.fest},Object.keys(s.fest).length);set('away',{...s.away},Object.keys(s.away).length);set('bpos',{...s.bpos},Object.keys(s.bpos).length);set('moved',{...s.moved},Object.keys(s.moved).length);set('cleared',s.cleared.slice(),s.cleared.length);if(!s.lay0)delete st.lay0;s.used=1;applyBpos();DECOR.length=0;DECOR.push(...s.nat.map(([o,x,y])=>{o.x=x;o.y=y;return o}));return{ok:true}}
 /* ---- take away everything of one sort (Rob, Dec 23): buildings (with the farmhouse and the town pieces), farm pieces, decorations, plots, or all of it ---- */
-const layType=o=>{const d=decoOf(o.k);return bigPiece(d)?'bld':isBuild(d)?'farm':'deco'},
+const layType=o=>{const d=decoOf(o.k);return bigPiece(d)||d.lm?'bld':isBuild(d)?'farm':'deco'},
   /* plots take the sprinklers standing on them along */typeOf=t=>{const st=G.st,all=t==='all';return{b:all||t==='bld'?bList().map(x=>x[0]).filter(k=>!BSTAY[k]):[],d:st.deco.filter(o=>all||layType(o)===t||(t==='plot'&&o.k==='sprinkler'&&plotAt(o.c,o.r))),p:all||t==='plot'?st.plots.slice():[]}},
   typeN=t=>{const x=typeOf(t);return x.b.length+(t==='plot'?0:x.d.length)+x.p.length};
 function actRemoveType(t){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!['bld','farm','deco','plot','all'].includes(t))return{ok:false,why:'unknown'};const x=typeOf(t),n=typeN(t);if(!n)return{ok:false,why:'none'};const snap=laySnap();
@@ -511,6 +515,16 @@ function actDriveBuy(k){const st=G.st;if(!driveOpen())return{ok:false,why:'locke
 /* Bruno's cafe buys up to CAFE_SPEC_MAX of one cooked good a day at double price. */
 function actCafeSell(){const st=G.st;if(!st.hall||!st.hall.done.bruno)return{ok:false,why:'locked'};const k=cafeSpec(),left=cafeLeft(),n=Math.min(left,st.items[k]||0);if(left<=0)return{ok:false,why:'today'};if(n<1)return{ok:false,why:'none'};
   const t=townSt(),gold=n*Math.round(GOODS[k].sell*CAFE_SPEC);t.cafeN=CAFE_SPEC_MAX-left+n;t.cafeDay=dayKey();st.items[k]-=n;st.gold+=gold;return{ok:true,k,n,gold}}
+/* ---- town landmarks (LANDMARKS in 03_state.js). Placing the site (actPlaceDeco) starts one. ---- */
+/* Give n of k ('gold', 'planks', 'nails' or a good) to the landmark being built. What is given stays given; when nothing is missing the building starts. */
+function actLandmarkGive(k,n){const st=G.st,m=st.landmark,L=lmCur();if(!L)return{ok:false,why:'locked'};if(m.end)return{ok:false,why:'busy'};if(!Object.hasOwn(m.need,k))return{ok:false,why:'unknown'};if(!lmStands(L.id))return{ok:false,why:'unplaced'};
+  const left=lmNeed(k)-lmGot(k);if(left<=0)return{ok:false,why:'full'};if(!Number.isInteger(n)||n<1||n>left||n>lmHas(k))return{ok:false,why:'short'};
+  if(k==='gold')st.gold-=n;else if(k==='planks')st.lum.planks-=n;else if(k==='nails')st.nails-=n;else st.items[k]-=n;m.g[k]=lmGot(k)+n;
+  const full=Object.keys(m.need).every(x=>lmGot(x)>=lmNeed(x));if(full)m.end=now()+L.days*864e5;return{ok:true,id:L.id,k,n,full}}
+/* The player has seen the finished landmark: it counts as done, and the week of rest starts now. */
+function actLandmarkDone(){const st=G.st,m=st.landmark,L=lmCur();if(!L)return{ok:false,why:'none'};if(lmStage()!=='ready')return{ok:false,why:'wait'};m.done[L.id]=m.since=now();Object.assign(m,{id:null,need:null,g:{},end:0});return{ok:true,id:L.id}}
+/* The Mayor has told about the one on offer: she says it once. */
+function actLandmarkTold(){const st=G.st;if(!lmNews())return{ok:false,why:'none'};st.landmark={id:null,need:null,g:{},end:0,done:{},...st.landmark,told:lmNext().id};return{ok:true,id:st.landmark.told}}
 function actMeetMayor(){if(!townOpen())return{ok:false,why:'locked'};if(mayorMet())return{ok:false,why:'done'};const first=!mayorHome();G.st.mayor={met:1};return{ok:true,first}}
 /* Give what you have toward today's Town Board request; finishing it pays gold, XP and planks (one request a day, two once the Grange Hall is whole). */
 function actBoardGive(){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,b=boardSt();if(b.done)return{ok:false,why:'done'};const n=Math.min(st.items[b.k]||0,b.n-b.got);if(!n)return{ok:false,why:'none'};
