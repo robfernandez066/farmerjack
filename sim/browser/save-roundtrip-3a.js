@@ -54,7 +54,7 @@ function build(seed) {
   s.sync();
   // what the farm scene rolls on a new day before the player does anything (not Phase 3A; without it the game would
   // roll them on load and the comparison would show them)
-  ['orderTick', 'carpTick', 'questDaily', 'wagHere'].forEach((k) => s.do(k));
+  ['orderTick', 'carpTick', 'questDaily', 'wagHere', 'giftCatchUp'].forEach((k) => s.do(k));
   s.do('digSt'); // 'all' includes the Phase 3B pet: the farm rolls today's dig spot on load once a pet is home
   s.do('pedTick'); // 'all' includes the Peddler: the farm checks on Pete on load (he arrives if his time has passed)
   const did = {};
