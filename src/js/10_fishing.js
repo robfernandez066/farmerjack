@@ -316,7 +316,7 @@ class FishUI extends BaseUI{
       if(!p.unlocked[k]){const c=pondCost(k);this.tokBtn(o,bx,cy,bw,'',null,c,f.tok>=c,'pond:'+k,()=>this.stockFish(k));return}
       if(p.displayMode==='auto'){o.L.add([this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Stocked',14,o.GR)]);return}
       const on=sh.includes(k),q=this.button(bx,cy,bw,o.GH,{label:on?'Hide':'Show',size:14,style:on?'btnA':'btnN',color:'#4a3324',onTap:()=>{if(this.modal!==o.c||!this.sameSpot('pshow:'+k+on))return;const r=actPondPick(k,!on);if(r.ok){save();Snd.tap(1);this.monAgain()}else if(r.why==='full')this.toast(`Only ${POND_MAX} fish fit. Hide one first.`)}});o.L.add(q)})}
-  stockFish(k){const f=G.st.fish,r=actStockFish(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();Snd.splash();haptic(12);this.toast(pondAt()?`${FISH[k].name} now swims in your pond.`:`${FISH[k].name} waits for your pond.`);this.monAgain();this.refresh()}
+  stockFish(k){const f=G.st.fish,r=actStockFish(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();Snd.splash();haptic(12);const n=FISH[k].name;this.toast(!pondAt()?`${n} waits for your pond.`:pondSt().displayMode==='custom'&&!pondShown().includes(k)?`${n} is stocked. ${POND_MAX} already swim.`:`${n} joined your pond.`);this.monAgain();this.refresh()}
   // ---------- dev ----------
   devPanel(){const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
     const items=[
