@@ -1,7 +1,7 @@
 /* ================= THE STOCKED FARM POND ================= */
 /* The fish Gus stocked (pondShown in 04b_rules.js says which swim now) in the farm's own pond. Only for show. They lie on the painted pond, under its lily pads
    (farmpads), the ducks and the glints, all year: this pond never freezes. While the pond is put away or in the hand there are none; what was bought stays bought.
-   Picture: sprites/v55/pond_fish.png, a row per kind in FISH order, 16 headings (clockwise from facing right) x 2 swim frames. */
+   Picture: sprites/v60/pond_fish.png, a row per kind in FISH order, 16 headings (clockwise from facing right) x 2 swim frames. */
 const PF_ROW={},PF_DIR=16,PF_W=45,PF_H=23/* half the water they use, from its middle: a fish's own length inside the bank */;Object.keys(FISH).forEach((k,i)=>PF_ROW[k]=i);
 Object.assign(Farm.prototype,{
   pondStep(dt){const po=this.pondKey?pondAt():null;let S=this.pondSwim;if(!po||!pondOwn().length){if(S)this.pondEmpty();return}

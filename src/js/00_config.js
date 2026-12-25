@@ -73,9 +73,11 @@ const POND_COST=[50,150,400,1000],POND_MAX=6,POND_TURN=60000;
 const MOUNT_COST=[40,120,300,800];
 /* Gus's Tackle Box: looks for fishing, bought once with tokens and changed for free. One a slot (bob, rod, dock); f = frame of the menu icon. */
 const TACKLE_SLOT={bob:'Bobber',rod:'Rod look',dock:'Dock'};
-const TACKLE={bob_acorn:{name:'Acorn',cost:100},bob_strawberry:{name:'Strawberry',cost:100},bob_toadstool:{name:'Toadstool',cost:150},bob_turnip:{name:'Turnip',cost:150},bob_duck:{name:'Duckling',cost:200},bob_lantern:{name:'Paper Lantern',cost:250},
-  rod_fern:{name:'Fern',cost:200,f:0},rod_blossom:{name:'Blossom',cost:300,f:1},rod_candy:{name:'Candy Stripe',cost:400,f:2},rod_moon:{name:'Moonlit',cost:750,f:3},
-  dock_bucket:{name:'Bait Bucket',cost:200,f:0},dock_flowers:{name:'Flower Box',cost:250,f:1},dock_lantern:{name:'Dock Lantern',cost:350,f:2},dock_cat:{name:'Sleepy Cat',cost:600,f:3}};
+const TACKLE={bob_cork:{name:'Classic Cork',cost:100},bob_acorn:{name:'Golden Acorn',cost:100},bob_mushroom:{name:'Mushroom',cost:150},bob_lily:{name:'Lily Bud',cost:150},bob_bee:{name:'Bumblebee',cost:200},bob_moon:{name:'Moon Float',cost:250},
+  rod_bamboo:{name:'Bamboo',cost:200,f:0},rod_autumn:{name:'Autumn',cost:300,f:1},rod_riverstone:{name:'Riverstone',cost:400,f:2},rod_celestial:{name:'Celestial',cost:750,f:3},
+  dock_bucket:{name:'Bait Bucket',cost:200,f:0},dock_chest:{name:'Tackle Chest',cost:250,f:1},dock_lantern:{name:'Dock Lantern',cost:350,f:2},dock_cat:{name:'Sleepy Cat',cost:600,f:3}};
+/* looks sold for a day before Rob's art came (Dec 25): whoever bought one has the look that took its place, at the same price */
+const TACKLE_WAS={bob_strawberry:'bob_cork',bob_toadstool:'bob_mushroom',bob_turnip:'bob_lily',bob_duck:'bob_bee',bob_lantern:'bob_moon',dock_flowers:'dock_chest',rod_fern:'rod_bamboo',rod_blossom:'rod_autumn',rod_candy:'rod_riverstone',rod_moon:'rod_celestial'};
 /* Quill's research desk in the Museum (Rob, Dec 24): permanent farm bonuses for gold alone, never fish or materials. A study is worth half a rank of `boost`, so
    2 Monger ranks + 6 studies reach the old 5 ranks. gold, hrs = price and timer of each study in the row (prices picked by Rob, Dec 24) */
 const STUDY={crops:{name:'Crops',icon:'can',boost:'green',eff:n=>`Crops grow ${2*n}% faster`,gold:[1000,2000,3000,4000,5000,6000],hrs:[8,8,16,16,24,24]},

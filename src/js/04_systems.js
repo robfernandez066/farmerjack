@@ -70,7 +70,7 @@ const DECO_UNLOCK=6,DECO=[
   /* keepsakes of the Museum's wings (WINGS) */...[['pantry_shelf','Pantry Shelf'],['fish_tank','Fish Tank'],['crystal_geode','Crystal Geode'],['orchid_terrarium','Orchid Terrarium'],['golden_sheaf','Golden Sheaf']].map(([k,name])=>({k:'keep_'+k,name,sh:'keep_'+k,f:0,cost:0,lv:1,fest:1})),
   /* town landmarks (LANDMARKS): placed as a site, never bought here. w x rows tiles, what the art stands on; the pictures are 128 x 128, with the footprint's bottom edge on row 124 */
   ...[['clock',2,1],['band',4,2],['observ',3,2],['carousel',4,2]].map(([id,w,rows])=>({k:'lm_'+id,name:LANDMARKS.find(L=>L.id===id).name,sh:'lm_'+id,f:2,cost:0,lv:1,w,rows,foot:124/128,max:1,lm:id,icon:'icLm_'+id})),
-  /* mounted fish (MOUNT_COST): bought with fishing tokens, a frame a kind in FISH order */...Object.keys(FISH).map((k,f)=>({k:'mount_'+k,name:FISH[k].name,sh:'mount58',f,cost:0,lv:1,fest:1})),
+  /* mounted fish (MOUNT_COST): bought with fishing tokens, a frame a kind in FISH order */...Object.keys(FISH).map((k,f)=>({k:'mount_'+k,name:FISH[k].name,sh:'mount60',f,cost:0,lv:1,fest:1})),
   /* paid sets (PRODUCTS, set): free once owned, up to max of each (no max: as many as the player likes). an = [frames, ms a frame], foot = the row of the picture on the footprint's bottom edge */
   {k:'koi_pond',name:'Koi Pond',sh:'koi35',f:0,cost:0,lv:3,w:3,rows:3,max:1,flat:1/* lies in the ground: no shadow */,set:'cottage',an:[32,160],foot:104/112},
   {k:'wisteria_arch',name:'Wisteria Arch',sh:'wisteria_arch',f:0,cost:0,lv:3,w:2,h:80,set:'cottage'},{k:'moonlit_bench',name:'Moonlit Bench',sh:'moonlit_bench',f:0,cost:0,lv:3,w:2,set:'cottage'},
