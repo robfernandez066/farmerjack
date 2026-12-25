@@ -530,6 +530,15 @@ Object.assign(CASES, {
     pre: POND_PRE(200), scene: 'fish',
     steps: [{ eval: `__G.fui.openMonger('mount')` }, { wait: 400 }, { eval: TAP('/^40$/').replace('__G.ui.modal', '__G.fui.modal') }],
   },
+  'tackle-buy': {
+    pre: POND_PRE(120), scene: 'fish',
+    steps: [{ eval: `__G.fui.openMonger('tackle')` }, { wait: 400 }, { eval: TAP('/^100$/').replace('__G.ui.modal', '__G.fui.modal') }],
+  },
+  'tackle-buy-refused': { pre: POND_PRE(90), scene: 'fish', run: `__G.fui.buyTackle('bob_acorn')` },
+  'tackle-take-off': {
+    pre: (s) => { POND_PRE(0)(s); s.tackle = { own: { bob_acorn: true, rod_fern: true }, on: { bob: 'bob_acorn', rod: 'rod_fern' } }; }, scene: 'fish',
+    steps: [{ eval: `__G.fui.openMonger('tackle')` }, { wait: 400 }, { click: 'Remove', nth: 0 }],
+  },
   'mount-buy-refused': { pre: POND_PRE(100), scene: 'fish', run: `__G.fui.buyMount('koi')` },
   'pond-stock-refused': { pre: POND_PRE(20), scene: 'fish', run: `__G.fui.stockFish('perch')` },
   'pond-pick-fish': {
@@ -1266,6 +1275,9 @@ const NODE = {
   'journal-claim': (a) => a.actClaimJournal('perch'),
   'pond-stock': (a) => a.actStockFish('perch'),
   'mount-buy': (a) => a.actBuyMount('perch'),
+  'tackle-buy': (a) => a.actBuyTackle('bob_acorn'),
+  'tackle-buy-refused': (a) => a.actBuyTackle('bob_acorn'),
+  'tackle-take-off': (a) => a.actWearTackle('bob_acorn', false),
   'mount-buy-refused': (a) => a.actBuyMount('koi'),
   'pond-stock-refused': (a) => a.actStockFish('perch'),
   'pond-pick-fish': (a) => [a.actPondMode('custom'), a.actPondPick('perch', false)],

@@ -14,8 +14,10 @@ const LOOK_PAL={shirt:['#d33724','#e8873a','#e8c24a','#4fa35a','#3f8fd6','#9a5bc
   boots:['#6b4228','#3d2b2e','#a83a2a','#4a6a3a','#3f5f8f','#8a8a92','#c8a060'],hat:['#f6d55a','#d33724','#e8873a','#4fa35a','#3f8fd6','#9a5bc4','#e07aa8','#f0ece0','#3d3d48'],hair:['#803c14','#4a2a18','#2b1d16','#d8a24a','#f0d890','#c0502a','#e8e0d0','#6a6a72','#5a3a8a']};
 const LOOK_HATS=['straw','cap','beanie','none'],LOOK_HAIRS=4;
 function lookSt(){const st=G.st;if(!st.look)st.look={g:'m',hair:1,hat:'straw',c:{...LOOK_DEF},set:0};st.look.c={...LOOK_DEF,...(st.look.c||{})};return st.look}
+/* the Tackle Box look worn in a slot (bob, rod, dock), or null for the plain one. st.tackle = {own: {id: true}, on: {slot: id}}, made with the first one bought */
+const tackleOn=s=>{const t=G.st.tackle,k=t&&t.on[s];return k&&t.own[k]&&TACKLE[k]?k:null};
 const lookV25=sc=>sc.textures.exists('lk25_farm_body_m');
-function lookLayers(sc,k){const L=lookSt(),S=LOOK_SHEETS[k];if(!lookV25(sc))return [[k+'_src',k+'_mask']];const p='lk25_'+S.v25+'_',g=L.g,pick=b=>sc.textures.exists(b+'_'+g)?b+'_'+g:b,out=[[p+'body_'+g,p+'body_'+g+'_mask']];
+function lookLayers(sc,k){const L=lookSt(),S=LOOK_SHEETS[k];if(!lookV25(sc))return [[k+'_src',k+'_mask']];const p='lk25_'+S.v25+'_',g=L.g,pick=b=>sc.textures.exists(b+'_'+g)?b+'_'+g:b,out=[[p+'body_'+g,p+'body_'+g+'_mask']];/* the Tackle Box rod goes over the rod in the hands, under hair and hat */if(k==='ffarmer'&&tackleOn('rod'))out.push([tackleOn('rod')+'_'+g,'']);
   const hf=p+'hair_'+L.hair+(L.hat!=='none'?'_'+L.hat:''),hr=sc.textures.exists(hf)?hf:pick(p+'hair_'+L.hair); /* hat-fitted hair when a hat is on */out.push([hr,hr+'_mask']);if(L.hat!=='none'){const ht=pick(p+'hat_'+L.hat);out.push([ht,ht+'_mask'])}return out}
 function lookPaint(sc,k){const tex=sc.textures.get(k);if(!tex||!tex.__look)return;const cv=tex.getSourceImage(),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,L=lookSt();ctx.clearRect(0,0,W,H);
   const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const tc=tmp.getContext('2d',{willReadFrequently:true});

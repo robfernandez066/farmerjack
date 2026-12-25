@@ -362,6 +362,14 @@ const LEDGER = {
     const c = a.MOUNT_COST[a.FISH[k].r];
     return { delta: [...STILL, ['fish.tok', -c], [`festOwn.mount_${k}`, 1], [`fish.bag.${k}`, 0], ['deco.length', 0]], out: [...(res.tok === c ? [] : [`mounting ${k} paid ${res.tok} tokens, table says ${c}`]), ...(num(prev, `fish.log.${k}`) > 0 ? [] : [`${k} mounted before it was caught`])] };
   },
+  /* A Tackle Box look: tokens once, then changed for free */
+  actBuyTackle: ({ a, prev, st, args: [k], res }) => {
+    const c = a.TACKLE[k].cost, had = (prev.tackle || {}).own || {}, now = st.tackle.own;
+    const out = res.tok === c ? [] : [`${k} paid ${res.tok} tokens, table says ${c}`];
+    if (had[k] || !now[k] || Object.keys(now).length !== Object.keys(had).length + 1) out.push(`${k} was bought twice, or changed other looks`);
+    return { delta: [...STILL, ['fish.tok', -c], ['fish.rod', 0], ['fish.bait', 0]], out };
+  },
+  actWearTackle: ({ prev, st }) => ({ delta: [...STILL, ['fish.tok', 0]], out: JSON.stringify(prev.tackle.own) === JSON.stringify(st.tackle.own) ? [] : ['changing a look changed what is owned'] }),
   actPondMode: () => ({ delta: [...STILL, ['fish.tok', 0]] }),
   actPondPick: () => ({ delta: [...STILL, ['fish.tok', 0]] }),
   actClaimJournal: ({ a, prev, st, args: [k] }) => {

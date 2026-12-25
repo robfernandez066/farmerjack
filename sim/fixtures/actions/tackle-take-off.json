@@ -1,0 +1,52 @@
+{
+ "case": "tackle-take-off",
+ "src": "ccdc9eb49f41",
+ "pre": "(s) => { POND_PRE(0)(s); s.tackle = { own: { bob_acorn: true, rod_fern: true }, on: { bob: 'bob_acorn', rod: 'rod_fern' } }; }",
+ "steps": [
+  {
+   "eval": "__G.fui.openMonger('tackle')"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "click": "Remove",
+   "nth": 0
+  }
+ ],
+ "scene": "fish",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "tackle.on.bob",
+     "before": "bob_acorn"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "tackle.on.bob",
+     "before": "bob_acorn"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "tackle.on.bob",
+     "before": "bob_acorn"
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

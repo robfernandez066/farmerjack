@@ -485,6 +485,12 @@ function actPondPick(k,on){const p=pondSt(),has=p.selected.includes(k);if(p.disp
 const mountCost=k=>MOUNT_COST[FISH[k].r],mountN=k=>((G.st.festOwn||{})['mount_'+k]||0)+G.st.deco.filter(o=>o.k==='mount_'+k).length;
 function actBuyMount(k){const st=G.st,f=st.fish;if(st.level<FISH_UNLOCK)return{ok:false,why:'locked'};if(!Object.keys(FISH).includes(k))return{ok:false,why:'unknown'};if(!(f.log[k]>0))return{ok:false,why:'uncaught'};
   const c=mountCost(k),id='mount_'+k;if(f.tok<c)return{ok:false,why:'tokens'};f.tok-=c;st.festOwn=st.festOwn||{};st.festOwn[id]=(st.festOwn[id]||0)+1;return{ok:true,k:id,tok:c}}
+/* Buy a Tackle Box look, for good; it is put on right away. Looks only: no rule reads st.tackle. */
+const tackleOwn=k=>!!(G.st.tackle&&G.st.tackle.own[k]);
+function actBuyTackle(k){const st=G.st,f=st.fish;if(st.level<FISH_UNLOCK)return{ok:false,why:'locked'};if(!Object.keys(TACKLE).includes(k))return{ok:false,why:'unknown'};if(tackleOwn(k))return{ok:false,why:'owned'};
+  const c=TACKLE[k].cost;if(f.tok<c)return{ok:false,why:'tokens'};f.tok-=c;const t=st.tackle=st.tackle||{own:{},on:{}};t.own[k]=true;t.on[k.split('_')[0]]=k;return{ok:true,k,tok:c}}
+/* Put an owned look on, or take it off (on = false: back to the plain one) */
+function actWearTackle(k,on){if(!Object.keys(TACKLE).includes(k))return{ok:false,why:'unknown'};if(!tackleOwn(k))return{ok:false,why:'unowned'};const s=k.split('_')[0],O=G.st.tackle.on;if((O[s]===k)===!!on)return{ok:false,why:'same'};if(on)O[s]=k;else delete O[s];return{ok:true,k}}
 /* Claim a species' journal tiers: its bonus only counts once claimed (jb). */
 function actClaimJournal(k){if(!JOURNAL[k]||!FISH[k])return{ok:false,why:'unknown'};if(!jCan(k))return{ok:false,why:'nothing'};const f=G.st.fish,c=jcSt();c[k]=jTier(k);if(f.jHint===1)f.jHint=2;return{ok:true,k,tier:c[k]}}
 /* Greet Mayor Maple: she moves in and her house goes up. */
