@@ -11,7 +11,7 @@ class UI extends BaseUI{
   init(){super.init();this.cropTL=null;this.prodL=null} /* scene.restart reuses this object: drop labels from the old run */
   allowed(c){const st=G.st;if(st.tut>=99||!c.tutKey)return true;return this.tutAllows(c.tutKey)}
   create(){this.cameras.main.setRoundPixels(true); /* Rob: crisper menus */
-    G.ui=this;this.modal=null;this.songs=null;this.pic=null;if(G.farm&&G.farm.picHid)G.farm.picShow();this.layer=[];this.guideShown=null;this.pointerTarget=null;this.leaving=false;this.pressed=null;G.ev.removeAllListeners();
+    G.ui=this;this.modal=null;this.songs=null;this.pic=null;if(this.textures.exists('vivipic'))this.textures.remove('vivipic');/* a picture that was open when the screen turned */if(G.farm&&G.farm.picHid)G.farm.picShow();this.layer=[];this.guideShown=null;this.pointerTarget=null;this.leaving=false;this.pressed=null;G.ev.removeAllListeners();
     this.build();
     const onWake=()=>{if(G.uiDirty){G.uiDirty=false;this.scene.restart();return}this.cameras.main.fadeIn(250,30,20,20);this.goldShown=G.st.gold;Object.values(this.basket).forEach(c=>c.shown=null);this.refreshHud(true);this.buildWeather();this.time.delayedCall(450,()=>{if(!this.modal)this.checkLevel()})};
     this.events.on('wake',onWake);this.events.once('shutdown',()=>this.events.off('wake',onWake));

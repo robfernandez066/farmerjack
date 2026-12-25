@@ -100,7 +100,7 @@ Object.assign(UI.prototype,{
     P.photo={dim,c,k,g,b:way?this.button(this.W/2,this.H-u(38),u(150),u(44),{label:'Save',size:16,style:'btnP',color:'#193d21',pitch:1.2,onTap:()=>this.picSave(file,way)}).setDepth(90):null};P.snap.setVisible(false);
     P.x.setDepth(91).onTap=()=>this.picDrop(true);if(!way)this.tweens.add({targets:P.x,alpha:0,delay:1500,duration:300,onComplete:()=>P.x.setVisible(false)});gEv('snap',this)},
   picDrop(back){const P=this.pic,f=P&&P.photo;if(!f)return;P.photo=null;[f.dim,f.c,f.b,f.g].forEach(o=>o&&o.destroy());this.textures.remove(f.k);if(!back)return;P.snap.setVisible(true);this.tweens.killTweensOf(P.x);P.x.setScale(1).setAlpha(1).setVisible(true).setDepth(87).onTap=()=>this.picShut();this.tapGuard()},
-  picSave(file,way){const f=this.pic&&this.pic.photo;if(!f||f.busy)return;const done=()=>{if(this.pic&&this.pic.photo===f&&f.b&&f.b.label)f.b.label.setText('Saved!')};if(way==='file'){picFile(file);done();return}
-    f.busy=true;/* one sheet at a time */
+  picSave(file,way){const f=this.pic&&this.pic.photo;if(!f||f.busy)return;const done=()=>{if(this.pic&&this.pic.photo===f&&f.b&&f.b.label)f.b.label.setText('Saved!')};f.busy=true;if(way==='file'){picFile(file);done();/* a double tap saves it once */setTimeout(()=>{f.busy=false},1500);return}
+    /* one sheet at a time */
     navigator.share({files:[file]}).then(done,e=>{/* closed without choosing, or a sheet is still open: nothing to say */if(e&&(e.name==='AbortError'||e.name==='InvalidStateError'))return;picFile(file);done()}).finally(()=>{f.busy=false})}
 });
