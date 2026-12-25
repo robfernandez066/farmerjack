@@ -1,5 +1,5 @@
 /* ================= VIVI THE PAINTER AND PICTURE MODE ================= */
-/* Rob's painter (Dec 24). She stands at her easel and paints; tapped, she frames the view with her hands and picture mode opens. Only for show: she gives nothing.
+/* Rob's painter (Dec 24). She stands at her easel and paints; tapped, she frames the view with her hands and picture mode opens. She orders like the others (09e_own_orders.js).
    She walks in once, at level 10: st.viviIn = she is here, st.bpos.easel = her place, two tiles (she on the left one, the easel on the right), which can be moved but never
    put away (BSTAY). viviSpr and easelSpr = the two at work. vivi = her walking in. Never both. */
 const VIVI_SP=40/* pixels a second */,VIVI_BEAT=800/* one brush stroke, ms */;
@@ -31,7 +31,9 @@ Object.assign(Farm.prototype,{
   viviReady(){return viviOn()&&!!this.viviSpr},
   viviAt(){const s=this.viviSpr;return s?[s.x+4,s.y-18]:null},
   /* she frames the view with her hands, then it is the player's turn */
-  viviTap(){const s=this.viviSpr;Snd.tap(1);haptic();s.pose=this.time.now+1400;s.setTexture('viviR53',0);this.time.delayedCall(600,()=>{if(this.viviSpr===s&&this.sys.isActive())G.ui.picOpen()})},
+  viviTap(){const s=this.viviSpr;Snd.tap(1);haptic();this.viviPose(0,1400);this.time.delayedCall(600,()=>{if(this.viviSpr===s&&this.sys.isActive())G.ui.picOpen()})},
+  /* holds one pose for a moment: 0 = hands up as a frame, 1 = leans back and squints, 2 = her palette. Nothing while she walks */
+  viviPose(f,ms){const s=this.viviSpr;if(!s)return;s.pose=this.time.now+ms;s.setTexture('viviR53',f)},
   viviTick(){if(!viviOn()&&this.viviDue()&&this.time.now>this.viviT0&&!G.deco&&!G.ui.modal&&!this.moving)this.viviCome()},
   viviStep(dt){const v=this.vivi,t=this.time.now;
     /* brush up, brush down; now and then she leans back and squints, or studies her palette */

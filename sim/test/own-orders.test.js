@@ -17,6 +17,7 @@ test('each orders from their level on, about as often as the others, and never t
   for (const v of L) assert.ok(c[v.id] > 140 && c[v.id] < 260, `${v.id} ${c[v.id]}`);
   let last = null; for (let i = 0; i < 200; i++) { const w = f.a.makeOrder().who; assert.notStrictEqual(w, last); last = w; }
   assert.strictEqual(f.a.VILLS.find((v) => v.id === 'tatters').lv, f.a.SEASON_UNLOCK); // he arrives with the weather
+  assert.ok(!askers(farm(9)).vivi && askers(farm(10)).vivi); assert.strictEqual(f.a.VILLS.find((v) => v.id === 'vivi').lv, f.a.VIVI_LV);
 });
 
 test('Lark orders once he has come; the simulated farm, where nobody arrives, has him from its second season', () => {
