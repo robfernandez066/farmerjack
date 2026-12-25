@@ -202,6 +202,7 @@ const VILLS=[
   {id:'dash',key:'dash48',name:'Dash',lv:6,own:1,likes:['strawberry','blueberry','apple','milk','bread','muffin','cocoa'],bye:['No sweat! Gotta run!','Next round, then!'],thx:"You're the best!",q:'"Got any {pl}? I\'m starving and I\'ve six more stops!"'},
   {id:'tatters',key:'tat50',name:'Tatters',lv:5/* SEASON_UNLOCK, when he arrives */,own:1,likes:['corn','pumpkin','sunflower','wheat','wool','cloth','rug']},
   {id:'lark',key:'lark51',name:'Lark',on:()=>G.st.level>=SEASON_UNLOCK&&(!!G.st.larkIn||!G.st.heard&&sdIdx()>=SEASON_DAYS)/* once he has come. A farm without st.heard was never opened in the game (the simulator): there he counts as here from its second season */,own:1,likes:['stew','cornbread','pie','butter','egg','apple','corn'],bye:['No hurry.','Mm. Later, then.'],thx:'Mm. Kind of you.',q:'"Mm. Some {pl} would sit well tonight."'},
+  {id:'vivi',key:'vivi53',name:'Vivi',lv:10/* VIVI_LV, when she arrives */,own:1,likes:['lavender','sunflower','orchid','peach','honey','soap','bpie'],bye:['The light will keep.','Another day, dear.'],thx:'Oh, lovely.',q:'"I need {pl}. The color is just right today."'},
   {id:'quill',key:'quill52',name:'Quill',on:()=>hasMuseum()/* he lives by the Museum (09f_quill.js) and is away while it is in storage */,own:1,likes:['coffee','vanilla','custard','honeycake','cheese','sweater','preserve'],bye:['Quite all right.','I shall make a note.'],thx:'Noted. Splendid.',q:'"Might I trouble you for {pl}? For the records."'}];
 /* who lives on the farm and orders; who counts for the Best Friends achievement and the Book's Friends page (not the new ones, for now) */
 const vOn=v=>v.on?v.on():v.lv<=G.st.level,BEST_V=VILLS.filter(v=>!v.own);
@@ -218,6 +219,7 @@ const FR_GIFTS={
   dash:[{seeds:{strawberry:6},t:'These fell out of my bag. Finders keepers!'},{gold:120,t:'Tips! I\'m sharing.'},{items:{bread:2},t:'Still warm. I ran.'},{gold:250,t:'Best stop on my route.'},{gold:600,xp:120,t:'You\'re my favourite address.'}],
   tatters:[{seeds:{corn:10},t:'A handful of seeds, wrapped in a leaf.'},{gold:120,t:'Coins in a knotted rag.'},{seeds:{pumpkin:4},t:'Seeds, and one crow feather.'},{gold:250,t:'A patched little purse.'},{gold:600,xp:120,t:'A straw heart, tied with twine.'}],
   lark:[{items:{cornbread:2},t:'Mm. Supper\'s on me.'},{gold:120,t:'For the tune you hummed.'},{gold:250,t:'Played at a wedding. Share and share.'},{items:{stew:2},t:'Still hot. Mind the pot.'},{gold:600,xp:120,t:'Mm. This farm sings.'}],
+  vivi:[{gold:120,t:'For color, wherever you like.'},{seeds:{lavender:10},t:'Plant these where I can see them.'},{gold:250,t:'A sketch sold. Half is yours.'},{items:{soap:2},t:'It smells like the field.'},{gold:600,xp:120,t:'I painted your farm. It\'s my best one.'}],
   quill:[{gold:120,t:'A small entry in your favour.'},{items:{honeycake:2},t:'Do try these. Exquisite.'},{gold:250,t:'For services to the record.'},{items:{coffee:2},t:'I could not finish a ledger without it.'},{gold:600,xp:120,t:'Recorded: one dear friend.'}]};
 const frPts=id=>(G.st.friend&&G.st.friend[id])||0;
 const hearts=id=>{const p=frPts(id);let h=0;while(h<5&&p>=HEART_PTS[h])h++;return h};
@@ -230,7 +232,7 @@ const mailN=()=>(G.st.mail||[]).length;
 /* Goods from friends at max hearts (Rob, Dec 24): points keep counting past the last heart, and every GIFT_PTS of them bring a letter with goods, {who, k, n}, in the same mailbox.
    n = 3 of one good, 2 of a dear one. The goods are picked by giftGoods (04b_rules.js). */
 const GIFT_PTS=400,GIFT_N=3,GIFT_N_DEAR=2,GIFT_DEAR=500/* gold */,
-  FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.',dash:'Extra delivery. From me this time!',tatters:'A small bundle, tied with straw.',lark:'Mm. Thought of you.',quill:'Filed under: friends.'};
+  FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.',dash:'Extra delivery. From me this time!',tatters:'A small bundle, tied with straw.',lark:'Mm. Thought of you.',vivi:'Too pretty to keep to myself.',quill:'Filed under: friends.'};
 const giftsAt=p=>Math.max(0,Math.floor((p-HEART_PTS[4])/GIFT_PTS));/* letters with goods earned with p points */
 /* what a letter holds, as giveGift takes it, with its line t */
 const letterGift=m=>m.k?{items:{[m.k]:m.n},t:FR_THANKS[m.who]||'A little thank you.'}:FR_GIFTS[m.who][m.h-1];
@@ -1272,7 +1274,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261225052556';
+const FJ_BUILD='20261225060822';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -3678,7 +3680,7 @@ class UI extends BaseUI{
   init(){super.init();this.cropTL=null;this.prodL=null} /* scene.restart reuses this object: drop labels from the old run */
   allowed(c){const st=G.st;if(st.tut>=99||!c.tutKey)return true;return this.tutAllows(c.tutKey)}
   create(){this.cameras.main.setRoundPixels(true); /* Rob: crisper menus */
-    G.ui=this;this.modal=null;this.songs=null;this.pic=null;if(G.farm&&G.farm.picHid)G.farm.picShow();this.layer=[];this.guideShown=null;this.pointerTarget=null;this.leaving=false;this.pressed=null;G.ev.removeAllListeners();
+    G.ui=this;this.modal=null;this.songs=null;this.pic=null;if(this.textures.exists('vivipic'))this.textures.remove('vivipic');/* a picture that was open when the screen turned */if(G.farm&&G.farm.picHid)G.farm.picShow();this.layer=[];this.guideShown=null;this.pointerTarget=null;this.leaving=false;this.pressed=null;G.ev.removeAllListeners();
     this.build();
     const onWake=()=>{if(G.uiDirty){G.uiDirty=false;this.scene.restart();return}this.cameras.main.fadeIn(250,30,20,20);this.goldShown=G.st.gold;Object.values(this.basket).forEach(c=>c.shown=null);this.refreshHud(true);this.buildWeather();this.time.delayedCall(450,()=>{if(!this.modal)this.checkLevel()})};
     this.events.on('wake',onWake);this.events.once('shutdown',()=>this.events.off('wake',onWake));
@@ -5254,6 +5256,7 @@ const OWN_WAIT=20000/* ms an order waits for them before the stand shows it */,O
     tatters:{at:f=>{const b=f.tat||f.tatSpr;return b?{x:b.x,y:b.y,top:b.y-OWN_TOP}:null},body:f=>f.tat||f.tatSpr,hail:f=>{if(f.tat)f.tat.rest=f.time.now+5000},
       bye:(f,sad)=>{const v=f.tat;if(!v){if(f.tatSpr)f.tatSway(sad?170:90);return}/* tips his hat, or hides his face and then waves */if(v.mode==='fade')return;v.rest=0;v.react=sad?2:1;if(sad)f.time.delayedCall(1200,()=>{if(f.tat===v&&v.mode!=='fade'){v.rest=0;v.react=0}})}},
     lark:{at:f=>{const b=f.lark||f.larkSpr;return b?{x:b.x,y:b.y,top:b.y-OWN_TOP}:null},body:f=>f.lark||f.larkSpr,bye:f=>{f.larkNod=f.time.now+1000}/* a nod */},
+    vivi:{at:f=>{const b=f.vivi||f.viviSpr;return b?{x:b.x,y:b.y,top:b.y-OWN_TOP}:null},body:f=>f.vivi||f.viviSpr,bye:(f,sad)=>f.viviPose(sad?2:1,1200)/* leans back, pleased; or back to her palette */},
     quill:{at:f=>{const v=f.quill;return v&&(v.mode==='in'||v.mode==='idle')&&v.spr.alpha===1?{x:v.x,y:v.y,top:v.y-OWN_TOP}:null},body:f=>f.quill,no:f=>!f.quillDue()/* the Museum was put away meanwhile */,hail:f=>{f.quill.rest=f.time.now+5000},
       bye:(f,sad)=>{const v=f.quill;if(v.mode==='in'||v.mode==='idle')f.quillPose(v,sad?'ledger':'bow',1400)}}
   };
@@ -5357,7 +5360,7 @@ Object.assign(UI.prototype,{
 });
 
 /* ================= VIVI THE PAINTER AND PICTURE MODE ================= */
-/* Rob's painter (Dec 24). She stands at her easel and paints; tapped, she frames the view with her hands and picture mode opens. Only for show: she gives nothing.
+/* Rob's painter (Dec 24). She stands at her easel and paints; tapped, she frames the view with her hands and picture mode opens. She orders like the others (09e_own_orders.js).
    She walks in once, at level 10: st.viviIn = she is here, st.bpos.easel = her place, two tiles (she on the left one, the easel on the right), which can be moved but never
    put away (BSTAY). viviSpr and easelSpr = the two at work. vivi = her walking in. Never both. */
 const VIVI_SP=40/* pixels a second */,VIVI_BEAT=800/* one brush stroke, ms */;
@@ -5389,7 +5392,9 @@ Object.assign(Farm.prototype,{
   viviReady(){return viviOn()&&!!this.viviSpr},
   viviAt(){const s=this.viviSpr;return s?[s.x+4,s.y-18]:null},
   /* she frames the view with her hands, then it is the player's turn */
-  viviTap(){const s=this.viviSpr;Snd.tap(1);haptic();s.pose=this.time.now+1400;s.setTexture('viviR53',0);this.time.delayedCall(600,()=>{if(this.viviSpr===s&&this.sys.isActive())G.ui.picOpen()})},
+  viviTap(){const s=this.viviSpr;Snd.tap(1);haptic();this.viviPose(0,1400);this.time.delayedCall(600,()=>{if(this.viviSpr===s&&this.sys.isActive())G.ui.picOpen()})},
+  /* holds one pose for a moment: 0 = hands up as a frame, 1 = leans back and squints, 2 = her palette. Nothing while she walks */
+  viviPose(f,ms){const s=this.viviSpr;if(!s)return;s.pose=this.time.now+ms;s.setTexture('viviR53',f)},
   viviTick(){if(!viviOn()&&this.viviDue()&&this.time.now>this.viviT0&&!G.deco&&!G.ui.modal&&!this.moving)this.viviCome()},
   viviStep(dt){const v=this.vivi,t=this.time.now;
     /* brush up, brush down; now and then she leans back and squints, or studies her palette */
@@ -5456,8 +5461,8 @@ Object.assign(UI.prototype,{
     P.photo={dim,c,k,g,b:way?this.button(this.W/2,this.H-u(38),u(150),u(44),{label:'Save',size:16,style:'btnP',color:'#193d21',pitch:1.2,onTap:()=>this.picSave(file,way)}).setDepth(90):null};P.snap.setVisible(false);
     P.x.setDepth(91).onTap=()=>this.picDrop(true);if(!way)this.tweens.add({targets:P.x,alpha:0,delay:1500,duration:300,onComplete:()=>P.x.setVisible(false)});gEv('snap',this)},
   picDrop(back){const P=this.pic,f=P&&P.photo;if(!f)return;P.photo=null;[f.dim,f.c,f.b,f.g].forEach(o=>o&&o.destroy());this.textures.remove(f.k);if(!back)return;P.snap.setVisible(true);this.tweens.killTweensOf(P.x);P.x.setScale(1).setAlpha(1).setVisible(true).setDepth(87).onTap=()=>this.picShut();this.tapGuard()},
-  picSave(file,way){const f=this.pic&&this.pic.photo;if(!f||f.busy)return;const done=()=>{if(this.pic&&this.pic.photo===f&&f.b&&f.b.label)f.b.label.setText('Saved!')};if(way==='file'){picFile(file);done();return}
-    f.busy=true;/* one sheet at a time */
+  picSave(file,way){const f=this.pic&&this.pic.photo;if(!f||f.busy)return;const done=()=>{if(this.pic&&this.pic.photo===f&&f.b&&f.b.label)f.b.label.setText('Saved!')};f.busy=true;if(way==='file'){picFile(file);done();/* a double tap saves it once */setTimeout(()=>{f.busy=false},1500);return}
+    /* one sheet at a time */
     navigator.share({files:[file]}).then(done,e=>{/* closed without choosing, or a sheet is still open: nothing to say */if(e&&(e.name==='AbortError'||e.name==='InvalidStateError'))return;picFile(file);done()}).finally(()=>{f.busy=false})}
 });
 
