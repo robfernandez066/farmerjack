@@ -19,9 +19,10 @@ test('each orders from their level on, about as often as the others, and never t
   assert.strictEqual(f.a.VILLS.find((v) => v.id === 'tatters').lv, f.a.SEASON_UNLOCK); // he arrives with the weather
 });
 
-test('Lark orders from the second season on, by the farm\'s own calendar or once he has come', () => {
+test('Lark orders once he has come; the simulated farm, where nobody arrives, has him from its second season', () => {
   const f = farm(12), lark = f.a.VILLS.find((v) => v.id === 'lark'), d = f.a.dayIdx(); delete f.st.larkIn;
   f.st.sd0 = d - f.a.SEASON_DAYS + 1; assert.ok(!f.a.vOn(lark)); f.st.sd0 = d - f.a.SEASON_DAYS; assert.ok(f.a.vOn(lark) && askers(f).lark);
+  f.st.heard = ['spring']; assert.ok(!f.a.vOn(lark), 'a year later in the game, but he has not come yet');
   f.st.sd0 = d; f.st.larkIn = 1; assert.ok(f.a.vOn(lark)); f.st.level = 4; assert.ok(!f.a.vOn(lark));
 });
 
@@ -63,7 +64,7 @@ function world() {
       const v = { x, y, alpha: 1, scene: 1, spr, dir: 0, rest: 0, ft: 0, setAlpha(a) { v.alpha = a; }, setDepth() {}, setPosition(a, b) { v.x = a; v.y = b; }, destroy() { v.scene = null; w.gone++; } }; return (this.dash = v); } });
   w.ask = (instant) => { G.st.order = { who: 'dash' }; w.farm.ownOrder(G.st.order, instant); };
   w.done = () => { G.st.order = null; w.farm.ownLeave(); };
-  w.run = (ms) => { for (let i = 0; i < ms; i += 50) { w.t += 50; if (w.t % 500 === 0) w.farm.mailTick(); w.farm.dashStep(50); w.farm.ownStep(); } };
+  w.run = (ms) => { for (let i = 0; i < ms; i += 50) { w.t += 50; if ((w.t + (w.off || 0)) % 500 === 0) w.farm.mailTick(); w.farm.dashStep(50); w.farm.ownStep(); } };
   w.at = () => { const d = w.farm.dash; return d && [d.x, d.y, d.dir]; };
   return w;
 }
@@ -77,6 +78,18 @@ test('Dash walks to the middle of the order stand, the bubble shows once he is t
 test('his own heart letter: from the stand he goes straight to the mailbox, and back for the next order', () => {
   const w = world(); w.ask(); w.run(10000); w.mail = 1; w.done(); w.run(8000); assert.deepStrictEqual(w.at(), [152, 171, 0]); assert.strictEqual(w.gone, 0);
   w.mail = 0; w.run(2500); w.ask(); w.run(9000); assert.deepStrictEqual(w.at(), [240, 91, 0]); assert.strictEqual(w.gone, 0);
+});
+
+test('an order while he fades out between the trees: he finishes leaving and comes in anew, never stuck and never popping to full', () => {
+  let faded = 0;
+  // the farm ticks every half second: the ticks are shifted, so that one falls on every point of the fade
+  for (let phase = 0; phase < 500; phase += 50) for (let wait = 0; wait < 4000; wait += 50) {
+    const w = world(); w.mail = 1; w.run(10000); w.mail = 0; w.run(1500 + wait); const d = w.farm.dash; if (!d || d.alpha === 1) continue;
+    faded++; w.off = phase; w.ask(); let a = d.alpha;
+    for (let i = 0; i < 20 && w.farm.dash === d; i++) { w.run(50); if (w.farm.dash === d) { assert.ok(d.alpha <= a, `${wait}: ${a} to ${d.alpha}`); a = d.alpha; } }
+    assert.strictEqual(w.gone, 1); w.run(12000); assert.deepStrictEqual(w.at(), [240, 91, 0]);
+  }
+  assert.ok(faded > 2, `${faded}`);
 });
 
 test('fenced off from the stand: the order can still be opened there', () => {

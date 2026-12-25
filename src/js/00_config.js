@@ -100,7 +100,7 @@ const VILLS=[
      One who doesn't talk has no lines. To add one: a row here, one in FR_GIFTS, one in OWN_SPOT, and a portrait. */
   {id:'dash',key:'dash48',name:'Dash',lv:6,own:1,likes:['strawberry','blueberry','apple','milk','bread','muffin','cocoa'],bye:['No sweat! Gotta run!','Next round, then!'],thx:"You're the best!",q:'"Got any {pl}? I\'m starving and I\'ve six more stops!"'},
   {id:'tatters',key:'tat50',name:'Tatters',lv:5/* SEASON_UNLOCK, when he arrives */,own:1,likes:['corn','pumpkin','sunflower','wheat','wool','cloth','rug']},
-  {id:'lark',key:'lark51',name:'Lark',on:()=>G.st.level>=SEASON_UNLOCK&&(!!G.st.larkIn||sdIdx()>=SEASON_DAYS)/* the second season, when he arrives */,own:1,likes:['stew','cornbread','pie','butter','egg','apple','corn'],bye:['No hurry.','Mm. Later, then.'],thx:'Mm. Kind of you.',q:'"Mm. Some {pl} would sit well tonight."'}];
+  {id:'lark',key:'lark51',name:'Lark',on:()=>G.st.level>=SEASON_UNLOCK&&(!!G.st.larkIn||!G.st.heard&&sdIdx()>=SEASON_DAYS)/* once he has come. A farm without st.heard was never opened in the game (the simulator): there he counts as here from its second season */,own:1,likes:['stew','cornbread','pie','butter','egg','apple','corn'],bye:['No hurry.','Mm. Later, then.'],thx:'Mm. Kind of you.',q:'"Mm. Some {pl} would sit well tonight."'}];
 /* who lives on the farm and orders; who counts for the Best Friends achievement and the Book's Friends page (not the new ones, for now) */
 const vOn=v=>v.on?v.on():v.lv<=G.st.level,BEST_V=VILLS.filter(v=>!v.own);
 const vill=id=>VILLS.find(v=>v.id===id)||VILLS[0];

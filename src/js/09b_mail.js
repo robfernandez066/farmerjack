@@ -28,7 +28,7 @@ Object.assign(Farm.prototype,{
     this.mailGo=true;this.dashPose(v,0,1400);G.ui.say('dash',()=>v.scene?{x:v.x,y:v.y-22}:null,'One for you!',1500);G.ui.time.delayedCall(700,()=>{this.mailGo=false;if(!G.ui.modal&&!G.deco&&!G.ui.leaving&&this.sys.isActive())G.ui.openLetter()})},
   mailTick(){this.mailLook();if(!this.mailSpr&&!this.dashOrd())return;const m=mailN(),n=this.dashDue();if(m>this.mailCnt)Snd.mail();this.mailCnt=m;
     const v=this.dash,t=this.time.now,off=()=>{const [c,r]=this.dashTile();return Math.floor(v.x/T)!==c||Math.floor((v.y-1)/T)!==r};
-    if(n){if(v&&v.dir>0){const [c,r]=this.dashTile(),h=v.way[0];v.dir=-1;v.j=v.i;if(!v.way.home||h.c!==c||h.r!==r)this.dashRoute(v)}else if(v&&v.bye){v.bye=0;v.rest=0}
+    if(n){if(v&&v.dir>0){const [c,r]=this.dashTile(),h=v.way[0],same=v.way.home&&h.c===c&&h.r===r;/* off the land already and called to another place: no way from there, so he goes and comes in anew */if(same||landIn(Math.floor(v.x/T),Math.floor((v.y-1)/T))){v.dir=-1;v.j=v.i;if(!same)this.dashRoute(v)}}else if(v&&v.bye){v.bye=0;v.rest=0}
       else if(v&&!v.dir&&!v.stuck&&t>this.mailRt&&off()){/* something was put where he stood: he steps aside */this.mailRt=t+2000;this.dashRoute(v)}
       else if((!v||v.stuck)&&t>this.mailRt){this.mailRt=t+2000;if(v)this.dashRoute(v);else{const w=this.dashWay(...this.dashTile());this.dashNo=!w;if(w)this.dashSpawn(w)}}}
     else if(v&&v.dir<0){if(v.way.edge){v.dir=1;v.j=v.i}else this.dashRoute(v,1)}
