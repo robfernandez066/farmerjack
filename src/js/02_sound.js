@@ -10,7 +10,7 @@ const Snd={ctx:null,
     const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;this.master.connect(comp);comp.connect(c.destination);
     this.sfx=c.createGain();this.sfx.gain.value=(G.st&&G.st.sfx===false)?0:.6;const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=5200;this.sfx.connect(soft);soft.connect(this.master);
     this.mus=c.createGain();this.mus.gain.value=0;this.musV=c.createGain();this.mus.connect(this.musV);this.musV.connect(this.master);this.ambB=c.createGain();this.ambB.connect(this.master);this.applyVol();
-    this.dl=c.createDelay();this.dl.delayTime.value=.59;const fb=c.createGain();fb.gain.value=.32;const dlf=c.createBiquadFilter();dlf.type='lowpass';dlf.frequency.value=1800;this.dl.connect(dlf);dlf.connect(fb);fb.connect(this.dl);dlf.connect(this.mus);this.dlf=dlf;
+    this.echo();
     const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;window.__Snd=this;this.loadSmp();
     setTimeout(()=>{if(G.ui&&G.ui.buildWeather&&G.ui.sys.isActive())G.ui.buildWeather()},200);
   },
@@ -138,9 +138,11 @@ const Snd={ctx:null,
   woodpecker(){const b=850+Math.random()*150;for(let i=0;i<6;i++){this.tone({f:b,f2:b*.8,d:.025,v:.018,t:i*.045});this.noise({f:2400,q:3,d:.01,v:.012,t:i*.045})}},
   // music
   musicOn:false,track:'farm',
+  /* the soft echo behind the song in this.mus */
+  echo(){const c=this.ctx,dl=this.dl=c.createDelay(),fb=c.createGain(),dlf=this.dlf=c.createBiquadFilter();dl.delayTime.value=.59;fb.gain.value=.32;dlf.type='lowpass';dlf.frequency.value=1800;dl.connect(dlf);dlf.connect(fb);fb.connect(dl);dlf.connect(this.mus)},
   setTrack(k){if(this.track===k)return;this.track=k;if(!this.ctx||(!this.musT&&!this.musF))return;const c=this.ctx;clearInterval(this.musT);this.musT=null;if(this.musF){const f=this.musF;this.musF=null;try{f.stop(c.currentTime+.65)}catch(e){}}
     this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setValueAtTime(this.mus.gain.value,c.currentTime);this.mus.gain.linearRampToValueAtTime(0,c.currentTime+.6);
-    /* the next song gets a gain of its own, so the last notes of this one don't come back with it */const old=this.mus;this.mus=c.createGain();this.mus.gain.value=0;this.mus.connect(this.musV);this.dlf.disconnect(old);this.dlf.connect(this.mus);setTimeout(()=>old.disconnect(),700);
+    /* the next song gets a gain and an echo of its own, so the last notes of this one don't come back with it */const old=this.mus,dlf=this.dlf;this.mus=c.createGain();this.mus.gain.value=0;this.mus.connect(this.musV);this.echo();setTimeout(()=>{old.disconnect();dlf.disconnect()},700);
     clearTimeout(this.swT);this.swT=setTimeout(()=>{if(G.st.music)this.startMusic()},750)},
   /* Rob (Dec 18): music slots. Farm, woods and pond play the season's track; the mine plays its own all year.
      Files go in sprites/music/ and are listed in sprites/music/music.json ({"farm_spring":"farm_spring.mp3",...,"mine":"mine.mp3"}).
