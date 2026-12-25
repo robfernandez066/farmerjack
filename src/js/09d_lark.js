@@ -1,6 +1,6 @@
 /* ================= LARK THE FIDDLER ================= */
 /* Rob's fiddler (Dec 24). He sits on his stump by the farmhouse and plays; tapped, he offers the songs of the seasons the player has been in, and "follow the seasons".
-   Only for show: he gives nothing. He walks in once, when the farm has been in a second season: st.larkIn = he is here, st.bpos.lark = his stump, a piece that can be moved
+   He orders like the other villagers (09e_own_orders.js). He walks in once, when the farm has been in a second season: st.larkIn = he is here, st.bpos.lark = his stump, a piece that can be moved
    but never put away (BSTAY). st.heard = the seasons so far; st.song = the season whose song plays, none = follow the seasons (songIdx in 02_sound.js).
    larkSpr = him on the stump (the stump is part of that picture). lark = him walking in. Never both. */
 const LARK_SP=40/* pixels a second */,LARK_BOW=460/* one stroke, ms */;
@@ -35,7 +35,7 @@ Object.assign(Farm.prototype,{
   larkTick(){this.larkHear();if(!larkOn()&&this.larkDue()&&this.time.now>this.larkT0&&!G.deco&&!G.ui.modal&&!this.moving)this.larkCome()},
   larkStep(dt){const v=this.lark,t=this.time.now;
     /* he plays while music can be heard: two strokes over and over, now and then with a tapping foot and a nod */
-    if(!v){const s=this.larkSpr;if(!s)return;let f=0;if(Snd.playing()){const n=Math.floor(t/LARK_BOW);f=n%2+(n%24>=16?2:0)}if(s.frame.name!==f)s.setFrame(f);return}
+    if(!v){const s=this.larkSpr;if(!s)return;let f=0;if(t<(this.larkNod||0))f=3;else if(Snd.playing()){const n=Math.floor(t/LARK_BOW);f=n%2+(n%24>=16?2:0)}if(s.frame.name!==f)s.setFrame(f);return}
     if(v.fade)return;const s=v.spr;if(t<v.rest){s.setFrame(v.base||0);return}
     const [hc,hr]=this.larkHome();let d=LARK_SP*(G.deco?3:1)*Math.min(dt,60)/1000;const x0=v.x,y0=v.y;
     while(d>0){const p=v.path[0];if(!p){if(Math.hypot(v.x-hc*T-8,v.y-hr*T-11)<1){this.larkGone();this.larkSit();return}this.larkRoute(v);break}

@@ -77,7 +77,7 @@ class UI extends BaseUI{
       ['+20 XP',()=>{st.xp+=20;fx();this.closeModal(true);this.checkLevel()}],['Level up',()=>{st.xp=Math.max(st.xp,xpFor(st.level+1));fx();this.closeModal(true);this.checkLevel()}],
       ['Skip 1 min',()=>skip(60000)],['Skip 10 min',()=>skip(600000)],
       ['Ripen crops',()=>{st.plots.forEach(p=>{if(p.crop){p.w=true;p.t=now()-1e9}});G.farm.tick();save()}],['+10 each crop',()=>{Object.keys(CROPS).forEach(k=>{if(CROPS[k].unlock<=st.level)st.items[k]+=10});fx()}],
-      ['+10 each seed',()=>{Object.keys(CROPS).forEach(k=>{if(CROPS[k].unlock<=st.level)st.seeds[k]+=10});fx()}],['Villager now',()=>{if(st.tut<99){this.toast('Finish or skip the tutorial first.');return}if(st.order){this.toast('A villager is already waiting.');return}st.nextOrder=0;this.closeModal()}],
+      ['+10 each seed',()=>{Object.keys(CROPS).forEach(k=>{if(CROPS[k].unlock<=st.level)st.seeds[k]+=10});fx()}],['Villager now',()=>{if(st.tut<99){this.toast('Finish or skip the tutorial first.');return}if(st.order){this.toast('A villager is already waiting.');return}st.nextOrder=0;this.closeModal()}],['New villager order',()=>{const L=VILLS.filter(v=>v.own&&vOn(v)&&!(v.id==='dash'&&mailN())),v=L[(L.findIndex(x=>x.id===st.lastWho)+1)%L.length];if(st.tut<99||!v){this.toast('Nobody new is here yet.');return}if(st.order){this.toast('A villager is already waiting.');return}st.order=makeOrder(v.id);save();this.closeModal();G.farm.spawnVillager(st.order)}],
       ['Skip tutorial',()=>{this.closeModal(true);this.skipTutorial()}],['Reset farm',()=>{this.closeModal(true);this.confirmReset()}],
       ['Unlock fishing',()=>{if(st.level>=FISH_UNLOCK){this.toast('Fishing is already unlocked.');return}st.xp=Math.max(st.xp,xpFor(FISH_UNLOCK));fx();this.closeModal(true);this.checkLevel()}],
       ['Go fishing',()=>{this.closeModal(true);if(st.tut<99)this.skipTutorial();if(st.level<FISH_UNLOCK){st.level=FISH_UNLOCK;st.xp=Math.max(st.xp,xpFor(FISH_UNLOCK));fx()}this.time.delayedCall(200,()=>this.goFishing())}],
@@ -305,13 +305,13 @@ class UI extends BaseUI{
   /* a villager's order (menu redesign): who and hearts in the header, what they say, one row per item (all rows must be covered to give), what it pays */
   /* a button's work when an item is short: a farm crop puts its seeds in hand (Rob, Dec 18), anything else goes to where it comes from; null = nowhere to go */
   itemGo(k){if(CROPS[k]&&CROPS[k].unlock<=G.st.level)return()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode()};const go=this.itemSrc(k)[1];return go?()=>this.goSrc(go):null}
-  onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),tut=st.tut<99,OL=orderLines(o),V=vill(o.who),pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]);
+  onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),tut=st.tut<99,OL=orderLines(o),V=vill(o.who),pls=OL.map(l=>ITEM(l.crop).pl),say=(V.q||'').replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]);
     const pw=Math.min(this.W-u(16),u(380)),short=OL.filter(l=>(st.items[l.crop]||0)<l.qty),ok=!short.length,adN=!tut&&ok?adsLeft():0,/* a full stamp card stays in reach on days whose ads are used up */full=!tut&&stamps()>=STAMP_CARD,G2='#193d21',N='#493126',PW=u(76),sayT=()=>this.txt(0,0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20)),RH=u(56),RG=u(6),GH=u(44);t0.destroy();
     /* short on something = a button that goes to where it comes from; a farm crop puts its seeds in hand (Rob, Dec 18) */
     const crop=k=>CROPS[k]&&CROPS[k].unlock<=st.level,get=k=>this.itemGo(k);
     let c0=null;const once=fn=>()=>{/* a second tap while the panel fades out does nothing */if(this.modal!==c0)return;this.tapGuard();fn()},one=OL.length===1&&!ok&&!tut?get(OL[0].crop):null;
     const c=c0=this.openPanel({title:V.name,rw:tut||st.level<FR_UNLOCK?0:u(92),bodyH:u(12)+qh+u(8)+OL.length*(RH+RG)+GH+u(12),footH:u(20)+GH+(adN||full?GH+u(7):0),lock:tut,
-      body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12);let y=b.y0+u(12)+qh/2;c.add(this.slice(0,y,x1-x0,qh,'strip2'));c.add(this.portrait(x0+u(8)+PW/2,y,V.id,0,PW));/* Rob (Dec 18): villager order lines stay */const q=sayT();q.x=x0+PW+u(20);q.y=y;c.add(q);y+=qh/2+u(8);
+      body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12);let y=b.y0+u(12)+qh/2;c.add(this.slice(0,y,x1-x0,qh,'strip2'));c.add(this.portrait(V.q?x0+u(8)+PW/2:0/* he doesn't talk */,y,V.id,0,PW));/* Rob (Dec 18): villager order lines stay */const q=sayT();q.x=x0+PW+u(20);q.y=y;c.add(q);y+=qh/2+u(8);
         OL.forEach(l=>{const cy=y+RH/2,k=l.crop,have=st.items[k]||0,lok=have>=l.qty,pl=ITEM(k).pl,tx=x0+u(56),go=!lok&&!one&&!tut?get(k):null;c.add([this.slice(0,cy,x1-x0,RH,'card2'),this.img(x0+u(30),cy,'item_'+k,1)]);
           const right=go?u(84):u(36);c.add(this.fitW(this.ntxt(tx,cy-u(11),l.qty+' '+(l.qty>1?pl[0].toUpperCase()+pl.slice(1):itemName(k)),16,N,{ox:0}),x1-tx-right-u(6)));c.add(this.ntxt(tx,cy+u(12),'Have '+have,14,lok?'#3d6b32':'#9b432f',{ox:0}));
           if(lok)c.add(this.img(x1-u(26),cy,'recOk',1));else if(go)c.add(this.button(x1-u(8)-u(38),cy,u(76),u(44),{label:crop(k)?'Plant':'Get',size:16,style:'btnN',color:N,onTap:once(go)}));y+=RH+RG});
@@ -779,7 +779,7 @@ class UI extends BaseUI{
             if(n>=MAXES[A.max]){save();this.refreshHud();stop('No match this time.');return}
             if(n%5===0){save();this.refreshHud()}draw(out)}});draw()}}))};
       draw()}})}
-  openFriends(){const st=G.st,u=v=>this.u(v),vs=VILLS.filter(v=>v.lv<=st.level),N='#493126',B='#77634e',PW=u(68),RH=u(104),G_=u(6),H=vs.length*(RH+G_)-G_;
+  openFriends(){const st=G.st,u=v=>this.u(v),vs=VILLS.filter(vOn),N='#493126',B='#77634e',PW=u(68),RH=u(104),G_=u(6),H=vs.length*(RH+G_)-G_;
     this.openPanel({title:'Friends',icon:'heartBig',bodyH:u(12)+H+u(12),body:(c,b)=>{const y0=b.y0+u(12),fits=y0+H<=b.y1-u(7),L=this.panelList(c,b,y0,b.y1-u(8),H),x0=-b.w/2+u(12),r1=b.w/2-u(fits?12:20),tx=x0+u(8)+PW+u(12),x1=r1-u(12);
       vs.forEach((V,i)=>{const cy=i*(RH+G_)+RH/2,n=hearts(V.id),nx=n<5?FR_GIFTS[V.id][n]:null,hr=this.heartRow(0,cy-u(34),n,.62),hw=hr.list[0].displayWidth;hr.x=x1-hr.list[4].x-hw/2;
         L.add([this.slice((x0+r1)/2,cy,r1-x0,RH,'card2'),this.portrait(x0+u(8)+PW/2,cy,V.id,n>=5?1:0,PW),this.fitW(this.txt(tx,cy-u(34),V.name,16,N,{ox:0}),hr.x+hr.list[0].x-hw/2-u(8)-tx),hr,n<5?this.ntxt(tx,cy-u(10),`${HEART_PTS[n]-frPts(V.id)} to go`,14,B,{ox:0}):this.txt(tx,cy-u(10),'Best friends',14,'#3d6b32',{ox:0})]);

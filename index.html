@@ -190,7 +190,15 @@ const VILLS=[
   {id:'kid',key:'v_kid',file:'villager_kid.png',name:'Pip',lv:2,likes:['carrot','strawberry','jam','milk','honey','blueberry','wool'],bye:["Okay! I'll ask Mom!","That's okay! See ya!"],thx:'Yay, thanks!',qty:.6,xp:1.3,q:'"Mom sent me for {pl}! Can I have some, please?"'},
   {id:'grandpa',key:'v_grandpa',file:'villager_grandpa.png',name:'Old Walt',lv:3,likes:['turnip','wheat','pumpkin','preserve','stew','cheese','corn','rug'],bye:['Fair enough. No rush.','Crops take time. I know.'],thx:'Much obliged.',qty:1.3,gold:1.15,q:'"Back in my day we had {pl} by the cartload. Spare some?"'},
   {id:'florist',key:'v_florist',file:'villager_florist.png',name:'Fern the Florist',lv:4,likes:['carrot','strawberry','jam','peach','bpie','sunflower','lavender'],bye:['No worries! Next bloom!',"That's fine, petal!"],thx:'Lovely, thank you!',gold:1.1,q:'"I\'m making a harvest bouquet! I need {pl}."'},
-  {id:'baker',key:'v_baker',file:'villager_baker.png',name:'Bruno the Baker',lv:5,likes:['wheat','bread','pumpkin','egg','pie','butter','cornbread','muffin','truffle'],bye:['Pas de problème, mon ami!','Next time, mon ami!'],thx:'Merci, mon ami!',qty:1.2,q:'"Bonjour! The ovens are hungry for {pl}!"'}];
+  {id:'baker',key:'v_baker',file:'villager_baker.png',name:'Bruno the Baker',lv:5,likes:['wheat','bread','pumpkin','egg','pie','butter','cornbread','muffin','truffle'],bye:['Pas de problème, mon ami!','Next time, mon ami!'],thx:'Merci, mon ami!',qty:1.2,q:'"Bonjour! The ovens are hungry for {pl}!"'},
+  /* The new villagers (Rob, Dec 24): they order like the others, for normal amounts and pay, and wait in their own way instead of popping in at the order stand.
+     own = that way is a row in OWN_SPOT (09e_own_orders.js); lv = the level they are there from, or on = a test on the save (never on the scene: the simulator runs it too).
+     One who doesn't talk has no lines. To add one: a row here, one in FR_GIFTS, one in OWN_SPOT, and a portrait. */
+  {id:'dash',key:'dash48',name:'Dash',lv:6,own:1,likes:['strawberry','blueberry','apple','milk','bread','muffin','cocoa'],bye:['No sweat! Gotta run!','Next round, then!'],thx:"You're the best!",q:'"Got any {pl}? I\'m starving and I\'ve six more stops!"'},
+  {id:'tatters',key:'tat50',name:'Tatters',lv:5/* SEASON_UNLOCK, when he arrives */,own:1,likes:['corn','pumpkin','sunflower','wheat','wool','cloth','rug']},
+  {id:'lark',key:'lark51',name:'Lark',on:()=>G.st.level>=SEASON_UNLOCK&&(!!G.st.larkIn||!G.st.heard&&sdIdx()>=SEASON_DAYS)/* once he has come. A farm without st.heard was never opened in the game (the simulator): there he counts as here from its second season */,own:1,likes:['stew','cornbread','pie','butter','egg','apple','corn'],bye:['No hurry.','Mm. Later, then.'],thx:'Mm. Kind of you.',q:'"Mm. Some {pl} would sit well tonight."'}];
+/* who lives on the farm and orders; who counts for the Best Friends achievement and the Book's Friends page (not the new ones, for now) */
+const vOn=v=>v.on?v.on():v.lv<=G.st.level,BEST_V=VILLS.filter(v=>!v.own);
 const vill=id=>VILLS.find(v=>v.id===id)||VILLS[0];
 // ---- villager friendship (round 3): every filled order adds points, liked items add more; each heart gives a gift [numbers are guesses] ----
 const HEART_PTS=[30,80,150,250,400],FR_ORDER=10,FR_LIKED=15,FR_GOLD=.03,FR_UNLOCK=2;
@@ -199,7 +207,11 @@ const FR_GIFTS={
   kid:[{seeds:{carrot:6},t:'I found these seeds behind the barn!'},{gold:100,t:'My allowance! Mom said to share.'},{seeds:{wheat:10},t:'Can we grow a giant wheat field?'},{gold:300,t:'You\'re the coolest farmer ever.'},{gold:500,xp:120,t:'You\'re my best friend!'}],
   grandpa:[{seeds:{turnip:10},t:'Turnips. The backbone of any farm.'},{gold:150,t:'Don\'t spend it all on candy.'},{seeds:{pumpkin:4},t:'Pumpkin seeds from my old patch. Plant them when you\'re ready.'},{gold:350,t:'You work harder than I did.'},{gold:700,xp:100,t:'This farm is in good hands.'}],
   florist:[{gold:120,t:'For the lovely carrots!'},{seeds:{carrot:10},t:'Carrots make bouquets so cheerful.'},{gold:250,t:'My shop has never looked better.'},{seeds:{strawberry:4},t:'Strawberry seeds! Sweet things for a sweet friend.'},{gold:600,xp:120,t:'You make the whole valley bloom.'}],
-  baker:[{items:{bread:1},t:'A loaf fresh from my oven!'},{gold:200,t:'Business is good, thanks to you.'},{recipe:'pie',t:'My Pumpkin Pie recipe. Bake it in your Bakery!'},{gold:400,items:{bread:2},t:'Two loaves, still warm.'},{gold:800,xp:150,t:'Mon ami, you are the best farmer in the valley!'}]};
+  baker:[{items:{bread:1},t:'A loaf fresh from my oven!'},{gold:200,t:'Business is good, thanks to you.'},{recipe:'pie',t:'My Pumpkin Pie recipe. Bake it in your Bakery!'},{gold:400,items:{bread:2},t:'Two loaves, still warm.'},{gold:800,xp:150,t:'Mon ami, you are the best farmer in the valley!'}],
+  /* The new ones: the size of Fern's gifts. What Tatters writes is what lies in the envelope: he doesn't talk */
+  dash:[{seeds:{strawberry:6},t:'These fell out of my bag. Finders keepers!'},{gold:120,t:'Tips! I\'m sharing.'},{items:{bread:2},t:'Still warm. I ran.'},{gold:250,t:'Best stop on my route.'},{gold:600,xp:120,t:'You\'re my favourite address.'}],
+  tatters:[{seeds:{corn:10},t:'A handful of seeds, wrapped in a leaf.'},{gold:120,t:'Coins in a knotted rag.'},{seeds:{pumpkin:4},t:'Seeds, and one crow feather.'},{gold:250,t:'A patched little purse.'},{gold:600,xp:120,t:'A straw heart, tied with twine.'}],
+  lark:[{items:{cornbread:2},t:'Mm. Supper\'s on me.'},{gold:120,t:'For the tune you hummed.'},{gold:250,t:'Played at a wedding. Share and share.'},{items:{stew:2},t:'Still hot. Mind the pot.'},{gold:600,xp:120,t:'Mm. This farm sings.'}]};
 const frPts=id=>(G.st.friend&&G.st.friend[id])||0;
 const hearts=id=>{const p=frPts(id);let h=0;while(h<5&&p>=HEART_PTS[h])h++;return h};
 const learned=r=>(!RECIPES[r].learn||hearts(RECIPES[r].learn)>=3)&&(!RECIPES[r].lv||G.st.level>=RECIPES[r].lv);
@@ -211,7 +223,7 @@ const mailN=()=>(G.st.mail||[]).length;
 /* Goods from friends at max hearts (Rob, Dec 24): points keep counting past the last heart, and every GIFT_PTS of them bring a letter with goods, {who, k, n}, in the same mailbox.
    n = 3 of one good, 2 of a dear one. The goods are picked by giftGoods (04b_rules.js). */
 const GIFT_PTS=400,GIFT_N=3,GIFT_N_DEAR=2,GIFT_DEAR=500/* gold */,
-  FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.'};
+  FR_THANKS={granny:'I made too many again, dear.',kid:'I saved you some!',grandpa:'Had a few left over.',florist:'A little thank you.',baker:'Set these aside for you.',dash:'Extra delivery. From me this time!',tatters:'A small bundle, tied with straw.',lark:'Mm. Thought of you.'};
 const giftsAt=p=>Math.max(0,Math.floor((p-HEART_PTS[4])/GIFT_PTS));/* letters with goods earned with p points */
 /* what a letter holds, as giveGift takes it, with its line t */
 const letterGift=m=>m.k?{items:{[m.k]:m.n},t:FR_THANKS[m.who]||'A little thank you.'}:FR_GIFTS[m.who][m.h-1];
@@ -1249,7 +1261,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261225024735';
+const FJ_BUILD='20261225033530';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1841,7 +1853,7 @@ const ACH=[
   {id:'deco',name:'Decorator',d:'Place {n} decorations',g:[10,50,150]},{id:'festival',name:'Festival Star',d:'Win {n} festival prizes',g:[1,4,12]},
   {id:'honey',name:'Busy Bee',d:'Collect {n} honey',g:[10,100,400]},{id:'fruit',name:'Orchard Keeper',d:'Pick {n} fruit',g:[15,150,600]},{id:'chest',name:'Treasure Hunter',d:'Fish up {n} treasure chests',g:[1,10,40]},{id:'golden',name:'Midas Touch',d:'Harvest {n} golden crops',g:[1,10,50]},{id:'level',name:'Seasoned Farmer',d:'Reach level {n}',g:[10,15,20]}];
 const ACH_GOLD=[60,200,600],ROMAN=['I','II','III'];
-function achVal(id){const st=G.st,S=st.stats||{};if(id==='species')return Object.keys(st.fish.log||{}).filter(k=>st.fish.log[k]>0).length;if(id==='friends')return VILLS.filter(v=>hearts(v.id)>=5).length;if(id==='deco')return (st.deco||[]).filter(o=>{const d=decoOf(o.k);return !(d&&(d.own||d.set))}).length;/* paid sets are looks only: they earn no reward. The farm's own road and pond don't count */if(id==='level')return st.level;if(id==='festival')return S.festival||0;return S[id]||0}
+function achVal(id){const st=G.st,S=st.stats||{};if(id==='species')return Object.keys(st.fish.log||{}).filter(k=>st.fish.log[k]>0).length;if(id==='friends')return BEST_V.filter(v=>hearts(v.id)>=5).length;if(id==='deco')return (st.deco||[]).filter(o=>{const d=decoOf(o.k);return !(d&&(d.own||d.set))}).length;/* paid sets are looks only: they earn no reward. The farm's own road and pond don't count */if(id==='level')return st.level;if(id==='festival')return S.festival||0;return S[id]||0}
 const achTier=a=>a.g.filter(n=>achVal(a.id)>=n).length;
 const achClaimable=()=>ACH.reduce((s,a)=>s+Math.max(0,achTier(a)-((G.st.achC||{})[a.id]||0)),0);
 /* ---- Museum wings (Rob, Dec 23): five collections that open one by one. The player gives one of each item it holds (a fish from the bag: past catches don't count);
@@ -1871,7 +1883,7 @@ const RIB=[
   {id:'fields',name:'Fields',icon:'item_strawberry',l:()=>ribMade([...Object.keys(CROPS),...EXO_K,...FRUITS])},
   {id:'pantry',name:'Pantry',icon:'item_bread',l:()=>ribMade(Object.keys(GOODS).filter(k=>!ORES.includes(k)&&!EXO[k]&&!FRUITS.includes(k)))},
   {id:'angler',name:'Angler',icon:'hudFish',l:()=>Object.keys(FISH).map(k=>{const has=G.st.fish.log[k]>0;return[k,has?FISH[k].name:'???','fish_'+k,has]})},
-  {id:'friends',name:'Friends',icon:'heartBig',l:()=>VILLS.map(v=>[v.id,v.name,'who',hearts(v.id)>=5])},
+  {id:'friends',name:'Friends',icon:'heartBig',l:()=>BEST_V.map(v=>[v.id,v.name,'who',hearts(v.id)>=5])},
   {id:'builder',name:'Builder',icon:'icBuild',l:()=>BLDS.map(b=>[b.k,b.name,b.ic]).concat(DECO.filter(bigPiece).map(d=>[d.k,d.name,'bld_'+d.k])).map(([k,n,ic])=>[k,bTopLv(k)>1?`${n} Lv ${bTopLv(k)}`:n,ic,bBest(k)>=bTopLv(k)])},
   {id:'home',name:'Homestead',icon:'icLand',l:()=>[['manor',HOME_TIERS[HOME_TIERS.length-1].name,'house',homeTier()>=HOME_TIERS.length-1],['hall','Grange Hall','icHall',hallWhole()],...LAND.map((p,i)=>['land_'+p.id,`New land ${i+1}`,'icLand',(G.st.land||[]).length>i])]},
   {id:'work',name:'Workshop',icon:'hudPick',l:()=>{const st=G.st,T3=TOOL_COST.length;return[...Object.keys(MINE_UP).map(k=>{let n=0;while(MINE_UP[k].cost(n+1))n++;return[k,MINE_UP[k].name(n),MINE_UP[k].icon,mineLv(k)>=n]}),
@@ -1977,8 +1989,9 @@ function orderLine(k,v,fG,fX,scale=1){const st=G.st,vg=v.gold||1,tap=1-Math.exp(
   const qty=Math.max(scale<1?2:2,Math.round((3+.3*L+grand()*(1.5+.5*L))*(v.qty||1)*sp*(1+1.2*(1-Math.exp(-Math.max(0,(st.plots||[]).length+(st.bag||[]).length+(st.plotStock||0)-6)/16)))*scale));
   return line(k,qty,CROPS[k].seedCost*2.6,CROPS[k].xp*6,1);
   function line(k,qty,val,xpe){return{crop:k,qty,gold:qty*val*fG,g0:qty*val*vg,xp:(qty*xpe+8*scale)*(v.xp||1)*fX,x0:(qty*xpe+8*scale)*(v.xp||1)}}}
-function makeOrder(){const st=G.st;
-  const vs=VILLS.filter(v=>v.lv<=st.level&&v.id!==st.lastWho);const v=vs.length?vs[grand()*vs.length|0]:VILLS[0];st.lastWho=v.id;
+/* who = this villager (dev menu); else anyone on the farm except the last one. Dash's mail comes first: he doesn't order while a letter waits */
+function makeOrder(who){const st=G.st;
+  const vs=VILLS.filter(v=>vOn(v)&&v.id!==st.lastWho&&!(v.id==='dash'&&mailN()));const v=who?vill(who):vs.length?vs[grand()*vs.length|0]:VILLS[0];st.lastWho=v.id;
   // everything the player can make now; liked items 3x as likely; the shipping bin is the safety net. Flour: Bruno only
   const all=Object.keys(CROPS).concat(EXO_K,['egg','milk','wool','honey','apple','peach'],Object.keys(RECIPES),Object.keys(CREAM_R),Object.keys(LOOM_R),Object.keys(TAILOR_R)).filter((k,i,l)=>l.indexOf(k)===i);
   const cands=all.filter(k=>canMake(k));if(v.id==='baker'&&canMake('flour'))cands.push('flour');
@@ -2572,7 +2585,7 @@ class Farm extends Phaser.Scene{
   create(){
     G.farm=this;const st=G.st;G.movO=G.movB=G.movP=G.movN=null;applyBpos();spotsSettle();dropCleared();{const h=DECOR.find(d=>d.k==='house');if(h){h.x=HOME_X;h.y=HOME_Y}}if(bakeryMigrate())save();if(giftCatchUp())save();if(tailorMigrate())save();
     // scene.restart (Start over) reuses this object: drop references to objects destroyed by the old run
-    this.marks=new Map();this.hallTill=0;this.vil=null;this.carp=null;this.ped=null;this.mayor=null;this.dashWas=this.mailSpr?{v:this.dash}:null;/* the farm redraws itself after a building moved: Dash goes on from where he was (buildMail) */this.dash=null;this.tatWas=this.tat;this.tat=this.tatSpr=null;this.larkWas=this.lark;this.lark=this.larkSpr=null;this.mailSpr=null;this.mailBub=null;this.moving=null;this.vSpots={};this.edge=null;this.fmHeld=null;this.fmTill=0;this.fmJob=null;this.fmJobT=null;this.fmPath=null;this.fmTw=null;this.fmFt=null;this.fmBusy=0;this.binBub=null;this.qb=null;this.qbBub=null;this.coopObjs=[];this.coopBub=null;this.coopSpr=null;this.hens=[];this.coopAnim=null;this.millAnim=null;this.millObjs=[];this.millBub=null;this.millBar=null;this.millSpr=null;this.millBody=null;this.millSite=null;this.millBuilding=false;this.sign=null;this.lateObjs=[];this.kitchBub=null;this.lateAnim=null;this.kitchBuilding=false;this.dragTool=false;this.ctxTool=null;
+    this.marks=new Map();this.hallTill=0;this.vil=null;this.carp=null;this.ped=null;this.mayor=null;this.dashWas=this.mailSpr?{v:this.dash}:null;/* the farm redraws itself after a building moved: Dash goes on from where he was (buildMail) */this.dash=null;this.ownBye=null;this.tatWas=this.tat;this.tat=this.tatSpr=null;this.larkWas=this.lark;this.lark=this.larkSpr=null;this.mailSpr=null;this.mailBub=null;this.moving=null;this.vSpots={};this.edge=null;this.fmHeld=null;this.fmTill=0;this.fmJob=null;this.fmJobT=null;this.fmPath=null;this.fmTw=null;this.fmFt=null;this.fmBusy=0;this.binBub=null;this.qb=null;this.qbBub=null;this.coopObjs=[];this.coopBub=null;this.coopSpr=null;this.hens=[];this.coopAnim=null;this.millAnim=null;this.millObjs=[];this.millBub=null;this.millBar=null;this.millSpr=null;this.millBody=null;this.millSite=null;this.millBuilding=false;this.sign=null;this.lateObjs=[];this.kitchBub=null;this.lateAnim=null;this.kitchBuilding=false;this.dragTool=false;this.ctxTool=null;
     this.groundImg=this.layShow(this.add.image(WORLD.c0*T,WORLD.r0*T,seasonGround(this,seasonIdx())).setOrigin(0).setDepth(-10000));this.decorImgs=[];this.wxKey=null;
     this.roadImg=this.roadOn=null;this.pondObjs=[];this.woodObjs=[];this.landSigns={};DECOR.forEach(d=>this.natSpr(d));this.applySeason();this.nightRect=this.add.rectangle(WORLD.c0*T,WORLD.r0*T,(WORLD.c1-WORLD.c0+1)*T,(WORLD.r1-WORLD.r0+1)*T,0x1a2550,0).setOrigin(0).setDepth(8500);this.ensureGlowTex();this.glowA=0;
     // fireflies / magic motes
@@ -2735,9 +2748,9 @@ class Farm extends Phaser.Scene{
     for(let i=0;i<8;i++)this.time.delayedCall(i*150,()=>{Snd.build(i);this.emDirt.explode(5,BARN_X-20+Math.random()*40,BARN_Y-2)});this.time.delayedCall(1200,()=>{this.emSpark.explode(12,BARN_X,BARN_Y-24);Snd.level();Snd.moo()})}
   /* Rob (Dec 22): the order stand. Villagers appear and wait beside it; tapping it opens the waiting villager's order. */
   buildStand(){const s=this.add.sprite(STAND_X,STAND_Y,'ostand32',0).setScale(.5).setOrigin(.5,STAND.base/STAND.fh).setDepth(STAND_Y);this.standSpr=s;this.standLook();castShade(this,s);
-    s.setInteractive();s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('stand',()=>{const v=this.vil;if(!v||!v.ready)return;Snd.tap(.9);haptic();G.ev.emit('villagerTap')})})}
+    s.setInteractive();s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('stand',()=>{const v=this.vil;if(!v||!v.ready||v.own&&!v.atStand)return;Snd.tap(.9);haptic();G.ev.emit('villagerTap')})})}
   /* the second frame, if the art has one, shows while someone waits */
-  standLook(){const s=this.standSpr;if(s&&s.active)s.setFrame(this.vil&&G.st.tut>=99?STAND.frames-1:0)}
+  standLook(){const s=this.standSpr;if(s&&s.active)s.setFrame(this.vil&&(!this.vil.own||this.vil.atStand)&&G.st.tut>=99?STAND.frames-1:0)}
   henStep(){this.hens.forEach(h=>{if(!h.active||h.busy)return;const r=Math.random(),F=c=>h.setFrame(h.dir*5+c);
     if(r<.25){h.busy=true;[3,4,3,0].forEach((c,i)=>this.time.delayedCall(i*120,()=>{if(h.active)F(c);if(i===3)h.busy=false}))}
     else if(r<.5){const nx=Phaser.Math.Clamp(h.x+(Math.random()*20-10),COOP_X-24,COOP_X+26),ny=Phaser.Math.Clamp(h.y+(Math.random()*8-4),COOP_Y+6,COOP_Y+18),dx=nx-h.x,dy=ny-h.y;h.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?1:2):(dy<0?3:0);h.busy=true;
@@ -2881,7 +2894,7 @@ class Farm extends Phaser.Scene{
   /* Rob (Dec 21): while a piece is carried, the camera slides gently once the finger is near an edge of the open view (below the top
      bar, above the Build panel). Only after the finger has moved, so picking something up near an edge doesn't start it. */
   edgeFrom(p){this.edge={p,x:p.x,y:p.y,go:false}}
-  update(t,dt){this.gretaStep(dt);this.dashStep(dt);this.tatStep(dt);this.larkStep(dt);if(G.layout){if(G.deco)this.layoutTick();else this.layoutSet(false)}/* a finger lifted over a button or panel: the UI scene on top keeps that event, so the farm notices it here */const h=this.fmHeld;if(h&&!h.isDown)this.fmLift(h);
+  update(t,dt){this.gretaStep(dt);this.dashStep(dt);this.tatStep(dt);this.larkStep(dt);this.ownStep();if(G.layout){if(G.deco)this.layoutTick();else this.layoutSet(false)}/* a finger lifted over a button or panel: the UI scene on top keeps that event, so the farm notices it here */const h=this.fmHeld;if(h&&!h.isDown)this.fmLift(h);
     const e=this.edge;if(!e)return;const p=e.p;if(!(this.moving||this.pvDrag||this.paint)){this.edge=null;return}if(!p.isDown){this.edge=null;this.pu(p);return}if(!G.st.cam)return;if(!e.go&&Math.hypot(p.x-e.x,p.y-e.y)<14*G.S)return;e.go=true;
     const S=G.S,W=this.scale.width,H=this.scale.height,z=52*S,push=(v,a,b)=>v<a+z?-Math.min(1,(a+z-v)/z):v>b-z?Math.min(1,(v-b+z)/z):0,vx=push(p.x,0,W),vy=push(p.y,62*S,H-(G.deco||G.ui.book?G.ui.decoPH||0:0));if(!vx&&!vy)return;
     const c=this.cameras.main,k=230*S*Math.min(dt,50)/1000/c.zoom,x=c.clampX(c.scrollX+vx*k),y=c.clampY(c.scrollY+vy*k);if(x===c.scrollX&&y===c.scrollY)return;c.scrollX=x;c.scrollY=y;c.preRender();this.camMoved();if(this.moving)this.moveTo(p);else if(this.paint)this.paintTo(p);else this.pvDragTo(p)}
@@ -3143,7 +3156,7 @@ class Farm extends Phaser.Scene{
       const ghost=this.add.image(v.crop.x,v.crop.y,CROPS[crop].sheet||'crops',CROPS[crop].row*4+3).setScale(.5).setOrigin(.5,1).setDepth(v.crop.depth);this.tweens.add({targets:ghost,y:'-=10',alpha:0,scaleY:.3,duration:300,onComplete:()=>ghost.destroy()});
       this.refresh(p);(crop==='wheat'?this.emLeaf:this.emGreen).explode(8,x,y);this.sfx('harvest');this.fmWork([c,r,c,r]);haptic(8);const s=this.toScreen(x,y);G.ui.flyItem(crop,s.x,s.y);if(dbl){this.emSpark.explode(5,x,y-4);this.time.delayedCall(140,()=>G.ui.flyItem(crop,s.x,s.y))}G.ev.emit('harvested');if(res.bonus){const bonus=res.bonus;this.emSpark.explode(14,x,y-6);G.ui.flyCoins(bonus,s.x,s.y);G.ui.toast(`Golden ${CROPS[crop].name.toLowerCase()}! +${bonus} gold`)}if(st.tut>=99){if(this.lvT)this.lvT.remove();this.lvT=this.time.delayedCall(800,()=>{this.lvT=null;if(!G.ui.modal)G.ui.checkLevel()})} /* level up from harvest XP too, not only orders */}}
   // ---------- villagers ----------
-  spawnVillager(o,instant){if(this.vil)this.vil.destroy();const tut=G.st.tut<99,at=this.vilSpot(),key=vill(o.who).key;
+  spawnVillager(o,instant){if(this.vil)this.vil.destroy();if(vill(o.who).own){this.ownOrder(o,instant);return}const tut=G.st.tut<99,at=this.vilSpot(),key=vill(o.who).key;
     const v=this.add.container(at.x,at.y).setDepth(at.y);v.spot=at;const sh=this.add.ellipse(0,0,10,3,0x000000,.22);const spr=this.add.image(0,1,key,0).setScale(.5).setOrigin(.5,1);v.add([sh,spr]);v.spr=spr;v.key=key;this.vil=v;this.standLook();const fb=this.farmer&&!tut&&this.fmBeside(at);if(this.farmer&&(tut||!instant)){this.fmBusy=0;if(!tut)this.fmGreet(at);else if(instant){this.fmStop();const f=this.fmSpot();this.fmPut(f.x,f.y);this.farmer.setFrame(6)}else this.fmHome()}
     const arrive=()=>{const right=!!fb&&fb[0]>at.c;/* they look where the farmer will stand */spr.setFrame(right?6:3);this.idle(v,right?6:3);const by=(at.stand?artTop(this.standSpr,at.x)-at.y/* above the roof, so the stand stays in view */:artTop(spr)/* spr sits in v, so this is v's own space */)-BUB_GAP,b=this.add.image(0,by,'bubble').setOrigin(.5,1)/* centered above the head */;v.add(b);this.bubTop(v,v.bub=b);b.setScale(0);this.tweens.add({targets:b,scale:1,duration:300,ease:'Back.Out'});this.tweens.add({targets:b,y:by-1.5,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:300});
       if(!instant)Snd.villager();this.tapVisitor(v,()=>{this.tweens.add({targets:spr,scaleY:.45,scaleX:.55,duration:70,yoyo:true});Snd.tap(.9);haptic();G.ev.emit('villagerTap')},[this.tapBox(spr,.5,6,4),this.tapBox(b,1,4)]);v.ready=true;G.ev.emit('villagerArrived')};
@@ -3213,7 +3226,7 @@ class Farm extends Phaser.Scene{
     this.fmTw=this.tweens.add({targets:o,x,y,duration:d/sp*1000,onUpdate:()=>this.fmPut(o.x,o.y),onComplete:()=>{if(this.fmFt){this.fmFt.remove();this.fmFt=null}this.fmTw=null;fm.setFrame(base);done&&done()}})}
   fmEmote(k){const fm=this.farmer,[sh,fr,sc]=k==='heart'?['hearts8',0,.55]:['hud13',26,.3];if(!this.textures.exists(sh))return;const e=this.add.image(fm.x,fm.y-27,sh,fr).setScale(0).setDepth(9400);
     this.tweens.add({targets:e,scale:sc,y:e.y-5,duration:260,ease:'Back.Out',onComplete:()=>this.tweens.add({targets:e,alpha:0,y:e.y-4,delay:700,duration:350,onComplete:()=>e.destroy()})})}
-  villagerLeave(sad){const v=this.vil;delete this.vSpots.vil;if(!v||!v.scene||!v.spr.scene){this.vil=null;return}this.vil=null;this.standLook();v.ready=false;if(v.bub)v.bub.destroy();this.time.delayedCall(900,()=>{const fm=this.farmer;if(fm&&!this.vil&&!this.fmTw&&!this.fmBusy&&(fm.frame.name===6||fm.frame.name===3))fm.setFrame(0)});if(!sad)this.emHeart.explode(4,v.x,v.y-26);this.tweens.killTweensOf(v.spr);v.spr.setScale(.5).y=1;this.tweens.add({targets:v.spr,y:-3,duration:120,yoyo:true,repeat:1});
+  villagerLeave(sad){const v=this.vil;if(v&&v.own){this.ownLeave(sad);return}delete this.vSpots.vil;if(!v||!v.scene||!v.spr.scene){this.vil=null;return}this.vil=null;this.standLook();v.ready=false;if(v.bub)v.bub.destroy();this.time.delayedCall(900,()=>{const fm=this.farmer;if(fm&&!this.vil&&!this.fmTw&&!this.fmBusy&&(fm.frame.name===6||fm.frame.name===3))fm.setFrame(0)});if(!sad)this.emHeart.explode(4,v.x,v.y-26);this.tweens.killTweensOf(v.spr);v.spr.setScale(.5).y=1;this.tweens.add({targets:v.spr,y:-3,duration:120,yoyo:true,repeat:1});
     this.poofOut(v,2100)} /* stays for the goodbye bubble, then pops away */
   // ---------- expansions ----------
   buildExpansionArea(){this.weeds.forEach(w=>w.destroy());this.weeds=[];if(this.sign){this.sign.destroy();this.sign=null}
@@ -3672,7 +3685,7 @@ class UI extends BaseUI{
       ['+20 XP',()=>{st.xp+=20;fx();this.closeModal(true);this.checkLevel()}],['Level up',()=>{st.xp=Math.max(st.xp,xpFor(st.level+1));fx();this.closeModal(true);this.checkLevel()}],
       ['Skip 1 min',()=>skip(60000)],['Skip 10 min',()=>skip(600000)],
       ['Ripen crops',()=>{st.plots.forEach(p=>{if(p.crop){p.w=true;p.t=now()-1e9}});G.farm.tick();save()}],['+10 each crop',()=>{Object.keys(CROPS).forEach(k=>{if(CROPS[k].unlock<=st.level)st.items[k]+=10});fx()}],
-      ['+10 each seed',()=>{Object.keys(CROPS).forEach(k=>{if(CROPS[k].unlock<=st.level)st.seeds[k]+=10});fx()}],['Villager now',()=>{if(st.tut<99){this.toast('Finish or skip the tutorial first.');return}if(st.order){this.toast('A villager is already waiting.');return}st.nextOrder=0;this.closeModal()}],
+      ['+10 each seed',()=>{Object.keys(CROPS).forEach(k=>{if(CROPS[k].unlock<=st.level)st.seeds[k]+=10});fx()}],['Villager now',()=>{if(st.tut<99){this.toast('Finish or skip the tutorial first.');return}if(st.order){this.toast('A villager is already waiting.');return}st.nextOrder=0;this.closeModal()}],['New villager order',()=>{const L=VILLS.filter(v=>v.own&&vOn(v)&&!(v.id==='dash'&&mailN())),v=L[(L.findIndex(x=>x.id===st.lastWho)+1)%L.length];if(st.tut<99||!v){this.toast('Nobody new is here yet.');return}if(st.order){this.toast('A villager is already waiting.');return}st.order=makeOrder(v.id);save();this.closeModal();G.farm.spawnVillager(st.order)}],
       ['Skip tutorial',()=>{this.closeModal(true);this.skipTutorial()}],['Reset farm',()=>{this.closeModal(true);this.confirmReset()}],
       ['Unlock fishing',()=>{if(st.level>=FISH_UNLOCK){this.toast('Fishing is already unlocked.');return}st.xp=Math.max(st.xp,xpFor(FISH_UNLOCK));fx();this.closeModal(true);this.checkLevel()}],
       ['Go fishing',()=>{this.closeModal(true);if(st.tut<99)this.skipTutorial();if(st.level<FISH_UNLOCK){st.level=FISH_UNLOCK;st.xp=Math.max(st.xp,xpFor(FISH_UNLOCK));fx()}this.time.delayedCall(200,()=>this.goFishing())}],
@@ -3900,13 +3913,13 @@ class UI extends BaseUI{
   /* a villager's order (menu redesign): who and hearts in the header, what they say, one row per item (all rows must be covered to give), what it pays */
   /* a button's work when an item is short: a farm crop puts its seeds in hand (Rob, Dec 18), anything else goes to where it comes from; null = nowhere to go */
   itemGo(k){if(CROPS[k]&&CROPS[k].unlock<=G.st.level)return()=>{this.closeModal();this.selectSeed(k);/* FJ-003: seeds in hand, so the next drag over empty plots plants */if(G.st.plots.some(p=>plotMode(p)==='dibber'))this.seedMode()};const go=this.itemSrc(k)[1];return go?()=>this.goSrc(go):null}
-  onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),tut=st.tut<99,OL=orderLines(o),V=vill(o.who),pls=OL.map(l=>ITEM(l.crop).pl),say=V.q.replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]);
+  onVillagerTap(){const st=G.st,o=st.order;if(!o)return;const u=v=>this.u(v),tut=st.tut<99,OL=orderLines(o),V=vill(o.who),pls=OL.map(l=>ITEM(l.crop).pl),say=(V.q||'').replace('{pl}',pls.length>1?pls.slice(0,-1).join(', ')+' and '+pls[pls.length-1]:pls[0]);
     const pw=Math.min(this.W-u(16),u(380)),short=OL.filter(l=>(st.items[l.crop]||0)<l.qty),ok=!short.length,adN=!tut&&ok?adsLeft():0,/* a full stamp card stays in reach on days whose ads are used up */full=!tut&&stamps()>=STAMP_CARD,G2='#193d21',N='#493126',PW=u(76),sayT=()=>this.txt(0,0,say,14,'#6a4a3a',{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20)),RH=u(56),RG=u(6),GH=u(44);t0.destroy();
     /* short on something = a button that goes to where it comes from; a farm crop puts its seeds in hand (Rob, Dec 18) */
     const crop=k=>CROPS[k]&&CROPS[k].unlock<=st.level,get=k=>this.itemGo(k);
     let c0=null;const once=fn=>()=>{/* a second tap while the panel fades out does nothing */if(this.modal!==c0)return;this.tapGuard();fn()},one=OL.length===1&&!ok&&!tut?get(OL[0].crop):null;
     const c=c0=this.openPanel({title:V.name,rw:tut||st.level<FR_UNLOCK?0:u(92),bodyH:u(12)+qh+u(8)+OL.length*(RH+RG)+GH+u(12),footH:u(20)+GH+(adN||full?GH+u(7):0),lock:tut,
-      body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12);let y=b.y0+u(12)+qh/2;c.add(this.slice(0,y,x1-x0,qh,'strip2'));c.add(this.portrait(x0+u(8)+PW/2,y,V.id,0,PW));/* Rob (Dec 18): villager order lines stay */const q=sayT();q.x=x0+PW+u(20);q.y=y;c.add(q);y+=qh/2+u(8);
+      body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12);let y=b.y0+u(12)+qh/2;c.add(this.slice(0,y,x1-x0,qh,'strip2'));c.add(this.portrait(V.q?x0+u(8)+PW/2:0/* he doesn't talk */,y,V.id,0,PW));/* Rob (Dec 18): villager order lines stay */const q=sayT();q.x=x0+PW+u(20);q.y=y;c.add(q);y+=qh/2+u(8);
         OL.forEach(l=>{const cy=y+RH/2,k=l.crop,have=st.items[k]||0,lok=have>=l.qty,pl=ITEM(k).pl,tx=x0+u(56),go=!lok&&!one&&!tut?get(k):null;c.add([this.slice(0,cy,x1-x0,RH,'card2'),this.img(x0+u(30),cy,'item_'+k,1)]);
           const right=go?u(84):u(36);c.add(this.fitW(this.ntxt(tx,cy-u(11),l.qty+' '+(l.qty>1?pl[0].toUpperCase()+pl.slice(1):itemName(k)),16,N,{ox:0}),x1-tx-right-u(6)));c.add(this.ntxt(tx,cy+u(12),'Have '+have,14,lok?'#3d6b32':'#9b432f',{ox:0}));
           if(lok)c.add(this.img(x1-u(26),cy,'recOk',1));else if(go)c.add(this.button(x1-u(8)-u(38),cy,u(76),u(44),{label:crop(k)?'Plant':'Get',size:16,style:'btnN',color:N,onTap:once(go)}));y+=RH+RG});
@@ -4374,7 +4387,7 @@ class UI extends BaseUI{
             if(n>=MAXES[A.max]){save();this.refreshHud();stop('No match this time.');return}
             if(n%5===0){save();this.refreshHud()}draw(out)}});draw()}}))};
       draw()}})}
-  openFriends(){const st=G.st,u=v=>this.u(v),vs=VILLS.filter(v=>v.lv<=st.level),N='#493126',B='#77634e',PW=u(68),RH=u(104),G_=u(6),H=vs.length*(RH+G_)-G_;
+  openFriends(){const st=G.st,u=v=>this.u(v),vs=VILLS.filter(vOn),N='#493126',B='#77634e',PW=u(68),RH=u(104),G_=u(6),H=vs.length*(RH+G_)-G_;
     this.openPanel({title:'Friends',icon:'heartBig',bodyH:u(12)+H+u(12),body:(c,b)=>{const y0=b.y0+u(12),fits=y0+H<=b.y1-u(7),L=this.panelList(c,b,y0,b.y1-u(8),H),x0=-b.w/2+u(12),r1=b.w/2-u(fits?12:20),tx=x0+u(8)+PW+u(12),x1=r1-u(12);
       vs.forEach((V,i)=>{const cy=i*(RH+G_)+RH/2,n=hearts(V.id),nx=n<5?FR_GIFTS[V.id][n]:null,hr=this.heartRow(0,cy-u(34),n,.62),hw=hr.list[0].displayWidth;hr.x=x1-hr.list[4].x-hw/2;
         L.add([this.slice((x0+r1)/2,cy,r1-x0,RH,'card2'),this.portrait(x0+u(8)+PW/2,cy,V.id,n>=5?1:0,PW),this.fitW(this.txt(tx,cy-u(34),V.name,16,N,{ox:0}),hr.x+hr.list[0].x-hw/2-u(8)-tx),hr,n<5?this.ntxt(tx,cy-u(10),`${HEART_PTS[n]-frPts(V.id)} to go`,14,B,{ox:0}):this.txt(tx,cy-u(10),'Best friends',14,'#3d6b32',{ox:0})]);
@@ -4962,13 +4975,17 @@ Object.assign(UI.prototype,{
 /* Rob (Dec 23): the gift of a new heart comes as a letter instead of a pop-up. Dash the mail carrier walks in and waits beside the mailbox
    until the last letter is taken, then walks off again. He never pops in or out where the player can see it.
    The mailbox is the red one painted on the farmhouse (Rob, Dec 24): a bubble floats over it while mail waits, and it follows the house.
+   He also orders like the other villagers: then he waits at the order stand instead (dashOrd, 09e_own_orders.js).
    What a letter gives is in 04b_rules.js (actOpenLetter; friendGift for the goods from friends at max hearts). This file finds the mailbox, moves Dash, and opens the letters. */
 const DASH_SP=52/* pixels a second */,DASH_MAX=26/* tiles: about 8 seconds */,DASH_GRASS=4/* a tile off the road counts as this many on it */,
   /* the painted mailbox in each farmhouse tier's picture (farmhouse23, 160 x 144 frames): middle, top, foot of the post */
   MAILBOX=[[19,113,140],[16,114,143],[15,113,141],[16,113,140],[16,114,139]];
 Object.assign(Farm.prototype,{
   /* opening the farm replays no walk: he is already there when a letter waits */
-  buildMail(){this.mailGo=false;this.mailRt=0;this.mailCnt=mailN();const was=this.dashWas;this.dashWas=null;this.mailLook();if(!this.mailSpr)return;if(was)this.dashBack(was.v);else if(mailN())this.dashAt()},
+  buildMail(){this.mailGo=false;this.mailRt=0;this.mailCnt=mailN();const was=this.dashWas;this.dashWas=null;this.dashNo=false;this.mailLook();if(!this.mailSpr&&!this.dashOrd())return;if(was)this.dashBack(was.v);else if(this.dashDue())this.dashAt()},
+  /* he has an open order; he has something to do here */
+  dashOrd(){const o=G.st.order;return!!o&&o.who==='dash'},
+  dashDue(){return this.dashOrd()||mailN()>0},
   /* x, foot and top of the mailbox in the world; null while the farmhouse is put away in Build mode */
   mailXY(){if(bAway('home'))return null;const [x,top,foot]=MAILBOX[homeTier()]||MAILBOX[0];return[HOME_X+(x-80)/2,HOME_Y+(foot-125)/2,HOME_Y+(top-125)/2]},
   /* mailSpr = where a finger finds the mailbox, only while mail waits: without a letter a tap there is a tap on the house */
@@ -4980,26 +4997,28 @@ Object.assign(Farm.prototype,{
     if(this.mailSpr)this.mailSpr.input.enabled=n>0;if(!n)off();
     else if(!this.mailBub)this.mailBub=this.popBub(p[0],p[2]-BUB_GAP,[this.add.image(0,0,'mailbub48').setScale(.5).setOrigin(.5,1)],()=>this.bldTap('home',()=>this.mailTap()),1,8,14)},
   /* the mailbox or Dash was tapped: he says his line, then the oldest letter opens */
-  mailTap(){if(this.mailGo||!mailN())return;const v=this.dash;haptic();Snd.tap(.9);if(!v||v.dir){G.ui.openLetter();return}
+  mailTap(){if(this.mailGo||!mailN())return;const v=this.dash;haptic();Snd.tap(.9);if(!v||v.dir||this.dashOrd()){G.ui.openLetter();return}
     this.mailGo=true;this.dashPose(v,0,1400);G.ui.say('dash',()=>v.scene?{x:v.x,y:v.y-22}:null,'One for you!',1500);G.ui.time.delayedCall(700,()=>{this.mailGo=false;if(!G.ui.modal&&!G.deco&&!G.ui.leaving&&this.sys.isActive())G.ui.openLetter()})},
-  mailTick(){this.mailLook();if(!this.mailSpr)return;const n=mailN();if(n>this.mailCnt)Snd.mail();this.mailCnt=n;
+  mailTick(){this.mailLook();if(!this.mailSpr&&!this.dashOrd())return;const m=mailN(),n=this.dashDue();if(m>this.mailCnt)Snd.mail();this.mailCnt=m;
     const v=this.dash,t=this.time.now,off=()=>{const [c,r]=this.dashTile();return Math.floor(v.x/T)!==c||Math.floor((v.y-1)/T)!==r};
-    if(n){if(v&&v.dir>0){v.dir=-1;v.j=v.i;if(!v.way.home)this.dashRoute(v)}else if(v&&v.bye){v.bye=0;v.rest=0}
+    if(n){if(v&&v.dir>0){const [c,r]=this.dashTile(),h=v.way[0],same=v.way.home&&h.c===c&&h.r===r;/* off the land already and called to another place: no way from there, so he goes and comes in anew */if(same||landIn(Math.floor(v.x/T),Math.floor((v.y-1)/T))){v.dir=-1;v.j=v.i;if(!same)this.dashRoute(v)}}else if(v&&v.bye){v.bye=0;v.rest=0}
       else if(v&&!v.dir&&!v.stuck&&t>this.mailRt&&off()){/* something was put where he stood: he steps aside */this.mailRt=t+2000;this.dashRoute(v)}
-      else if((!v||v.stuck)&&t>this.mailRt){this.mailRt=t+2000;if(v)this.dashRoute(v);else{const w=this.dashWay(...this.dashTile());if(w)this.dashSpawn(w)}}}
+      else if((!v||v.stuck)&&t>this.mailRt){this.mailRt=t+2000;if(v)this.dashRoute(v);else{const w=this.dashWay(...this.dashTile());this.dashNo=!w;if(w)this.dashSpawn(w)}}}
     else if(v&&v.dir<0){if(v.way.edge){v.dir=1;v.j=v.i}else this.dashRoute(v,1)}
     else if(v&&!v.dir){if(!v.bye){v.bye=t+1000;this.dashPose(v,1,1000)/* a salute */}else if(t>v.bye&&t>this.mailRt){this.mailRt=t+2000;this.dashRoute(v,1)}}},
   /* the farm comes back into view: whoever was on the way is there, or gone */
-  mailAway(){if(this.dash){this.dash.destroy();this.dash=null}if(this.mailSpr&&mailN())this.dashAt()},
+  mailAway(){if(this.dash){this.dash.destroy();this.dash=null}if(this.mailSpr?this.dashDue():this.dashOrd())this.dashAt()},
   /* ---- Dash. v.way = the tiles of his walk, [0] beside the mailbox; v.i = the last one he reached, v.j = the next; v.dir -1 coming, 1 leaving, 0 standing.
      way.home = [0] is his tile at the mailbox; way.edge = the last point is off the land; way.from = he came in at the last point. Only at those last two does he fade, and only at the edge is he taken away ---- */
-  /* where he waits: right of the mailbox, else left of it, in front of it, or the nearest free tile */
-  dashTile(){const [c,r]=bCell('home',HOME_X,HOME_Y),ok=(a,b)=>this.fmTile(a,b);return[[c-1,r+1],[c-3,r+1],[c-2,r+2]].find(p=>ok(...p))||nearTile(c-2,r+1,ok,4)||[c-1,r+1]},
-  dashMake(x,y){const v=this.dash=this.add.container(x,y).setDepth(y),s=v.spr=this.add.image(0,1,'dash48',0).setScale(.5).setOrigin(.5,1);v.add([this.add.ellipse(0,0,10,3,0x000000,.22),s]);v.dir=v.rest=v.ft=0;v.ready=true;this.tapVisitor(v,()=>{if(mailN())this.mailTap()},[this.tapBox(s,.5,2,0)]);return v},
-  dashAt(){const [c,r]=this.dashTile(),v=this.dashMake(c*T+8,r*T+11);this.dashWait(v)},
+  /* where he waits: in front of the order stand with an order. With mail right of the mailbox, else left of it, in front of it, or the nearest free tile */
+  dashTile(){if(this.dashOrd())return this.ownStand().tile;const [c,r]=bCell('home',HOME_X,HOME_Y),ok=(a,b)=>this.fmTile(a,b);return[[c-1,r+1],[c-3,r+1],[c-2,r+2]].find(p=>ok(...p))||nearTile(c-2,r+1,ok,4)||[c-1,r+1]},
+  dashMake(x,y){const v=this.dash=this.add.container(x,y).setDepth(y),s=v.spr=this.add.image(0,1,'dash48',0).setScale(.5).setOrigin(.5,1);v.add([this.add.ellipse(0,0,10,3,0x000000,.22),s]);v.dir=v.rest=v.ft=0;v.ready=true;this.tapVisitor(v,()=>{if(this.dashOrd())this.ownTap();else if(mailN())this.mailTap()},[this.tapBox(s,.5,2,0)]);return v},
+  dashAt(){const [c,r]=this.dashTile(),v=this.dashMake(this.dashX(c,r),r*T+11);this.dashWait(v)},
+  /* the middle of a tile; at the stand, the middle of the stand */
+  dashX(c,r){if(this.dashOrd()){const s=this.ownStand();if(s.tile[0]===c&&s.tile[1]===r)return s.x}return c*T+8},
   dashSpawn(way){const e=way[way.length-1],v=this.dashMake(e.x,e.y);v.way=way;v.i=v.j=way.length-1;v.dir=-1;v.setAlpha(0);way.from=true},
   /* the farm was drawn again while he was on it (o = him before that). Beside the mailbox he moves along with the house; anywhere else he keeps his place and his way */
-  dashBack(o){if(!o)return;if(!o.dir&&!o.stuck&&mailN()){this.dashAt();return}
+  dashBack(o){if(!o)return;if(!o.dir&&!o.stuck&&this.dashDue()){this.dashAt();return}
     const v=this.dashMake(o.x,o.y);['way','i','j','dir','base','ft','bye','stuck'].forEach(k=>v[k]=o[k]);v.ft=v.ft||0;v.setAlpha(o.alpha);if(!v.dir)return;
     const [c,r]=this.dashTile(),h=v.way[0];if(v.dir<0&&v.way.home&&(h.c!==c||h.r!==r)){v.way.home=false;if(landIn(Math.floor(v.x/T),Math.floor((v.y-1)/T)))this.dashRoute(v)}},
   dashWait(v){v.dir=0;v.stuck=false;v.rest=0;v.setAlpha(1);this.breathe(v.spr)},
@@ -5009,7 +5028,7 @@ Object.assign(Farm.prototype,{
     for(let d=0;d<Q.length;d++)for(const e of Q[d]||[]){const k=e.c+','+e.r;if(seen.has(k))continue;seen.set(k,e);if(e.n>=max)continue;
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const c=e.c+a,r=e.r+b,q=c+','+r;if(seen.has(q)||!ok(c,r,q))return;const x=d+(road(c,r)?1:DASH_GRASS);(Q[x]=Q[x]||[]).push({c,r,d:x,n:e.n+1,p:e})})}
     return seen})},
-  dashChain(e){const L=[];for(;e;e=e.p)L.unshift({c:e.c,r:e.r,x:e.c*T+8,y:e.r*T+11});return L},
+  dashChain(e){const L=[];for(;e;e=e.p)L.unshift({c:e.c,r:e.r,x:this.dashX(e.c,e.r),y:e.r*T+11});return L},
   /* from tile c,r to the edge of the player's land and in between the trees. null = no way out: he then comes and goes only while the farm is off screen (mailAway).
      Too long: only the first stretch of it; leave: all of it, however long */
   dashWay(c,r,leave){const D=[[-1,0],[1,0],[0,1],[0,-1]],out=e=>D.find(([a,b])=>!landIn(e.c+a,e.r+b)),L=[...this.dashMap(c,r).values()].filter(e=>e.n),
@@ -5021,13 +5040,13 @@ Object.assign(Farm.prototype,{
     else{const e=this.dashMap(...this.dashTile(),c+','+r).get(c+','+r);if(e){const w=v.way=this.dashChain(e);w.home=true;v.i=w.length-1;v.j=Math.max(0,v.i-1);v.dir=-1;return}}
     this.dashWait(v);v.stuck=true},
   dashStep(dt){const v=this.dash;if(!v||!v.scene)return;const s=v.spr,t=this.time.now;dt=Math.min(dt,60);
-    if(!v.dir){if(v.bye||t<v.rest)return;/* he waits with a letter in his hand, and now and then shuffles his feet */if(s.texture.key==='dash48'){const f=v.shuf===undefined?4:Math.floor((t-v.shuf)/150);if(f<4)s.setFrame([1,0,2,0][f]);else{v.shuf=undefined;this.dashPose(v,0,2600+Math.random()*2600)}}else{s.setTexture('dash48',0);v.shuf=t+500}return}
+    if(!v.dir){if(v.bye||t<v.rest)return;/* he waits with a letter in his hand, and now and then shuffles his feet */if(s.texture.key==='dash48'){const f=v.shuf===undefined?4:Math.floor((t-v.shuf)/150);if(f<4)s.setFrame([1,0,2,0][f]);else if(this.dashOrd()){/* no letter to hold up */s.setFrame(0);v.shuf=t+2600+Math.random()*2600}else{v.shuf=undefined;this.dashPose(v,0,2600+Math.random()*2600)}}else{s.setTexture('dash48',0);v.shuf=t+500}return}
     let d=DASH_SP*dt/1000;const x0=v.x,y0=v.y;
     while(d>0&&v.dir){const p=v.way[v.j],q=Math.hypot(p.x-v.x,p.y-v.y);if(q>d){v.x+=(p.x-v.x)/q*d;v.y+=(p.y-v.y)/q*d;break}d-=q;v.setPosition(p.x,p.y);v.i=v.j;if(!this.dashNext(v))return}
     if(!v.dir)return;const dx=v.x-x0,dy=v.y-y0;if(dx||dy)v.base=Math.abs(dx)>=Math.abs(dy)?(dx>0?6:3):dy<0?9:0;v.ft+=dt;v.setDepth(v.y);s.setTexture('dash48',(v.base||0)+[1,0,2,0][Math.floor(v.ft/150)%4]);
     const e=v.way[v.way.length-1];v.setAlpha(!(v.way.edge||v.way.from)||v.way.length<2?1:Math.min(1,Math.hypot(v.x-e.x,v.y-e.y)/T))},
   /* he reached a tile: the next one, or the end. false = he is gone */
-  dashNext(v){const j=v.i+v.dir,p=v.way[j];if(j<0){if(!v.way.home){this.dashRoute(v);return true}this.dashWait(v);this.dashPose(v,2,900)/* a small bow */;return true}
+  dashNext(v){const j=v.i+v.dir,p=v.way[j];if(j<0){if(!v.way.home){this.dashRoute(v);return true}this.dashWait(v);this.dashPose(v,this.dashOrd()?1:2,900)/* a salute, or a small bow with the letter */;return true}
     if(!p){if(!v.way.edge){this.dashRoute(v,1);return true}v.destroy();this.dash=null;return false}
     if(j&&p.c!==undefined&&!this.fmTile(p.c,p.r)){this.dashRoute(v,v.dir>0);return true}v.j=j;return true}
 });
@@ -5046,8 +5065,8 @@ Object.assign(UI.prototype,{
 });
 
 /* ================= TATTERS THE SCARECROW ================= */
-/* Rob's living scarecrow (Dec 24). By day he stands on his post beside the plots, dressed for TOMORROW's weather; at night he hops round the farm. Silent, only for show:
-   he gives nothing and does no farm work. He comes once, when weather starts (SEASON_UNLOCK): st.tatIn = he is here, st.bpos.tatters = his post, a piece that can be moved
+/* Rob's living scarecrow (Dec 24). By day he stands on his post beside the plots, dressed for TOMORROW's weather; at night he hops round the farm. Silent, and he does no farm work;
+   he orders like the other villagers (09e_own_orders.js). He comes once, when weather starts (SEASON_UNLOCK): st.tatIn = he is here, st.bpos.tatters = his post, a piece that can be moved
    but never put away (BSTAY). The post keeps its tile while he is out. The post picture and the hopping one are never both in view.
    tatSpr = the post picture. tat = him off his post: mode 'in' the first arrival, 'out' at night, 'home' on the way back, 'fade' when there is no way back. */
 const TAT_HOP=8/* pixels a hop: half a tile */,TAT_LIFT=2.5,TAT_MS={out:420,in:260,home:260,fast:130}/* one hop */,TAT_FAR=9/* tiles from his post */;
@@ -5063,8 +5082,9 @@ Object.assign(Farm.prototype,{
   tatOpen(was){if(this.tat)this.tatGone();if(!tatOn()){if(!this.tatDue()||G.deco)return;const at=this.tatSpot();if(!at||this.dashWay(...at,true))return;/* no way in from outside: he is simply there */this.tatSettle(at)}
     this.tatPost();if(was&&was.mode==='in'&&!G.deco){const v=this.tatMake(was.x,was.y,'in');v.path=was.path;v.from=was.from;v.spr.setAlpha(was.spr.alpha)}else if(isNight()&&!G.deco)this.tatOut(was&&was.mode!=='in'?this.tatCell(was):0)},
   tatPost(){let s=this.tatSpr;if(!s){const [x,y]=bAt('tatters',...this.tatHome());s=this.tatSpr=this.add.image(x,y,'tatP50',tatLook()).setScale(.5).setOrigin(.5,1).setDepth(y);castShade(this,s);s.setInteractive(new Phaser.Geom.Rectangle(-4,18,40,48),Phaser.Geom.Rectangle.Contains);
-      s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('tatters',()=>{Snd.tap(.9);haptic();this.tweens.killTweensOf(s);s.setAngle(0);this.tweens.add({targets:s,angle:{from:-4,to:4},duration:90,yoyo:true,repeat:2,onComplete:()=>s.setAngle(0)});gEv('tatters',G.ui)})})}
+      s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('tatters',()=>{Snd.tap(.9);haptic();this.tatSway();gEv('tatters',G.ui)})})}
     s.setVisible(true)},
+  tatSway(ms=90){const s=this.tatSpr;this.tweens.killTweensOf(s);s.setAngle(0);this.tweens.add({targets:s,angle:{from:-4,to:4},duration:ms,yoyo:true,repeat:2,onComplete:()=>s.setAngle(0)})},
   tatMake(x,y,mode){if(this.tatSpr)this.tatSpr.setVisible(false);const s=this.add.image(x,y+1,'tat50',0).setScale(.5).setOrigin(.5,1).setDepth(y),v=this.tat={x,y,mode,spr:s,sh:this.add.ellipse(x,y,9,3,0x000000,.22).setDepth(-4000),path:[],hop:null,base:0,rest:0,miss:0,ms:TAT_MS[mode]};lightUp(this,s);this.breathe(s);
     s.setInteractive(new Phaser.Geom.Rectangle(-4,6,40,46),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco||this.moving||v.pose||v.mode==='fade')return;Snd.tap(.9);haptic();/* wave, tip the hat, or hide his face: never the same twice running */v.react=v.last===undefined?0:(v.last+1+Math.floor(Math.random()*2))%3;v.last=v.react;v.rest=0;gEv('tatters',G.ui)});return v},
   tatGone(){const v=this.tat;this.tat=null;if(v){v.spr.destroy();v.sh.destroy()}},
@@ -5102,7 +5122,7 @@ Object.assign(Farm.prototype,{
 
 /* ================= LARK THE FIDDLER ================= */
 /* Rob's fiddler (Dec 24). He sits on his stump by the farmhouse and plays; tapped, he offers the songs of the seasons the player has been in, and "follow the seasons".
-   Only for show: he gives nothing. He walks in once, when the farm has been in a second season: st.larkIn = he is here, st.bpos.lark = his stump, a piece that can be moved
+   He orders like the other villagers (09e_own_orders.js). He walks in once, when the farm has been in a second season: st.larkIn = he is here, st.bpos.lark = his stump, a piece that can be moved
    but never put away (BSTAY). st.heard = the seasons so far; st.song = the season whose song plays, none = follow the seasons (songIdx in 02_sound.js).
    larkSpr = him on the stump (the stump is part of that picture). lark = him walking in. Never both. */
 const LARK_SP=40/* pixels a second */,LARK_BOW=460/* one stroke, ms */;
@@ -5137,7 +5157,7 @@ Object.assign(Farm.prototype,{
   larkTick(){this.larkHear();if(!larkOn()&&this.larkDue()&&this.time.now>this.larkT0&&!G.deco&&!G.ui.modal&&!this.moving)this.larkCome()},
   larkStep(dt){const v=this.lark,t=this.time.now;
     /* he plays while music can be heard: two strokes over and over, now and then with a tapping foot and a nod */
-    if(!v){const s=this.larkSpr;if(!s)return;let f=0;if(Snd.playing()){const n=Math.floor(t/LARK_BOW);f=n%2+(n%24>=16?2:0)}if(s.frame.name!==f)s.setFrame(f);return}
+    if(!v){const s=this.larkSpr;if(!s)return;let f=0;if(t<(this.larkNod||0))f=3;else if(Snd.playing()){const n=Math.floor(t/LARK_BOW);f=n%2+(n%24>=16?2:0)}if(s.frame.name!==f)s.setFrame(f);return}
     if(v.fade)return;const s=v.spr;if(t<v.rest){s.setFrame(v.base||0);return}
     const [hc,hr]=this.larkHome();let d=LARK_SP*(G.deco?3:1)*Math.min(dt,60)/1000;const x0=v.x,y0=v.y;
     while(d>0){const p=v.path[0];if(!p){if(Math.hypot(v.x-hc*T-8,v.y-hr*T-11)<1){this.larkGone();this.larkSit();return}this.larkRoute(v);break}
@@ -5160,6 +5180,41 @@ Object.assign(UI.prototype,{
   songTick(){const s=this.songs;if(!s)return;const p=G.farm.larkAt();if(!p||this.modal||G.deco||this.leaving||this.book){this.songShut();return}
     const u=v=>this.u(v),F=G.farm,a=F.toScreen(p[0],p[1]-6),b=F.toScreen(p[0],p[1]+18),m=s.w/2+u(6),top=u(62)+u(32),y=a.y-u(34);
     s.row.setPosition(Math.round(Math.max(m,Math.min(this.W-m,a.x))),Math.round(Math.min(this.H-u(96),y<top?b.y+u(36):y)))}
+});
+
+/* ================= ORDERS FROM THEIR OWN SPOTS ================= */
+/* The new villagers (Rob, Dec 24; `own` in VILLS) order like the others, but nobody pops in: the order's bubble hangs over them where they already are, and Dash walks to the
+   order stand. A tap on the bubble opens the order; a tap on the one who asks stays what it was (Dash, who came for the order, opens it too).
+   Farm.vil is then an empty container that follows them, so the order panel, its hearts and speech bubbles find them like any villager.
+   An order can always be reached: someone who can't be there (fenced off, or not on the farm yet) leaves the bubble over the stand. The rules are in 04b_rules.js. */
+const OWN_WAIT=20000/* ms an order waits for them before the stand shows it */,OWN_TOP=20/* foot to bubble */,
+  /* at(farm) = where they stand, {x, y (foot), top, stand: at the order stand}, or null = not there; body(farm) = them, wherever they are;
+     hail = the farmer walks over; bye = how they take a filled order (sad: a declined one) */
+  OWN_SPOT={
+    dash:{at:f=>{const v=f.dash,s=f.ownStand();return v&&!v.dir&&!v.stuck&&Math.floor(v.x/T)===s.tile[0]&&Math.floor((v.y-1)/T)===s.tile[1]?s:null},body:f=>f.dash,no:f=>f.dashNo&&!f.dash,bye:()=>{}/* he salutes before he goes (mailTick) */},
+    tatters:{at:f=>{const b=f.tat||f.tatSpr;return b?{x:b.x,y:b.y,top:b.y-OWN_TOP}:null},body:f=>f.tat||f.tatSpr,hail:f=>{if(f.tat)f.tat.rest=f.time.now+5000},
+      bye:(f,sad)=>{const v=f.tat;if(!v){if(f.tatSpr)f.tatSway(sad?170:90);return}/* tips his hat, or hides his face and then waves */if(v.mode==='fade')return;v.rest=0;v.react=sad?2:1;if(sad)f.time.delayedCall(1200,()=>{if(f.tat===v&&v.mode!=='fade'){v.rest=0;v.react=0}})}},
+    lark:{at:f=>{const b=f.lark||f.larkSpr;return b?{x:b.x,y:b.y,top:b.y-OWN_TOP}:null},body:f=>f.lark||f.larkSpr,bye:f=>{f.larkNod=f.time.now+1000}/* a nod */}
+  };
+Object.assign(Farm.prototype,{
+  /* the place in front of the order stand, and the top of its roof */
+  ownStand(){const [,,c1,r]=bTiles('stand',STAND_X,STAND_Y),s=this.standSpr;return{x:STAND_X,y:r*T+11,tile:[c1,r],stand:true,top:s&&s.active?artTop(s,STAND_X):STAND_Y-28}},
+  /* instant = the order was open already when the farm came into view */
+  ownOrder(o,instant){const v=this.vil=this.add.container(0,0);v.own=OWN_SPOT[o.who];v.spr=v;v.quiet=!!instant;v.t0=this.time.now;v.once('destroy',()=>{if(v.bub)v.bub.destroy()});this.standLook();this.ownStep()},
+  ownTap(){const v=this.vil;if(!v||!v.ready)return;Snd.tap(.9);haptic();G.ev.emit('villagerTap')},
+  /* every frame: the bubble stays with them */
+  ownStep(){const b=this.ownBye;if(b){const p=b.scene&&b.own.body(this);if(p)b.setPosition(p.x,p.y);else{if(b.scene)b.destroy();this.ownBye=null}}
+    const v=this.vil;if(!v||!v.own||!v.scene)return;const S=v.own;let p=S.at(this);const here=!!p;
+    if(!p&&((S.no&&S.no(this))||this.time.now-v.t0>OWN_WAIT))p=this.ownStand();
+    if(!p){if(v.bub){v.bub.destroy();v.bub=null}if(v.ready){v.ready=false;v.atStand=false;this.standLook()}return}
+    v.setPosition(p.x,p.y);const y=p.top-BUB_GAP;
+    if(!v.bub)v.bub=this.popBub(p.x,y,[this.add.image(0,0,'bubble').setOrigin(.5,1)],()=>this.ownTap(),1,8,14);else v.bub.setPosition(p.x,y);
+    if(v.ready&&!!p.stand===!!v.atStand)return;const first=!v.ready;v.ready=true;v.atStand=!!p.stand;this.standLook();
+    if(first){if(!v.quiet){Snd.villager();if(here&&this.farmer){if(S.hail)S.hail(this);this.fmGreet({c:Math.floor(p.x/T),r:Math.floor((p.y-1)/T),w:1,x:p.x,y:p.y})}}v.quiet=true;G.ev.emit('villagerArrived')}},
+  /* the order is filled or declined. They stay, or go in their own time; the container follows them until their words are gone */
+  ownLeave(sad){const v=this.vil;this.vil=null;v.ready=false;if(v.bub){v.bub.destroy();v.bub=null}this.standLook();if(this.ownBye&&this.ownBye.scene)this.ownBye.destroy();this.ownBye=null;
+    if(!v.own.body(this)){/* nobody there: only the bubble over the stand */v.destroy();return}
+    if(!sad)this.emHeart.explode(4,v.x,v.y-26);v.own.bye(this,sad);this.ownBye=v;this.time.delayedCall(3000,()=>{if(this.ownBye===v)this.ownBye=null;if(v.scene)v.destroy()})}
 });
 
 const autoRunning=()=>!!(G.fw&&G.fw.autoRun&&G.fw.autoRun());
