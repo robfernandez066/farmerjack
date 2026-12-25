@@ -444,7 +444,7 @@ class UI extends BaseUI{
      a row of cards that scrolls sideways. A previewed or a selected piece swaps the tabs and cards for its own buttons.
      G.deco = the mode: {k: picked item, erase, tab, pv: previewed spot, sel: {x: placed piece or plot, all, mv}} */
   enterDeco(again){const st=G.st;if(this.modal&&!again)return;const fresh=!G.deco;this.exitBook(true);
-    if(!st.seenB){st.seenB={};BLDS.concat(DECO).forEach(d=>{if(d.lv<st.level||bOwned(bItem(d.k)))st.seenB[d.k]=1});save()}
+    if(!st.seenB){st.seenB={};BLDS.concat(DECO).forEach(d=>{if(!d.lm&&(d.lv<st.level||bOwned(bItem(d.k))))st.seenB[d.k]=1});save()}
     if(fresh){G.deco={k:null,erase:false,b:1,tab:this.decoTab||'bld',pv:null};this.camKeep();this.trayAt={}}
     const D=G.deco;D.tab=D.tab||'bld';this.decoTab=D.tab;if(D.k&&!D.pv&&bOwned(bItem(D.k)))D.k=null;this.barKey=null;this.buildBar();this.refreshHud();G.farm.drawDecoGrid()}
   /* FJ-005: remember the view so leaving Build mode puts the farm back where it was */

@@ -48,7 +48,7 @@ Object.assign(UI.prototype,{
     this.openPanel({title:'Landmarks',icon:'icMayorH',bodyH:u(12)+H+u(12),footH:foot?u(20)+GH:0,body:(c,b)=>{c0=c;const x0=-b.w/2+u(12),y0=b.y0+u(12),fits=y0+H<=b.y1-u(7),x1=b.w/2-u(fits?12:20),W=x1-x0,mx=(x0+x1)/2,bx=x1-u(8)-bw/2,room=bw+u(16);L=this.panelList(c,b,y0,b.y1-u(8),H);let y=0;
         if(L_){const d=decoOf(L_.k),im=this.add.image(x0+u(52),y+IH/2,L_.k,2),tx=x0+u(104),mw=x1-tx-u(10),s=(IH-u(12))/d.fh;im.setScale(s);L.add([this.slice(mx,y+IH/2,W,IH,'strip2'),im,this.fitW(this.ntxt(tx,y+IH/2-u(strip?12:25),L_.name,16,N,{ox:0}),mw),this.fitW(this.ntxt(tx,y+IH/2+(strip?u(13):0),'Just for looks',14,GR,{ox:0}),mw),...(strip?[]:[this.fitW(this.ntxt(tx,y+IH/2+u(24),`Takes ${L_.days} days`,14,'#77634e',{ox:0}),mw)])]);y+=IH+G_;
           rows.forEach(k=>{const [ic,nm,src]=of(k),cy=y+RH/2;if(offer){this.goodsRow(L,x0,x1,cy,RH,ic,nm,null,u(100));L.add(this.ntxt(x1-u(14),cy,cost[k].toLocaleString('en-US'),16,N,{ox:1}));y+=RH+G_;return}
-            const got=lmGot(k),left=lmNeed(k)-got,n=lmGives(k),go=k!=='gold'&&!n&&left?src:null;this.goodsRow(L,x0,x1,cy,RH,ic,nm,`${got}/${lmNeed(k)}`,left?room:u(46),left?'#77634e':GR);
+            const got=lmGot(k),left=lmNeed(k)-got,n=lmGives(k),go=k!=='gold'&&!n&&left&&lmStands(L_.id)?src:null;this.goodsRow(L,x0,x1,cy,RH,ic,nm,`${got}/${lmNeed(k)}`,left?room:u(46),left?'#77634e':GR);
             if(!left){L.add(this.img(x1-u(26),cy,'recOk',1));y+=RH+G_;return}
             const q=this.button(bx,cy,bw,GH,{label:n?' ':go?'Get':'Give',size:14,style:n?'btnA':go?'btnN':'btnD',color:n?'#4a3324':go?N:GY,pitch:1.2,onTap:()=>{if(this.modal!==c0||!this.sameSpot('lm:'+k+(n?'':'go')))return;if(!n){if(go){this.tapGuard();this.goSrc(go)}return}
                 const z=actLandmarkGive(k,n);if(!z.ok){Snd.nope();return}this.goldShown=st.gold;save();haptic(10);this.refreshHud();if(z.full){const F=G.farm,s=F.lmSpr(z.id);F.lmTick();this.tapGuard();this.closeModal(true);if(s)F.lmDust(s,8);this.toast(`Building the ${L_.name}!`)}else{Snd.pop();re()}}});
@@ -56,6 +56,6 @@ Object.assign(UI.prototype,{
           if(strip){L.add([this.slice(mx,y+GH/2,W,GH,'strip2'),this.ntxt(mx,y+GH/2,stage==='build'?`Building, ${days(lmSt().end-now())} left`:'It is finished!',16,N)]);y+=GH+G_}}
         done.forEach(q=>{const cy=y+RH/2;this.goodsRow(L,x0,x1,cy,RH,(x,Y)=>this.bIcon(q.k,x,Y),q.name,null,u(46));L.add(this.img(x1-u(26),cy,'recOk',1));y+=RH+G_});L.refresh();if(at)L.to(at)},
       foot:foot?(c,b)=>c.add(this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:offer?'Choose a spot':'Celebrate',size:16,style:'btnP',color:GN,pitch:1.2,onTap:()=>{if(this.modal!==c0)return;
-          if(offer){this.tapGuard();this.closeModal(true);this.goBuild(L_.k);if(G.deco&&!G.deco.pv)this.toast('Make some room first.');return}
+          if(offer){this.tapGuard();this.closeModal(true);this.goBuild(L_.k);if(G.deco&&!G.deco.pv)this.toast('No free spot on your farm.');return}
           const z=actLandmarkDone();if(!z.ok)return;save();this.tapGuard();this.closeModal(true);G.farm.refreshHives();G.farm.lmUp(z.id)}})):null})}
 });

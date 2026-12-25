@@ -239,9 +239,9 @@ const driveOpen=()=>hallWhole()&&!hallFest(),driveSt=()=>{const d=(G.st.hall||{}
    st.landmark = {id: the one being built (null = none), need: its price when it was started, g: {what was given}, end: when the building is done (0 = still collecting),
    done: {id: when its end was welcomed}, since: the last of those, told: the one the Mayor has announced} */
 const LANDMARKS=[{id:'clock',k:'lm_clock',name:'Clock Tower',live:0,gold:200000,planks:30,nails:20,goods:{ore_copper:null,ore_iron:null},days:3,say:'A clock tower would look lovely on your farm!'},
-  {id:'band',k:'lm_band',name:'Bandstand',live:0,gold:350000,planks:40,nails:25,goods:{cloth:null},days:4},
-  {id:'observ',k:'lm_observ',name:'Observatory',live:0,gold:500000,planks:50,nails:30,goods:{ore_copper:null,ore_iron:null},days:5},
-  {id:'carousel',k:'lm_carousel',name:'Carousel',live:0,gold:600000,planks:60,nails:40,goods:{cloth:null},days:7}],
+  {id:'band',k:'lm_band',name:'Bandstand',live:0,gold:350000,planks:40,nails:25,goods:{cloth:null},days:4,say:'Lark could play for us all on a bandstand!'},
+  {id:'observ',k:'lm_observ',name:'Observatory',live:0,gold:500000,planks:50,nails:30,goods:{ore_copper:null,ore_iron:null},days:5,say:'Quill would love an observatory. Such clear skies!'},
+  {id:'carousel',k:'lm_carousel',name:'Carousel',live:0,gold:600000,planks:60,nails:40,goods:{cloth:null},days:7,say:'Pip keeps dreaming of a carousel. So do I!'}],
   LM_LV=25,LM_LAND=6,LM_REST=7*864e5;
 const lmSt=()=>G.st.landmark||{},lmCur=()=>LANDMARKS.find(L=>L.id===lmSt().id)||null,lmDone=L=>!!(lmSt().done||{})[L.id],lmNext=()=>LANDMARKS.find(L=>!lmDone(L))||null,
   lmCost=L=>({gold:L.gold,planks:L.planks,nails:L.nails,...L.goods,...((G.lmTest||{})[L.id]||{})}),
@@ -259,8 +259,8 @@ const lmRest=()=>Math.max((G.st.hall||{}).fest||0,lmSt().since||0)+LM_REST,lmWai
   lmStage=()=>{if(!lmCur())return'';const e=lmSt().end;return!e?'fund':now()<e?'build':'ready'},
   lmHas=k=>{const st=G.st;return k==='gold'?st.gold:k==='planks'?st.lum.planks:k==='nails'?st.nails:st.items[k]||0},lmNeed=k=>(lmSt().need||{})[k]||0,lmGot=k=>(lmSt().g||{})[k]||0,
   lmStands=id=>(G.st.deco||[]).some(o=>(decoOf(o.k)||{}).lm===id);
-/* how much of k the panel gives at one tap: gold a tenth of the price at a time, of the rest all the player has */
-const lmGives=k=>{if(lmStage()!=='fund')return 0;const left=lmNeed(k)-lmGot(k),q=k==='gold'?Math.min(left,Math.ceil(lmNeed(k)/10)):Math.min(left,lmHas(k));return k==='gold'&&lmHas(k)<q?0:Math.max(0,q)};
+/* how much of k the panel gives at one tap: gold a tenth of the price at a time, of the rest all the player has. Nothing while its site is in storage */
+const lmGives=k=>{if(lmStage()!=='fund'||!lmStands(lmCur().id))return 0;const left=lmNeed(k)-lmGot(k),q=k==='gold'?Math.min(left,Math.ceil(lmNeed(k)/10)):Math.min(left,lmHas(k));return k==='gold'&&lmHas(k)<q?0:Math.max(0,q)};
 const cafeGoods=()=>['bread','jam','preserve','custard','stew','pie','cheese','butter','honeycake','cornbread','bpie','muffin','mocha','cocoacake','vpud'].filter(k=>GOODS[k]);
 function cafeSpec(){const R=tRng('cafe'),a=cafeGoods();return a[Math.floor(R()*a.length)]}
 const cafeLeft=()=>{const t=G.st.town||{};return CAFE_SPEC_MAX-(t.cafeDay===dayKey()?t.cafeN||0:0)};

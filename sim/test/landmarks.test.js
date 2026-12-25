@@ -89,7 +89,7 @@ test('gifts: capped, whole, kept, only for a site that stands; the last one star
   assert.strictEqual(s.st.gold, gold - 200000);
   fill(s, 'ore_iron'); assert.strictEqual(a.lmStage(), 'fund'); assert.strictEqual(s.st.landmark.end, 0);
   const site = s.st.deco.find((o) => o.k === 'lm_clock');
-  assert.ok(s.do('actRemoveDeco', site).ok); refused(s, 'unplaced', 'actLandmarkGive', 'ore_iron', 30);
+  assert.ok(s.do('actRemoveDeco', site).ok); refused(s, 'unplaced', 'actLandmarkGive', 'ore_iron', 30); assert.strictEqual(a.lmGives('ore_iron'), 0);
   assert.strictEqual(a.mustN(), 1, 'it has to stand again before Build mode closes');
   const back = s.do('actPlaceDeco', 'lm_clock', ...spot(s, 'lm_clock')); assert.ok(back.ok && back.from && !back.start);
   const r = s.do('actLandmarkGive', 'ore_iron', 30); assert.ok(r.ok && r.full);
@@ -126,6 +126,15 @@ test('Undo takes a site back only while nothing was given', () => {
   const s = farm(), r = start(s);
   assert.ok(s.do('actUnplaceDeco', r).ok); assert.strictEqual(s.st.landmark.id, null); assert.strictEqual(offer(s), 'clock');
   const r2 = start(s); assert.ok(s.do('actLandmarkGive', 'planks', 1).ok); refused(s, 'none', 'actUnplaceDeco', r2);
+});
+
+test('Remove takes an untouched site back, and its Undo brings it again; with a gift in it, it is stored', () => {
+  const s = farm(), a = s.api; start(s); const site = s.st.deco.find((o) => o.k === 'lm_clock');
+  const rc = s.do('actRemoveDeco', site); assert.ok(rc.ok); assert.strictEqual(rc.to, '');
+  assert.strictEqual(s.st.landmark.id, null); assert.strictEqual(a.storedN('lm_clock'), 0); assert.strictEqual(a.mustN(), 0); assert.strictEqual(offer(s), 'clock');
+  assert.ok(s.do('actRestoreDeco', rc).ok); assert.strictEqual(s.st.landmark.id, 'clock'); assert.deepStrictEqual(json(s.st.landmark.need), { gold: 200000, planks: 30, nails: 20, ore_copper: 40, ore_iron: 30 });
+  const again = s.do('actRemoveDeco', site); start(s); refused(s, 'none', 'actRestoreDeco', again); // a new site stands already
+  assert.ok(s.do('actLandmarkGive', 'gold', 20000).ok); assert.strictEqual(s.do('actRemoveDeco', s.st.deco.find((o) => o.k === 'lm_clock')).to, 'store'); assert.strictEqual(a.mustN(), 1); assert.strictEqual(s.st.landmark.g.gold, 20000);
 });
 
 test('a started one is never held up: later conditions and later prices do not touch it', () => {

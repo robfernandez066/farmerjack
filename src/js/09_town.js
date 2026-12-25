@@ -45,7 +45,7 @@ Object.assign(Farm.prototype,{
 });
 Object.assign(UI.prototype,{
   /* the first time she introduces herself; later her house just has a kind word */
-  openMayor(){const u=v=>this.u(v),N='#493126',GH=u(44),hi=!mayorMet(),PW=u(76),pw=Math.min(this.W-u(16),u(380)),line=hi?(mayorHome()?"Hello, neighbor! The town square is moving to your farm.":"What a lovely farm! May I move in next door?"):lmNews()?lmNext().say||`We could use a ${lmNext().name}!`:MAYOR_LINES[this.mayorN=((this.mayorN??-1)+1)%MAYOR_LINES.length];
+  openMayor(){const u=v=>this.u(v),N='#493126',GH=u(44),hi=!mayorMet(),PW=u(76),pw=Math.min(this.W-u(16),u(380)),line=hi?(mayorHome()?"Hello, neighbor! The town square is moving to your farm.":"What a lovely farm! May I move in next door?"):lmNews()?lmNext().say:MAYOR_LINES[this.mayorN=((this.mayorN??-1)+1)%MAYOR_LINES.length];
     const sayT=()=>this.txt(0,0,line,16,N,{ox:0,align:'left',wrap:pw-u(24)-PW-u(34)}),t0=sayT(),qh=Math.max(PW+u(16),t0.height+u(20));t0.destroy();let c0=null;
     /* her ways into the hall's panel and the landmarks' */const btns=hi?[]:[...(G.st.hall?[['Grange Hall',hallTakes()||hallReady(),()=>this.openHall()]]:[]),...(this.lmAny()?[['Landmarks',false,()=>this.openLandmark()]]:[])];if(!hi&&actLandmarkTold().ok){save();G.farm.townFx()}
     const go=()=>{if(this.modal!==c0)return;const r=actMeetMayor();this.tapGuard();this.closeModal(true);if(!r.ok)return;gIs('mayor')||gStart('mayor');/* another hint is on: hers waits its turn, and its first step is done already */gEv('mayor',this);save();G.farm.mayorIn(r.first)};

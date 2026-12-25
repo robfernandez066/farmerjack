@@ -212,12 +212,13 @@ function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why
   if(storedN(k)){const L=st.store;let i=L.length-1;while(L[i].k!==k)i--;const o=L.splice(i,1)[0],from=[o.c,o.r];o.c=c;o.r=r;delete o.opt/* it counts again (actPutBack) */;st.deco.push(o);return{ok:true,o,d,cost:0,planks:0,lost:d.sprk?clearPlot(c,r):null,from}}
   const cost=decoCost(d);if(st.gold<cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
   if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};if(d.k==='loom')o.v=2;/* nothing to move to a Tailor (tailorMigrate) */st.deco.push(o);const lost=d.sprk?clearPlot(c,r):null;
-  if(L)st.landmark={done:{},...st.landmark,id:L.id,need:lmCost(L),g:{},end:0};return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost,...(L?{start:L.id}:{})}}
+  if(L)lmOn(L.id,lmCost(L));return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost,...(L?{start:L.id}:{})}}
 /* Undo of a placement: rc is what actPlaceDeco gave. A stored piece goes back into storage, a bought one gives back what it cost. */
 function actUnplaceDeco(rc){return rc&&rc.ok&&!rc.back&&G.st.deco.includes(rc.o)&&(!rc.start||lmFresh(rc.start))?unplace(rc):{ok:false,why:'none'}}
-/* a landmark's site with nothing given yet: only then can Undo take it off again */
-const lmFresh=id=>lmSt().id===id&&!lmSt().end&&!Object.keys(lmSt().g).length;
-function unplace(rc){const st=G.st,{o,d}=rc;if(rc.start)Object.assign(st.landmark,{id:null,need:null,g:{}});st.deco.splice(st.deco.indexOf(o),1);rc.back=1;if(rc.from)toStore(o,rc.from);else if(d.fest)st.festOwn[d.k]=(st.festOwn[d.k]||0)+1;else{st.gold+=rc.cost;st.lum.planks+=rc.planks}return{ok:true,o,d,gold:rc.cost,planks:rc.planks}}
+/* a landmark's site with nothing given yet: only then can the player take it back (Undo, or Remove in Build mode). lmOn starts a landmark at this price, lmOff ends it and returns its price */
+const lmFresh=id=>lmSt().id===id&&!lmSt().end&&!Object.keys(lmSt().g).length,
+  lmOn=(id,need)=>{const st=G.st;st.landmark={done:{},...st.landmark,id,need,g:{},end:0}},lmOff=()=>{const m=G.st.landmark,need=m.need;Object.assign(m,{id:null,need:null,g:{}});return need};
+function unplace(rc){const st=G.st,{o,d}=rc;if(rc.start)lmOff();st.deco.splice(st.deco.indexOf(o),1);rc.back=1;if(rc.from)toStore(o,rc.from);else if(d.fest)st.festOwn[d.k]=(st.festOwn[d.k]||0)+1;else{st.gold+=rc.cost;st.lum.planks+=rc.planks}return{ok:true,o,d,gold:rc.cost,planks:rc.planks}}
 /* put piece o in storage; at = the tile it remembers (the one it stood on) */
 function toStore(o,at){if(at){o.c=at[0];o.r=at[1]}(G.st.store=G.st.store||[]).push(o)}
 /* ---- laying many at once with one drag (Rob, Dec 23). What a drag can lay: one tile, one fixed price, no limit. Everything whose price climbs or that
@@ -243,15 +244,16 @@ function actMoveDeco(o,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'lock
 function actMoveNat(d,c,r){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!d||!DECOR.includes(d)||!(natKind(d) in CLEAR_COST))return{ok:false,why:'unknown'};
   if(Math.floor(d.x/T)===c&&Math.floor(d.y/T)===r)return{ok:false,why:'same'};if(!natFree(d,c,r))return{ok:false,why:'blocked'};(st.moved=st.moved||{})[d.id]=[c,r];[d.x,d.y]=natXY(d,c,r);return{ok:true}}
 /* Take a placed piece away (Rob, Dec 23): what the player bought goes into storage with all it holds, and pays nothing back. The result is the receipt actRestoreDeco needs to undo it. */
-function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};const d=decoOf(o.k);if(mustDeco(o))layMark();return{ok:true,o,d,at:[o.c,o.r],to:lift(o)}}
+function actRemoveDeco(o){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};const d=decoOf(o.k);/* a landmark's site with nothing given yet is not stored but taken back: the landmark is on offer again */if(d.lm&&lmFresh(d.lm)){st.deco.splice(st.deco.indexOf(o),1);return{ok:true,o,d,at:[o.c,o.r],to:'',need:lmOff()}}
+  if(mustDeco(o))layMark();return{ok:true,o,d,at:[o.c,o.r],to:lift(o)}}
 /* off the farm: 'store', 'fest' (the prizes' own stock) or '' (free pieces are simply gone) */
 function lift(o){const st=G.st,d=decoOf(o.k);st.deco.splice(st.deco.indexOf(o),1);if(d.fest){(st.festOwn=st.festOwn||{})[d.k]=(st.festOwn[d.k]||0)+1;return'fest'}if(!canStore(d))return'';if(bigPiece(d)){(st.bTop=st.bTop||{})[o.k]=Math.max(st.bTop[o.k]||0,bBest(o.k),(o.lv||0)+1)}/* the Blue Ribbon Book keeps what it reached */toStore(o);return'store'}
 /* Undo of a removal: the piece goes back to where it stood. rc is the result actRemoveDeco gave. */
-const canBack=rc=>!!rc&&rc.ok&&!rc.back&&!G.st.deco.includes(rc.o)&&(rc.to==='store'?(G.st.store||[]).includes(rc.o):rc.to!=='fest'||(G.st.festOwn||{})[rc.d.k]>0);
+const canBack=rc=>!!rc&&rc.ok&&!rc.back&&!G.st.deco.includes(rc.o)&&!(rc.need&&(lmCur()||(lmNext()||{}).id!==rc.d.lm))&&(rc.to==='store'?(G.st.store||[]).includes(rc.o):rc.to!=='fest'||(G.st.festOwn||{})[rc.d.k]>0);
 function actRestoreDeco(rc){const st=G.st;if(!canBack(rc))return{ok:false,why:'none'};if(!backFree(rc))return{ok:false,why:'blocked'};putBack(rc);return{ok:true,o:rc.o}}
 /* its old tile is free (for a sprinkler: with nothing growing on it) */
 const backFree=rc=>tileFree(...rc.at,rc.d)&&!(rc.d.sprk&&(plotAt(...rc.at)||{}).crop);
-function putBack(rc){const st=G.st,{o,d}=rc;if(rc.to==='store')st.store.splice(st.store.indexOf(o),1);else if(rc.to==='fest')st.festOwn[d.k]--;[o.c,o.r]=rc.at;st.deco.push(o);if(d.sprk)clearPlot(o.c,o.r);rc.back=1}
+function putBack(rc){const st=G.st,{o,d}=rc;if(rc.to==='store')st.store.splice(st.store.indexOf(o),1);else if(rc.to==='fest')st.festOwn[d.k]--;[o.c,o.r]=rc.at;st.deco.push(o);if(rc.need)lmOn(d.lm,rc.need);if(d.sprk)clearPlot(o.c,o.r);rc.back=1}
 /* A building goes into storage: it keeps working, and must be placed again (actPlaceBuilding) before Build mode closes. The farmhouse, the bin and the town pieces too. */
 function actStoreBuilding(k){const st=G.st;if(st.tut<99)return{ok:false,why:'locked'};if(BSTAY[k])return{ok:false,why:'stays'};const b=bList().find(x=>x[0]===k);if(!b)return{ok:false,why:'unbuilt'};layMark();(st.away=st.away||{})[k]=[b[1],b[2]];applyBpos();return{ok:true,k,from:st.away[k]}}
 /* Undo of actPlaceBuilding for one from storage: back into it, with the place it remembers */

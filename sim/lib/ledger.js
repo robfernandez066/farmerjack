@@ -309,8 +309,9 @@ const LEDGER = {
     const wet = (s) => s.plots.filter((p) => p.crop && p.w).length;
     return { delta: STILL, out: wet(st) - wet(prev) === res.plots.length ? [] : [`sprinklers watered ${wet(st) - wet(prev)} plots, the action says ${res.plots.length}`] };
   },
-  actRemoveDeco: ({ a, prev, st, res }) => taken(a, prev, st, [res]),
-  actRestoreDeco: ({ a, prev, st, args: [rc] }) => taken(a, st, prev, [rc], 1),
+  // a landmark's site with nothing given is taken back instead of stored: the landmark is on offer again
+  actRemoveDeco: ({ a, prev, st, res }) => (!res.need ? taken(a, prev, st, [res]) : { delta: [...STILL, ['deco.length', -1]], out: [...stock(prev, st, res.o.k, 0), ...(!Object.keys(prev.landmark.g).length && !prev.landmark.end && !st.landmark.id ? [] : ['a landmark with gifts in it was taken back'])] }),
+  actRestoreDeco: ({ a, prev, st, args: [rc] }) => (!rc.need ? taken(a, st, prev, [rc], 1) : { delta: [...STILL, ['deco.length', 1]], out: [...stock(prev, st, rc.o.k, 0), ...(!prev.landmark.id && st.landmark.id === rc.d.lm && !Object.keys(st.landmark.g).length ? [] : ['a site came back wrong'])] }),
   actUpgrade: ({ a, prev, st, args: [k, o] }) => {
     let path, T, x0;
     if (k === 'deco') {
