@@ -543,7 +543,7 @@ Object.assign(CASES, {
   },
   'tackle-buy-refused': { pre: POND_PRE(90), scene: 'fish', run: `__G.fui.buyTackle('bob_acorn')` },
   'tackle-take-off': {
-    pre: (s) => { POND_PRE(0)(s); s.tackle = { own: { bob_acorn: true, rod_fern: true }, on: { bob: 'bob_acorn', rod: 'rod_fern' } }; }, scene: 'fish',
+    pre: (s) => { POND_PRE(0)(s); s.tackle = { own: { bob_acorn: true, rod_bamboo: true }, on: { bob: 'bob_acorn', rod: 'rod_bamboo' } }; }, scene: 'fish',
     steps: [{ eval: `__G.fui.openMonger('tackle')` }, { wait: 400 }, { click: 'Remove', nth: 0 }],
   },
   'mount-buy-refused': { pre: POND_PRE(100), scene: 'fish', run: `__G.fui.buyMount('koi')` },
