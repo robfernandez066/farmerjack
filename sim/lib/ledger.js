@@ -374,6 +374,11 @@ const LEDGER = {
     if (!now[k] || Object.keys(now).length !== Object.keys(had).length + 1) out.push(`stocking ${k} changed other fish`);
     return { delta: [...STILL, ['fish.tok', -c], [`fish.bag.${k}`, 0]], out };
   },
+  /* A mounted fish: tokens for one more piece of decor, only for a kind already caught */
+  actBuyMount: ({ a, prev, args: [k], res }) => {
+    const c = a.MOUNT_COST[a.FISH[k].r];
+    return { delta: [...STILL, ['fish.tok', -c], [`festOwn.mount_${k}`, 1], [`fish.bag.${k}`, 0], ['deco.length', 0]], out: [...(res.tok === c ? [] : [`mounting ${k} paid ${res.tok} tokens, table says ${c}`]), ...(num(prev, `fish.log.${k}`) > 0 ? [] : [`${k} mounted before it was caught`])] };
+  },
   actPondMode: () => ({ delta: [...STILL, ['fish.tok', 0]] }),
   actPondPick: () => ({ delta: [...STILL, ['fish.tok', 0]] }),
   actClaimJournal: ({ a, prev, st, args: [k] }) => {

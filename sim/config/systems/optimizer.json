@@ -176,10 +176,11 @@
       "goldReserve": 5000
     },
     "pond": {
-      "_about": "The stocked farm pond (looks only, fishing tokens only): visitChance = chance per session at the pond to look at it; buys the cheapest caught kinds first, at most kindsPerVisit, keeping tokenReserve tokens; afterGear = only once every rod and boost is bought.",
+      "_about": "The stocked farm pond (looks only, fishing tokens only): visitChance = chance per session at the pond to look at it; buys the cheapest caught kinds first, at most kindsPerVisit, keeping tokenReserve tokens; afterGear = only once every rod and boost is bought. With every caught kind stocked, buys at most mountsPerVisit mounted fish, one of each kind.",
       "visitChance": 1,
       "afterGear": true,
       "kindsPerVisit": 2,
+      "mountsPerVisit": 1,
       "tokenReserve": 0
     }
   },

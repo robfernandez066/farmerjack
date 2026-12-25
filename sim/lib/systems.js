@@ -92,7 +92,7 @@ function checkSystems(f, id) {
   { const y = S.study || {}; if (!['cheapest', 'row'].includes(y.pick)) errs.push(`systems ${id}: study.pick must be cheapest or row`); if (!(Array.isArray(y.order) && [...y.order].sort().join() === 'crops,harvest,orders')) errs.push(`systems ${id}: study.order must list crops, harvest, orders`); }
   nn('drive', 'goldReserve', 'extraPerWeek');
   { const t = (f.trial || {}).landmark || {}; if (!p01(t.visitChance)) errs.push(`systems ${id}: landmark.visitChance must be 0..1`); if (typeof t.early !== 'boolean') errs.push(`systems ${id}: landmark.early must be true or false`); if (!(Number.isInteger(t.goldReserve) && t.goldReserve >= 0)) errs.push(`systems ${id}: landmark.goldReserve must be a whole number >= 0`); }
-  nn('pond', 'tokenReserve', 'kindsPerVisit'); tf('pond', 'afterGear');
+  nn('pond', 'tokenReserve', 'kindsPerVisit', 'mountsPerVisit'); tf('pond', 'afterGear');
   require('./config').scanSettings(f, `systems ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));
   return f;

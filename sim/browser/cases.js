@@ -533,6 +533,11 @@ Object.assign(CASES, {
     pre: POND_PRE(200), scene: 'fish',
     steps: [{ eval: `__G.fui.openMonger('pond')` }, { wait: 400 }, { eval: TAP('/^50$/').replace('__G.ui.modal', '__G.fui.modal') }],
   },
+  'mount-buy': {
+    pre: POND_PRE(200), scene: 'fish',
+    steps: [{ eval: `__G.fui.openMonger('mount')` }, { wait: 400 }, { eval: TAP('/^40$/').replace('__G.ui.modal', '__G.fui.modal') }],
+  },
+  'mount-buy-refused': { pre: POND_PRE(100), scene: 'fish', run: `__G.fui.buyMount('koi')` },
   'pond-stock-refused': { pre: POND_PRE(20), scene: 'fish', run: `__G.fui.stockFish('perch')` },
   'pond-pick-fish': {
     pre: (s) => { POND_PRE(0)(s); s.pondFish = { unlocked: { perch: true, koi: true }, displayMode: 'auto', selected: [] }; }, scene: 'fish',
@@ -1287,6 +1292,8 @@ const NODE = {
   'monger-buy-boost-refused': (a) => a.actBuyBoost('friendly'),
   'journal-claim': (a) => a.actClaimJournal('perch'),
   'pond-stock': (a) => a.actStockFish('perch'),
+  'mount-buy': (a) => a.actBuyMount('perch'),
+  'mount-buy-refused': (a) => a.actBuyMount('koi'),
   'pond-stock-refused': (a) => a.actStockFish('perch'),
   'pond-pick-fish': (a) => [a.actPondMode('custom'), a.actPondPick('perch', false)],
   'town-board-give-complete': (a) => a.actBoardGive(),

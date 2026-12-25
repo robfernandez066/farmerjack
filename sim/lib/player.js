@@ -743,6 +743,15 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       if (!r.ok) break;
       add(tally, 'pondKinds', 1); add(tally, 'pondTokens', r.tok); mark('firstPondFish'); if (tally.pondKinds === Object.keys(a.FISH).length) mark('pondFull');
     }
+    // then one mounted fish of each kind, kept to be placed (looks only, so placing them costs the player nothing that counts)
+    if (a.pondOwn().length < Object.keys(a.FISH).filter((k) => f.log[k] > 0).length) return;
+    const M = Object.keys(a.FISH).filter((k) => f.log[k] > 0 && !a.mountN(k)).sort((x, y) => a.mountCost(x) - a.mountCost(y));
+    for (const k of M.slice(0, B.mountsPerVisit)) {
+      if (budget <= (cost.menuOpenSeconds + cost.tapSeconds) * SEC || f.tok - a.mountCost(k) < B.tokenReserve) break;
+      const r = must('actBuyMount', menu('pond') + cost.tapSeconds, k);
+      if (!r.ok) break;
+      add(tally, 'mounts', 1); add(tally, 'mountTokens', r.tok);
+    }
   }
 
   /* ---------- Phase 3A: the town's board, shop and well (one trip a session; location-independent rules) ----------
@@ -1526,7 +1535,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     metrics.landmarksDone = Object.keys((S.landmark || {}).done || {}).length;
     metrics.landmarkGold = spent.landmarks || 0;
   }
-  if (sys.pond) Object.assign(metrics, { pondKinds: tally.pondKinds || 0, pondTokens: tally.pondTokens || 0, fishTokensLeft: S.fish.tok, pondFullDay: m('pondFull', 'day') });
+  if (sys.pond) Object.assign(metrics, { pondKinds: tally.pondKinds || 0, pondTokens: tally.pondTokens || 0, mounts: tally.mounts || 0, mountTokens: tally.mountTokens || 0, fishTokensLeft: S.fish.tok, pondFullDay: m('pondFull', 'day') });
   if (sys.land) {
     metrics.landParcels = (S.land || []).length;
     a.LAND.forEach((_, i) => { metrics[`land${i + 1}Day`] = m(`land${i + 1}`, 'day'); });
