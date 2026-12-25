@@ -24,7 +24,7 @@ const EPS = 1e-6;
 /* Save fields that are bookkeeping, not gameplay. The game rewrites them on its own (12_boot.js stores `seen`, the
    last-seen time for the welcome-back recap, every 5 seconds), so a refused action may touch them. Anything else
    changing on a refused action is an unauthorised gameplay change. Keep this list short and justified. */
-const METADATA_PATHS = ['seen', 'tatIn', 'bpos.tatters']; // the last two: Tatters turns up by himself on the open farm (09c_tatters.js), only for show
+const METADATA_PATHS = ['seen', 'tatIn', 'bpos.tatters', 'larkIn', 'bpos.lark', 'heard', 'song']; // all but the first: Tatters and Lark turn up by themselves on the open farm (09c_tatters.js, 09d_lark.js), only for show
 const isMetadata = (path) => METADATA_PATHS.some((m) => path === m || path.startsWith(m + '.'));
 
 /* Daily rollover: the first time a panel opens on a new ET day, shopDaily/fishDaily/lumDaily (03_state.js) stamp the
