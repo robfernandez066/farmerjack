@@ -23,14 +23,14 @@ function world(o = {}) {
   const w = { walls: new Set(), t: 0, season: 0, day: 100, music: true, ...o }, inside = (c, r) => c >= 0 && r >= 0 && c < 20 && r < 20;
   class Farm {} class UI {}
   const G = { st: { tut: 99, level: 5, sd0: 100, ...(o.st || {}) }, ui: {}, deco: null }; w.G = G;
-  const spr = () => { const s = { alpha: 1, frame: { name: 0 } }; ['setScale', 'setOrigin', 'setDepth', 'setInteractive', 'on'].forEach((k) => { s[k] = () => s; });
+  const spr = (x, y) => { const s = { x, y, active: true, alpha: 1, frame: { name: 0 } }; ['setScale', 'setOrigin', 'setDepth', 'setInteractive', 'on'].forEach((k) => { s[k] = () => s; });
     s.setAlpha = (a) => { s.alpha = a; return s; }; s.setPosition = (x, y) => { s.x = x; s.y = y; return s; }; s.setFrame = (n) => { s.frame.name = n; return s; }; s.destroy = () => {}; return s; };
   const env = { Farm, UI, G, T: 16, SEASONS, landIn: inside, mailN: () => 0, bCell: (k, x, y) => (k === 'lark' ? [Math.floor(x / 16), Math.floor(y / 16)] : [2, 2]), bAt: (k, c, r) => [c * 16 + 8, r * 16 + 11], manyTiles: (f) => f(),
     nearTile: () => null, HOME_X: 0, HOME_Y: 0, BDEF: { lark: [152, 155] }, SEASON_UNLOCK: 5, larkOn: () => !!G.st.larkIn, SEASON_DAYS: 7, dayIdx: () => w.day, sdIdx: () => w.day - G.st.sd0, seasonIdx: (d = w.day) => (w.season + Math.floor((d - w.day) / 7) + 4) % 4, gEv() {}, save() {}, castShade() {}, autoSpot: () => [9, 9],
     Snd: { playing: () => w.music }, Phaser: { Geom: { Rectangle: class { static Contains() {} } } } };
   new Function(...Object.keys(env), read('09b_mail.js') + read('09d_lark.js'))(...Object.values(env));
   const free = (c, r) => inside(c, r) && !w.walls.has(`${c},${r}`) && !(G.st.larkIn && c === 9 && r === 9);
-  w.farm = Object.assign(new Farm(), { time: { get now() { return w.t; } }, tweens: { add(x) { if (x.onComplete) x.onComplete(); } }, add: { image: spr, ellipse: spr }, fmCR: () => [0, 0], fmTile: free, dashTile: () => [2, 2] });
+  w.farm = Object.assign(new Farm(), { time: { get now() { return w.t; } }, tweens: { add(x) { if (x.onComplete) x.onComplete(); } }, add: { image: spr, ellipse: spr }, fmCR: () => [0, 0], fmTile: free, dashTile: () => [2, 2], lmStageAt: () => w.stage || null });
   w.on = () => w.farm.buildLark();
   w.redraw = () => { const f = w.farm; f.larkWas = f.lark; f.lark = f.larkSpr = null; f.buildLark(); };
   w.run = (ms, each) => { for (let i = 0; i < ms; i += 50) { w.t += 50; if (w.t % 250 === 0) w.farm.larkTick(); w.farm.larkStep(50); assert.ok(!(w.farm.lark && w.farm.larkSpr)); if (each) each(w.farm.lark); } };
@@ -92,4 +92,10 @@ test('the song follows the season until one is picked; the mine keeps its own; a
 test('with music files: a pick without a file gives way to the season that has one', () => {
   const st = { song: 'fall' }, w = sound(st, 1); w.S.musMan = { farm_summer: 'a.ogg' }; assert.strictEqual(w.S.musSlot(), 'farm_summer');
   w.S.musMan.farm_fall = 'b.ogg'; assert.strictEqual(w.S.musSlot(), 'farm_fall'); w.S.musBufs = { farm_fall: false }; assert.strictEqual(w.S.musSlot(), 'farm_summer');
+});
+
+test('with a finished Bandstand he plays there in the evening and goes back to his stump', () => {
+  const w = world({ st: { larkIn: 1 } }), at = () => [w.farm.larkSpr.x, w.farm.larkSpr.y, w.farm.larkSpr.alpha]; w.on(); assert.deepStrictEqual(at(), [152, 155, 1]);
+  w.stage = [40, 60, 61]; w.run(1000); assert.deepStrictEqual(at(), [40, 60, 1]); w.redraw(); assert.deepStrictEqual(at(), [40, 60, 1]);
+  w.stage = null; w.run(1000); assert.deepStrictEqual(at(), [152, 155, 1]);
 });

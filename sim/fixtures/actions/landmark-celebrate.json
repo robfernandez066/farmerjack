@@ -1,8 +1,7 @@
 {
  "case": "landmark-celebrate",
- "src": "138eeb50fed0",
+ "src": "bdde017612a7",
  "pre": "(s) => {\n  Object.assign(s, { level: 26, xp: 0, gold: 300000, made: { ...(s.made || {}), jam: 1 }, home: { ...(s.home || {}), tier: 4 }, land: ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'], study: { n: { crops: 6, harvest: 6, orders: 6 } } });\n  s.hall = { cur: 5, g: 0, it: {}, end: 0, done: { rose: 1, pip: 1, walt: 1, fern: 1, bruno: 1 }, fest: 1, claimed: 1 };\n  if (m) { s.landmark = JSON.parse(JSON.stringify(m)); s.deco = (s.deco || []).concat({ k: 'lm_clock', c: 22, r: 24 }); }\n}",
- "setup": "__G.lmTest={\"clock\":{\"ore_copper\":40,\"ore_iron\":30}}",
  "steps": [
   {
    "eval": "__G.ui.openLandmark()"
@@ -39,8 +38,8 @@
       "gold": 200000,
       "planks": 30,
       "nails": 20,
-      "ore_copper": 40,
-      "ore_iron": 30
+      "ore_copper": 20,
+      "ore_iron": 10
      },
      "after": null
     },
@@ -58,11 +57,11 @@
     },
     {
      "path": "landmark.g.ore_copper",
-     "before": 40
+     "before": 20
     },
     {
      "path": "landmark.g.ore_iron",
-     "before": 30
+     "before": 10
     },
     {
      "path": "landmark.end",
@@ -99,8 +98,8 @@
       "gold": 200000,
       "planks": 30,
       "nails": 20,
-      "ore_copper": 40,
-      "ore_iron": 30
+      "ore_copper": 20,
+      "ore_iron": 10
      },
      "after": null
     },
@@ -118,11 +117,11 @@
     },
     {
      "path": "landmark.g.ore_copper",
-     "before": 40
+     "before": 20
     },
     {
      "path": "landmark.g.ore_iron",
-     "before": 30
+     "before": 10
     },
     {
      "path": "landmark.end",
@@ -159,8 +158,8 @@
       "gold": 200000,
       "planks": 30,
       "nails": 20,
-      "ore_copper": 40,
-      "ore_iron": 30
+      "ore_copper": 20,
+      "ore_iron": 10
      },
      "after": null
     },
@@ -178,11 +177,11 @@
     },
     {
      "path": "landmark.g.ore_copper",
-     "before": 40
+     "before": 20
     },
     {
      "path": "landmark.g.ore_iron",
-     "before": 30
+     "before": 10
     },
     {
      "path": "landmark.end",

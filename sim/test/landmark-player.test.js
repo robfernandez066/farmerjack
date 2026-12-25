@@ -1,5 +1,5 @@
 'use strict';
-/* The simulated players and the town landmarks (`landmark` in lib/systems.js: a trial, not released). The farm starts with its big projects done. */
+/* The simulated players and the town landmarks (`landmark` in lib/systems.js: a trial, only in runs that name it). The farm starts with its big projects done. */
 const test = require('node:test');
 const assert = require('node:assert');
 const { postTut } = require('./helpers');

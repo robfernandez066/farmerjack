@@ -2,7 +2,8 @@
 /* Rob's fiddler (Dec 24). He sits on his stump by the farmhouse and plays; tapped, he offers the songs of the seasons the player has been in, and "follow the seasons".
    He orders like the other villagers (09e_own_orders.js). He walks in once, when the farm has been in a second season: st.larkIn = he is here, st.bpos.lark = his stump, a piece that can be moved
    but never put away (BSTAY). st.heard = the seasons so far; st.song = the season whose song plays, none = follow the seasons (songIdx in 02_sound.js).
-   larkSpr = him on the stump (the stump is part of that picture). lark = him walking in. Never both. */
+   larkSpr = him on the stump (the stump is part of that picture). lark = him walking in. Never both.
+   With a finished Bandstand on the farm he plays there in the evening (lmStageAt, 09h_landmarks.js); in Build mode he is always at his own place. */
 const LARK_SP=40/* pixels a second */,LARK_BOW=460/* one stroke, ms */;
 Object.assign(Farm.prototype,{
   buildLark(){const was=this.larkWas;this.larkWas=null;this.larkT0=this.time.now+2500;this.larkOpen(was)},
@@ -19,7 +20,8 @@ Object.assign(Farm.prototype,{
   /* the farm comes into view (he is on his stump), or was drawn again while he walked in (was = him before that) */
   larkOpen(was){if(this.lark)this.larkGone();this.larkHear();if(!larkOn()){if(!this.larkDue()||G.deco)return;const at=this.larkSpot();if(!at||this.dashWay(...at,true))return;/* no way in from outside: he is simply there */this.larkSettle(at)}
     if(was){const v=this.larkMake(was.x,was.y);v.from=was.from;v.spr.setAlpha(was.spr.alpha);this.larkRoute(v)}else this.larkSit()},
-  larkSit(){if(this.larkSpr)return;const [x,y]=bAt('lark',...this.larkHome()),s=this.larkSpr=this.add.image(x,y,'larkP51',0).setScale(.5).setOrigin(.5,1).setDepth(y);castShade(this,s);
+  larkPlace(){const [x,y]=bAt('lark',...this.larkHome());return this.lmStageAt()||[x,y,y]},
+  larkSit(){if(this.larkSpr)return;const [x,y,z]=this.larkPlace(),s=this.larkSpr=this.add.image(x,y,'larkP51',0).setScale(.5).setOrigin(.5,1).setDepth(z);castShade(this,s);
     s.setInteractive(new Phaser.Geom.Rectangle(-6,0,44,52),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('lark',()=>{haptic();G.ui.songOpen()})})},
   larkMake(x,y){const s=this.add.image(x,y+1,'lark51',0).setScale(.5).setOrigin(.5,1).setDepth(y);return this.lark={x,y,spr:s,sh:this.add.ellipse(x,y,10,3,0x000000,.22).setDepth(-4000),path:[],ft:0,rest:0,miss:0}},
   larkGone(){const v=this.lark;this.lark=null;if(v){v.spr.destroy();v.sh.destroy()}},
@@ -32,7 +34,10 @@ Object.assign(Farm.prototype,{
     if(++v.miss<3){v.rest=this.time.now+1500;return}/* walled off */v.fade=1;this.tweens.add({targets:[v.spr,v.sh],alpha:0,duration:500,onComplete:()=>{if(this.lark!==v)return;this.larkGone();this.larkSit()}})},
   larkReady(){return larkOn()&&!!this.larkSpr},
   larkAt(){const s=this.larkSpr;return s?[s.x,s.y-18]:null},
-  larkTick(){this.larkHear();if(!larkOn()&&this.larkDue()&&this.time.now>this.larkT0&&!G.deco&&!G.ui.modal&&!this.moving)this.larkCome()},
+  /* to the bandstand and back: he fades out here and in there */
+  larkShift(){const s=this.larkSpr;if(!s||s.going||this.moving)return;const [x,y]=this.larkPlace();if(s.x===x&&s.y===y)return;s.going=1;
+    this.tweens.add({targets:s,alpha:0,duration:400,onComplete:()=>{if(!s.active)return;const [X,Y,z]=this.larkPlace();s.setPosition(X,Y).setDepth(z);this.tweens.add({targets:s,alpha:1,duration:400,onComplete:()=>s.going=0})}})},
+  larkTick(){this.larkHear();this.larkShift();if(!larkOn()&&this.larkDue()&&this.time.now>this.larkT0&&!G.deco&&!G.ui.modal&&!this.moving)this.larkCome()},
   larkStep(dt){const v=this.lark,t=this.time.now;
     /* he plays while music can be heard: two strokes over and over, now and then with a tapping foot and a nod */
     if(!v){const s=this.larkSpr;if(!s)return;let f=0;if(t<(this.larkNod||0))f=3;else if(Snd.playing()){const n=Math.floor(t/LARK_BOW);f=n%2+(n%24>=16?2:0)}if(s.frame.name!==f)s.setFrame(f);return}
