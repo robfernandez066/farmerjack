@@ -25,8 +25,8 @@ const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
    Add a phase's ids here when Rob gives its final approval. */
 const APPROVED = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'comm', 'ped',
   'sprk', 'comp', 'hive', 'fruit', 'gh', 'sheep',
-  'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'drive']; // Phase 3A (Rob, Dec 21 11am ET) + 3B (Rob, Dec 21 6pm ET) + 3C (Rob, Dec 22 8am ET) + 3D (Rob, Dec 22 11am ET)
-  // + the Grange Hall (Rob, Dec 22 11am ET) and the daily free nail (Rob, Dec 22 7pm ET) + the weekly Harvest Drive (Rob, Dec 23 10am ET)
+  'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'drive', 'study']; // Phase 3A (Rob, Dec 21 11am ET) + 3B (Rob, Dec 21 6pm ET) + 3C (Rob, Dec 22 8am ET) + 3D (Rob, Dec 22 11am ET)
+  // + the Grange Hall (Rob, Dec 22 11am ET) and the daily free nail (Rob, Dec 22 7pm ET) + the weekly Harvest Drive (Rob, Dec 23 10am ET) + the research desk (Rob, Dec 24 5:49pm ET)
 
 /* 'none' | 'all' | 'approved' | 'approved,<new ids>' | 'board,well' | ['board'] -> sorted list of system ids (unknown ids throw). */
 function parseSystems(v) {
