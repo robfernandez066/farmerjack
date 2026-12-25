@@ -216,11 +216,11 @@ const FR_GIFTS={
   florist:[{gold:120,t:'For the lovely carrots!'},{seeds:{carrot:10},t:'Carrots make bouquets so cheerful.'},{gold:250,t:'My shop has never looked better.'},{seeds:{strawberry:4},t:'Strawberry seeds! Sweet things for a sweet friend.'},{gold:600,xp:120,t:'You make the whole valley bloom.'}],
   baker:[{items:{bread:1},t:'A loaf fresh from my oven!'},{gold:200,t:'Business is good, thanks to you.'},{recipe:'pie',t:'My Pumpkin Pie recipe. Bake it in your Bakery!'},{gold:400,items:{bread:2},t:'Two loaves, still warm.'},{gold:800,xp:150,t:'Mon ami, you are the best farmer in the valley!'}],
   /* The new ones: the size of Fern's gifts. What Tatters writes is what lies in the envelope: he doesn't talk */
-  dash:[{seeds:{strawberry:6},t:'These fell out of my bag. Finders keepers!'},{gold:120,t:'Tips! I\'m sharing.'},{items:{bread:2},t:'Still warm. I ran.'},{gold:250,t:'Best stop on my route.'},{gold:600,xp:120,t:'You\'re my favourite address.'}],
+  dash:[{seeds:{strawberry:6},t:'These fell out of my bag. Finders keepers!'},{gold:120,t:'Tips! I\'m sharing.'},{items:{bread:2},t:'Still warm. I ran.'},{gold:250,t:'Best stop on my route.'},{gold:600,xp:120,t:'You\'re my favorite address.'}],
   tatters:[{seeds:{corn:10},t:'A handful of seeds, wrapped in a leaf.'},{gold:120,t:'Coins in a knotted rag.'},{seeds:{pumpkin:4},t:'Seeds, and one crow feather.'},{gold:250,t:'A patched little purse.'},{gold:600,xp:120,t:'A straw heart, tied with twine.'}],
   lark:[{items:{cornbread:2},t:'Mm. Supper\'s on me.'},{gold:120,t:'For the tune you hummed.'},{gold:250,t:'Played at a wedding. Share and share.'},{items:{stew:2},t:'Still hot. Mind the pot.'},{gold:600,xp:120,t:'Mm. This farm sings.'}],
   vivi:[{gold:120,t:'For color, wherever you like.'},{seeds:{lavender:10},t:'Plant these where I can see them.'},{gold:250,t:'A sketch sold. Half is yours.'},{items:{soap:2},t:'It smells like the field.'},{gold:600,xp:120,t:'I painted your farm. It\'s my best one.'}],
-  quill:[{gold:120,t:'A small entry in your favour.'},{items:{honeycake:2},t:'Do try these. Exquisite.'},{gold:250,t:'For services to the record.'},{items:{coffee:2},t:'I could not finish a ledger without it.'},{gold:600,xp:120,t:'Recorded: one dear friend.'}]};
+  quill:[{gold:120,t:'A small entry in your favor.'},{items:{honeycake:2},t:'Do try these. Exquisite.'},{gold:250,t:'For services to the record.'},{items:{coffee:2},t:'I could not finish a ledger without it.'},{gold:600,xp:120,t:'Recorded: one dear friend.'}]};
 const frPts=id=>(G.st.friend&&G.st.friend[id])||0;
 const hearts=id=>{const p=frPts(id);let h=0;while(h<5&&p>=HEART_PTS[h])h++;return h};
 const learned=r=>(!RECIPES[r].learn||hearts(RECIPES[r].learn)>=3)&&(!RECIPES[r].lv||G.st.level>=RECIPES[r].lv);
@@ -1274,7 +1274,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261225060822';
+const FJ_BUILD='20261225072732';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -5329,6 +5329,9 @@ Object.assign(Farm.prototype,{
   quillCan(){const v=this.quill;return !!v&&(v.mode==='in'||v.mode==='idle')&&v.spr.alpha===1&&!G.deco&&!this.moving&&this.sys.isActive()},
   /* the Museum was moved, is back again, or something was put where he stands: he goes to his place */
   quillShift(v){if(!this.quillDue()||!(this.quillLost(v)||!this.quillFree(...this.quillCell(v))))return false;this.quillGoHome(v);return true},
+  /* the view goes gently closer to him, so the ribbon shows, and back to the player's own view (st.zoom, st.camX, st.camY) while he bows. That one stays the saved view all the while */
+  quillView(v){const c=this.cameras.main,go=(z,x,y,ms,then)=>{const p={z:c.zoom,x:c.scrollX+c.width/2,y:c.scrollY+c.height/2};this.tweens.add({targets:p,z,x,y,duration:ms,ease:'Sine.InOut',onUpdate:()=>{c.setZoom(p.z);c.centerOn(p.x,p.y)},onComplete:then})};
+    this.camMoved();go(Math.max(c.zoom,Math.min(c.zoom*2.5,G.z0*1.5)),v.x,v.y-14,700);this.time.delayedCall(2000,()=>go(this.zlim(G.z0*G.st.zoom),G.st.camX,G.st.camY,550,()=>this.fit()))},
   quillTick(){const v=this.quill;if(this.moving)return;
     if(!v){if(this.quillDue()&&this.time.now>this.quillT0&&!G.deco&&!G.ui.modal)this.quillCome();return}
     if(v.mode==='fade'||v.give)return;if(!this.quillDue()){if(v.mode!=='out'&&!G.deco)this.quillOut(v);return}
@@ -5352,9 +5355,9 @@ Object.assign(Farm.prototype,{
 });
 Object.assign(UI.prototype,{
   /* a prize was claimed: the panel makes way, Quill presents the ribbon and bows, then the panel comes back (then) with the prize in it. false = he is not there: nothing happens here */
-  quillGift(then){const F=G.farm,v=F.quill;if(!F.quillCan())return false;this.tapGuard();this.closeModal(true);v.base=0;v.give=1;F.quillPose(v,'ribbon',1900);F.panTo(v.x,v.y-14,null,450);/* the farm's clock: this scene starts anew when the screen turns */
+  quillGift(then){const F=G.farm,v=F.quill;if(!F.quillCan())return false;this.tapGuard();this.closeModal(true);v.base=0;v.give=1;F.quillPose(v,'ribbon',1900);F.quillView(v);/* the farm's clock: this scene starts anew when the screen turns */
     /* until the panel is back, no tap reaches the farm or the buttons */const z=this.add.zone(0,0,this.W,this.H).setOrigin(0).setDepth(999).setInteractive();z.guard=1;z.on('pointerdown',p=>p.__ui=p.downTime);this.time.delayedCall(2600,()=>z.destroy());
-    F.time.delayedCall(450,()=>{Snd.chime();if(F.quill===v)F.emSpark.explode(8,v.x,v.y-18)});
+    F.time.delayedCall(600,()=>{Snd.chime();if(F.quill===v)F.emSpark.explode(8,v.x,v.y-18)});
     F.time.delayedCall(1700,()=>{if(F.quill===v&&v.mode!=='out'&&v.mode!=='fade')F.quillPose(v,'bow',900)});
     F.time.delayedCall(2600,()=>{v.give=0;if(!this.modal&&!this.leaving&&!this.book&&!G.deco&&!F.moving&&this.sys.isActive()&&F.sys.isActive())then()});return true}
 });
