@@ -1261,7 +1261,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261225033530';
+const FJ_BUILD='20261225035822';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -3930,7 +3930,7 @@ class UI extends BaseUI{
         const mw=tut?W:W-g-dw,mx=x0+W-mw/2,on=ok||!!one,m=this.button(mx,y,mw,GH,{label:one?(crop(OL[0].crop)?'Plant ':'Get ')+ITEM(OL[0].crop).pl:'Give',size:16,style:on?'btnP':'btnD',color:on?G2:'#807765',pitch:1.2,onTap:once(one||(()=>this.fulfil()))});this.fitW(m.label,mw-u(16));m.enabled=on;if(!one)m.tutKey='give';this.giveBtn=m;c.add(m);
         /* opt-in rewarded ad: double the gold, capped per day (same cap with Ad-skip). Only there when the order can be given */
         if(adN||full){/* the stamp card: how full it is; a full one opens from here too */const cw=adN?u(86):W,aw=W-g-cw,ay=y+GH+u(7),sc=this.button(x0+W-cw/2,ay,cw,GH,{style:full?'btnA':'btnN',onTap:once(()=>this.openStamps())}),si=this.img(0,0,'icStamp',.32),sn=this.txt(0,-u(1),`${stamps()}/${STAMP_CARD}`,16,full?'#4a3324':N,{ox:0,num:true}),sw=si.displayWidth+u(5)+sn.width;si.x=-sw/2+si.displayWidth/2;sn.x=si.x+si.displayWidth/2+u(5);sc.add([si,sn]);sc.enabled=full;c.add(sc);if(!adN)return;
-          const ab=this.button(x0+aw/2,ay,aw,GH,{style:'btnAd',pitch:1.1,onTap:once(()=>{if(this.blocking)return;this.watchAd(()=>{if(this.modal===c)this.fulfil(AD_ORDER_MUL)})})}),C='#214b48',ic=this.img(0,0,ownSkip()?'coin':'tv',.32),t=this.ntxt(0,-u(1),`${ownSkip()?'Give for':'Watch ad:'} 2x gold`,16,C,{ox:0}),n=this.ntxt(aw/2-u(10),-u(1),adN+' left',14,C,{ox:1}),r=aw-u(22)-n.width,w=ic.displayWidth+u(8)+t.width;ic.x=-aw/2+u(10)+Math.max(0,(r-w)/2)+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(8);ab.add([ic,t,n]);c.add(ab)}}});
+          const ab=this.button(x0+aw/2,ay,aw,GH,{style:'btnAd',pitch:1.1,onTap:once(()=>{if(this.blocking)return;this.watchAd(()=>{if(this.modal===c)this.fulfil(AD_ORDER_MUL)})})}),C='#214b48',ic=this.img(0,0,ownSkip()?'coin':'tv',.32),t=this.ntxt(0,-u(1),`${ownSkip()?'Give for':'Watch ad:'} 2x gold`,16,C,{ox:0}),n=this.ntxt(aw/2-u(10),-u(1),adN+' left',14,C,{ox:1}),r=aw-u(22)-n.width;/* always a clear gap before the count */this.fitW(t,r-u(6)-ic.displayWidth-u(8));const w=ic.displayWidth+u(8)+t.displayWidth;ic.x=-aw/2+u(10)+Math.max(0,(r-w)/2)+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(8);ab.add([ic,t,n]);c.add(ab)}}});
     if(c&&!tut&&st.level>=FR_UNLOCK)c.add(this.heartRow(c.mw/2-u(102),-c.mh/2+u(HDR_H/2),hearts(o.who),.8));
     this.tutEvent('villagerTap')}
   /* Rob (Dec 21): pick an item, the slider starts at max, hit Sell. After a sale the next item is ready */
@@ -5517,7 +5517,7 @@ class FishUI extends BaseUI{
       for(let j=0;j<bd.costs.length;j++)o.L.add(this.add.rectangle(tx+u(6)+j*u(17),cy+u(35),u(12),u(10),j<rk?0x74a958:0xd9c39a).setStrokeStyle(Math.max(1,Q),0x6e5338));
       if(cost==null){o.L.add([this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Max',14,o.GR)]);return}
       if(f.deal===k)o.L.add(this.ntxt(o.r1-u(12),cy-u(33),'20% off today',14,o.GR,{ox:1}));this.tokBtn(o,bx,cy+u(10),bw,'',null,cost,f.tok>=cost,'boost:'+k+rk,()=>this.buyBoost(k))})}
-  buyBoost(k){const f=G.st.fish,r=actBuyBoost(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();haptic(12);this.toast(`${BOOSTS[k].name} is now rank ${r.rank}!`);this.monAgain();this.refresh()}
+  buyBoost(k){const f=G.st.fish,r=actBuyBoost(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();haptic(12);this.toast(`${BOOSTS[k].name} is now rank ${r.rank}!`,{num:1});this.monAgain();this.refresh()}
   secLog(o){const f=G.st.fish,u=v=>this.u(v),bw=u(92),bx=o.r1-u(8)-bw/2,Q=this.q2(),mw=bx-bw/2-u(8)-o.tx;
     locKs(this.logLoc||fishLoc()).forEach((k,i)=>{const cy=i*(o.RH+o.G_)+o.RH/2,y2=cy+u(12),n=f.log[k]||0,has=n>0,fd=FISH[k],J=JOURNAL[k],t=jTier(k),tc=jCl(k),im=this.img(o.ic,cy,'fish_'+k,1).setScale(this.crispSc(this.img32()*1.4)),when={rain:'Bites in the rain',night:'Bites at night',morn:'Bites in the morning'}[fd.cond];if(!has)im.setTintFill(0x6e5338);
       o.L.add([this.slice(o.mx,cy,o.W,o.RH,'card2'),im,this.txt(o.tx,cy-u(24),has?fd.name:'???',16,has?o.N:o.B,{ox:0})]);if(has)o.L.add(this.txt(o.r1-u(12),cy-u(24),RAR[fd.r].name,14,RAR_INK[fd.r],{ox:1}));
