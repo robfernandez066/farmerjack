@@ -39,6 +39,7 @@ const METRICS = [
   ['landParcels', 'Parcels of land bought', 'info'], ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`land${n}Day`, `Parcel ${n} bought (day)`, 'info']), ['landGold', 'Gold spent on land', 'info'],
   ['driveOpenDay', 'Harvest Drive opens (day)', 'info'], ['driveGold', 'Harvest Drive: gold given', 'info'], ['driveTiers', 'Harvest Drive: tiers given', 'info'], ['driveExtra', 'Harvest Drive: extra steps', 'info'], ['driveMaterials', 'Harvest Drive: tokens spent on nails or planks', 'info'], ['driveDeco', 'Harvest Drive: decor pieces bought', 'info'], ['driveTokensLeft', 'Harvest Drive: tokens left', 'info'],
   ['wingItems', 'Museum wings: items given', 'info'], ['wingsFull', 'Museum wings filled', 'info'], ...['Pantry', 'Fish', 'Mine', 'Greenhouse', 'Golden'].map((w) => [`wing${w}Day`, `${w} wing full (day)`, 'info']),
+  ['pondKinds', 'Pond fish stocked', 'info'], ['pondTokens', 'Fishing tokens spent on pond fish', 'info'], ['fishTokensLeft', 'Fishing tokens left', 'info'], ['pondFullDay', 'All 20 pond fish stocked (day)', 'info'],
   ['deadlocks', 'Runs with a deadlock', 'sum'], ['invalidStates', 'Invalid states', 'sum'],
 ];
 const { APPROVED } = require('../lib/systems');

@@ -125,6 +125,7 @@ Checked at the start, after every `act()` and after every `advance()`. All limit
 | `stamina-cap` | Fishing stamina, woods energy, mine energy within 0..max (since Dec 23 two times the old maximum, `STORE` in 00_config.js) |
 | `level-matches-xp` | Level never ahead of XP |
 | `unlock-gates` | Mill, Coop, Barn, Kitchen, expansions, fishing, woods, mine, Blacksmith never used before their unlock level |
+| `pond-fish` | The stocked pond holds only fish that were caught; the player's picks are stocked, listed once and at most `POND_MAX` |
 | `claims-within-earned` | Achievement and fish journal rewards never claimed beyond what was earned |
 | `valid-save` | Save version 2, plain JSON, no NaN/Infinity |
 | `nail-cap` | Gold nails bought today never pass the Blacksmith's daily cap |
@@ -381,6 +382,12 @@ runs only as-is vs calibrated on 6 seeds.
 - `.github/workflows/sim-quick.yml` (every pull request and push to main, about a minute): `npm test` and `npm run fixtures:check`. No browser and no batches.
 - `.github/workflows/sim-batch.yml` (started by hand: Actions > "sim batch" > Run workflow, choose `smoke` or `standard`, optional seeds/days): runs the batch, puts the Markdown report in the run summary and uploads `sim/out/` as the `sim-batch-report` artifact. Fails only on invalid states, deadlocks or save reload failures.
 - The browser checks (`browser:*`) need a server and Chromium; they stay a manual gate before refactors.
+
+## The stocked farm pond (Dec 25)
+
+Gus stocks the farm's own pond with kinds of fish already caught: `actStockFish(kind)` takes `POND_COST` (by rarity, `00_config.js`) in fishing tokens, once per kind, 6,350 for all 20. `pondShown()` says which swim now (at most `POND_MAX`), `actPondMode` and `actPondPick` let the player choose. Looks only: nothing reads `st.pondFish` but the pond itself. The fish on screen are scene code (`05b_pond.js`).
+
+`--systems approved,pond` lets the players buy them (not in `approved`: buying is a choice, and a player who never does is valid). `visitChance` = chance per session at the pond, `kindsPerVisit`, `tokenReserve`, and `afterGear`: `true` waits until every rod and boost is bought, `false` buys pond fish as soon as the tokens are there. The Idle Checker doesn't fish, so it never applies. Metrics: `pondKinds`, `pondTokens`, `fishTokensLeft`, `pondFullDay`. Covered by `test/pond.test.js`.
 
 ## Limitations (after Phase 3D)
 

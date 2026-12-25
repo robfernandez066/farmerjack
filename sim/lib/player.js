@@ -682,6 +682,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       if (must('actBuyRod', 0).ok) mark(`rod${S.fish.rod}`);
     }
     monger();
+    stockPond();
     spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
   }
 
@@ -726,6 +727,19 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
         if (!a.FISH[k] || !a.jCan(k) || budget <= (cost.menuOpenSeconds + cost.tapSeconds) * SEC) continue;
         if (must('actClaimJournal', menu('journal') + cost.tapSeconds, k).ok) { add(tally, 'journalClaims', 1); mark('firstJournalClaim'); }
       }
+    }
+  }
+
+  /* The stocked farm pond (Dec 25): looks only, so buying is this player's choice. Cheapest caught kind first; afterGear = only once every rod and boost is bought. */
+  function stockPond() {
+    const f = st().fish, B = sys.pond;
+    if (!tryOnce('pond') || (B.afterGear && (a.RODS[f.rod + 1] || Object.keys(a.BOOSTS).some((k) => a.boostCost(k) != null)))) return;
+    const L = Object.keys(a.FISH).filter((k) => f.log[k] > 0 && !a.pondSt().unlocked[k]).sort((x, y) => a.pondCost(x) - a.pondCost(y));
+    for (const k of L.slice(0, B.kindsPerVisit)) {
+      if (budget <= (cost.menuOpenSeconds + cost.tapSeconds) * SEC || f.tok - a.pondCost(k) < B.tokenReserve) break;
+      const r = must('actStockFish', menu('pond') + cost.tapSeconds, k);
+      if (!r.ok) break;
+      add(tally, 'pondKinds', 1); add(tally, 'pondTokens', r.tok); mark('firstPondFish'); if (tally.pondKinds === Object.keys(a.FISH).length) mark('pondFull');
     }
   }
 
@@ -1459,6 +1473,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     metrics.studyFreeHours = +(tally.studyFreeHours || 0).toFixed(1);
     metrics.studyGoldHours = +(tally.studyGoldHours || 0).toFixed(1);
   }
+  if (sys.pond) Object.assign(metrics, { pondKinds: tally.pondKinds || 0, pondTokens: tally.pondTokens || 0, fishTokensLeft: S.fish.tok, pondFullDay: m('pondFull', 'day') });
   if (sys.land) {
     metrics.landParcels = (S.land || []).length;
     a.LAND.forEach((_, i) => { metrics[`land${i + 1}Day`] = m(`land${i + 1}`, 'day'); });

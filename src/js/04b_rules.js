@@ -468,6 +468,19 @@ const townOpen=()=>{const st=G.st;return st.tut>=99&&(st.level>=TOWN_UNLOCK||!!(
 /* Buy the next rank of a Fish Monger boost with tokens (today's deal is 20% off; fishDaily sets it when the pond opens). */
 function actBuyBoost(k){const st=G.st,f=st.fish;if(st.level<FISH_UNLOCK)return{ok:false,why:'locked'};if(!BOOSTS[k])return{ok:false,why:'unknown'};const c=boostCost(k);if(c==null)return{ok:false,why:'max'};if(f.tok<c)return{ok:false,why:'tokens'};
   f.tok-=c;f.boost[k]++;return{ok:true,k,rank:f.boost[k],tok:c}}
+/* The stocked farm pond. st.pondFish = {unlocked: {kind: true}, displayMode: 'auto' | 'custom', selected: [kinds]}, made with the first fish bought. */
+const pondSt=()=>{const p=G.st.pondFish||{};return{unlocked:p.unlocked||{},displayMode:p.displayMode==='custom'?'custom':'auto',selected:p.selected||[]}},pondOwn=()=>{const u=pondSt().unlocked;return Object.keys(FISH).filter(k=>u[k])},pondCost=k=>POND_COST[FISH[k].r];
+/* The kinds that swim right now, never more than POND_MAX. Auto: Legendaries first, the others take turns (so would Legendaries, if there were ever too many) */
+function pondShown(t=now()){const p=pondSt(),own=pondOwn();if(p.displayMode==='custom')return p.selected.filter(k=>own.includes(k)).slice(0,POND_MAX);if(own.length<=POND_MAX)return own;
+  const i=Math.floor(t/POND_TURN),turn=(L,n)=>n>=L.length?L:Array.from({length:n},(_,j)=>L[(i+j)%L.length]),top=turn(own.filter(k=>FISH[k].r===3),POND_MAX);return top.concat(turn(own.filter(k=>FISH[k].r<3),POND_MAX-top.length))}
+/* Stock one kind, for good. The fish in the bucket stay. With "Pick fish" on, it joins the picked ones if there is room. */
+function actStockFish(k){const st=G.st,f=st.fish;if(st.level<FISH_UNLOCK)return{ok:false,why:'locked'};if(!Object.keys(FISH).includes(k))return{ok:false,why:'unknown'};if(!(f.log[k]>0))return{ok:false,why:'uncaught'};if(pondSt().unlocked[k])return{ok:false,why:'owned'};
+  const c=pondCost(k);if(f.tok<c)return{ok:false,why:'tokens'};const p=st.pondFish=pondSt();f.tok-=c;p.unlocked[k]=true;if(p.displayMode==='custom'&&p.selected.length<POND_MAX)p.selected.push(k);return{ok:true,k,tok:c}}
+/* Who picks the fish: 'auto' or the player ('custom'). The first time, the player's picks start as the fish that swim now. */
+function actPondMode(m){if(m!=='auto'&&m!=='custom')return{ok:false,why:'unknown'};if(!pondOwn().length)return{ok:false,why:'none'};if(pondSt().displayMode===m)return{ok:false,why:'same'};const sh=pondShown(),p=G.st.pondFish=pondSt();if(m==='custom'&&!p.selected.length)p.selected=sh;p.displayMode=m;return{ok:true}}
+/* Show or hide one stocked kind ('custom' only) */
+function actPondPick(k,on){const p=pondSt(),has=p.selected.includes(k);if(p.displayMode!=='custom')return{ok:false,why:'auto'};if(!pondOwn().includes(k))return{ok:false,why:'unowned'};if(has===!!on)return{ok:false,why:'same'};if(on&&p.selected.length>=POND_MAX)return{ok:false,why:'full'};
+  G.st.pondFish=p;p.selected=on?p.selected.concat(k):p.selected.filter(x=>x!==k);return{ok:true,n:p.selected.length}}
 /* Claim a species' journal tiers: its bonus only counts once claimed (jb). */
 function actClaimJournal(k){if(!JOURNAL[k]||!FISH[k])return{ok:false,why:'unknown'};if(!jCan(k))return{ok:false,why:'nothing'};const f=G.st.fish,c=jcSt();c[k]=jTier(k);if(f.jHint===1)f.jHint=2;return{ok:true,k,tier:c[k]}}
 /* Greet Mayor Maple: she moves in and her house goes up. */

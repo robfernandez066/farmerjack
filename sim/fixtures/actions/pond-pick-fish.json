@@ -1,0 +1,74 @@
+{
+ "case": "pond-pick-fish",
+ "src": "f803ca538f0b",
+ "pre": "(s) => { POND_PRE(0)(s); s.pondFish = { unlocked: { perch: true, koi: true }, displayMode: 'auto', selected: [] }; }",
+ "steps": [
+  {
+   "eval": "__G.fui.openMonger('pond')"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "click": "Pick fish",
+   "nth": 0
+  },
+  {
+   "wait": 700
+  },
+  {
+   "click": "Hide",
+   "nth": 0
+  }
+ ],
+ "scene": "fish",
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "pondFish.displayMode",
+     "before": "auto",
+     "after": "custom"
+    },
+    {
+     "path": "pondFish.selected.0",
+     "after": "koi"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "pondFish.displayMode",
+     "before": "auto",
+     "after": "custom"
+    },
+    {
+     "path": "pondFish.selected.0",
+     "after": "koi"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "pondFish.displayMode",
+     "before": "auto",
+     "after": "custom"
+    },
+    {
+     "path": "pondFish.selected.0",
+     "after": "koi"
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

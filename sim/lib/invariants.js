@@ -438,6 +438,18 @@ const STATE = [
     },
   },
   {
+    id: 'pond-fish', desc: 'The stocked pond holds only fish that were caught; the player\'s picks are stocked, listed once and at most POND_MAX',
+    check: ({ api, st }) => {
+      const p = st.pondFish, out = [];
+      if (!p) return out;
+      const own = Object.keys(p.unlocked || {}), sel = p.selected || [];
+      for (const k of own) if (!api.FISH[k] || p.unlocked[k] !== true || !(st.fish.log[k] > 0)) out.push(`pond stocked with ${k}, which was never caught`);
+      if (!['auto', 'custom'].includes(p.displayMode)) out.push(`pond display is ${p.displayMode}`);
+      if (new Set(sel).size !== sel.length || sel.length > api.POND_MAX || sel.some((k) => !own.includes(k))) out.push(`pond picks are ${sel.join(', ')}`);
+      return out;
+    },
+  },
+  {
     id: 'claims-within-earned', desc: 'Achievement and fish journal rewards are never claimed more times than earned',
     check: ({ api, st }) => {
       const out = [];
@@ -482,6 +494,7 @@ const TRANSITION = [
       }
       for (const [k, c] of Object.entries(prev.achC || {})) if (((st.achC || {})[k] || 0) < c) out.push(`achievement ${k} claimed tiers went ${c} -> ${(st.achC || {})[k] || 0}`);
       if (prev.fish && prev.fish.jc && st.fish) for (const [k, c] of Object.entries(prev.fish.jc)) if (((st.fish.jc || {})[k] || 0) < c) out.push(`fish journal ${k} claimed tier went ${c} -> ${(st.fish.jc || {})[k] || 0}`);
+      for (const k of Object.keys((prev.pondFish || {}).unlocked || {})) if (!((st.pondFish || {}).unlocked || {})[k]) out.push(`pond fish ${k} was stocked and is for sale again`);
       if (prev.login && st.login && prev.login.last === st.login.last && st.login.n > prev.login.n) out.push('daily gift counted twice on the same day');
       return out;
     },
