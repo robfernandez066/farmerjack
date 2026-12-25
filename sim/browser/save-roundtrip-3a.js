@@ -33,7 +33,7 @@ const { systemsFor } = require('../lib/systems');
 const { etMidnight } = require('../lib/starts');
 
 /* What opening the game itself writes (scene code on boot; same list as save-roundtrip.js) */
-const BOOT = ['camX', 'camY', 'zoom', 'login', 'ped.next'];
+const BOOT = ['camX', 'camY', 'zoom', 'login', 'ped.next', 'quillIn' /* he comes with the Museum when the farm opens (09f_quill.js) */];
 const isBoot = (p) => BOOT.some((k) => p === k || p.startsWith(k + '.'));
 /* Phase 3A state: must survive a same-day load exactly */
 const P3A = ['fish.boost', 'fish.tok', 'fish.jc', 'town'];
