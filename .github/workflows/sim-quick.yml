@@ -1,5 +1,6 @@
 # Quick simulator checks (Phase 2A): unit tests, rule lifecycle and parity tests, golden traces.
-# Runs on every pull request and push to main in about a minute. Large simulation batches are a separate,
+# Runs on every pull request and push to main in about a minute; the browser smoke test beside them takes about three.
+# Large simulation batches are a separate,
 # manually started workflow (sim-batch.yml) and never run here.
 name: sim quick checks
 
@@ -31,3 +32,28 @@ jobs:
         run: npm test
       - name: Golden traces unchanged
         run: npm run fixtures:check
+
+  # The real game in a browser: tutorial, a farm after a day, pond, woods, mine, public build (sim/browser/smoke.js). About 3 minutes with the browser download.
+  smoke:
+    name: browser smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: sim
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get the browser
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium
+      - name: Play the most important paths
+        run: npm run browser:smoke
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: smoke-pictures
+          path: sim/out/smoke-*.png
