@@ -15,7 +15,7 @@ class BaseUI extends Phaser.Scene{
   /* a short message never lies over the hint box: it goes right below */
   toastClear(){const t=this.toastC,u=this.u(6);if(!t||!t.active||this.modal)return;[[this.gC,'w0','h0'],[this.tutBox,'bw','bh']].forEach(([b,w,h])=>{if(b&&b.visible&&Math.abs(t.x-b.x)<(t.tw+b[w])/2&&Math.abs(t.y-b.y)<(t.th+b[h])/2+u/2)t.y=b.y+(b[h]+t.th)/2+u})}
   gBuild(m){const c=this.gC,u=v=>this.u(v),W=this.W;c.removeAll(true);if(!m)return;const w=Math.min(W-u(24),u(340)),t=this.txt(0,0,m,16,'#4a2f22',{wrap:w-u(36)}),h=t.height+u(28);c.add(this.slice(0,0,w,h,'panel'));c.add(t);
-    if(this.sys.settings.key==='ui'){c.x=W/2;c.y=u(DEV_BUILD?112:76)+h/2}else{c.x=W/2;c.y=u(72)+h/2}
+    if(this.sys.settings.key==='ui'){c.x=W/2;c.y=u(this.goalBtn&&this.goalBtn.visible?116/* below the goal button */:DEV_BUILD?112:76)+h/2}else{c.x=W/2;c.y=u(72)+h/2}
     c.y0=c.y;c.w0=w;c.h0=h;c.setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
   gCam(s){if(s.wp&&G.farm&&G.farm.sys.isActive()){const p=s.wp();if(p)G.farm.panTo(p[0],p[1],G.farm.cameras.main.zoom,800)}}
   gPt(s){if(s.at)return s.at(this);if(s.wp){const p=s.wp();return p&&G.farm?G.farm.toScreen(p[0],p[1]):null}return null}
