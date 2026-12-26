@@ -443,6 +443,11 @@ const LEDGER = {
     return { delta: d, out };
   },
   actPetAdopt: ({ prev }) => ({ delta: [['pet.mats.scale', 1], ['pet.has', 1]], out: prev.pet && prev.pet.has ? ['pet adopted twice'] : [] }),
+  // looks and name only: everything else about the pet is as it was
+  actPetSwitch: ({ prev, st }) => {
+    const rest = (p) => JSON.stringify({ ...p, kind: 0, name: 0 });
+    return { delta: [], out: rest(prev.pet) === rest(st.pet) ? [] : ['changing the pet touched more than its look and name'] };
+  },
   actPetLevel: ({ a, prev, st }) => {
     const c = a.PET_COST[prev.pet.lv + 1];
     return { delta: [['pet.lv', 1], ...a.PET_MK.map((k) => [`pet.mats.${k}`, -(c[k] || 0)])], out: st.pet.slots[st.pet.lv - 1] ? [] : ['pet level opened no slot'] };

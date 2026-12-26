@@ -166,7 +166,10 @@ function jcSt(){const f=G.st&&G.st.fish;if(!f)return{};if(!f.jc){f.jc={};Object.
 const jCl=k=>Math.min(jTier(k),jcSt()[k]||0),jCan=k=>jTier(k)>(jcSt()[k]||0),jAny=L=>Object.keys(JOURNAL).some(k=>FISH[k]&&(!L||(FISH[k].loc||'pond')===L)&&jCan(k)),jb=k=>jCl(k)*JOURNAL[k].per,jPct=v=>+(v*100).toFixed(1);
 /* ================= PET (Rob, round 5): 1 passive slot, 5 more open as the pet levels; levels cost rare materials fished up (first one free);
    reroll open slots for gold; locking a passive raises the reroll price; auto-reroll stops at a tier (F..SSS+) or a specific passive. Numbers are guesses. */
-const PET_UNLOCK=10,PET_MAX=6,PET_NAMES={cat:['Biscuit','Marmalade','Pumpkin','Mochi','Ginger','Clover','Toffee','Nutmeg'],dog:['Buddy','Maple','Waffles','Scout','Honey','Pepper','Barley','Cocoa']};
+const PET_UNLOCK=10,PET_MAX=6,PET_NAMES={cat:['Biscuit','Marmalade','Pumpkin','Mochi','Ginger','Clover','Toffee','Nutmeg'],dog:['Buddy','Maple','Waffles','Scout','Honey','Pepper','Barley','Cocoa'],frenchie:['Truffle','Pierre','Olive','Bean','Louie','Beignet','Winston','Pebble']};
+/* every pet the player can choose: label, sheet (6 poses x 4 directions, 32x32) and tap sound. A new pet = a row here and its PET_NAMES. */
+const PET_KINDS={cat:{n:'Kitten',tex:'petCat',src:'sprites/v17/pet_cat.png',snd:'cat'},dog:{n:'Puppy',tex:'petDog',src:'sprites/v17/pet_dog.png',snd:'dog'},frenchie:{n:'Frenchie',tex:'petFrenchie',src:'sprites/v62/pet_frenchie.png',snd:'dog'}};
+const petTex=k=>(PET_KINDS[k]||PET_KINDS.cat).tex;
 const PET_MATS={scale:{name:'Glimmer Scale',f:0},pearl:{name:'Moon Pearl',f:1},charm:{name:'Starfish Charm',f:2}},PET_MK=['scale','pearl','charm'];
 const PET_COST=[null,null,{scale:1},{scale:3},{scale:4,pearl:1},{scale:5,pearl:3},{pearl:4,charm:1}]; // materials to reach pet level i (slots = level)
 const PET_DROP=[[.05,.01,.002],[.1,.03,.006],[.18,.08,.02],[.25,.15,.06]]; // chance per caught fish, by rarity: scale, pearl, charm

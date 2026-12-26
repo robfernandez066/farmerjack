@@ -560,9 +560,12 @@ function actFestGive(k){const st=G.st;if(!festOn())return{ok:false,why:'closed'}
   const fs=festState(),pts=n*(inSeason(k)?2:1),prizes=[];st.items[k]-=n;fs.n+=pts;
   while(fs.got<3&&fs.n>=FEST_TIERS[fs.got]){const R=festReward(fs.got);fs.got++;if(R.gold)st.gold+=R.gold;if(R.xp)st.xp+=R.xp;if(R.deco){st.stats=st.stats||{};st.stats.festival=(st.stats.festival||0)+1;st.festOwn=st.festOwn||{};st.festOwn[R.deco]=(st.festOwn[R.deco]||0)+1}prizes.push(R);achCheck()}
   return{ok:true,k,n,pts,prizes,gold:prizes.reduce((x,R)=>x+(R.gold||0),0),xp:prizes.reduce((x,R)=>x+(R.xp||0),0)}}
-/* Adopt the stray (kind cat | dog): level 1, one rolled passive and a free Glimmer Scale. */
+/* Adopt the stray (kind = a PET_KINDS key): level 1, one rolled passive and a free Glimmer Scale. */
 function actPetAdopt(kind,name){const st=G.st,p=petSt();if(st.tut<99||st.level<PET_UNLOCK)return{ok:false,why:'locked'};if(p.has)return{ok:false,why:'has'};if(!PET_NAMES[kind])return{ok:false,why:'unknown'};
   p.has=1;p.kind=kind;p.name=name;p.lv=1;p.mats.scale=(p.mats.scale||0)+1;p.slots=[rollPassive([])];p.lock=[false];return{ok:true,kind,slot:p.slots[0]}}
+/* Change how the pet looks and what it is called. Free, any time, and only that: level, passives, locks and materials stay. */
+function actPetSwitch(kind,name){const p=petSt();if(!p.has)return{ok:false,why:'nopet'};if(!PET_NAMES[kind])return{ok:false,why:'unknown'};const nm=String(name||'').trim().slice(0,12)||p.name;if(kind===p.kind&&nm===p.name)return{ok:false,why:'same'};
+  p.kind=kind;p.name=nm;return{ok:true,kind,name:nm}}
 /* Spend the next level's materials: one more slot, with a freshly rolled passive. */
 function actPetLevel(){const p=petSt();if(!p.has)return{ok:false,why:'nopet'};if(p.lv>=PET_MAX)return{ok:false,why:'max'};const c=PET_COST[p.lv+1];if(!petLevelUp())return{ok:false,why:'mats'};return{ok:true,lv:p.lv,mats:c,slot:p.slots[p.lv-1]}}
 /* Lock or unlock open slot i. One open slot always stays unlocked. */
