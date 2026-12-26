@@ -3,6 +3,7 @@
    - new farm: the tutorial to its end, with the game closed and reopened at the sell step, then a reload keeps the farm
    - a farm after a day of play (made by the simulator): recap, harvest, plant, water, sell, order, collect, menus; closing the game keeps it
    - pond, woods and mine: go there, use the button, come back
+   - the Back button of the Android app: closes what is open, leaves the pond, woods and mine, and does nothing on the farm
    - public build: complete folder, starts, saves, no development tools
    Any page error, console error or missing file fails it. Needs Playwright and Python, no server: files are served from this checkout, at the
    address players use, so the DEV button is off as it is for them.
@@ -140,6 +141,23 @@ const CHECKS = {
       if (scene === 'fish') for (let n = 0; n < 45 && !await p.ev("__eyes.buttons('all').some((b)=>b.t.startsWith('Cast'))"); n++) { await p.hold([W / 2, H * 0.7], 450); await p.close(); }
       await p.press('Farm', { root: 'all', ms: 300 }); await p.until("__eyes.scene().startsWith('farm')", 'the way back from ' + scene); await p.wait(600); await p.close();
     }
+  } },
+  "Android's Back": { farm: (st) => { st.level = 24; st.xp = 53000; st.seen = 0; }, async run(p) {
+    const back = async (want, what) => { p.must(await p.ev('window.fjBack()') === want, `Back ${want ? 'did nothing' : 'found something to close'}: ${what}`); await p.wait(700); }, gone = async (js, what) => p.must(!await p.ev(js), 'Back did not close ' + what);
+    await p.close(); await back(false, 'on the farm');
+    await p.tap(await bar(p, 1)); p.must(await p.ev('!!__eyes.panel()'), 'the inventory does not open'); await back(true, 'inventory'); await gone('!!__eyes.panel()', 'the inventory');
+    await p.tap(await bar(p, 0)); await back(true, 'map buttons'); await gone('!!__G.ui.pop', 'the map buttons');
+    await p.tap(await bar(p, 3), 900); p.must(await p.ev('!!__G.ui.book'), 'the Book does not open'); await back(true, 'Book'); await gone('!!__G.ui.book', 'the Book');
+    await p.ev('__G.ui.enterDeco()'); await p.wait(600); await back(true, 'Build mode'); await gone('!!__G.deco', 'Build mode');
+    await p.ev('__G.ui.picOpen()'); await p.wait(400); p.must(await p.ev('!!__G.ui.pic'), 'picture mode does not open'); await back(true, 'picture mode'); await gone('!!__G.ui.pic', 'picture mode');
+    await p.ev("__G.ui.askBox({title:'?',bodyH:40,body(){},no:['No',()=>{}],yes:['Yes',()=>{}]})"); await p.wait(500); await back(true, 'a question'); p.must(await p.ev('!!__eyes.panel()'), 'Back answered a question'); await p.ev('__G.ui.closeModal(true,true)'); await p.wait(400);
+    await p.ev('__G.ui.codeCard()'); await back(true, 'the farm code card'); await gone("!!document.getElementById('fjcode')", 'the farm code card');
+    await p.ev('__G.ui.openTransfer()'); await p.wait(500); await p.press('Earlier copies'); p.must(await p.ev("!!document.getElementById('fjcopy')"), 'the earlier copies do not open'); await back(true, 'earlier copies'); await gone("!!document.getElementById('fjcopy')", 'earlier copies'); await p.close();
+    for (const [go, scene] of [['goFishing', 'fish'], ['goLumber', 'lum'], ['goMine', 'mine']]) {
+      await p.ev(`__G.ui.${go}()`); await p.until(`__eyes.scene().includes('${scene}ui')`, scene + ' to open'); await p.wait(700); await p.close();
+      await back(true, 'leaving ' + scene); await p.until("__eyes.scene().startsWith('farm')", 'the way back from ' + scene); await p.wait(700); await p.close();
+    }
+    await back(false, 'back on the farm');
   } },
   'public build': { at: NEW, publicBuild: true, async run(p) {
     const saved = () => p.ev("JSON.parse(localStorage.getItem('farmerjack.public')||'{}')");

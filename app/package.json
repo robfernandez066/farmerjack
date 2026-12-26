@@ -1,0 +1,14 @@
+{
+  "name": "farmerjack-app",
+  "private": true,
+  "version": "0.9.0",
+  "description": "FarmerJack as an Android app (Capacitor). See README.md",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  }
+}

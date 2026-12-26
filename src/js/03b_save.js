@@ -68,6 +68,7 @@ const FarmSave=(()=>{
   const off=id=>{const d=document.getElementById(id);if(d)d.remove()};
   const BTN='font:inherit;color:#24401a;border:3px solid #3d2b2e;border-radius:8px;padding:9px 10px;cursor:pointer;',TAN=BTN+'background:#e2c48f;color:#4a2f22;',GREEN=BTN+'background:#8fdc5f;';
   function el(tag,css,text,tap){const e=document.createElement(tag);e.style.cssText=css;if(text)e.textContent=text;if(tap)e.onclick=tap;return e}
+  /* the button Android's Back presses (11c_back.js) */const backs=b=>{b.dataset.back='';return b};
   /* a small card at the bottom; the game goes on behind it */
   function bar(id,text,btns,x){off(id);const d=el('div','position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:98;box-sizing:border-box;width:calc(100% - 24px);max-width:340px;background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:12px;font:20px Tiny5,VT323,monospace;color:#4a2f22;box-shadow:0 4px 0 #3d2b2e;text-align:center');
     d.id=id;d.setAttribute('role','alert');d.append(el('div','padding:0 26px 10px',text));if(x)d.append(el('div','position:absolute;right:2px;top:0;padding:8px 12px;cursor:pointer','x',x));
@@ -87,9 +88,9 @@ const FarmSave=(()=>{
     b.append(el('button',TAN+'flex:none;','Paste a farm code',()=>BaseUI.prototype.codeCard()));
     let sure=false;const n=el('button',BTN+'flex:none;background:#e8836a;color:#3d1a14;','Start a new farm',()=>{if(!sure){sure=true;n.textContent='Tap again to start a new farm';return}done(fresh())});b.append(n)}
   /* Settings > Move my farm > Earlier copies */
-  function browse(){const b=big(),L=list(),close=()=>{Snd.tap(.9);off('fjcopy')},pick=()=>{b.replaceChildren(el('div','','Earlier copies'));if(!L.length)b.append(el('div','font-size:16px;color:#6a4a3a','None yet.'));L.forEach(c=>b.append(row(c,()=>{Snd.tap(1.1);ask(c)})));b.append(el('button',TAN+'flex:none;','Close',close))},
+  function browse(){const b=big(),L=list(),close=()=>{Snd.tap(.9);off('fjcopy')},pick=()=>{b.replaceChildren(el('div','','Earlier copies'));if(!L.length)b.append(el('div','font-size:16px;color:#6a4a3a','None yet.'));L.forEach(c=>b.append(row(c,()=>{Snd.tap(1.1);ask(c)})));b.append(backs(el('button',TAN+'flex:none;','Close',close)))},
       ask=c=>{const say=el('div','font-size:16px;color:#6a4a3a','The farm you have now is kept as a copy.'),r=el('div','display:flex;gap:10px');
-        r.append(el('button',TAN+'flex:1;','Back',()=>{Snd.tap(.9);pick()}),el('button',GREEN+'flex:1;','Load it',()=>{const w=replace(c.farm);if(w){Snd.nope();if(w==='moved'){off('fjcopy');return}say.style.color='#a83a2a';say.textContent='This device is full. Nothing was changed.';return}again()}));
+        r.append(backs(el('button',TAN+'flex:1;','Back',()=>{Snd.tap(.9);pick()})),el('button',GREEN+'flex:1;','Load it',()=>{const w=replace(c.farm);if(w){Snd.nope();if(w==='moved'){off('fjcopy');return}say.style.color='#a83a2a';say.textContent='This device is full. Nothing was changed.';return}again()}));
         b.replaceChildren(el('div','','Go back to this farm?'),el('div','',what(c.farm)),el('div','font-size:16px;color:#6a4a3a',when(c.at)),say,r)};pick()}
   return{write,load,open,replace,parse,list,tick,encode,decode,browse,warn,again,failing:()=>failed}})();
 /* the phone app's first launch hands over the farm from the old app */

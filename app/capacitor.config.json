@@ -1,0 +1,8 @@
+{
+  "appId": "com.farmerjack.game",
+  "appName": "FarmerJack",
+  "webDir": "www",
+  "backgroundColor": "#2e4a2c",
+  "android": { "allowMixedContent": false },
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}

@@ -1,0 +1,62 @@
+apply plugin: 'com.android.application'
+
+// build_app.sh passes these. A build from Android Studio works too and says 0-dev
+def ver = { String k, String or -> project.hasProperty(k) ? project.property(k) : or }
+// a signing key is never in the repository: build_app.sh reads where it is from the environment
+def key = { String p ->
+    def f = System.getenv(p + '_KEYSTORE')
+    return f ? [file: f, pass: System.getenv(p + '_KEYSTORE_PASS'), alias: System.getenv(p + '_KEY_ALIAS'), keyPass: System.getenv(p + '_KEY_PASS') ?: System.getenv(p + '_KEYSTORE_PASS')] : null
+}
+def keys = [trial: key('FJ_TEST'), store: key('FJ_STORE')]
+
+android {
+    namespace = "com.farmerjack.game"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId = "com.farmerjack.game"
+        minSdk = rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
+        versionCode = ver('fjCode', '1') as int
+        versionName = ver('fjName', '0-dev')
+        manifestPlaceholders = [appLabel: 'FarmerJack']
+    }
+    signingConfigs {
+        keys.each { name, k ->
+            if (k) create(name) {
+                storeFile = file(k.file)
+                storePassword = k.pass
+                keyAlias = k.alias
+                keyPassword = k.keyPass
+            }
+        }
+    }
+    buildTypes {
+        // the store build. Without a key it comes out unsigned
+        release {
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig = keys.store ? signingConfigs.store : null
+        }
+        // the test app: built exactly like the store build, but with its own id and name, so it installs beside any other FarmerJack and has its own farm
+        trial {
+            initWith release
+            matchingFallbacks = ['release']
+            applicationIdSuffix = ".test"
+            manifestPlaceholders = [appLabel: 'FarmerJack Test']
+            signingConfig = keys.trial ? signingConfigs.trial : signingConfigs.debug
+        }
+        // only for a developer who needs to look inside the running page (chrome://inspect)
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders = [appLabel: 'FarmerJack Debug']
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:${rootProject.ext.androidxAppCompatVersion}"
+    implementation "androidx.core:core-splashscreen:${rootProject.ext.coreSplashScreenVersion}"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'
