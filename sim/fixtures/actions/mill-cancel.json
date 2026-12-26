@@ -1,8 +1,8 @@
 {
  "case": "mill-cancel",
- "src": "f4e9fa5abdc6",
+ "src": "3f19c911da28",
  "pre": "(s) => { Object.assign(s.fish, { sta: 200 }); Object.assign(s.lum, { en: 200 }); /* full: the clock moves back and forth in the steps, which would refill 0.8 s of it */ Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 1; }",
- "setup": "st.mill.q=[9e15];st.mill.first0=750000",
+ "setup": "st.mill.q=[Date.now()+300000];st.mill.first0=750000",
  "steps": [
   {
    "eval": "__G.ui.openMill()"
@@ -39,12 +39,7 @@
     },
     {
      "path": "mill.q.0",
-     "before": 9000000000000000
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909599200
+     "before": 1803909900000
     }
    ],
    "errors": []
@@ -59,12 +54,12 @@
     },
     {
      "path": "mill.q.0",
-     "before": 9000000000000000
+     "before": 1803909900000
     },
     {
      "path": "seen",
      "before": 0,
-     "after": 1803909599200
+     "after": 1803909600000
     }
    ],
    "errors": []
@@ -79,12 +74,12 @@
     },
     {
      "path": "mill.q.0",
-     "before": 9000000000000000
+     "before": 1803909900000
     },
     {
      "path": "seen",
      "before": 0,
-     "after": 1803909599200
+     "after": 1803909600000
     }
    ],
    "errors": []

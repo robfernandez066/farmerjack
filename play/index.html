@@ -1297,7 +1297,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261226065737';
+const FJ_BUILD='20261226071709';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1689,9 +1689,10 @@ const FarmSave=(()=>{
   const sum=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
     a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
   const obj=o=>!!o&&typeof o==='object'&&!Array.isArray(o),opt=(o,ks,f)=>ks.every(k=>o[k]==null||f(o[k]));
+  const LISTS=['deco','store','bag','cleared','land','heard'],PARTS=['fish','lum','mine','mill','coop','barn','kitch','smith','shop','friend','carp','museum','quest','vol','look','made','stats','login','pet','ped','town','wagon','jewel','mayor','hall','landmark','study','tackle','fest','festOwn','hints','gdone','seenB','bpos','bTop','moved','rib','home','last','achSeen','achC','starN','dev'];
   /* the parts every farm has had since the first version; the rest may be missing (loadState adds it) but not be something else */
   const whole=o=>obj(o)&&o.v===2&&Number.isFinite(o.level)&&o.level>=1&&'gold' in o&&'xp' in o&&obj(o.items)&&obj(o.seeds)&&Array.isArray(o.plots)&&o.plots.every(p=>obj(p)&&Number.isFinite(p.c)&&Number.isFinite(p.r))&&
-    opt(o,['deco','store','bag'],Array.isArray)&&opt(o,['fish','lum','mine','mill','coop','barn','kitch','smith','shop','friend'],obj);
+    opt(o,LISTS,Array.isArray)&&opt(o,PARTS,obj)&&opt(o,['toff','xp','gold'],Number.isFinite);
   /* {farm} or {why:'damaged'|'newer'}. deep also runs the whole load on it, so a farm that would stop the game is caught here */
   function parse(raw,deep){let o=null;try{o=JSON.parse(raw)}catch(e){}if(obj(o)&&o.v>2)return{why:'newer'};if(!whole(o))return{why:'damaged'};
     if(deep)try{farmMigrate(JSON.parse(raw))}catch(e){return{why:'damaged'}}return{farm:o}}
@@ -1716,7 +1717,7 @@ const FarmSave=(()=>{
   function write(st){let raw;try{raw=JSON.stringify(st);get(KEY)}catch(e){return fail()}
     if(taken())return false
     if(!put1(raw))return fail();if(failed){failed=false;nagAt=0;off('fjsave')}saved();return true}
-  function fail(){failed=true;/* not over "Tap to start" */if(G.started&&Date.now()>=nagAt)warn();return false}
+  function fail(){failed=true;/* not over "Tap to start" or the Done button of a new farm's farmer */const st=G.st;if(G.started&&!(st&&st.tut===1&&!(st.look||{}).set)&&Date.now()>=nagAt)warn();return false}
   function saved(){/* a cloud copy would be queued here */}
   /* put another farm in place of this one: '' or why not ('damaged', 'newer', 'full', 'moved' = another window has it, the card is up). The page has to load again after it */
   function replace(farm){const raw=JSON.stringify(farm),p=parse(raw,true);if(!p.farm)return p.why;if(taken())return'moved';return keep()&&put1(raw)?'':'full'}
@@ -2183,6 +2184,8 @@ function makeOrder(who){const st=G.st;
   const L=ks.map(k=>orderLine(k,v,fG,fX)),m=ks.length>1?ORD_BONUS:1,sum=f=>Math.round(L.reduce((a,l)=>a+l[f],0)*m);
   const o={crop:L[0].crop,qty:L[0].qty,gold:sum('gold'),g0:sum('g0'),xp:sum('xp'),x0:sum('x0'),who:v.id};if(L.length>1)o.lines=L.map(l=>({crop:l.crop,qty:l.qty}));return o}
 const orderLines=o=>o?(o.lines||[{crop:o.crop,qty:o.qty}]):[];
+/* the longest wait between two orders (actFulfil's 20 to 45 seconds) */
+const ORDER_WAIT=45000;
 /* A new villager order once the wait is over (after the tutorial). Returns the order, or null. */
 function orderTick(tn=now()){const st=G.st;if(st.tut>=99&&!st.order&&tn>st.nextOrder){st.order=makeOrder();return st.order}return null}
 /* Hand over the order's items. mul 2 = the bonus-gold ad. */
@@ -2771,6 +2774,26 @@ function actPedDone(){if(!pedHere())return{ok:false,why:'away'};const p=pedSt(),
 function actPedBuy(i,n,d){const st=G.st,p=pedSt(),it=p.items[i];if(!it||!pedHere())return{ok:false,why:'away'};if(!PED_B.some(([m,x])=>m===n&&x===d))return{ok:false,why:'bundle'};
   if(n>PED_CAP-it.n)return{ok:false,why:'cap'};const c=pedCost(it.k,n,d);if(st.gold<c)return{ok:false,why:'gold'};
   st.gold-=c;it.n+=n;st.items[it.k]=(st.items[it.k]||0)+n;const left=p.items.every(x=>PED_CAP-x.n<PED_B[0][0]);if(left)pedDepart(now());return{ok:true,k:it.k,n,cost:c,left}}
+/* ---- the clock was moved ahead and then set right again (coordinator, Dec 25). What started while it was ahead would wait for that day to come. A start still to come
+   counts as now, and nothing has longer to go than its full time without any boost, so nothing is ever ready sooner than normal. With a clock that was always right no
+   start is still to come and nothing has that long to go, so nothing changes. Energy and research look after themselves (03_state.js). True = something was put right. ---- */
+function clockFix(){const st=G.st,tn=now();let hit=false;const start=(o,f)=>{if(o&&o[f]>tn){o[f]=tn;hit=true}},end=(o,f,ms)=>{if(o&&o[f]>tn+ms){o[f]=tn+ms;hit=true}},
+    /* a row where each batch begins when the one before ends: ms(j) = the full time of batch j; when one is pulled in, those behind it move up with it */
+    row=(q,at,move,ms)=>{let max=tn,cut=0;(q||[]).forEach((x,j)=>{if(at(x)<=tn)return;max+=ms(x);cut=Math.max(cut,at(x)-max);if(cut>0){move(q,j,cut);hit=true}})},
+    pen=(L,ms)=>(L||[]).forEach((t,i)=>end(L,i,ms)),stay=L=>Math.max(...L.map(x=>x.mul));
+  [...st.plots,...(st.bag||[])].forEach(p=>start(p,'t'));
+  if(st.mill)row(st.mill.q,t=>t,(q,j,c)=>q[j]-=c,()=>FLOUR_MS);
+  if(st.kitch)row(st.kitch.q,x=>x.e,(q,j,c)=>q[j].e-=c,x=>(RECIPES[x.r]||{ms:Infinity}).ms*stay(KITCH_UP));
+  if(st.coop)pen(st.coop.hens,EGG_MS*stay(COOP_UP));if(st.barn){pen(st.barn.cows,MILK_MS*stay(BARN_UP));pen(st.barn.sheep,WOOL_MS)}
+  if(st.lum)start(st.lum.pig,'t');
+  [...(st.deco||[]),...(st.store||[])].forEach(o=>{const d=decoOf(o.k)||{};if(o.k==='beehive')start(o,'t');if(d.fruit){start(o,'p');start(o,'f')}if(o.k==='greenhouse')(o.s||[]).forEach(x=>start(x,'t'));if(o.k==='compost')end(o,'ct',COMP_MS);
+    if(d.loom)row(o.q,x=>x.t,(q,j,c)=>{const w=q[j];w.t-=c;if(w.s>tn)w.s=Math.max(tn,w.s-c)},x=>(({...RECIPES,...CREAM_R,...LOOM_R,...TAILOR_R})[x.k]||{ms:Infinity}).ms)});
+  end(st,'nextOrder',ORDER_WAIT);
+  /* Pete: a visit that begins later begins now, as long as it was; one he ended while the clock was ahead has ended */
+  const p=st.ped;if(p){const back=d=>{p.t1-=d;p.next-=d;hit=true};if(p.t0>tn){const d=p.t0-tn;p.t0=tn;back(d)}else if(p.t1>tn&&p.t1-p.t0>PED_STAY)back(p.t1-tn);end(p,'next',PED_STAY+PED_GAP[1])}
+  const h=st.hall;if(h){const R=HALL[h.cur];if(R&&h.end)end(h,'end',R.days*864e5);end(h,'fest',HALL_FEST)}
+  const m=st.landmark;if(m){const L=lmCur();if(L&&m.end)end(m,'end',L.days*864e5);start(m,'since')}
+  return hit}
 
 /* ================= GOALS (release plan R07) =================
    What the Goals panel and the goal button show. It only reads: the quests, the house's list, the Hall, land and so on stay the source of truth,
@@ -6431,10 +6454,10 @@ function fjErr(e){try{const m=(e&&(e.message||e.reason&&e.reason.message||String
 window.addEventListener('error',e=>fjErr(e.error||e));window.addEventListener('unhandledrejection',e=>fjErr(e));
 function start(){if(!FarmSave.open(start))return;/* the player has to pick a farm first */const host=document.getElementById('g');G.dpr=Math.min(window.devicePixelRatio||1,3);
   const size=()=>{const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;G.S=G.dpr*Math.min(w/360,h/640,1.6);G.P=Math.max(2,Math.round(3*G.S));G.S=G.P/3;G.z0=3*G.S;return[Math.floor(w*G.dpr),Math.floor(h*G.dpr)]};
-  const [w,h]=size();G.st=loadState();G.recapSeen=G.st.seen||0;G.recapPre={fs:G.st.fish.sta,ft:G.st.fish.t,le:G.st.lum.en,lt:G.st.lum.t};
+  const [w,h]=size();G.st=loadState();clockFix();G.recapSeen=G.st.seen||0;G.recapPre={fs:G.st.fish.sta,ft:G.st.fish.t,le:G.st.lum.en,lt:G.st.lum.t};
   // remember when the player was last here, for the welcome-back summary
-  setInterval(()=>{if(G.st&&!document.hidden){G.st.seen=now();save()}},5000);
-  document.addEventListener('visibilitychange',()=>{if(!G.st)return;if(document.hidden){G.st.seen=now();save();return}const r=makeRecap(G.st.seen);G.st.seen=now();save();const ui=G.ui;if(r&&ui&&G.started&&ui.sys.isActive())ui.time.delayedCall(400,()=>ui.showRecap(r))});if(G.st.seed&&CROPS[G.st.seed])G.seed=G.st.seed;G.ev=new Phaser.Events.EventEmitter();
+  setInterval(()=>{if(G.st&&!document.hidden){clockFix();G.st.seen=now();save()}},5000);
+  document.addEventListener('visibilitychange',()=>{if(!G.st)return;if(document.hidden){G.st.seen=now();save();return}clockFix();const r=makeRecap(G.st.seen);G.st.seen=now();save();const ui=G.ui;if(r&&ui&&G.started&&ui.sys.isActive())ui.time.delayedCall(400,()=>ui.showRecap(r))});if(G.st.seed&&CROPS[G.st.seed])G.seed=G.st.seed;G.ev=new Phaser.Events.EventEmitter();
   /* crash guard: an error in one frame used to stop the whole game loop (looks like a freeze/crash on phones). Now the frame is skipped, the game keeps running, and a small note tells the player (with what broke, in the development build). */
   if(!Phaser.Game.prototype.__guard){const _st=Phaser.Game.prototype.step;Phaser.Game.prototype.step=function(t,d){try{_st.call(this,t,d)}catch(e){fjErr(e)}};Phaser.Game.prototype.__guard=1}
   /* Dec 22: art URLs carry the build number, so an update never shows the previous build's pictures from the phone's cache */

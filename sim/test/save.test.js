@@ -49,7 +49,7 @@ test('copies: 10 minutes apart, one a day, yesterday kept; a changed copy is not
 
 test('replacing a farm keeps the one being played; damaged farms and a full device change nothing', () => {
   const { api, store, F, KEY } = open(); api.G.st.gold = 777; api.save(); const before = store.getItem(KEY);
-  for (const bad of [null, [], {}, { v: 2 }, { ...farm(), plots: null }, { ...farm(), plots: [null] }, { ...farm(), items: undefined }, { ...farm(), gold: undefined }, { ...farm(), level: 'x' }, { ...farm(), fish: { bag: 3 } }, { ...farm(), deco: {} }])
+  for (const bad of [null, [], {}, { v: 2 }, { ...farm(), plots: null }, { ...farm(), plots: [null] }, { ...farm(), items: undefined }, { ...farm(), gold: undefined }, { ...farm(), level: 'x' }, { ...farm(), fish: { bag: 3 } }, { ...farm(), deco: {} }, { ...farm(), museum: 'x' }, { ...farm(), quest: [] }, { ...farm(), carp: 'x' }, { ...farm(), toff: 'x' }, { ...farm(), vol: [] }, { ...farm(), heard: {} }])
     assert.equal(F.replace(bad), 'damaged', JSON.stringify(bad).slice(0, 60));
   assert.equal(F.replace({ ...farm(), v: 3 }), 'newer'); assert.equal(store.getItem(KEY), before);
   let undo = refuse(store, (k) => k.includes('.keep')); assert.equal(F.replace(api.fresh()), 'full'); undo(); assert.equal(store.getItem(KEY), before);
@@ -67,6 +67,7 @@ test('farms from earlier versions still load: missing late fields, null counts',
   const { api, F } = open(), o = farm();
   for (const k of ['mill', 'carp', 'shop', 'smith', 'kitch', 'coop', 'friend', 'barn', 'fish', 'lum', 'deco', 'nails', 'made', 'grass', 'px']) delete o[k];
   assert.ok(F.parse(JSON.stringify(o), true).farm); assert.ok(F.parse(JSON.stringify({ ...farm(), gold: null, nails: null, lum: { ...farm().lum, planks: null } }), true).farm);
+  assert.ok(F.parse(JSON.stringify({ ...farm(), museum: null, quest: null, vol: null, heard: null, toff: null }), true).farm);
   assert.equal(api.farmMigrate({ ...farm(), gold: null }).gold, 0);
 });
 

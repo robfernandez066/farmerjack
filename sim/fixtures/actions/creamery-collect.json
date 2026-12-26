@@ -1,7 +1,7 @@
 {
  "case": "creamery-collect",
- "src": "c3eedc8bf8bd",
- "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'creamery', c: 3, r: 26, q: [{ k: 'cheese', s: 1, t: 2 }, { k: 'butter', s: 2, t: 9e15 }] }); }",
+ "src": "3f19c911da28",
+ "pre": "(s) => { Object.assign(s, { level: 12, xp: 0 }); s.deco.push({ k: 'creamery', c: 3, r: 26, q: [{ k: 'cheese', s: 1, t: 2 }, { k: 'butter', s: 2, t: START + 300000 }] }); }",
  "steps": [
   {
    "eval": "__G.ui.openLoom(__G.st.deco.find(o=>o.k==='creamery'))"
@@ -42,14 +42,14 @@
     {
      "path": "deco.0.q.0.t",
      "before": 2,
-     "after": 9000000000000000
+     "after": 1803909900000
     },
     {
      "path": "deco.0.q.1",
      "before": {
       "k": "butter",
       "s": 2,
-      "t": 9000000000000000
+      "t": 1803909900000
      }
     },
     {
@@ -102,14 +102,14 @@
     {
      "path": "deco.0.q.0.t",
      "before": 2,
-     "after": 9000000000000000
+     "after": 1803909900000
     },
     {
      "path": "deco.0.q.1",
      "before": {
       "k": "butter",
       "s": 2,
-      "t": 9000000000000000
+      "t": 1803909900000
      }
     },
     {
@@ -162,20 +162,15 @@
     {
      "path": "deco.0.q.0.t",
      "before": 2,
-     "after": 9000000000000000
+     "after": 1803909900000
     },
     {
      "path": "deco.0.q.1",
      "before": {
       "k": "butter",
       "s": 2,
-      "t": 9000000000000000
+      "t": 1803909900000
      }
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
     },
     {
      "path": "made.cheese",

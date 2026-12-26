@@ -79,6 +79,8 @@ function makeOrder(who){const st=G.st;
   const L=ks.map(k=>orderLine(k,v,fG,fX)),m=ks.length>1?ORD_BONUS:1,sum=f=>Math.round(L.reduce((a,l)=>a+l[f],0)*m);
   const o={crop:L[0].crop,qty:L[0].qty,gold:sum('gold'),g0:sum('g0'),xp:sum('xp'),x0:sum('x0'),who:v.id};if(L.length>1)o.lines=L.map(l=>({crop:l.crop,qty:l.qty}));return o}
 const orderLines=o=>o?(o.lines||[{crop:o.crop,qty:o.qty}]):[];
+/* the longest wait between two orders (actFulfil's 20 to 45 seconds) */
+const ORDER_WAIT=45000;
 /* A new villager order once the wait is over (after the tutorial). Returns the order, or null. */
 function orderTick(tn=now()){const st=G.st;if(st.tut>=99&&!st.order&&tn>st.nextOrder){st.order=makeOrder();return st.order}return null}
 /* Hand over the order's items. mul 2 = the bonus-gold ad. */
@@ -667,3 +669,23 @@ function actPedDone(){if(!pedHere())return{ok:false,why:'away'};const p=pedSt(),
 function actPedBuy(i,n,d){const st=G.st,p=pedSt(),it=p.items[i];if(!it||!pedHere())return{ok:false,why:'away'};if(!PED_B.some(([m,x])=>m===n&&x===d))return{ok:false,why:'bundle'};
   if(n>PED_CAP-it.n)return{ok:false,why:'cap'};const c=pedCost(it.k,n,d);if(st.gold<c)return{ok:false,why:'gold'};
   st.gold-=c;it.n+=n;st.items[it.k]=(st.items[it.k]||0)+n;const left=p.items.every(x=>PED_CAP-x.n<PED_B[0][0]);if(left)pedDepart(now());return{ok:true,k:it.k,n,cost:c,left}}
+/* ---- the clock was moved ahead and then set right again (coordinator, Dec 25). What started while it was ahead would wait for that day to come. A start still to come
+   counts as now, and nothing has longer to go than its full time without any boost, so nothing is ever ready sooner than normal. With a clock that was always right no
+   start is still to come and nothing has that long to go, so nothing changes. Energy and research look after themselves (03_state.js). True = something was put right. ---- */
+function clockFix(){const st=G.st,tn=now();let hit=false;const start=(o,f)=>{if(o&&o[f]>tn){o[f]=tn;hit=true}},end=(o,f,ms)=>{if(o&&o[f]>tn+ms){o[f]=tn+ms;hit=true}},
+    /* a row where each batch begins when the one before ends: ms(j) = the full time of batch j; when one is pulled in, those behind it move up with it */
+    row=(q,at,move,ms)=>{let max=tn,cut=0;(q||[]).forEach((x,j)=>{if(at(x)<=tn)return;max+=ms(x);cut=Math.max(cut,at(x)-max);if(cut>0){move(q,j,cut);hit=true}})},
+    pen=(L,ms)=>(L||[]).forEach((t,i)=>end(L,i,ms)),stay=L=>Math.max(...L.map(x=>x.mul));
+  [...st.plots,...(st.bag||[])].forEach(p=>start(p,'t'));
+  if(st.mill)row(st.mill.q,t=>t,(q,j,c)=>q[j]-=c,()=>FLOUR_MS);
+  if(st.kitch)row(st.kitch.q,x=>x.e,(q,j,c)=>q[j].e-=c,x=>(RECIPES[x.r]||{ms:Infinity}).ms*stay(KITCH_UP));
+  if(st.coop)pen(st.coop.hens,EGG_MS*stay(COOP_UP));if(st.barn){pen(st.barn.cows,MILK_MS*stay(BARN_UP));pen(st.barn.sheep,WOOL_MS)}
+  if(st.lum)start(st.lum.pig,'t');
+  [...(st.deco||[]),...(st.store||[])].forEach(o=>{const d=decoOf(o.k)||{};if(o.k==='beehive')start(o,'t');if(d.fruit){start(o,'p');start(o,'f')}if(o.k==='greenhouse')(o.s||[]).forEach(x=>start(x,'t'));if(o.k==='compost')end(o,'ct',COMP_MS);
+    if(d.loom)row(o.q,x=>x.t,(q,j,c)=>{const w=q[j];w.t-=c;if(w.s>tn)w.s=Math.max(tn,w.s-c)},x=>(({...RECIPES,...CREAM_R,...LOOM_R,...TAILOR_R})[x.k]||{ms:Infinity}).ms)});
+  end(st,'nextOrder',ORDER_WAIT);
+  /* Pete: a visit that begins later begins now, as long as it was; one he ended while the clock was ahead has ended */
+  const p=st.ped;if(p){const back=d=>{p.t1-=d;p.next-=d;hit=true};if(p.t0>tn){const d=p.t0-tn;p.t0=tn;back(d)}else if(p.t1>tn&&p.t1-p.t0>PED_STAY)back(p.t1-tn);end(p,'next',PED_STAY+PED_GAP[1])}
+  const h=st.hall;if(h){const R=HALL[h.cur];if(R&&h.end)end(h,'end',R.days*864e5);end(h,'fest',HALL_FEST)}
+  const m=st.landmark;if(m){const L=lmCur();if(L&&m.end)end(m,'end',L.days*864e5);start(m,'since')}
+  return hit}
