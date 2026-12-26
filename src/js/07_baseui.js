@@ -142,8 +142,8 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     this.tweens.add({targets:c,scale:1,alpha:1,duration:260,ease:'Back.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}
   /* ---- Menu redesign shell (Rob, Dec 21). A panel docked to the bottom: wood header (icon, title, X), scrolling body, fixed footer. It goes through openModal,
      so lock/keep popups, the popup queue, tap-outside and still() work the same. Text is never shrunk by autoFit: long lists scroll instead.
-     o: {title, icon, bodyH, footH=0, body(c,b), foot(c,b), lock, keep, onClose}. bodyH = height the body wants; b = {w, y0, y1} is the box it gets, relative to the panel ---- */
-  openPanel(o){const u=v=>this.u(v),fH=o.footH||0,w=Math.min(this.W-u(16),u(380)),h=Math.min(this.H-u(8)-u(72),u(HDR_H)+o.bodyH+fH+u(5));
+     o: {title, icon, bodyH, footH=0, body(c,b), foot(c,b), lock, keep, onClose, tall}. tall = it may cover the HUD bar. bodyH = height the body wants; b = {w, y0, y1} is the box it gets, relative to the panel ---- */
+  openPanel(o){const u=v=>this.u(v),fH=o.footH||0,w=Math.min(this.W-u(16),u(380)),h=Math.min(this.H-u(8)-u(o.tall?8:72),u(HDR_H)+o.bodyH+fH+u(5));
     return this.openModal(w,h,c=>{const y0=-h/2+u(HDR_H),y1=h/2-fH-u(5);if(fH){const Q=this.q2();c.add(this.slice(0,h/2-Q*2-fH/2,w-Q*4,fH,'ftr2'))}o.body(c,{w,y0,y1});if(fH&&o.foot)o.foot(c,{w,y0:h/2-fH-this.q2()*2,y1:h/2-this.q2()*2})},{lock:o.lock,keep:o.keep,onClose:o.onClose,dock:{title:o.title,icon:o.icon,rw:o.rw}})}
   /* small box over an open panel, which stays as it is underneath. X, or a tap or scroll outside the box, closes only the box.
      o: {w, bodyH, title, icon, body(p,b)}; everything is a child of the panel, so it goes when the panel goes */
@@ -234,19 +234,21 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
       c.add(this.txt(0,-h/2+u(66)+ph,P.name,19,'#4a2f22',{bold:true}));
       ds.y=-h/2+u(84)+ph;c.add(ds);
       const bb=this.button(0,h/2-u(36),u(150),u(44),{style:'btnG',pitch:1.2,onTap:()=>{this.closeModal(true);if(!grantProduct(id)){Snd.nope();back&&back();return}Snd.buy();Snd.chime();haptic(15);done&&done()}});this.payLab(bb,'Buy',P.price,null,u(150),'#24401a');c.add(bb)},{onClose:back,guard:true})/*@/dev*/}
-  openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',w=Math.min(this.W-u(24),u(300)),h=(farm?u(428):u(282))+u(40);
-    this.openModal(w,h,c=>{{const tt=this.txt(0,-h/2+u(28),'Settings',20,'#4a2f22',{bold:true});c.add(tt);/*@dev*/tt.setInteractive();tt.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})/*@/dev*/}
+  openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',N='#493126',SH=u(46),GH=u(44),G_=u(8),bh=u(10)+SH*4+(farm?G_*2+GH*2:0)+u(10);
+    this.openPanel({title:'Settings',icon:'gear',bodyH:bh,footH:u(48),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),W=x1-x0;
+      /*@dev*/{const z=this.add.zone(x0,b.y0-u(HDR_H/2),u(180),u(44)).setOrigin(0,.5).setInteractive();c.add(z);z.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}/*@/dev*/
       /* Rob (Dec 17): Master / Music / Sound effects / Ambience sliders (replace the on/off toggles) */
-      const v=Snd.vol(),SL=[['m','Master'],['mu','Music'],['sf','Sound effects'],['am','Ambience']];
-      SL.forEach(([k,name],i)=>{const y=-h/2+u(66)+i*u(50),tw=w-u(64),tx=-tw/2,ty=y+u(12);c.add(this.txt(-w/2+u(26),y-u(9),name,13,'#4a2f22',{ox:0,bold:true}));const pc=this.ntxt(w/2-u(26),y-u(9),'',13,'#6a4a3a',{ox:1});c.add(pc);
-        const tr=this.add.rectangle(0,ty,tw,u(8),0x5a3d2e).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e),fl=this.add.rectangle(tx,ty,1,u(8),0x7cc24a).setOrigin(0,.5),kn=this.add.circle(tx,ty,u(11),0xf6e7c8).setStrokeStyle(Math.max(2,u(2)),0x3d2b2e);
-        const hit=this.add.rectangle(0,ty,tw+u(24),u(36),0xffffff,0.001).setInteractive();c.add([tr,fl,kn,hit]);
-        const show=()=>{const x=v[k];fl.width=Math.max(1,tw*x);kn.x=tx+tw*x;pc.setText(Math.round(x*100)+'%')};
-        const setX=p=>{const m=hit.getWorldTransformMatrix(),sc=c.scaleX||1,lx=(p.x-m.tx)/sc;v[k]=Phaser.Math.Clamp(Math.round(((lx+tw/2)/tw)*20)/20,0,1);show();
+      const v=Snd.vol(),SL=[['m','Master'],['mu','Music'],['sf','Sound effects'],['am','Ambience']],tw=W-u(28),tx=x0+u(14);
+      SL.forEach(([k,name],i)=>{const y=b.y0+u(10)+i*SH,ty=y+u(30);c.add(this.txt(x0,y+u(9),name,14,N,{ox:0}));const pc=this.ntxt(x1,y+u(9),'',14,'#77634e',{ox:1});c.add(pc);
+        const tr=this.slice(tx+tw/2,ty,tw+u(12),u(14),'strip2'),fl=this.add.rectangle(tx-u(4),ty,1,u(6),0x74a958).setOrigin(0,.5),kn=this.add.image(tx,ty,'knob2').setScale(this.q2());
+        const hit=this.add.rectangle(tx+tw/2,ty,tw+u(28),u(36),0xffffff,0.001).setInteractive();c.add([tr,fl,kn,hit]);
+        const show=()=>{const x=v[k];fl.width=Math.max(1,tw*x+u(4));kn.x=tx+tw*x;pc.setText(Math.round(x*100)+'%')};
+        const setX=p=>{const m=hit.getWorldTransformMatrix(),lx=p.x-m.tx;v[k]=Phaser.Math.Clamp(Math.round(((lx+tw/2)/tw)*20)/20,0,1);show();
           if(k==='mu'){const on=v.mu>0;if(on!==!!st.music){st.music=on;on?Snd.startMusic():Snd.stopMusic()}}if(k==='sf')st.sfx=v.sf>0;Snd.applyVol()};
         let drag=false;const mv=p=>{if(drag&&p.isDown)setX(p)},up=()=>{if(drag){drag=false;save();if(k!=='mu')Snd.tap&&Snd.tap(1.1)}};hit.on('pointerdown',p=>{drag=true;setX(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);c.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});hit.tutKey='any';show()});
-      if(farm){const lb=this.button(0,-h/2+u(262),w-u(48),u(40),{label:'My farmer',size:15,onTap:()=>{this.closeModal(true);this.openLook(false)}});lb.tutKey='any';c.add(lb);const tb=this.button(0,-h/2+u(310),w-u(48),u(40),{label:'Move my farm',size:15,onTap:()=>this.openTransfer()});tb.tutKey='any';c.add(tb);const rb=this.button(0,-h/2+u(370),w-u(48),u(40),{label:'Start over...',size:15,style:'btnR',onTap:()=>{this.closeModal(true);this.confirmReset()}});rb.tutKey='any';c.add(rb)}
-      /* Rob (Dec 18): small Credits button at the very bottom, out of the way */const cb=this.button(0,h/2-u(26),u(96),u(28),{label:'Credits',size:12,onTap:()=>this.openCredits()});cb.tutKey='any';c.add(cb)})}
+      if(farm){let y=b.y0+u(10)+SH*4+G_+GH/2;const hw=(W-G_)/2,bt=(x,w,label,color,onTap)=>{const q=this.button(x,y,w,GH,{label,style:'btnN',size:16,color,onTap});q.tutKey='any';c.add(q)};
+        bt(x0+hw/2,hw,'My farmer',N,()=>{this.closeModal(true);this.openLook(false)});bt(x1-hw/2,hw,'Move my farm',N,()=>this.openTransfer());y+=GH+G_;bt(0,W,'Start over...','#9b432f',()=>{this.closeModal(true);this.confirmReset()})}},
+      /* Rob (Dec 18): small Credits button at the very bottom, out of the way */foot:(c,b)=>{const cb=this.button(0,(b.y0+b.y1)/2,u(96),u(28),{label:'Credits',size:12,style:'btnN',color:N,onTap:()=>this.openCredits()});cb.tutKey='any';c.add(cb)}})}
   /* credits (CC BY 4.0 needs title, author, source, license and changes). The full font and engine licenses are in licenses.txt, which ships with the game */
   openCredits(){const u=v=>this.u(v),N='#4a2f22',tw=Math.min(this.W-u(16),u(380))-u(44),L=[];let H=u(4);
     const add=(t,sz,col,b)=>{const o=this.txt(0,H,t,sz,col,{wrap:tw,bold:!!b}).setOrigin(.5,0);L.push(o);H+=o.height+u(b?6:12)};
@@ -285,13 +287,13 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
         const st=G.st;/* none yet: pasted to replace a damaged save, before the game starts */if(st&&o.level===st.level&&o.xp===st.xp&&o.gold===st.gold&&JSON.stringify(o.stats)===JSON.stringify(st.stats)){Snd.nope();say('That is the farm you have open now. Paste the code of the other farm.',true);return}
         farm=o;Snd.tap(1.1);ta.blur();ta.style.display=row.style.display='none';q('[data-t]').textContent='Replace this farm?';say(`Load the level ${o.level} farm with ${(o.gold||0).toLocaleString("en-US")} gold.`+(st?` This farm (level ${st.level}) will be replaced.`:''));yes.textContent='Load it'};}
     domShield(d);document.body.appendChild(d);fit()}
-  openTransfer(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(navigator.share?380:330);
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Move my farm',20,'#4a2f22',{bold:true}));
-      c.add(this.txt(0,-h/2+u(70),'Paste this code on another device. It replaces the farm there.',12,'#6a4a3a',{wrap:w-u(36)}));
-      const status=this.txt(0,h/2-u(30),'',11,'#367a7c',{wrap:w-u(36)});c.add(status);
-      c.add(this.button(0,-h/2+u(136),w-u(48),u(42),{label:'Copy my farm code',style:'btnG',size:15,color:'#24401a',onTap:async()=>{const code=await this.farmCode();let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
-        if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else this.codeCard(code)}}));
-      if(navigator.share)c.add(this.button(0,-h/2+u(186),w-u(48),u(42),{label:'Send it to myself',size:15,onTap:async()=>{const code=await this.farmCode();try{await navigator.share({title:'FarmerJack farm code',text:code})}catch(e){}}}));
-      c.add(this.button(0,-h/2+u(navigator.share?236:186),w-u(48),u(42),{label:'Paste a farm code',size:15,onTap:()=>this.codeCard()}));
-      c.add(this.button(0,-h/2+u(navigator.share?286:236),w-u(48),u(42),{label:'Earlier copies',size:15,onTap:()=>FarmSave.browse()}))})}
+  openTransfer(){const u=v=>this.u(v),N='#493126',GH=u(44),G_=u(8),sh=!!navigator.share,n=sh?4:3;
+    this.openPanel({title:'Move my farm',icon:'barMap',bodyH:u(12)+u(56)+(GH+G_)*n+G_+u(40),body:(c,b)=>{const W=b.w-u(24);let y=b.y0+u(12)+u(28);
+      c.add([this.slice(0,y,W,u(56),'strip2'),this.txt(0,y,'Paste this code on another device. It replaces the farm there.',14,N,{wrap:W-u(24)})]);y+=u(28)+G_+GH/2;
+      const status=this.txt(0,b.y1-u(24),'',14,'#3d6b32',{wrap:W});c.add(status);
+      const bt=(label,style,color,onTap)=>{c.add(this.button(0,y,W,GH,{label,style,size:16,color,onTap}));y+=GH+G_};
+      bt('Copy my farm code','btnP','#193d21',async()=>{const code=await this.farmCode();let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
+        if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else this.codeCard(code)});
+      if(sh)bt('Send it to myself','btnN',N,async()=>{const code=await this.farmCode();try{await navigator.share({title:'FarmerJack farm code',text:code})}catch(e){}});
+      bt('Paste a farm code','btnN',N,()=>this.codeCard());bt('Earlier copies','btnN',N,()=>FarmSave.browse())}})}
 }
