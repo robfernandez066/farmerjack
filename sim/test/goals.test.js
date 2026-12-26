@@ -134,3 +134,11 @@ test('the Book names what a batch is short of, and nothing when it can start or 
   st.items.wheat = api.FLOUR_WHEAT; assert.strictEqual(api.againMiss('mill'), null);
   st.items.wheat = 0; st.mill.q = Array.from({ length: api.millSlots() }, () => n + 1e7); assert.strictEqual(api.againMiss('mill'), null);
 });
+
+test('the item box: the level an item opens at counts the animal, the recipe and everything it is made of', () => {
+  const { api } = farm({ level: 1 }), lv = (o) => Object.fromEntries(Object.keys(o).map((k) => [k, api.itemLv(k)])), b = (k) => api.bItem(k).lv;
+  const want = { wheat: 1, egg: b('coop'), milk: b('barn'), flour: b('mill'), wool: api.SHEEP_UNLOCK, truffle: api.PIG_UNLOCK, soap: 20, bpie: 16, ore_iron: api.MINE_UNLOCK, gem_ruby: api.MINE_UNLOCK };
+  assert.deepStrictEqual(lv(want), want);
+  assert.ok(api.itemLv('cocoacake') >= b('greenhouse') && api.itemLv('sweater') >= api.SHEEP_UNLOCK && api.itemLv('cheese') >= b('creamery'));
+  for (const k of [...Object.keys(api.CROPS), ...Object.keys(api.GOODS)]) assert.ok(api.itemLv(k) >= 1, k);
+});

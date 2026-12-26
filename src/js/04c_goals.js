@@ -7,6 +7,11 @@
 const upOf=k=>{if(UPG[k]){const s=UPG[k].s();return s&&s.built?{t:UPG[k].t,lv:s.lv||0}:null}const d=decoOf(k),o=d&&k!=='tailor'/* it follows the Loom */&&(d.loom||d.gh)&&(G.st.deco||[]).find(x=>x.k===k);return o?{t:d.gh?GH_UP:WS_UP,lv:o.lv||0,o}:null};
 /* the level a building at step n (1 = built) opens at */
 const stepLv=(k,n)=>{const it=bItem(k),t=n>1&&UPG[k]&&UPG[k].t[n-1];return Math.max(it?it.lv:0,t&&t.lvl||0)};
+/* the level from which the player can first have an item: its building's, its recipe's and that of everything it is made of */
+function itemLv(k){if(CROPS[k])return CROPS[k].unlock;if(k==='plank')return LUM_UNLOCK;if(k==='nail')return CARP_UNLOCK;if(ORES.includes(k))return MINE_UNLOCK;if(k==='truffle')return PIG_UNLOCK;if(k==='wool')return SHEEP_UNLOCK;
+  const L=b=>(bItem(b)||{}).lv||0,tree=DECO.find(d=>d.fruit===k);if(tree)return tree.lv;const src={egg:'coop',milk:'barn',flour:'mill',honey:'beehive'}[k];if(src)return L(src);if(EXO[k])return L('greenhouse');
+  const r=CREAM_R[k]||LOOM_R[k]||TAILOR_R[k]||RECIPES[k];if(!r)return 0;
+  return Math.max(r.lv||0,L(CREAM_R[k]?'creamery':LOOM_R[k]?'loom':TAILOR_R[k]?'tailor':r.bake?'bakery':'kitch'),...Object.keys(r.need).map(itemLv))}
 /* 0, or the level that a line of the house's list still waits for */
 const homeGoalLv=g=>{const l=g.k&&g.v()<g.n?stepLv(g.k,Math.max(1,Math.min(g.n,g.v()+1))):0;return l>G.st.level?l:0};
 /* planks and nails the upgrades on the house's list still take, and whose they are */
