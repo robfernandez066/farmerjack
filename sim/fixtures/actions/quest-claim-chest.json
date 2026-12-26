@@ -1,6 +1,6 @@
 {
  "case": "quest-claim-chest",
- "src": "7b9f6e6ac6fc",
+ "src": "42a9072c5f95",
  "pre": "(s) => { Object.assign(s, { level: 5, xp: 0 }); pinStart(s); s.quest.list.forEach((x) => { x.p = x.n; x.claimed = true; }); }",
  "steps": [
   {
@@ -38,6 +38,13 @@
      "path": "quest.chest",
      "before": false,
      "after": true
+    },
+    {
+     "path": "quest.paid",
+     "after": {
+      "gold": 125,
+      "xp": 45
+     }
     }
    ],
    "errors": []
@@ -64,6 +71,13 @@
      "path": "quest.chest",
      "before": false,
      "after": true
+    },
+    {
+     "path": "quest.paid",
+     "after": {
+      "gold": 125,
+      "xp": 45
+     }
     }
    ],
    "errors": []
@@ -90,6 +104,13 @@
      "path": "quest.chest",
      "before": false,
      "after": true
+    },
+    {
+     "path": "quest.paid",
+     "after": {
+      "gold": 125,
+      "xp": 45
+     }
     }
    ],
    "errors": []

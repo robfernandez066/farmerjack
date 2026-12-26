@@ -142,3 +142,14 @@ test('the item box: the level an item opens at counts the animal, the recipe and
   assert.ok(api.itemLv('cocoacake') >= b('greenhouse') && api.itemLv('sweater') >= api.SHEEP_UNLOCK && api.itemLv('cheese') >= b('creamery'));
   for (const k of [...Object.keys(api.CROPS), ...Object.keys(api.GOODS)]) assert.ok(api.itemLv(k) >= 1, k);
 });
+
+test('a claimed quest keeps what it paid, also after a level up', () => {
+  const { api, st } = farm({ level: 5 }), q = st.quest;
+  q.list.forEach((x) => { x.p = x.n; });
+  const a = api.actClaimQuest(0), rest = q.list.slice(1).map((x, i) => api.actClaimQuest(i + 1)), c = api.actClaimQuestChest();
+  assert.ok(a.ok && c.ok && rest.every((r) => r.ok));
+  st.level = 9;
+  assert.deepStrictEqual(J(q.list[0].paid), { gold: a.gold, xp: a.xp });
+  assert.deepStrictEqual(J(q.paid), { gold: c.gold, xp: c.xp });
+  assert.ok(api.qReward().gold > a.gold);
+});

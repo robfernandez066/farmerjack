@@ -455,9 +455,9 @@ function actUpgradeTool(k){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:fals
 const questOpen=()=>{const q=G.st.quest;return !!(q&&q.day===dayKey()&&q.list.length)};
 function actOpenQuests(){const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return{ok:false,why:'locked'};const q=questDaily();return{ok:true,day:q.day,n:q.list.length}}
 function actClaimQuest(i){const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return{ok:false,why:'locked'};if(!questOpen())return{ok:false,why:'stale'};const q=st.quest,x=q.list[i];if(!x)return{ok:false,why:'none'};if(x.claimed)return{ok:false,why:'claimed'};if(x.p<x.n)return{ok:false,why:'unfinished'};
-  const R=qReward();x.claimed=true;st.gold+=R.gold;st.xp+=R.xp;return{ok:true,id:x.id,gold:R.gold,xp:R.xp}}
+  const R=qReward();x.claimed=true;x.paid={gold:R.gold,xp:R.xp};st.gold+=R.gold;st.xp+=R.xp;return{ok:true,id:x.id,gold:R.gold,xp:R.xp}}
 function actClaimQuestChest(){const st=G.st;if(st.tut<99||st.level<QUEST_UNLOCK)return{ok:false,why:'locked'};if(!questOpen())return{ok:false,why:'stale'};const q=st.quest;if(q.chest)return{ok:false,why:'claimed'};if(!q.list.every(x=>x.claimed))return{ok:false,why:'unfinished'};
-  const C=qChest();q.chest=true;st.gold+=C.gold;st.xp+=C.xp;return{ok:true,gold:C.gold,xp:C.xp}}
+  const C=qChest();q.chest=true;q.paid={gold:C.gold,xp:C.xp};st.gold+=C.gold;st.xp+=C.xp;return{ok:true,gold:C.gold,xp:C.xp}}
 /* One finished achievement tier (the oldest unclaimed). */
 function actClaimAch(id){const st=G.st,a=ACH.find(x=>x.id===id);if(!a)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};const cl=(st.achC||{})[id]||0;if(cl>=achTier(a))return{ok:false,why:'none'};
   const g=ACH_GOLD[cl];st.achC=st.achC||{};st.achC[id]=cl+1;st.gold+=g;return{ok:true,id,tier:cl+1,gold:g}}
