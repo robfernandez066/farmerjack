@@ -45,7 +45,7 @@ Object.assign(UI.prototype,{
     M.forEach(({g,ch,h},i)=>{const cy=y+h/2,go=this.goalGo(g);L.add([this.slice((x0+x1)/2,cy,W,h,i?'card2':'card2Sel'),this.goalIc(x0+u(30),cy,g.ic),this.fitW(this.ntxt(tx,y+u(19),g.t,16,N,{ox:0}),mw)]);
       if(ch)ch.out.forEach(o=>{o.y+=y+u(46);L.add(o)});
       else if(g.wait>0||g.ready&&g.p[1]===1)L.add(this.ntxt(tx,y+u(44),g.ready?'Ready!':'Ready in '+fmtT(g.wait),14,g.ready?GR:B,{ox:0}));
-      else{const[v,n,w='']=g.p,pw=u(56),t=this.ntxt(0,y+u(44),`${v} of ${n}${w?' '+w:''}`,14,B,{ox:0});L.add(this.slice(tx+pw/2,y+u(45),pw,u(14),'strip2'));if(v>0)L.add(this.add.rectangle(tx+u(3),y+u(45),Math.max(1,(pw-u(6))*Math.min(1,v/n)),u(6),0x74a958).setOrigin(0,.5));t.x=tx+pw+u(7);L.add(this.fitW(t,mw-pw-u(7)))}
+      else{const[v,n,w='']=g.p,t=this.ntxt(0,y+u(44),`${v} of ${n}${w?' '+w:''}`,14,B,{ox:0}),/* a long line takes room from the bar, not from its own size */pw=Math.max(u(24),Math.min(u(56),mw-u(7)-t.width));L.add(this.slice(tx+pw/2,y+u(45),pw,u(14),'strip2'));if(v>0)L.add(this.add.rectangle(tx+u(3),y+u(45),Math.max(1,(pw-u(6))*Math.min(1,v/n)),u(6),0x74a958).setOrigin(0,.5));t.x=tx+pw+u(7);L.add(this.fitW(t,mw-pw-u(7)))}
       if(go)L.add(this.button(x1-u(8)-u(38),cy,u(76),GH,{label:'Go',size:16,style:g.ready?'btnP':'btnN',color:g.ready?'#193d21':N,onTap:()=>{if(this.modal===c)this.goSrc(go)}}));y+=h+G_});L.refresh();return L},
   goalLater(c,b,y0){const u=v=>this.u(v),N='#493126',B='#77634e',x0=-b.w/2+u(12),x1=b.w/2-u(20),W=x1-x0,G_=u(6),lx=x0+u(54),cw=(x1-lx-u(4))/3,big=goalBig(),BH=u(50);
     /* one thing at a level: picture and name side by side. More: tiles; a name that does not fit goes on two lines, never smaller */
