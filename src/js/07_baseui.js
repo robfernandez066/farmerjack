@@ -41,7 +41,7 @@ class BaseUI extends Phaser.Scene{
   podsClear(tag){(this['pods_'+tag]||[]).forEach(o=>o.destroy());this['pods_'+tag]=[]}
   podAdd(tag,x0,y0,x1,y1){/* v21 hud_pod 9-slice (12px insets) behind HUD groups */const P=G.P/2,w=x1-x0,h=y1-y0;let o;if(this.textures.exists('hudpod'))o=this.add.nineslice(Math.round(x0+w/2),Math.round(y0+h/2),'hudpod',undefined,Math.max(26,Math.round(w/P)),Math.max(26,Math.round(h/P)),12,12,12,12).setScale(P).setDepth(-.5).setAlpha(.94);else{o=this.add.graphics().setDepth(-.5);o.fillStyle(0x2b1d1c,.58).fillRoundedRect(x0,y0,w,h,this.u(12))}(this['pods_'+tag]=this['pods_'+tag]||[]).push(o);return o}
   screenPods(extra,r2){/* fishing + woods: same backdrop pods as the farm HUD */const u=v=>this.u(v),W=this.W,H=this.H;const kk=JSON.stringify([extra,r2,W,H,this.adBtn&&this.adBtn.visible]);if(kk===this.scrKey)return;this.scrKey=kk;this.podG=1;this.podsClear('scr');const pod=(x0,y0,x1,y1)=>this.podAdd('scr',x0,y0,x1,y1);
-    pod(u(4),u(6),W-u(4),u(62));pod(u(4),u(66),r2||u(150),u(102)); /* counters only: the +30 ad button stands on its own (Rob: empty bar looked odd) */pod(u(4),H-u(88),W-u(4),H-u(16));(extra||[]).forEach(r=>pod(...r))}
+    pod(u(4),u(6),W-u(4),u(62));if(r2!==0)pod(u(4),u(66),r2||u(150),u(102)); /* counters only: the +30 ad button stands on its own (Rob: empty bar looked odd) */pod(u(4),H-u(88),W-u(4),H-u(16));(extra||[]).forEach(r=>pod(...r))}
   button(x,y,w,h,o){{const hu=h/this.u(1);if(hu>=23&&hu<=30)h=this.u(28);else if(hu>30&&hu<=38)h=this.u(34);else if(hu>38&&hu<=48)h=this.u(44)} /* three button heights only (uniformity pass) */const c=this.add.container(x,y);const bg=this.slice(0,0,w,h,o.style||'btn');c.add(bg);c.bg=bg;c.style=o.style||'btn';
     if(o.icon){const ic=this.img(o.label?-w/2+h/2:0,0,o.icon,o.iconScale||1);c.add(ic);c.icon=ic}
     if(o.label){const t=this.txt(o.icon?h/2*.6:0,-this.u(1),o.label,o.size||16,o.color||'#4a2f22',{bold:true});if(o.icon&&c.icon){/* Rob: icon + label never overlap (Farm back button): label sits centered in the space right of the icon, shrunk to fit */let l=c.icon.x+c.icon.displayWidth/2+this.u(3);const r=w/2-this.u(6);if(t.width>r-l){c.icon.x=-w/2+this.u(6)+c.icon.displayWidth/2;l=c.icon.x+c.icon.displayWidth/2+this.u(3)}t.x=(l+r)/2;if(t.width>r-l)t.setScale(t.scaleX*(r-l)/t.width)}c.add(t);c.label=t}
@@ -84,7 +84,7 @@ class BaseUI extends Phaser.Scene{
      The rule behind fn checks the price again, so the button only needs to look right */
   openCost(o){const u=v=>this.u(v),N='#493126',RH=u(56),RG=u(6),GH=u(44),rows=o.rows||[],ok=rows.every(r=>r.t!=null?r.v>=r.n:r[3]>=r[2]),H=(o.get?GH+RG:0)+rows.length*(RH+RG)+(o.pay?GH+RG:0)+(o.picH||0)-RG;let c0=null;
     const once=fn=>()=>{/* a second tap while the panel fades out does nothing */if(this.modal===c0)fn()};
-    return this.openPanel({title:o.title,icon:o.icon,bodyH:u(12)+H+u(12),footH:o.fn?u(20)+GH:0,lock:o.lock,onClose:o.onClose,body:(c,b)=>{c0=c;const x0=-b.w/2+u(12),top=b.y0+u(12),fits=top+H<=b.y1-u(7),L=fits?this.add.container(0,top):this.panelList(c,b,top,b.y1-u(8),H),x1=b.w/2-u(fits?12:20),mx=(x0+x1)/2,W=x1-x0;if(fits)c.add(L);let y=0;
+    return this.openPanel({title:o.title,icon:o.icon,pic:o.headPic,bodyH:u(12)+H+u(12),footH:o.fn?u(20)+GH:0,lock:o.lock,onClose:o.onClose,body:(c,b)=>{c0=c;const x0=-b.w/2+u(12),top=b.y0+u(12),fits=top+H<=b.y1-u(7),L=fits?this.add.container(0,top):this.panelList(c,b,top,b.y1-u(8),H),x1=b.w/2-u(fits?12:20),mx=(x0+x1)/2,W=x1-x0;if(fits)c.add(L);let y=0;
         if(o.get){const[l,r]=o.get,a=this.ntxt(r?x0+u(12):mx,GH/2,l,16,N,{ox:r?0:.5});L.add([this.slice(mx,GH/2,W,GH,'strip2'),this.fitW(a,(W-u(24))*(r?.6:1))]);if(r){const g=this.ntxt(x1-u(12),GH/2,r,14,'#3d6b32',{ox:1});/* each side always keeps room, however long the other is */L.add(this.fitW(g,W-u(36)-Math.min(a.width,(W-u(24))*.6)))}y+=GH+RG}
         if(o.pic){o.pic(L,y,mx);y+=o.picH}
         rows.forEach(r=>{const goal=r.t!=null,[ic,name,need,have]=goal?[r.ic,r.t,r.n,r.v]:r,go=goal?r.go:r[4],good=have>=need,also=goal?'':r[5],cy=y+RH/2,tx=x0+u(56),btn=!good&&!r.lk&&typeof go==='function',mw=x1-tx-(btn||r.lk&&!good?u(90):u(50));L.add([this.slice(mx,cy,W,RH,'card2'),this.img(x0+u(30),cy,ic,1)]);
@@ -144,9 +144,13 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     this.tweens.add({targets:c,scale:1,alpha:1,duration:260,ease:'Back.Out'});this.tweens.add({targets:dim,alpha:1,duration:200});Snd.whoosh(true);return c}
   /* ---- Menu redesign shell (Rob, Dec 21). A panel docked to the bottom: wood header (icon, title, X), scrolling body, fixed footer. It goes through openModal,
      so lock/keep popups, the popup queue, tap-outside and still() work the same. Text is never shrunk by autoFit: long lists scroll instead.
-     o: {title, icon, bodyH, footH=0, body(c,b), foot(c,b), lock, keep, onClose}. bodyH = height the body wants; b = {w, y0, y1} is the box it gets, relative to the panel ---- */
-  openPanel(o){const u=v=>this.u(v),fH=o.footH||0,w=Math.min(this.W-u(16),u(380)),h=Math.min(this.H-u(8)-u(72),u(HDR_H)+o.bodyH+fH+u(5));
-    return this.openModal(w,h,c=>{const y0=-h/2+u(HDR_H),y1=h/2-fH-u(5);if(fH){const Q=this.q2();c.add(this.slice(0,h/2-Q*2-fH/2,w-Q*4,fH,'ftr2'))}o.body(c,{w,y0,y1});if(fH&&o.foot)o.foot(c,{w,y0:h/2-fH-this.q2()*2,y1:h/2-this.q2()*2})},{lock:o.lock,keep:o.keep,onClose:o.onClose,dock:{title:o.title,icon:o.icon,rw:o.rw}})}
+     o: {title, icon, bodyH, footH=0, body(c,b), foot(c,b), lock, keep, onClose, tall}. tall = it may cover the HUD bar. bodyH = height the body wants; b = {w, y0, y1} is the box it gets, relative to the panel ---- */
+  openPanel(o){const u=v=>this.u(v),fH=o.footH||0,w=Math.min(this.W-u(16),u(380)),h=Math.min(this.H-u(8)-u(o.tall?8:72),u(HDR_H)+o.bodyH+fH+u(5));
+    return this.openModal(w,h,c=>{const y0=-h/2+u(HDR_H),y1=h/2-fH-u(5);if(fH){const Q=this.q2();c.add(this.slice(0,h/2-Q*2-fH/2,w-Q*4,fH,'ftr2'))}o.body(c,{w,y0,y1});if(fH&&o.foot)o.foot(c,{w,y0:h/2-fH-this.q2()*2,y1:h/2-this.q2()*2})},{lock:o.lock,keep:o.keep,onClose:o.onClose,dock:{title:o.title,icon:o.icon,pic:o.pic,rw:o.rw}})}
+  /* a question that needs an answer: title, what it is about, two buttons (the safe one first). No X, and a tap outside does nothing.
+     o: {title, icon, bodyH, body(c,b), no:[label,fn], yes:[label,fn]}. fn does the closing. The buttons answer once, and not to a double tap on what opened the question */
+  askBox(o){const u=v=>this.u(v),GH=u(44),G_=u(8);let at0=Infinity,done=0;const c0=this.openPanel({title:o.title,icon:o.icon,lock:true,bodyH:o.bodyH,footH:u(20)+GH,body:o.body,foot:(c,b)=>{const w=(b.w-u(24)-G_)/2;
+      [[o.no,-1,'#493126'],[o.yes,1,'#9b432f']].forEach(([[label,fn],s,color])=>{const q=this.button(s*(w+G_)/2,b.y0+u(10)+GH/2,w,GH,{label,style:'btnN',size:16,color,onTap:()=>{if(done||this.modal!==c0||Date.now()<at0)return;done=1;this.tapGuard();fn()}});q.tutKey='any';c.add(q)})}});this.onceShown(()=>{at0=Date.now()+(o.wait||300)});return c0}
   /* small box over an open panel, which stays as it is underneath. X, or a tap or scroll outside the box, closes only the box.
      o: {w, bodyH, title, icon, body(p,b)}; everything is a child of the panel, so it goes when the panel goes */
   popOver(c,o){const u=v=>this.u(v),w=o.w,h=u(HDR_H)+o.bodyH+u(5),W=this.W,H=this.H,I=this.input,p=this.add.container(0,0),box=this.add.container(0,0),a=I.activePointer,f={x:a.x,y:a.y,t:Infinity};if(c.pop)c.pop.shut();
@@ -187,7 +191,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     const mb=(x,l,v)=>{const q=this.button(x,y1,bw,u(44),{label:l,size:14,style:'btnN',onTap:()=>set(v)});q.tutKey='any';return q};c.add([tr,fl,kn,hit,mb(x0+bw/2,'Min',1),mb(x1-bw/2,'Max',have),btn]);show();return btn}
   /* price of one item, with the bonus part in green */
   eachTxt(x,y,k,ox=1){const u=v=>this.u(v),c=this.add.container(x,y),ic=this.img(0,0,'coin',.3),t=this.bonusTxt(0,0,ITEM(k).sell,binPrice(k),14,'#493126',{},'#3d6b32','each'),w=ic.displayWidth+u(5)+t.width;ic.x=-w*ox+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(5);c.add([ic,t]);c.width=w;return c}
-  tierChip(x,y,t,s=1){const u=v=>this.u(v),c=this.add.container(x,y),w=u(t>=8?40:34)*s,h=u(22)*s,r=this.add.rectangle(0,0,w,h,PTIER_COL[t]).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e);c.add(r);c.add(this.txt(0,-u(1),PTIERS[t],13*s,'#ffffff',{bold:true,stroke:'#3d2b2e'}));
+  tierChip(x,y,t,s=1){const u=v=>this.u(v),c=this.add.container(x,y),tx=this.txt(0,-u(1),PTIERS[t],13*s,'#ffffff',{bold:true,stroke:'#3d2b2e'}),w=Math.max(u(34)*s,tx.width+u(12)*s),h=u(22)*s,r=this.add.rectangle(0,0,w,h,PTIER_COL[t]).setStrokeStyle(Math.max(1,u(2)),0x3d2b2e);c.add([r,tx]);
     if(t>=6){const g=this.add.rectangle(0,0,w,h,0xffffff,.0);c.add(g);this.tweens.add({targets:r,alpha:.75,duration:500+200*(9-t),yoyo:true,repeat:-1})}return c}
   /* top of a trader's panel: a portrait and what matters today. y = top; takes WHO_H. Returns the x where the text starts */
   whoStrip(c,x0,x1,y,who,happy){const u=v=>this.u(v),h=u(WHO_H),pw=u(WHO_H-12);c.add([this.slice((x0+x1)/2,y+h/2,x1-x0,h,'strip2'),this.portrait(x0+u(6)+pw/2,y+h/2,who,happy,pw)]);return x0+pw+u(18)}
@@ -236,19 +240,22 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
       c.add(this.txt(0,-h/2+u(66)+ph,P.name,19,'#4a2f22',{bold:true}));
       ds.y=-h/2+u(84)+ph;c.add(ds);
       const bb=this.button(0,h/2-u(36),u(150),u(44),{style:'btnG',pitch:1.2,onTap:()=>{this.closeModal(true);if(!grantProduct(id)){Snd.nope();back&&back();return}Snd.buy();Snd.chime();haptic(15);done&&done()}});this.payLab(bb,'Buy',P.price,null,u(150),'#24401a');c.add(bb)},{onClose:back,guard:true})/*@/dev*/}
-  openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',w=Math.min(this.W-u(24),u(300)),h=(farm?u(428):u(282))+u(40);
-    this.openModal(w,h,c=>{{const tt=this.txt(0,-h/2+u(28),'Settings',20,'#4a2f22',{bold:true});c.add(tt);/*@dev*/tt.setInteractive();tt.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})/*@/dev*/}
+  openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',N='#493126',SH=u(46),GH=u(44),G_=u(8),bh=u(10)+SH*4+(farm?G_*2+GH*2:0)+u(10);
+    this.openPanel({title:'Settings',icon:'gear',bodyH:bh,footH:u(48),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),W=x1-x0;
+      /*@dev*/{const z=this.add.zone(x0,b.y0-u(HDR_H/2),u(180),u(44)).setOrigin(0,.5).setInteractive();c.add(z);z.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}/*@/dev*/
       /* Rob (Dec 17): Master / Music / Sound effects / Ambience sliders (replace the on/off toggles) */
-      const v=Snd.vol(),SL=[['m','Master'],['mu','Music'],['sf','Sound effects'],['am','Ambience']];
-      SL.forEach(([k,name],i)=>{const y=-h/2+u(66)+i*u(50),tw=w-u(64),tx=-tw/2,ty=y+u(12);c.add(this.txt(-w/2+u(26),y-u(9),name,13,'#4a2f22',{ox:0,bold:true}));const pc=this.ntxt(w/2-u(26),y-u(9),'',13,'#6a4a3a',{ox:1});c.add(pc);
-        const tr=this.add.rectangle(0,ty,tw,u(8),0x5a3d2e).setStrokeStyle(Math.max(1,u(1)),0x3d2b2e),fl=this.add.rectangle(tx,ty,1,u(8),0x7cc24a).setOrigin(0,.5),kn=this.add.circle(tx,ty,u(11),0xf6e7c8).setStrokeStyle(Math.max(2,u(2)),0x3d2b2e);
-        const hit=this.add.rectangle(0,ty,tw+u(24),u(36),0xffffff,0.001).setInteractive();c.add([tr,fl,kn,hit]);
-        const show=()=>{const x=v[k];fl.width=Math.max(1,tw*x);kn.x=tx+tw*x;pc.setText(Math.round(x*100)+'%')};
-        const setX=p=>{const m=hit.getWorldTransformMatrix(),sc=c.scaleX||1,lx=(p.x-m.tx)/sc;v[k]=Phaser.Math.Clamp(Math.round(((lx+tw/2)/tw)*20)/20,0,1);show();
+      const v=Snd.vol(),SL=[['m','Master'],['mu','Music'],['sf','Sound effects'],['am','Ambience']],tw=W-u(28),tx=x0+u(14);
+      SL.forEach(([k,name],i)=>{const y=b.y0+u(10)+i*SH,ty=y+u(30);c.add(this.txt(x0,y+u(9),name,14,N,{ox:0}));const pc=this.ntxt(x1,y+u(9),'',14,'#77634e',{ox:1});c.add(pc);
+        const tr=this.slice(tx+tw/2,ty,tw+u(12),u(14),'strip2'),fl=this.add.rectangle(tx-u(4),ty,1,u(6),0x74a958).setOrigin(0,.5),kn=this.add.image(tx,ty,'knob2').setScale(this.q2());
+        const hit=this.add.rectangle(tx+tw/2,ty,tw+u(28),u(36),0xffffff,0.001).setInteractive();c.add([tr,fl,kn,hit]);
+        const show=()=>{const x=v[k];fl.width=Math.max(1,tw*x+u(4));kn.x=tx+tw*x;pc.setText(Math.round(x*100)+'%')};
+        const setX=p=>{const m=hit.getWorldTransformMatrix(),lx=p.x-m.tx;v[k]=Phaser.Math.Clamp(Math.round(((lx+tw/2)/tw)*20)/20,0,1);show();
           if(k==='mu'){const on=v.mu>0;if(on!==!!st.music){st.music=on;on?Snd.startMusic():Snd.stopMusic()}}if(k==='sf')st.sfx=v.sf>0;Snd.applyVol()};
         let drag=false;const mv=p=>{if(drag&&p.isDown)setX(p)},up=()=>{if(drag){drag=false;save();if(k!=='mu')Snd.tap&&Snd.tap(1.1)}};hit.on('pointerdown',p=>{drag=true;setX(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);c.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});hit.tutKey='any';show()});
-      if(farm){const hp=st.tut>=99,hw=(w-u(56))/2;if(hp){const q=this.button(hw/2+u(4),-h/2+u(262),hw,u(40),{label:'Help',size:15,onTap:()=>{this.closeModal(true);this.openGoals('help')}});q.tutKey='any';c.add(q)}const lb=this.button(hp?-hw/2-u(4):0,-h/2+u(262),hp?hw:w-u(48),u(40),{label:'My farmer',size:15,onTap:()=>{this.closeModal(true);this.openLook(false)}});lb.tutKey='any';c.add(lb);const tb=this.button(0,-h/2+u(310),w-u(48),u(40),{label:'Move my farm',size:15,onTap:()=>this.openTransfer()});tb.tutKey='any';c.add(tb);const rb=this.button(0,-h/2+u(370),w-u(48),u(40),{label:'Start over...',size:15,style:'btnR',onTap:()=>{this.closeModal(true);this.confirmReset()}});rb.tutKey='any';c.add(rb)}
-      /* Rob (Dec 18): small Credits button at the very bottom, out of the way */const cb=this.button(0,h/2-u(26),u(96),u(28),{label:'Credits',size:12,onTap:()=>this.openCredits()});cb.tutKey='any';c.add(cb)})}
+      if(farm){let y=b.y0+u(10)+SH*4+G_+GH/2;const hw=(W-G_)/2,bt=(x,w,label,color,onTap)=>{const q=this.button(x,y,w,GH,{label,style:'btnN',size:16,color,onTap});q.tutKey='any';c.add(q)};
+        const move=x=>bt(x,hw,'Move my farm',N,()=>this.openTransfer()),over=(x,w)=>bt(x,w,'Start over...','#9b432f',()=>{this.closeModal(true);this.confirmReset()});
+        bt(x0+hw/2,hw,'My farmer',N,()=>{this.closeModal(true);this.openLook(false)});/* Help comes after the tutorial */if(st.tut>=99){bt(x1-hw/2,hw,'Help',N,()=>{this.closeModal(true);this.openGoals('help')});y+=GH+G_;move(x0+hw/2);over(x1-hw/2,hw)}else{move(x1-hw/2);y+=GH+G_;over(0,W)}}},
+      /* Rob (Dec 18): small Credits button at the very bottom, out of the way */foot:(c,b)=>{const cb=this.button(0,(b.y0+b.y1)/2,u(96),u(28),{label:'Credits',size:12,style:'btnN',color:N,onTap:()=>this.openCredits()});cb.tutKey='any';c.add(cb)}})}
   /* credits (CC BY 4.0 needs title, author, source, license and changes). The full font and engine licenses are in licenses.txt, which ships with the game */
   openCredits(){const u=v=>this.u(v),N='#4a2f22',tw=Math.min(this.W-u(16),u(380))-u(44),L=[];let H=u(4);
     const add=(t,sz,col,b)=>{const o=this.txt(0,H,t,sz,col,{wrap:tw,bold:!!b}).setOrigin(.5,0);L.push(o);H+=o.height+u(b?6:12)};
@@ -287,13 +294,13 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
         const st=G.st;/* none yet: pasted to replace a damaged save, before the game starts */if(st&&o.level===st.level&&o.xp===st.xp&&o.gold===st.gold&&JSON.stringify(o.stats)===JSON.stringify(st.stats)){Snd.nope();say('That is the farm you have open now. Paste the code of the other farm.',true);return}
         farm=o;Snd.tap(1.1);ta.blur();ta.style.display=row.style.display='none';q('[data-t]').textContent='Replace this farm?';say(`Load the level ${o.level} farm with ${(o.gold||0).toLocaleString("en-US")} gold.`+(st?` This farm (level ${st.level}) will be replaced.`:''));yes.textContent='Load it'};}
     domShield(d);document.body.appendChild(d);fit()}
-  openTransfer(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(navigator.share?380:330);
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Move my farm',20,'#4a2f22',{bold:true}));
-      c.add(this.txt(0,-h/2+u(70),'Paste this code on another device. It replaces the farm there.',12,'#6a4a3a',{wrap:w-u(36)}));
-      const status=this.txt(0,h/2-u(30),'',11,'#367a7c',{wrap:w-u(36)});c.add(status);
-      c.add(this.button(0,-h/2+u(136),w-u(48),u(42),{label:'Copy my farm code',style:'btnG',size:15,color:'#24401a',onTap:async()=>{const code=await this.farmCode();let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
-        if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else this.codeCard(code)}}));
-      if(navigator.share)c.add(this.button(0,-h/2+u(186),w-u(48),u(42),{label:'Send it to myself',size:15,onTap:async()=>{const code=await this.farmCode();try{await navigator.share({title:'FarmerJack farm code',text:code})}catch(e){}}}));
-      c.add(this.button(0,-h/2+u(navigator.share?236:186),w-u(48),u(42),{label:'Paste a farm code',size:15,onTap:()=>this.codeCard()}));
-      c.add(this.button(0,-h/2+u(navigator.share?286:236),w-u(48),u(42),{label:'Earlier copies',size:15,onTap:()=>FarmSave.browse()}))})}
+  openTransfer(){const u=v=>this.u(v),N='#493126',GH=u(44),G_=u(8),sh=!!navigator.share,n=sh?4:3;
+    this.openPanel({title:'Move my farm',icon:'barMap',bodyH:u(12)+u(56)+(GH+G_)*n+G_+u(40),body:(c,b)=>{const W=b.w-u(24);let y=b.y0+u(12)+u(28);
+      c.add([this.slice(0,y,W,u(56),'strip2'),this.txt(0,y,'Paste this code on another device. It replaces the farm there.',14,N,{wrap:W-u(24)})]);y+=u(28)+G_+GH/2;
+      const status=this.txt(0,b.y1-u(24),'',14,'#3d6b32',{wrap:W});c.add(status);
+      const bt=(label,style,color,onTap)=>{c.add(this.button(0,y,W,GH,{label,style,size:16,color,onTap}));y+=GH+G_};
+      bt('Copy my farm code','btnP','#193d21',async()=>{const code=await this.farmCode();let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
+        if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else this.codeCard(code)});
+      if(sh)bt('Send it to myself','btnN',N,async()=>{const code=await this.farmCode();try{await navigator.share({title:'FarmerJack farm code',text:code})}catch(e){}});
+      bt('Paste a farm code','btnN',N,()=>this.codeCard());bt('Earlier copies','btnN',N,()=>FarmSave.browse())}})}
 }
