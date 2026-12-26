@@ -43,6 +43,7 @@ class Simulation {
    * @param {boolean} [o.strict=false]    throw on the first invariant violation
    * @param {string}  [o.tz]              timezone for local-hour rules (default America/New_York)
    * @param {string[]} [o.files]          override which src/js files load
+   * @param {string}  [o.build]           'dev' (default) or 'public': the game as players get it, without ads and purchases
    */
   constructor(o = {}) {
     fixTimezone(o.tz || 'America/New_York');
@@ -55,8 +56,8 @@ class Simulation {
     this.log = [];       // UI/sound/timer calls made by the rules (from the stand-ins)
     this.events = [];    // simulator events: actions, time steps, violations
     this.violations = [];
-    this._loadOpts = { files: o.files };
-    this.game = loadGame({ clock: this.clock, rng: this.rng, log: this.log, files: o.files });
+    this._loadOpts = { files: o.files, build: o.build };
+    this.game = loadGame({ clock: this.clock, rng: this.rng, log: this.log, ...this._loadOpts });
     this.api = this.game.api;
     if (o.save) this.game.storage.setItem(this.api.KEY, typeof o.save === 'string' ? o.save : JSON.stringify(o.save));
     this.G = this.api.G;
@@ -145,7 +146,7 @@ class Simulation {
     if (!(this.st.tut >= 99)) return 'skipped';
     const saved = this.exportSave();
     const fresh = new VirtualClock(this.now);
-    const g = loadGame({ clock: fresh, rng: createStreams(`${this.seed}:reload`), log: [], files: this._loadOpts.files });
+    const g = loadGame({ clock: fresh, rng: createStreams(`${this.seed}:reload`), log: [], ...this._loadOpts });
     g.storage.setItem(g.api.KEY, saved);
     const back = JSON.stringify(g.api.loadState());
     const ok = back === saved;

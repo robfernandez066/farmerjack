@@ -42,7 +42,16 @@ function exportCandidates(code) {
   return [...names].sort();
 }
 
-function readSource(files) {
+/* The public build: every stretch between two dev marks cut out, like strip_dev in build.py (no Dev menu, no stand-in ads or
+   purchases, its own save key). Marks that do not pair up fail, as they do there. */
+function stripDev(t) {
+  const out = t.replace(/\/\*@dev\*\/(?:(?!\/\*@dev\*\/)[\s\S])*?\/\*@\/dev\*\//g, '');
+  if (/\/\*@\/?dev\*\//.test(out)) throw new Error('loader: dev marks do not pair up');
+  return out;
+}
+
+function readSource(files, build = 'dev') {
+  if (build !== 'dev' && build !== 'public') throw new Error(`loader: unknown build ${build} (dev | public)`);
   const order = buildOrder();
   for (const f of files) if (!order.includes(f)) throw new Error(`loader: src/js/${f} does not exist (files: ${order.join(', ')})`);
   const list = [...files].sort((a, b) => order.indexOf(a) - order.indexOf(b));
@@ -51,7 +60,7 @@ function readSource(files) {
   const map = []; // [startLine, file]
   let line = 1;
   for (const f of list) {
-    const src = fs.readFileSync(path.join(JS_DIR, f), 'utf8');
+    const raw = fs.readFileSync(path.join(JS_DIR, f), 'utf8'), src = build === 'public' ? stripDev(raw) : raw;
     map.push([line, f]);
     parts.push(src);
     line += src.split('\n').length; // build.py joins with '\n'
@@ -81,6 +90,7 @@ function makeStorage() {
  * @param {{gameplay:Stream,cosmetic:Stream}} o.rng  seeded streams (required)
  * @param {Array} o.log            array that receives UI/sound/timer calls
  * @param {string[]} [o.files]     src/js files to load (default HEADLESS_FILES)
+ * @param {'dev'|'public'} [o.build] which build's rules: the development build (default) or the public one, without ads and purchases
  * @param {'sink'|'none'} [o.ui]   what G.ui / G.farm are: recording stand-ins (like the live game, where they exist) or absent
  */
 /* Speed only (profiling: the ET day key, ETFMT.format, ran thousands of times per simulated session). A DateTimeFormat
@@ -108,9 +118,9 @@ function cachedIntl() {
 }
 
 function loadGame(o) {
-  const { clock, rng, log = [], files = HEADLESS_FILES, ui = 'sink' } = o;
+  const { clock, rng, log = [], files = HEADLESS_FILES, build = 'dev', ui = 'sink' } = o;
   if (!clock || !rng) throw new Error('loadGame needs {clock, rng}');
-  const { code, list, map } = readSource(files);
+  const { code, list, map } = readSource(files, build);
   const cands = exportCandidates(code);
   const exportCode = `\n;globalThis.__FJ_CANDIDATES=[${cands.map((n) => `[${JSON.stringify(n)},()=>${n}]`).join(',')}];\n}`;
   const storage = makeStorage();
@@ -162,4 +172,4 @@ function locate(map, n) {
   return `src/js/${cur[1]}:${n - cur[0] + 1}`;
 }
 
-module.exports = { loadGame, HEADLESS_FILES, buildOrder, exportCandidates, REPO, JS_DIR };
+module.exports = { loadGame, stripDev, HEADLESS_FILES, buildOrder, exportCandidates, REPO, JS_DIR };
