@@ -242,4 +242,4 @@ const canVibrate=()=>typeof navigator.vibrate==='function',vibOn=()=>!(G.st&&G.s
    What tells the player something stays: the bite, the reel, walking characters, a press of a button, the pointing hand (its loop has an onUpdate). */
 const calm=()=>!!(G.st&&G.st.calm);
 {const TM=Phaser.Tweens.TweenManager.prototype,add=TM.add;TM.add=function(c){const t=add.call(this,c);if(c&&c.repeat===-1&&!c.onUpdate){t.idle=1;if(calm())t.pause()}return t}}
-function setCalm(on){G.st.calm=!!on;G.game.scene.scenes.forEach(s=>s.tweens&&(s.tweens.tweens||[]).forEach(t=>{if(!t.idle)return;if(on)t.pause();else t.resume()}));if(G.ui&&G.ui.sys.isActive())G.ui.buildWeather();else G.uiDirty=true}
+function setCalm(on){G.st.calm=!!on;G.game.scene.scenes.forEach(s=>s.tweens&&(s.tweens.tweens||[]).forEach(t=>{if(!t.idle)return;if(on)t.pause();else t.resume()}));/* each place has its own weather; one that sleeps draws it when it is entered */[G.ui,G.fui,G.lui].forEach(s=>{if(s&&s.sys.isActive())UI.prototype.buildWeather.call(s)});if(!G.ui.sys.isActive())G.uiDirty=true}

@@ -46,7 +46,7 @@ function freshFish(toff=0){return{sta:EN_FIRST,t:Date.now()+toff,rod:0,tok:0,bag
 function loadState(){return farmMigrate(FarmSave.load()||fresh())}
 /* brings a farm from any earlier version up to date; every farm passes through here, also one from a farm code or a copy */
 function farmMigrate(s){if(!Number.isFinite(s.gold))s.gold=0;if(!s.px){(s.plots||[]).forEach(p=>p.c--);s.px=1} /* Rob: plots shifted 1 col left to line up with the fence */
-  if(s.tut>=1&&s.tut<=11){const f=fresh();f.music=s.music;/* the farmer picked and the sound levels stay */['look','vol','sfx'].forEach(k=>{if(s[k]!=null)f[k]=s[k]});s=f}
+  if(s.tut>=1&&s.tut<=11){const f=fresh();f.music=s.music;/* the farmer picked, the sound levels and the comfort switches stay */['look','vol','sfx','vib','calm'].forEach(k=>{if(s[k]!=null)f[k]=s[k]});s=f}
   /* Step 16 (the first wheat goes to the bin) comes before the villager and level 2, so it is resumed as it is. A farm at the later steps but still at level 1 was
      put there by a load that took 16 for one of them: it goes back to the sale. */
   if(s.tut===16||(s.tut>=12&&s.tut<99&&s.level<2)){s.tut=16;s.cam=false}
