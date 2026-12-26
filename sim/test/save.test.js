@@ -71,6 +71,17 @@ test('farms from earlier versions still load: missing late fields, null counts',
   assert.equal(api.farmMigrate({ ...farm(), gold: null }).gold, 0);
 });
 
+test('the order, waiting hints and letters: right ones pass, a wrong kind is damage', () => {
+  const { F } = open(), why = (o) => F.parse(JSON.stringify({ ...farm(), ...o }), true).why;
+  for (const n of ['post-tutorial', 'post-tutorial-played']) { const o = require(`../fixtures/saves/${n}.json`).save; assert.ok(F.parse(JSON.stringify(o), true).farm, n); }
+  const good = { order: { crop: 'wheat', qty: 6, gold: 40, g0: 40, xp: 30, x0: 30, who: 'granny' }, gd: { id: 'land', i: 0 }, gq: ['land', 'b_bakery'], gs: { land: 1 }, mail: [{ who: 'granny', h: 1 }] };
+  assert.equal(why(good), undefined);
+  for (const k of Object.keys(good)) {
+    assert.equal(why({ [k]: null }), undefined, k); // none right now
+    for (const bad of ['text', 7, Array.isArray(good[k]) ? {} : []]) assert.equal(why({ [k]: bad }), 'damaged', `${k} ${JSON.stringify(bad)}`);
+  }
+});
+
 test('energy: a clock moved ahead and back never takes energy; normal refill is the same', () => {
   const { s, api } = open(), st = api.G.st, D = 2 * 86400000; st.level = 24; api.mineSt();
   const set = (n, t) => { st.fish.sta = st.lum.en = st.mine.en = n; st.fish.t = st.lum.t = st.mine.t = t; }, get = () => [api.fishSta(), api.lumEn(), api.mineEn()];

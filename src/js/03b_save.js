@@ -13,7 +13,7 @@ const FarmSave=(()=>{
   const sum=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
     a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
   const obj=o=>!!o&&typeof o==='object'&&!Array.isArray(o),opt=(o,ks,f)=>ks.every(k=>o[k]==null||f(o[k]));
-  const LISTS=['deco','store','bag','cleared','land','heard'],PARTS=['fish','lum','mine','mill','coop','barn','kitch','smith','shop','friend','carp','museum','quest','vol','look','made','stats','login','pet','ped','town','wagon','jewel','mayor','hall','landmark','study','tackle','fest','festOwn','hints','gdone','seenB','bpos','bTop','moved','rib','home','last','achSeen','achC','starN','dev'];
+  const LISTS=['deco','store','bag','cleared','land','heard','gq','mail'],PARTS=['fish','lum','mine','mill','coop','barn','kitch','smith','shop','friend','carp','museum','quest','vol','look','made','stats','login','pet','ped','town','wagon','jewel','mayor','hall','landmark','study','tackle','fest','festOwn','hints','gdone','seenB','bpos','bTop','moved','rib','home','last','achSeen','achC','starN','dev','order','gd','gs'];
   /* the parts every farm has had since the first version; the rest may be missing (loadState adds it) but not be something else */
   const whole=o=>obj(o)&&o.v===2&&Number.isFinite(o.level)&&o.level>=1&&'gold' in o&&'xp' in o&&obj(o.items)&&obj(o.seeds)&&Array.isArray(o.plots)&&o.plots.every(p=>obj(p)&&Number.isFinite(p.c)&&Number.isFinite(p.r))&&
     opt(o,LISTS,Array.isArray)&&opt(o,PARTS,obj)&&opt(o,['toff','xp','gold'],Number.isFinite);
