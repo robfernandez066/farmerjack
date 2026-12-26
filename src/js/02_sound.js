@@ -238,8 +238,3 @@ Snd.waitBig=function(len){const c=this.ctx;return c?Math.max(0,(this.bigT??-9)+l
 Snd.busy=function(w){const c=this.ctx;return !!c&&c.currentTime-(this.bigT??-9)<w};
 /* Settings: st.vib===false is vibration off (iPhone browsers have none, so there is no switch there) */
 const canVibrate=()=>typeof navigator.vibrate==='function',vibOn=()=>!(G.st&&G.st.vib===false),haptic=(ms=6)=>{try{if(canVibrate()&&vibOn())navigator.vibrate(ms)}catch(e){}};
-/* Settings: Reduce motion (st.calm). Endless idle movement (swaying, bobbing, drifting) stands still, the camera jumps, nothing shakes or flashes, and no weather falls.
-   What tells the player something stays: the bite, the reel, walking characters, a press of a button, the pointing hand (its loop has an onUpdate). */
-const calm=()=>!!(G.st&&G.st.calm);
-{const TM=Phaser.Tweens.TweenManager.prototype,add=TM.add;TM.add=function(c){const t=add.call(this,c);if(c&&c.repeat===-1&&!c.onUpdate){t.idle=1;if(calm())t.pause()}return t}}
-function setCalm(on){G.st.calm=!!on;G.game.scene.scenes.forEach(s=>s.tweens&&(s.tweens.tweens||[]).forEach(t=>{if(!t.idle)return;if(on)t.pause();else t.resume()}));/* each place has its own weather; one that sleeps draws it when it is entered */[G.ui,G.fui,G.lui].forEach(s=>{if(s&&s.sys.isActive())UI.prototype.buildWeather.call(s)});if(!G.ui.sys.isActive())G.uiDirty=true}
