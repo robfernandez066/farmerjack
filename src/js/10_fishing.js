@@ -139,10 +139,10 @@ class FishUI extends BaseUI{
     this.bag=this.add.container(u(10),u(84));this.bag.add(this.slice(u(30),0,u(60),u(30),'chip'));this.bag.add(this.img(u(16),0,'fish_perch',.6));this.bagTxt=this.txt(u(32),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true});this.bag.add(this.bagTxt);
     this.baitC=this.add.container(u(74),u(84));this.baitC.add(this.slice(u(24),0,u(48),u(30),'chip'));this.baitC.add(this.img(u(13),0,'bait',.55));this.baitTxt=this.txt(u(26),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true});this.baitC.add(this.baitTxt);
     this.adBtn=this.button(Math.max(u(176),bx+bw-u(44)),u(84),u(88),u(30),{label:'+30',icon:'tv',iconScale:.5,size:13,style:'btnSel',onTap:()=>this.adRefill()});
-    if(DEV_BUILD)this.devBtn=this.button(W-u(114),u(80),u(44),u(44),{label:'DEV',style:'btnR',size:11,onTap:()=>this.devPanel()});
+    /*@dev*/if(DEV_BUILD)this.devBtn=this.button(W-u(114),u(80),u(44),u(44),{label:'DEV',style:'btnR',size:11,onTap:()=>this.devPanel()});/*@/dev*/
     this.colBtn=this.button(this.W-u(76),u(124),u(132),u(34),{label:' ',icon:'icBook',iconScale:.5,size:15,onTap:()=>{if(G.fw.state!=='idle'){this.toast('Finish this cast first!');return}this.logLoc=fishLoc();this.openMonger('log')}});this.colDot=this.add.circle(this.W-u(16),u(110),u(6),0xe8524a).setStrokeStyle(u(1.5),0xffffff).setDepth(5).setVisible(false);this.locBtn=this.button(this.W-u(76),u(162),u(132),u(30),{label:' ',size:12,onTap:()=>this.travel()});
     // bottom bar
-    this.castBtn=this.button(W/2,H-u(52),u(150),u(60),{label:'Cast',style:'btnG',size:20,color:'#24401a',pitch:1.1,onTap:()=>G.fw.tryCast()});
+    this.castBtn=this.button(...this.mainBox(),{label:'Cast',style:'btnG',size:20,color:'#24401a',pitch:1.1,onTap:()=>G.fw.tryCast()});
     this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'token',iconScale:.6,size:15,style:'btnT',color:'#173c3a',onTap:()=>{if(G.fw.state!=='idle'){this.toast('Finish this cast first!');return}this.openMonger()}});
     this.autoBtn=this.autoButton('autoFish',autoRunning,()=>this.fishAuto());
     // reel minigame
@@ -171,7 +171,7 @@ class FishUI extends BaseUI{
     this.staSub.setText(sta>=mx?'Stamina full!':sta<STA_COST?'Next cast in '+fmtT((STA_COST-sta)*staMs()):'Full in '+fmtT((mx-sta)*staMs()));
     if(this.tokShown==null||this.tokShown>f.tok)this.tokShown=f.tok;this.tokTxt.setText(String(this.tokShown));
     this.bagTxt.setText(String(Object.values(f.bag).reduce((a,b)=>a+b,0)));this.baitC.setVisible(f.bait>0);this.baitTxt.setText(String(f.bait));
-    this.adBtn.setVisible(sta<STA_COST&&!f.adUsed);
+    this.adBtn.setVisible(TEST_STORE&&sta<STA_COST&&!f.adUsed);
     const s=G.fw?G.fw.state:'idle';this.castBtn.setVisible(s==='idle'||s==='cast'||s==='wait');this.castBtn.label.setText(s==='idle'?'Cast':'Waiting...');this.castBtn.setAlpha(s==='idle'&&sta>=STA_COST?1:.55);
     this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}
@@ -345,7 +345,7 @@ class FishUI extends BaseUI{
   buyTackle(k){const f=G.st.fish,r=actBuyTackle(k);if(!r.ok)return;this.tryT=null;this.tokShown=f.tok;save();Snd.buy();haptic(12);G.fw.tackle();this.toast(`${TACKLE[k].name} is yours!`);this.monAgain();this.refresh()}
   stockFish(k){const f=G.st.fish,r=actStockFish(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();Snd.splash();haptic(12);const n=FISH[k].name;const full=pondSt().displayMode==='custom'&&!pondShown().includes(k);this.toast(!pondAt()?`${n} waits for your pond.`:full?`Stocked! ${POND_MAX} fish already swim.`:`${n} joined your pond.`,{num:pondAt()&&full});this.monAgain();this.refresh()}
   // ---------- dev ----------
-  devPanel(){const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
+/*@dev*/  devPanel(){const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
     const items=[
       ['Fill stamina',()=>{f.sta=fishMax();f.t=now();save();this.refresh()}],['Empty stamina',()=>{f.sta=0;f.t=now();save();this.refresh()}],
       ['Treasure chest now',()=>{this.closeModal(true);pend().chest++;this.time.delayedCall(200,()=>this.showChest())}],['+50 tokens',()=>{f.tok+=50;this.tokShown=f.tok;save();this.refresh()}],['+500 tokens',()=>{f.tok+=500;this.tokShown=f.tok;save();this.refresh()}],
@@ -361,5 +361,5 @@ class FishUI extends BaseUI{
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Dev mode: fishing',20,'#4a2f22',{bold:true}));const bw=(w-u(36))/2;
       const L=this.scrollList(c,w-u(8),-h/2+u(42),h/2-u(84),Math.ceil(items.length/2)*u(42)+u(4));items.forEach(([l,fn],i)=>{const x=(i%2?1:-1)*(bw/2+u(4)),y=u(22)+Math.floor(i/2)*u(42);const b=this.button(x,y,bw,u(36),{label:typeof l==='function'?l():l,size:13,style:i>=10&&i<12?'btnSel':'btn',onTap:()=>fn(b)});L.add(b)});L.refresh();
       c.add(this.txt(0,h/2-u(60),'Odds, tokens and timings are first guesses from the economy doc.',11,'#6a4a3a',{wrap:w-u(30)}));
-    })}
+    })}/*@/dev*/
 }

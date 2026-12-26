@@ -141,7 +141,7 @@ class MineUI extends BaseUI{
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
     this.countC=this.oreC=this.add.container(u(10),u(84));this.oreC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.oreIc=this.img(u(16),0,'ore_copper',.65);this.oreC.add(this.oreIc);this.oreTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.oreC.add(this.oreTxt);
     this.adBtn=this.button(Math.max(u(176),bx+bw-u(44)),u(84),u(88),u(30),{label:'+30',icon:'tv',iconScale:.5,size:13,style:'btnSel',onTap:()=>this.adRefill()});
-    this.mineBtn=this.button(W/2,H-u(52),u(150),u(60),{label:'Mine',style:'btnG',size:20,color:'#24401a',pitch:1.1});this.mineBtn.on('pointerdown',()=>{if(!this.modal)G.mw.hit()});
+    this.mineBtn=this.button(...this.mainBox(),{label:'Mine',style:'btnG',size:20,color:'#24401a',pitch:1.1});this.mineBtn.on('pointerdown',()=>{if(!this.modal)G.mw.hit()});
     this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'gem_emerald',iconScale:.6,size:15,style:'btnO',color:'#3d1f10',onTap:()=>this.openGemma()});
     this.autoBtn=this.autoButton('autoMine',()=>!!(G.mw&&G.mw.auto),()=>this.autoTap('autoMine',G.mw));
     this.events.on('wake',this.onWake,this);this.events.once('shutdown',()=>this.events.off('wake',this.onWake,this));this.enter()}
@@ -151,7 +151,7 @@ class MineUI extends BaseUI{
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/mx));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${mx}`);
     this.enSub.setText(en>=mx?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next rock in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((mx-en)*MEN_MS));
     this.oreTxt.setText(String(['ore_copper','ore_iron','ore_gold'].reduce((a,k)=>a+(st.items[k]||0),0)));this.gmTxt.setText(String(['gem_amethyst','gem_emerald','gem_ruby'].reduce((a,k)=>a+(st.items[k]||0),0)));
-    this.adBtn.setVisible(en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55);this.autoBtn.look()}
+    this.adBtn.setVisible(TEST_STORE&&en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55);this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}}
   noEnergy(){const m=mineSt();this.tweens.add({targets:[this.enBg,this.enFill],x:'+='+this.u(4),duration:40,yoyo:true,repeat:2});this.toast('Not enough energy.')}
   adRefill(){const m=mineSt();mineDaily();if(m.adUsed){this.toast('Back at midnight ET.');return}this.watchAd(()=>{if(!actMineRefill().ok)return;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()})}
@@ -185,9 +185,9 @@ class LumUI extends BaseUI{
     this.countC=this.logC=this.add.container(u(10),u(84));this.logC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.logIc=this.img(u(16),0,'ilog',.75);this.logC.add(this.logIc);
     this.logTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.logC.add(this.logTxt);
     this.adBtn=this.button(Math.max(u(176),bx+bw-u(44)),u(84),u(88),u(30),{label:'+30',icon:'tv',iconScale:.5,size:13,style:'btnSel',onTap:()=>this.adRefill()});
-    if(DEV_BUILD)this.devBtn=this.button(W-u(114),u(80),u(44),u(44),{label:'DEV',style:'btnR',size:11,onTap:()=>this.devPanel()});
+    /*@dev*/if(DEV_BUILD)this.devBtn=this.button(W-u(114),u(80),u(44),u(44),{label:'DEV',style:'btnR',size:11,onTap:()=>this.devPanel()});/*@/dev*/
     // bottom bar: Chop fires on press (not release) so it feels instant
-    this.chopBtn=this.button(W/2,H-u(52),u(150),u(60),{label:'Chop',style:'btnG',size:20,color:'#24401a',pitch:1.1});
+    this.chopBtn=this.button(...this.mainBox(),{label:'Chop',style:'btnG',size:20,color:'#24401a',pitch:1.1});
     this.chopBtn.on('pointerdown',()=>{if(!this.modal&&!this.blocking)G.lw.chop()});
     this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'iplank',iconScale:.75,size:15,style:'btnO',color:'#3d1f10',onTap:()=>this.tryShop()});
     this.autoBtn=this.autoButton('autoChop',()=>!!(G.lw&&G.lw.auto),()=>this.autoTap('autoChop',G.lw));/* the axe is in Oakley's shop */
@@ -202,7 +202,7 @@ class LumUI extends BaseUI{
     this.enSub.setText(en>=EN_MAX?'Energy full!':(en<EN_COST&&l.hits===0)?'Next tree in '+fmtT((EN_COST-en)*enMs()):'Full in '+fmtT((EN_MAX-en)*enMs()));
     if(this.logShown==null||this.logShown>l.logs)this.logShown=l.logs;if(this.plShown==null||this.plShown>l.planks)this.plShown=l.planks;
     this.logTxt.setText(String(this.logShown));this.plTxt.setText(String(this.plShown));
-    this.adBtn.setVisible(en<EN_COST&&l.hits===0&&!l.adUsed);
+    this.adBtn.setVisible(TEST_STORE&&en<EN_COST&&l.hits===0&&!l.adUsed);
     const fel=lw&&lw.felling,gro=lw&&lw.growing;this.chopBtn.label.setText(fel?'Timber!':gro?'Growing...':l.hits>0?`Chop ${l.hits}/${HITS}`:'Chop');
     this.chopBtn.setAlpha(!fel&&!gro&&(l.hits>0||en>=EN_COST)?1:.55);this.autoBtn.look();
     if(l.tut===1&&!this.hintC&&!this.modal&&l.logs>=AXES[l.axe].rate)this.hint('Enough logs for a plank!',()=>this.ptOf(this.shopBtn))}
@@ -266,7 +266,7 @@ class LumUI extends BaseUI{
   buyAxe(){const st=G.st,l=st.lum,res=actBuyAxe();if(!res.ok)return;const nx=res.axe;this.logShown=l.logs;save();
     Snd.buy();Snd.level();haptic(15);G.lw.setPose('celebrate');G.lw.time.delayedCall(800,()=>G.lw.setPose('idle'));this.toast(`New axe: ${nx.name}! ${nx.perk}.`);this.shopTab('axe');this.refresh()}
   // ---------- dev ----------
-  devPanel(){const st=G.st,l=st.lum,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
+/*@dev*/  devPanel(){const st=G.st,l=st.lum,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
     const items=[
       ['Fill energy',()=>{l.en=EN_MAX;l.t=now();save();this.refresh()}],['Empty energy',()=>{l.en=0;l.t=now();save();this.refresh()}],
       ['+50 logs',()=>{l.logs+=50;this.logShown=l.logs;save();this.refresh()}],['+5 planks',()=>{l.planks+=5;this.plShown=l.planks;save();this.refresh()}],
@@ -281,5 +281,5 @@ class LumUI extends BaseUI{
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Dev mode: lumber',20,'#4a2f22',{bold:true}));const bw=(w-u(36))/2;
       const L=this.scrollList(c,w-u(8),-h/2+u(42),h/2-u(84),Math.ceil(items.length/2)*u(42)+u(4));items.forEach(([lb,fn],i)=>{const x=(i%2?1:-1)*(bw/2+u(4)),y=u(22)+Math.floor(i/2)*u(42);const b=this.button(x,y,bw,u(36),{label:typeof lb==='function'?lb():lb,size:13,style:i===10?'btnSel':'btn',onTap:()=>fn(b)});L.add(b)});L.refresh();
       c.add(this.txt(0,h/2-u(60),'Logs, plank odds and prices are first guesses from the economy doc.',11,'#6a4a3a',{wrap:w-u(30)}));
-    })}
+    })}/*@/dev*/
 }

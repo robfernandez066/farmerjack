@@ -5,7 +5,7 @@
 <title>FarmerJack</title>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="FarmerJack"><meta name="theme-color" content="#2e4a2c">
 <link rel="apple-touch-icon" href="sprites/app/icon180.png?v=2"><link rel="icon" sizes="32x32" href="sprites/app/icon32.png?v=2"><link rel="icon" sizes="192x192" href="sprites/app/icon192.png?v=2"><link rel="manifest" href="sprites/app/manifest.json?v=2">
-<meta name="claude:search" content="FarmerJack is a cozy pixel-art farming game prototype for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
+<meta name="claude:search" content="FarmerJack is a cozy pixel-art farming game for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preload" as="image" href="sprites/v45/welcome.webp" fetchpriority="high">
 <style>
@@ -117,9 +117,14 @@ const UNLOCK_UI={2:[['plus','Expansion'],['seed_carrot','Carrots'],['heartBig','
   14:[['seed_corn','Corn'],['item_cornbread','Cornbread'],['item_comm','Commissions'],['icBuild','Upgrades']],15:[['hudFish','Misty Lake'],['icBuild','Barn Lv 3']],16:[['seed_blueberry','Blueberries'],['item_bpie','Blueberry pie'],['icWish','Wishing Fountain']],17:[['seed_sunflower','Sunflowers'],['item_muffin','Sunny Muffin']],
   18:[['bld_greenhouse','Greenhouse']],19:[['icWagon','Market']],20:[['seed_lavender','Lavender'],['item_soap','Lavender Soap']],21:[['item_wool','Sheep'],['bld_loom','Loom']],22:[['hudPick','Mine']],23:[['gem_ruby','Jeweler']],24:[['icRibbon','Ribbon Book']],26:[['wing_pantry','Pantry wing']],28:[['wing_fish','Fish wing']],32:[['wing_mine','Mine wing']],36:[['wing_greenhouse','Greenhouse wing']],40:[['wing_golden','Golden wing']]};
 const UNLOCKS={2:['Pan and zoom the camera','Farm expansion','Carrot seeds','Villager friendship'],3:['Second expansion','Daily quest board','Farmhouse goals'],4:['Third expansion','Fishing at the pond!','Daily gift calendar'],5:['Wheat seeds','Seasons and weather'],6:['The traveling carpenter','Daily request for nails','Fourth expansion','Build mode'],7:['The Mill: grind wheat into flour','A Bakery for warm bread','Lumberjacking in the woods!'],8:['Pumpkin seeds','Farm expansion south of the path','Weekly festivals','Mill upgrade (Lv 2)'],9:['Chicken coop (eggs!)','Compost Bin (Build mode)','Mayor Maple moves in'],10:['Strawberry seeds','Another expansion','A farm pet (digs up a daily treasure)','Mill and Coop upgrades','A traveling peddler who sells crops'],11:['Dairy barn: cows give milk'],12:['Truffle pig in the woods','The Blacksmith','Buy nails with gold','Tool upgrades','Barn upgrade (Lv 2)'],13:['The Jam Kitchen','Strawberry jam and pumpkin preserve','The Museum (Build mode)'],14:['Corn seeds','Cornbread recipe',"Mabel's daily commission",'Kitchen and Mill upgrades'],15:['Misty Lake (after every river fish)','Barn upgrade (Lv 3)'],16:['Blueberry seeds','Blueberry Pie recipe','Wishing Fountain (well upgrade)','Kitchen upgrade (Lv 3)'],17:['Sunflower seeds','Sunny Muffin recipe'],18:['The Greenhouse (Build mode)'],19:['The Market on your quest board'],20:['Lavender seeds','Lavender Soap recipe'],21:['Sheep for the barn (wool)','The Loom (Build mode)','A Tailor for sweaters and rugs'],22:['The Mine: ore, gems and Gemma the Miner'],23:['Opal the Jeweler']};
-/* Rob (Dec 17): DEV shows only on Rob's copy. On the hosted build it's off unless this device has fj.dev=1: set automatically when the
-   old app's save moves over (only Rob had the old app), or by tapping the Settings title 7 times. Desktop/claude.ai copies keep it on. */
-const DEV_BUILD=(()=>{try{if(!/github\.io$/.test(location.hostname))return true;if((location.hash||'').startsWith('#fjimport='))localStorage.setItem('fj.dev','1');return localStorage.getItem('fj.dev')==='1'}catch(e){return false}})();
+/*@dev*//* Rob (Dec 17): DEV shows only on Rob's copy. On the hosted build it's off unless this device has fj.dev=1: set automatically when the
+   old app's save moves over (only Rob had the old app), or by tapping the Settings title 7 times. Desktop/claude.ai copies keep it on. *//*@/dev*/
+const DEV_BUILD=/*@dev*/(()=>{try{if(!/github\.io$/.test(location.hostname))return true;if((location.hash||'').startsWith('#fjimport='))localStorage.setItem('fj.dev','1');return localStorage.getItem('fj.dev')==='1'}catch(e){return false}})()||/*@/dev*/false;
+/* The public build (python3 build.py --public) is this same source with every stretch between two dev marks cut out, so none of it can be switched back on.
+   TEST_STORE: the stand-in ads and purchases, which give things away. Off in the public build: every ad and paid button is hidden and nothing is granted. */
+const TEST_STORE=/*@dev*/true||/*@/dev*/false;
+/* what the Dev menus set on a farm (hour, weather, season, free packs...); a farm that carries it into the public build keeps it unread */
+const devSt=()=>/*@dev*/G.st&&G.st.dev||/*@/dev*/({});
 /* ---- fishing (numbers from the economy doc; all [guess]) ---- */
 const FISH_UNLOCK=4,HINT_GAP=5000,SEA_TIP='In season: grows 20% faster, villagers ask for it more.';
 const FISH={
@@ -137,8 +142,8 @@ const locKs=L=>Object.keys(FISH).filter(k=>(FISH[k].loc||'pond')===L),locGot=L=>
 function riverOpen(){const f=G.st.fish;if(!f.riverOpen&&(f.loc==='river'||locKs('river').some(k=>f.log[k]>0)||locGot('pond')>=locKs('pond').length)){f.riverOpen=1}return !!f.riverOpen}
 function lakeOpen(){const f=G.st.fish;if(!f.lakeOpen&&(f.loc==='lake'||locKs('lake').some(k=>f.log[k]>0)||(G.st.level>=LAKE_UNLOCK&&locGot('river')>=locKs('river').length))){f.lakeOpen=1}return !!f.lakeOpen}
 const LOCS=['pond','river','lake'],locOk=L=>L==='pond'||(L==='river'&&riverOpen())||(L==='lake'&&lakeOpen()),nextLoc=L=>{const o=LOCS.filter(locOk),i=o.indexOf(L);return o[(i+1)%o.length]||'pond'};
-const locHour=()=>{const st=G.st,o=st&&st.dev&&st.dev.hour;const d=new Date(now());return o!=null?o:d.getHours()+d.getMinutes()/60},isMorn=()=>{const h=locHour();return h>=5&&h<11};
-setTimeout(()=>{window.__F={riverOpen,locGot,rollFish}},0);
+const locHour=()=>{const o=devSt().hour;const d=new Date(now());return o!=null?o:d.getHours()+d.getMinutes()/60},isMorn=()=>{const h=locHour();return h>=5&&h<11};
+/*@dev*/setTimeout(()=>{window.__F={riverOpen,locGot,rollFish}},0);/*@/dev*/
 const fishLoc=()=>(G.st&&G.st.fish&&G.st.fish.loc)||'pond',isNight=()=>nightLevel().d>=NIGHT_A*.6;
 function fishCond(k){const c=FISH[k].cond;if(!c)return true;if(c==='rain'){const w=weather();return w==='rain'||w==='storm'}if(c==='night')return isNight();if(c==='morn')return isMorn();return true}
 // reel feel per rarity: fill/drain = catch meter per second, speed = fish speed (bar heights/s), ivl = seconds between moves, dart = chance of a big jump
@@ -1059,7 +1064,7 @@ const Snd={ctx:null,
     this.sfx=c.createGain();this.sfx.gain.value=(G.st&&G.st.sfx===false)?0:.6;const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=5200;this.sfx.connect(soft);soft.connect(this.master);
     this.mus=c.createGain();this.mus.gain.value=0;this.musV=c.createGain();this.mus.connect(this.musV);this.musV.connect(this.master);this.ambB=c.createGain();this.ambB.connect(this.master);this.applyVol();
     this.echo();
-    const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;window.__Snd=this;this.loadSmp();
+    const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;/*@dev*/window.__Snd=this;/*@/dev*/this.loadSmp();
     setTimeout(()=>{if(G.ui&&G.ui.buildWeather&&G.ui.sys.isActive())G.ui.buildWeather()},200);
   },
   tone({f=440,f2=null,type='sine',a=.004,d=.15,v=.2,t=0,dest=null,detune=0}){if(!this.ctx)return;if(!isFinite(f)||!isFinite(d)||!isFinite(v)||!isFinite(t))return;if(f2!=null&&!isFinite(f2))f2=null; /* a NaN here crashed greenhouse planting */const c=this.ctx,t0=c.currentTime+t,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);o.detune.value=detune;if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d*.8);
@@ -1287,10 +1292,11 @@ Snd.busy=function(w){const c=this.ctx;return !!c&&c.currentTime-(this.bigT??-9)<
 const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 /* ================= STATE ================= */
-const KEY='farmerjack.v2';
+/* the public build keeps its own farm, so trying it on the site that also holds the development build can't touch the farm there */
+const KEY=/*@dev*/'farmerjack.v2'||/*@/dev*/'farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261226040554';
+const FJ_BUILD='20261226042130';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1324,7 +1330,7 @@ function lookApply(sc){Object.keys(LOOK_SHEETS).forEach(k=>lookPaint(sc,k))}
    under it. Every page card that takes taps goes through this. */
 function domShield(d){for(const t of ['touchstart','touchmove','touchend','touchcancel','mousedown','mousemove','mouseup','pointerdown','pointermove','pointerup','pointercancel','wheel','keydown','keyup'])d.addEventListener(t,e=>e.stopPropagation(),{passive:true})}
 function fjUpdCheck(){if(FJ_BUILD.startsWith('__')||!/^https?:/.test(location.protocol)||document.getElementById('fjupd'))return;
-  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===FJ_BUILD||document.getElementById('fjupd'))return;
+  fetch(new URL('version.json?t='+Date.now(),location.href.split(/[?#]/)[0])/* beside this page, whatever its base address is */,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===FJ_BUILD||document.getElementById('fjupd'))return;
     const d=document.createElement('div');d.id='fjupd';d.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:98;background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:10px 12px;display:flex;gap:12px;align-items:center;font:20px Tiny5,VT323,monospace;color:#4a2f22;box-shadow:0 4px 0 #3d2b2e';
     d.innerHTML='<span>Update ready!</span><button style="font:inherit;background:#8fdc5f;color:#24401a;border:3px solid #3d2b2e;border-radius:8px;padding:6px 14px">Restart</button><span style="cursor:pointer;padding:0 4px">x</span>';
     d.children[1].onclick=()=>{try{save()}catch(e){}location.reload()};d.children[2].onclick=()=>d.remove();domShield(d);document.body.appendChild(d)}).catch(()=>{})}
@@ -1437,14 +1443,14 @@ const lineName=l=>l.k==='item'?ITEM(l.id).name:l.k==='logs'?'Logs':(l.r?'Rare+ f
 const lineIcon=l=>l.k==='item'?'item_'+l.id:l.k==='logs'?'ilog':(l.r?'fish_trout':'fish_minnow');
 // ---- shop + ads helpers ----
 const AUTO_MS=800;/* the helpers' pause between swings */
-const ownSkip=()=>!!(G.st.shop.own.adSkip||G.st.dev.adSkip),ownAuto=id=>!!(G.st.shop.own[id]||G.st.dev.packs);/* id: autoFish | autoChop | autoMine */
+const ownSkip=()=>TEST_STORE&&!!(G.st.shop.own.adSkip||devSt().adSkip),ownAuto=id=>TEST_STORE&&!!(G.st.shop.own[id]||devSt().packs);/* id: autoFish | autoChop | autoMine */
 /* Rob (Dec 23): every cast is reeled in by hand; only with auto-fishing bought does a species already caught land by itself */
 const fishLands=sp=>{const f=G.st.fish;return ownAuto('autoFish')&&f.tut>=2&&f.log[sp]>0};
-/* a decor piece of a paid cosmetic set can be placed once the set is owned */const setOwned=d=>!d.set||!!(G.st.shop.own[d.set]||G.st.dev.packs);
+/* a decor piece of a paid cosmetic set can be placed once the set is owned */const setOwned=d=>!d.set||!!(G.st.shop.own[d.set]||devSt().packs);
 /* a pack (own: what it holds) is offered only while the player has none of it, so nobody pays twice */const packOpen=id=>!PRODUCTS[id].own.some(k=>G.st.shop.own[k]);
 function shopDaily(){const s=G.st.shop,k=dayKey();if(s.day===k)return false;s.day=k;s.ads=0;s.spd=0;if(G.st.smith)G.st.smith.bought=0;save();return true}
 /* Rob (Dec 17): rewarded speed-up finishes the item in the oven; the rest of the queue moves up by the same time [5/day is a guess] */
-const SPD_MAX=5,spdLeft=()=>{shopDaily();return Math.max(0,SPD_MAX-(G.st.shop.spd||0))};
+const SPD_MAX=5,spdLeft=()=>{if(!TEST_STORE)return 0;shopDaily();return Math.max(0,SPD_MAX-(G.st.shop.spd||0))};
 function prodSkip(b){const st=G.st;if(spdLeft()<=0)return false;if(b==='mill'){const m=st.mill;millSync();if(!m.q.length)return false;const rem=m.q[0]-now();m.q=m.q.map(e=>e-rem);millSync()}else{const k=st.kitch;kitchSync();if(!k.q.length)return false;const rem=k.q[0].e-now();k.q.forEach(x=>x.e-=rem);kitchSync()}st.shop.spd=(st.shop.spd||0)+1;save();return true}
 /* Bake Max (Rob): as many as wheat and free slots allow */
 function millMax(){const st=G.st,m=st.mill;millSync();return Math.max(0,Math.min(Math.floor((st.items.wheat||0)/FLOUR_WHEAT),millSlots()-m.q.length))}
@@ -1452,11 +1458,11 @@ function millMax(){const st=G.st,m=st.mill;millSync();return Math.max(0,Math.min
 const stamps=()=>G.st.shop.stamps||0,stampNext=()=>STAMP_DECO[G.st.shop.stampGot||0]||null;
 /* gold in the top bar: from a million on three digits, 1.49M, 14.9M, 149M, 1.49B (rounded down), as the full number does not fit */
 const goldStr=n=>{const f=(d,s)=>{const k=n<d*10?2:n<d*100?1:0,m=10**k;return(Math.floor(n/d*m)/m).toFixed(k)+s};return n<1e6?String(n):n<1e9?f(1e6,'M'):f(1e9,'B')};
-const adsLeft=()=>{shopDaily();return Math.max(0,AD_ORDER_MAX-G.st.shop.ads)};
+const adsLeft=()=>{if(!TEST_STORE)return 0;shopDaily();return Math.max(0,AD_ORDER_MAX-G.st.shop.ads)};
 /* false = refused (the pouch, when the day or week turned over while the store was open): nothing was given */
-function grantProduct(id){if(id==='nails'){if(!actBuyPouch().ok)return false}else(PRODUCTS[id].own||[id]).forEach(k=>G.st.shop.own[k]=true);save();return true}
+function grantProduct(id){/*@dev*/if(id==='nails'){if(!actBuyPouch().ok)return false}else(PRODUCTS[id].own||[id]).forEach(k=>G.st.shop.own[k]=true);save();return true;/*@/dev*/return false}
 /* pouches left this week (shop.pw = {wk, n bought}); the week starts Monday midnight ET (day 0 = a Thursday) */
-const weekKey=()=>Math.floor((dayIdx()+3)/7),pouchesLeft=()=>{const p=G.st.shop.pw;return POUCH_WEEK-(p&&p.wk===weekKey()?p.n:0)},nailAdLeft=()=>G.st.shop.nailAd!==dayKey();
+const weekKey=()=>Math.floor((dayIdx()+3)/7),pouchesLeft=()=>{if(!TEST_STORE)return 0;const p=G.st.shop.pw;return POUCH_WEEK-(p&&p.wk===weekKey()?p.n:0)},nailAdLeft=()=>TEST_STORE&&G.st.shop.nailAd!==dayKey();
 // ---- Blacksmith + Jam Kitchen helpers ----
 function freshSmith(){return{tools:{can:0,scythe:0,dibber:0},bought:0,intro:false}}
 const toolLv=k=>(G.st&&G.st.smith&&G.st.smith.tools[k])||0,toolV=k=>{const l=toolLv(k);return l?TOOLS_UP[k].v[l-1]:0};
@@ -1597,7 +1603,7 @@ const B_NAME={mill:'Mill',kitch:'Jam Kitchen',coop:'Coop',barn:'Barn',creamery:'
 const madeLast=(b,k)=>{(G.st.last=G.st.last||{})[b]=k};
 const wsCan=(o,k)=>{const r=wsR(o)[k];return !!r&&(o.q||[]).length<wsUp(o).slots&&Object.entries(r.need).every(([n,q])=>(G.st.items[n]||0)>=q)};
 function wsAdd(o,k){const st=G.st,r=wsR(o)[k];o.q=o.q||[];if(!wsCan(o,k))return false;madeLast(o.k,k);Object.entries(r.need).forEach(([n,q])=>st.items[n]-=q);const last=o.q.reduce((m,x)=>Math.max(m,x.t),now());{const s0=Math.max(now(),last),fast=o.k==='bakery'&&k==='bread'&&!o.f1;if(o.k==='bakery'&&k==='bread')o.f1=1;o.q.push({k,s:s0,t:s0+(fast?BAKE_FIRST_MS:Math.round(r.ms*wsUp(o).mul*(1-pb('prod'))))})}save();return true}/* the first loaf is quick (forced tutorial step) */
-window.__BLD={COOP_UP,BARN_UP,WS_UP,GH_UP,BOOK,bookInfo,creamObj,HOME_TIERS:()=>HOME_TIERS};
+/*@dev*/window.__BLD={COOP_UP,BARN_UP,WS_UP,GH_UP,BOOK,bookInfo,creamObj,HOME_TIERS:()=>HOME_TIERS};/*@/dev*/
 function freshBarn(){return{built:false,cows:Array(BARN_COWS).fill(0),out:0,first:true}}
 /* Sheep (Dec 15, Rob): barn add-on at L21, 2 sheep eat wheat and grow wool for the Loom. Numbers are guesses. */
 const SHEEP_UNLOCK=21,SHEEP_COST={gold:1200,planks:6,nails:2},SHEEP_N=2,SHEEP_FEED=WOOL.sheep.feed,WOOL_MS=WOOL.sheep.ms,WOOL_N=WOOL.sheep.out;
@@ -1671,20 +1677,20 @@ const dayIdx=()=>{const [y,m,d]=dayKey().split('-').map(Number);return Math.floo
 /* Rob (Dec 17): new farms start on Spring day 1 (st.sd0 = start day); older saves keep the shared calendar */
 /* these take a day (dayIdx), today without one */
 const sdIdx=(d=dayIdx())=>d-((G.st&&G.st.sd0!=null)?G.st.sd0:0);
-const seasonIdx=d=>{const o=G.st&&G.st.dev&&G.st.dev.season;return o!=null?o:((Math.floor(sdIdx(d)/SEASON_DAYS)%4)+4)%4};
+const seasonIdx=d=>{const o=devSt().season;return o!=null?o:((Math.floor(sdIdx(d)/SEASON_DAYS)%4)+4)%4};
 const seasonDay=()=>((sdIdx()%SEASON_DAYS)+SEASON_DAYS)%SEASON_DAYS+1;
 const inSeason=k=>!!G.st&&G.st.level>=SEASON_UNLOCK&&G.st.tut>=99&&(CROP_SEASONS[k]||[]).includes(seasonIdx());
-/* the weather of a day; the dev override holds for today only, st.dev.tom for any other day */
-function weather(day){const st=G.st,d=day==null?dayIdx():day;/* Rob (Dec 17): tutorial and a new farm's first day are always clear */if(st.tut<99||(st.sd0!=null&&sdIdx(d)<=0))return 'clear';const o=st.dev&&(d===dayIdx()?st.dev.weather:st.dev.tom);if(o)return o;if(st.level<SEASON_UNLOCK)return 'clear';const s=seasonIdx(d);let h=Math.sin(d*12.9898+78.233)*43758.5453;h-=Math.floor(h);return h<RAIN_P[s]?'rain':h<RAIN_P[s]+SNOW_P[s]?'snow':'clear'}
+/* the weather of a day; a Dev menu override holds for today only, its tom for any other day */
+function weather(day){const st=G.st,d=day==null?dayIdx():day;/* Rob (Dec 17): tutorial and a new farm's first day are always clear */if(st.tut<99||(st.sd0!=null&&sdIdx(d)<=0))return 'clear';const o=d===dayIdx()?devSt().weather:devSt().tom;if(o)return o;if(st.level<SEASON_UNLOCK)return 'clear';const s=seasonIdx(d);let h=Math.sin(d*12.9898+78.233)*43758.5453;h-=Math.floor(h);return h<RAIN_P[s]?'rain':h<RAIN_P[s]+SNOW_P[s]?'snow':'clear'}
 // ---- day/night (round 5): follows the player's own clock; dusk 17-19:30, night until 5:30, dawn to 7 ----
 const NIGHT_A=.4;
 /* the hour of the farm's day, 0 to 24: the player's own clock (Dev can set it) */
-const dayHour=()=>{const st=G.st,o=st&&st.dev&&st.dev.hour,d=new Date(now());return o!=null?o:d.getHours()+d.getMinutes()/60};
+const dayHour=()=>{const o=devSt().hour,d=new Date(now());return o!=null?o:d.getHours()+d.getMinutes()/60};
 function nightLevel(){const h=dayHour();
   if(h>=7&&h<17)return{d:0,dusk:0};if(h>=17&&h<19.5){const k=(h-17)/2.5;return{d:k*NIGHT_A,dusk:1-k}}if(h>=19.5||h<5.5)return{d:NIGHT_A,dusk:0};const k=(7-h)/1.5;return{d:k*NIGHT_A,dusk:0}}
 // ---- weekly festival (round 4): the last FEST_DAYS days of every season; bring crops to the basket for tier prizes [numbers are guesses] ----
 const FEST=[{name:'Blossom Fair',deco:'fest_arch'},{name:'Sunny Fest',deco:'fest_lantern'},{name:'Harvest Festival',deco:'fest_pumpkins'},{name:'Starlight Night',deco:'fest_snowman'}],FEST_DAYS=2,FEST_TIERS=[40,100,200],FEST_UNLOCK=8,FEST_ORDER=1.25;
-const festOn=()=>{const st=G.st;if(!st||st.tut<99||st.level<FEST_UNLOCK)return false;if(st.dev&&st.dev.fest)return true;return seasonDay()>SEASON_DAYS-FEST_DAYS};
+const festOn=()=>{const st=G.st;if(!st||st.tut<99||st.level<FEST_UNLOCK)return false;if(devSt().fest)return true;return seasonDay()>SEASON_DAYS-FEST_DAYS};
 const festId=()=>Math.floor(sdIdx()/SEASON_DAYS)*4+seasonIdx();
 function festTake(k){/* FJ-002: crops that still count toward the last prize (never more than you have) */const fs=festState(),left=FEST_TIERS[2]-fs.n,have=G.st.items[k]||0;if(left<=0)return 0;return Math.min(have,Math.ceil(left/(inSeason(k)?2:1)))}
 function festState(){const st=G.st,id=festId();if(!st.fest||st.fest.id!==id)st.fest={id,n:0,got:0};return st.fest}
@@ -3663,13 +3669,15 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
   /* Rob (Dec 18): rewards show the base value, then +n for bonuses */
   bonusTxt(x,y,base,tot,size,color,o={},bc,tail){const c=this.add.container(x,y),t=this.txt(0,0,String(base),size,color,{...o,ox:0,num:true});c.add(t);let px=t.width;const b=Math.max(0,Math.round(tot-base));if(b>0){const g=this.txt(px+this.u(4),0,'+'+b,size,bc||'#3f8f2f',{...o,ox:0,num:true});c.add(g);px=g.x+g.width}if(tail){const e=this.txt(px+this.u(4),0,tail,size,color,{...o,ox:0});c.add(e);px=e.x+e.width}c.width=px;return c}
   // ---------- monetization stubs: only ever opened by the player's own tap ----------
-  watchAd(give){if(ownSkip()){give();return}
+  watchAd(give){/*@dev*/if(ownSkip()){give();return}
     const u=v=>this.u(v),W=this.W,H=this.H;this.blocking=true;const dim=this.add.rectangle(0,0,W,H,0x141010,.88).setOrigin(0).setDepth(200).setInteractive();dim.on('pointerdown',p=>p.__ui=p.downTime);
     const t=this.txt(W/2,H/2-u(24),'A short rewarded ad would play here.\n(Stub: no real ads in this prototype)',15,'#ffffff',{wrap:W-u(60)}).setDepth(201);const cd=this.txt(W/2,H/2+u(36),'3',26,'#f5c542',{num:true}).setDepth(201);
-    let n=3;this.time.addEvent({delay:700,repeat:2,callback:()=>{n--;cd.setText(String(n));if(n===0){[dim,t,cd].forEach(o=>o.destroy());this.blocking=false;give()}}})}
+    let n=3;this.time.addEvent({delay:700,repeat:2,callback:()=>{n--;cd.setText(String(n));if(n===0){[dim,t,cd].forEach(o=>o.destroy());this.blocking=false;give()}}})/*@/dev*/}
+  /* Cast, Chop and Mine: x, y, w, h. Where there is no Auto button (the public build) a phone's row has no gap: the button reaches the edge */
+  mainBox(){const u=v=>this.u(v),W=this.W,l=W/2-u(75),r=TEST_STORE||W>u(480)?W/2+u(75):W-u(8);return[(l+r)/2,this.H-u(52),r-l,u(60)]}
   /* the Auto button (bottom right) of the pond, woods and mine; on(): is it running now */
   autoButton(id,on,tap){const u=v=>this.u(v),b=this.button(this.W-u(52),this.H-u(52),u(88),u(56),{label:'Auto',size:15,onTap:tap}),k=this.img(u(32),-u(18),'lock',.45);b.add(k);
-    b.look=()=>{const r=on();k.setVisible(!ownAuto(id));b.bg.setTexture(r?'btnSel':'btn');b.label.setText(r?'Auto on':'Auto')};b.look();return b}
+    b.look=()=>{const r=on();k.setVisible(!ownAuto(id));b.bg.setTexture(r?'btnSel':'btn');b.label.setText(r?'Auto on':'Auto')};b.look();return b.setVisible(TEST_STORE)}
   /* woods and mine: world.auto = helping now. It stops on leaving the screen, so coming back never starts it (Rob, Dec 21) */
   autoTap(id,world){const n=PRODUCTS[id].name,set=(v,msg)=>{world.auto=v;this.toast(msg);this.refresh()};if(!ownAuto(id)){this.buyStub(id,()=>set(true,n+' is yours!'));return}set(!world.auto,n+(world.auto?' off.':' on.'))}
   /* a tap that had to wait for the falling tree or breaking rock (leave, shop) runs once it is done */
@@ -3679,16 +3687,16 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     if(energy())swing();else{world.auto=false;this.toast(PRODUCTS[id].name+' paused: out of energy.');this.refresh()}}
   // stands in for the App Store / Google Play sheet. Test purchases only: nothing is charged
   /* back: where closing it without buying goes (the Shop) */
-  buyStub(id,done,back){const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc||'',12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),set=P.set,ph=set?u(184):u(58),h=ph+u(84)+(set?u(62):ds.height+u(84));/* as tall as its text needs */
+  buyStub(id,done,back){/*@dev*/const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc||'',12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),set=P.set,ph=set?u(184):u(58),h=ph+u(84)+(set?u(62):ds.height+u(84));/* as tall as its text needs */
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Test store',13,'#8a6a5a',{bold:true}));
       if(set){/* a set shows its own pieces */const G8=8,rows=set.map(r=>r.map(k=>{const d=decoOf(k),t=this.textures.getFrame(d.sh,d.f);return{d,w:t.width,h:t.height}})),rw=r=>r.reduce((a,p)=>a+p.w+G8,-G8),rh=r=>Math.max(...r.map(p=>p.h)),H=rows.reduce((a,r)=>a+rh(r)+G8,-G8),s=Math.floor(Math.min(ph/H,(w-u(20))/Math.max(...rows.map(rw)))*2)/2||.5;
         let y=-h/2+u(40)+(ph-H*s)/2;rows.forEach(r=>{let x=-rw(r)*s/2;y+=rh(r)*s;r.forEach(p=>{const X=x+p.w*s/2;c.add((p.d.an?setAnim(this,p.d,X,y):this.add.image(X,y,p.d.sh,p.d.f)).setOrigin(.5,1).setScale(s));x+=(p.w+G8)*s});y+=G8*s})}
       else{c.add(this.slice(0,-h/2+u(74),u(64),u(58),'chip'));c.add(this.img(0,-h/2+u(74),P.ico,.9))}
       c.add(this.txt(0,-h/2+u(66)+ph,P.name,19,'#4a2f22',{bold:true}));
       ds.y=-h/2+u(84)+ph;c.add(ds);
-      const bb=this.button(0,h/2-u(36),u(150),u(44),{style:'btnG',pitch:1.2,onTap:()=>{this.closeModal(true);if(!grantProduct(id)){Snd.nope();back&&back();return}Snd.buy();Snd.chime();haptic(15);done&&done()}});this.payLab(bb,'Buy',P.price,null,u(150),'#24401a');c.add(bb)},{onClose:back,guard:true})}
+      const bb=this.button(0,h/2-u(36),u(150),u(44),{style:'btnG',pitch:1.2,onTap:()=>{this.closeModal(true);if(!grantProduct(id)){Snd.nope();back&&back();return}Snd.buy();Snd.chime();haptic(15);done&&done()}});this.payLab(bb,'Buy',P.price,null,u(150),'#24401a');c.add(bb)},{onClose:back,guard:true})/*@/dev*/}
   openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',w=Math.min(this.W-u(24),u(300)),h=(farm?u(428):u(282))+u(40);
-    this.openModal(w,h,c=>{{const tt=this.txt(0,-h/2+u(28),'Settings',20,'#4a2f22',{bold:true});c.add(tt);tt.setInteractive();tt.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}
+    this.openModal(w,h,c=>{{const tt=this.txt(0,-h/2+u(28),'Settings',20,'#4a2f22',{bold:true});c.add(tt);/*@dev*/tt.setInteractive();tt.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})/*@/dev*/}
       /* Rob (Dec 17): Master / Music / Sound effects / Ambience sliders (replace the on/off toggles) */
       const v=Snd.vol(),SL=[['m','Master'],['mu','Music'],['sf','Sound effects'],['am','Ambience']];
       SL.forEach(([k,name],i)=>{const y=-h/2+u(66)+i*u(50),tw=w-u(64),tx=-tw/2,ty=y+u(12);c.add(this.txt(-w/2+u(26),y-u(9),name,13,'#4a2f22',{ox:0,bold:true}));const pc=this.ntxt(w/2-u(26),y-u(9),'',13,'#6a4a3a',{ox:1});c.add(pc);
@@ -3819,10 +3827,10 @@ class UI extends BaseUI{
     this.tutBox=this.add.container(W/2,u(150)).setVisible(false).setDepth(50);
     this.pointer=this.img(0,0,'hand',1).setVisible(false).setDepth(95).setOrigin(.4,0);this.pointerBob=0;
     this.ghost=this.img(0,0,'hand',1).setVisible(false).setDepth(60).setOrigin(.4,0).setAlpha(.85);
-    if(DEV_BUILD){this.devBtn=this.button(W-u(26),u(78),u(36),u(34),{label:'DEV',style:'btnR',size:10,onTap:()=>this.devPanel()})}
+    /*@dev*/if(DEV_BUILD){this.devBtn=this.button(W-u(26),u(78),u(36),u(34),{label:'DEV',style:'btnR',size:10,onTap:()=>this.devPanel()})}/*@/dev*/
     this.refreshHud(true);this.refreshTools();
   }
-  devPanel(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(16),u(550));
+/*@dev*/  devPanel(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(16),u(550));
     const fx=()=>{this.goldShown=st.gold;Object.entries(this.basket).forEach(([k,c])=>c.shown=st.items[k]);this.refreshHud();save()};
     const skip=ms=>{st.toff=(st.toff||0)+ms;G.farm.tick();save();this.toast(`Skipped ${ms/60000} min`)};
     const items=[
@@ -3852,7 +3860,7 @@ class UI extends BaseUI{
       this.tabRow(c,b,b.y0+u(32),[['a','One'],['b','Two'],['c','Three']],tab,k=>{this.closeModal(true);this.still(()=>this.devParts(k))})},
     foot:(c,b)=>{c.add(this.button(0,b.y0+u(32),b.w-u(24),u(44),{label:'Footer action',style:'btnP',color:'#193d21'}));c.add(this.button(0,b.y0+u(84),b.w-u(24),u(44),{label:'Second action',style:'btnN'}))}})}
   skipTutorial(){const st=G.st;st.tut=99;st.cam=true;if(st.level<2){st.level=2;st.xp=Math.max(st.xp,xpFor(2))}st.seeds.carrot+=5;st.plots.forEach(p=>p.f=false);st.nextOrder=now()+3000;if(st.order&&!G.farm.vil)G.farm.spawnVillager(st.order,true);
-    G.tool=null;this.hideTut();save();this.goldShown=st.gold;this.refreshHud();this.refreshTools();G.farm.buildExpansionArea();G.farm.panTo(CAM0.x,CAM0.y,G.z0*.75,800);this.toast('Tutorial skipped.')}
+    G.tool=null;this.hideTut();save();this.goldShown=st.gold;this.refreshHud();this.refreshTools();G.farm.buildExpansionArea();G.farm.panTo(CAM0.x,CAM0.y,G.z0*.75,800);this.toast('Tutorial skipped.')}/*@/dev*/
   lvLook(){const lv=String(G.st.level),t=levelTier(G.st.level),q=this.lvQ;this.lvShield.setTexture(t.art);this.lvText.setText(lv).setColor(t.ink).setFontSize(16*q*(lv.length>2?.75:1))}
   refreshHud(instant){const st=G.st,a=xpFor(st.level),b=xpFor(st.level+1),pr=Phaser.Math.Clamp((st.xp-a)/(b-a),0,1);
     this.lvLook();this.topLay();this.xpTxt.setText(this.xpStr(Math.max(0,Math.min(st.xp,b)-a),b-a));
@@ -3862,7 +3870,7 @@ class UI extends BaseUI{
     const nv=Object.values(this.basket).filter(c=>c.visible).length,bs=Math.min(this.u(60),(this.W-this.u(112))/Math.max(1,nv));let bx=this.u(10);Object.values(this.basket).forEach(c=>{if(c.visible){c.base=bs/this.u(60);if(!this.tweens.isTweening(c))c.setScale(c.base);c.x=bx;bx+=bs}});
     const kl=r=>(st.kitch.built&&learned(r))||st.items[r]>0;const hh=(st.deco||[]).some(o=>o.k==='beehive');const mv={wool:[!!(st.barn.sheep)||st.items.wool>0,st.items.wool||0],cloth:[st.items.cloth>0||(st.deco||[]).some(o=>o.k==='loom'),st.items.cloth||0],rug:[st.items.rug>0,st.items.rug||0],sweater:[st.items.sweater>0,st.items.sweater||0],truffle:[st.items.truffle>0||!!(st.lum.pig&&st.lum.pig.met),st.items.truffle||0],apple:[(st.deco||[]).some(o=>o.k==='tree_apple')||st.items.apple>0,st.items.apple||0],peach:[(st.deco||[]).some(o=>o.k==='tree_peach')||st.items.peach>0,st.items.peach||0],honey:[hh||st.items.honey>0,st.items.honey||0],honeycake:[(hh&&st.kitch.built)||st.items.honeycake>0,st.items.honeycake||0],milk:[st.barn.built||st.items.milk>0,st.items.milk||0],cheese:[(st.barn.built&&st.kitch.built)||st.items.cheese>0,st.items.cheese||0],butter:[(st.barn.built&&st.kitch.built)||st.items.butter>0,st.items.butter||0],stew:[kl('stew'),st.items.stew||0],pie:[kl('pie'),st.items.pie||0],egg:[st.coop.built||st.items.egg>0,st.items.egg||0],custard:[(st.kitch.built&&st.coop.built)||st.items.custard>0,st.items.custard||0],jam:[st.kitch.built||st.items.jam>0,st.items.jam],preserve:[st.kitch.built||st.items.preserve>0,st.items.preserve],bread:[st.mill.built||st.items.bread>0,st.items.bread],plank:[st.level>=CARP_UNLOCK||st.lum.planks>0,st.lum.planks],nail:[st.level>=CARP_UNLOCK||st.nails>0,st.nails]};
     bx=this.u(10);let my=this.u(112);const mx=this.W-this.u(60);Object.entries(this.mats).forEach(([k,c])=>{const [vis,n]=mv[k];c.setVisible(vis);c.mvVis=vis;if(!GOODS[k]||instant||c.shown==null||c.shown>n)c.shown=n;c.t.setText(String(GOODS[k]?c.shown:n));if(vis){c.base=1;if(!this.tweens.isTweening(c))c.setScale(1);if(bx+this.u(56)>mx){bx=this.u(10);my+=this.u(34)}c.x=bx;c.y=my;bx+=this.u(60)}}); /* wrap chips onto another row on narrow phones */
-    this.fishLock.setVisible(st.level<FISH_UNLOCK);this.lumLock.setVisible(!lumOpen());this.mineLock.setVisible(!mineOpen());/* can = unlocked: layoutBar shows it when its button is tapped */this.fishBtn.can=this.lumBtn.can=this.mineBtn.can=this.shopBtn.can=true;this.frBtn.can=st.level>=FR_UNLOCK;if(this.achDot)this.achDot.setVisible(st.tut>=99&&(achClaimable()>0||ribReady().length>0));if(this.seaChip){const vis=st.tut>=99&&st.level>=SEASON_UNLOCK,wx=weather(),[ik,isc]=this.seaKey(wx);this.seaChip.setVisible(vis);const I=ICON[ik];if(I)this.seaIc.setTexture(I[0],I[1]).setScale(this.crispSc(G.P*ICON_PX/64));else this.seaIc.setTexture(ik).setScale(G.P*isc);this.seaTxt.setText(festOn()?'Festival!':SEASON_NAMES[seasonIdx()]);if(festOn())this.seaIc.setTexture('fui9',0).setScale(this.crispSc(G.P*ICON_PX/64))}this.topLay();this.garland();/* Rob (Dec 18): Build mode arrives with the Mill and is taught by the Mill tutorial; it opens from the Book */this.bookLock.setVisible(!(st.level>=MILL_UNLOCK||(st.deco||[]).length>0||bBuilt('mill')||bBuilt('kitch')));this.calBtn.can=st.level>=LOGIN_UNLOCK;this.calDot.setVisible(loginReady());
+    this.fishLock.setVisible(st.level<FISH_UNLOCK);this.lumLock.setVisible(!lumOpen());this.mineLock.setVisible(!mineOpen());/* can = unlocked: layoutBar shows it when its button is tapped */this.fishBtn.can=this.lumBtn.can=this.mineBtn.can=true;this.shopBtn.can=TEST_STORE;this.frBtn.can=st.level>=FR_UNLOCK;if(this.achDot)this.achDot.setVisible(st.tut>=99&&(achClaimable()>0||ribReady().length>0));if(this.seaChip){const vis=st.tut>=99&&st.level>=SEASON_UNLOCK,wx=weather(),[ik,isc]=this.seaKey(wx);this.seaChip.setVisible(vis);const I=ICON[ik];if(I)this.seaIc.setTexture(I[0],I[1]).setScale(this.crispSc(G.P*ICON_PX/64));else this.seaIc.setTexture(ik).setScale(G.P*isc);this.seaTxt.setText(festOn()?'Festival!':SEASON_NAMES[seasonIdx()]);if(festOn())this.seaIc.setTexture('fui9',0).setScale(this.crispSc(G.P*ICON_PX/64))}this.topLay();this.garland();/* Rob (Dec 18): Build mode arrives with the Mill and is taught by the Mill tutorial; it opens from the Book */this.bookLock.setVisible(!(st.level>=MILL_UNLOCK||(st.deco||[]).length>0||bBuilt('mill')||bBuilt('kitch')));this.calBtn.can=st.level>=LOGIN_UNLOCK;this.calDot.setVisible(loginReady());
     this.layoutBar()}
   updateBag(){const st=G.st;if(!this.bagBtn)return;const I=ICON['seed_'+G.seed];if(I)this.bagSeed.setTexture(I[0],I[1]).setScale(G.P*.32/2);else this.bagSeed.setTexture('seed_'+G.seed).setScale(G.P*.32);this.bagBtn.bg.setTexture(this.bagOpen||(st.tut<99&&G.tool==='dibber')?'btnSel':'btn');this.bagBtn.setVisible(!G.deco&&!this.book)}
   /* ---- the top bar: level, XP, season, gold, settings, side by side with one gap between them. The gold box is as wide as its number, the XP box takes what is left, and the season's name shows only
@@ -4099,7 +4107,7 @@ class UI extends BaseUI{
           if(!nx)bg.setInteractive().on('pointerup',p=>{if(this.modal!==c0||k===cur)return;Snd.tap(1);this.closeModal(true);this.still(()=>this.openStamps(k))})})},
       foot:(c,b)=>{const q=this.button(0,b.y0+u(10)+GH/2,b.w-u(24),GH,{label:'Place',size:16,style:cur?'btnP':'btnD',color:cur?'#193d21':'#807765',pitch:1.2,onTap:()=>{if(this.modal!==c0)return;const z=actStampCard(cur);if(!z.ok)return;save();this.tapGuard();this.closeModal(true);this.goBuild(z.k)}});q.enabled=!!cur;c.add(q)}})}
   /* ---------- Layout planner (DEV, Rob Dec 20): place footprints for the town pieces that move to the farm (Rob, Dec 22), with their art on top, resize them, export coords and sizes. Dev-only: it never changes the game ---------- */
-  layoutPlanner(){const st=G.st,F=G.farm,u=v=>this.u(v),W=this.W,H=this.H;if(this.lp)return;st.dev.layout=st.dev.layout||[];const P=st.dev.layout;
+/*@dev*/  layoutPlanner(){const st=G.st,F=G.farm,u=v=>this.u(v),W=this.W,H=this.H;if(this.lp)return;st.dev.layout=st.dev.layout||[];const P=st.dev.layout;
     const KINDS=[/* button, w, h, color, name, art, frame, default spot */['Hall',4,2,0xff7a6a,'Old Grange Hall','hall31',5,'hall'],['House',3,2,0xc58aff,"Mayor's house",'mayorH31',1,'mayor'],['Stand',3,2,0xffb04a,"Mabel's stand",'stand_mabel',2,'stall'],['Well',2,2,0x8ad0ff,'Well','tprops',1,'well'],['Gems',2,2,0x6ec8ff,'Jeweler','stand_opal',2,'jewel'],['Crate',1,1,0xe8d37a,'Donation crate','crate31',0,'crate'],['Block',1,1,0xb5ec8f,'Block']],
       reset=()=>P.splice(0,P.length,...KINDS.filter(K=>K[7]).map(K=>{const [c,r,w,h]=TOWN_SPOTS[K[7]];return{name:K[4],c,r,w,h}}));if(!P.length)reset();
     const lp=this.lp={sel:null};const g=F.add.graphics().setDepth(9100),gb=F.add.graphics().setDepth(9099),labs=[];
@@ -4121,7 +4129,7 @@ class UI extends BaseUI{
     cat.on('pointermove',p=>{if(!drag||!p.isDown)return;const dx=p.x-drag.x,dy=p.y-drag.y;if(Math.abs(dx)+Math.abs(dy)>u(6))drag.moved=true;if(!drag.moved)return;const cm=F.cameras.main;if(drag.hit){const t=tile(p);drag.hit.c=drag.o.c+t.c-drag.t.c;drag.hit.r=drag.o.r+t.r-drag.t.r;lp.sel=drag.hit;draw()}else{cm.scrollX=drag.sx-dx/cm.zoom;cm.scrollY=drag.sy-dy/cm.zoom}});
     cat.on('pointerup',p=>{if(!drag)return;const d=drag;drag=null;if(d.moved)return;if(d.hit){lp.sel=d.hit;draw();return}if(lp.add){const K=lp.add,o={name:K[4],c:d.t.c,r:d.t.r,w:K[1],h:K[2]};P.push(o);lp.sel=o;lp.add=null;Snd.tap(1.1);draw()}else{lp.sel=null;draw()}});
     const exit=()=>{cat.destroy();pc.destroy();g.destroy();gb.destroy();labs.forEach(t=>t.destroy());this.lp=null;save()};draw()}
-  lpShow(out){const u=v=>this.u(v),w=Math.min(this.W-u(16),u(360)),h=Math.min(this.H-u(16),u(420));this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(22),'Layout export',16,'#4a2f22',{bold:true}));const t=this.add.text(-w/2+u(16),-h/2+u(44),out,{fontFamily:'monospace',fontSize:Math.round(10*G.S)+'px',color:'#4a2f22',wordWrap:{width:w-u(32)}});c.add(t);c.add(this.button(0,h/2-u(28),u(110),u(38),{label:'Close',style:'btnG',size:14,onTap:()=>this.closeModal(true)}))})}
+  lpShow(out){const u=v=>this.u(v),w=Math.min(this.W-u(16),u(360)),h=Math.min(this.H-u(16),u(420));this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(22),'Layout export',16,'#4a2f22',{bold:true}));const t=this.add.text(-w/2+u(16),-h/2+u(44),out,{fontFamily:'monospace',fontSize:Math.round(10*G.S)+'px',color:'#4a2f22',wordWrap:{width:w-u(32)}});c.add(t);c.add(this.button(0,h/2-u(28),u(110),u(38),{label:'Close',style:'btnG',size:14,onTap:()=>this.closeModal(true)}))})}/*@/dev*/
   // ---------- seasons + weather ----------
   seaKey(wx){const si=seasonIdx();if(wx==='rain')return['icRain',.62];/* Rob (Dec 18): smaller cloud on the HUD */if(wx==='snow')return['icSnow',1.6];return[['hudSpring','icSun','hudAutumn','hudWinter'][si],[1,1,1,1][si]]}
   buildWeather(){(this.wxObjs||[]).forEach(o=>o.destroy());this.wxObjs=[];const st=G.st,wx=weather(),si=seasonIdx(),W=this.W,H=this.H,P=G.P;Snd.weatherAmb(wx);Snd.refreshSeason();
@@ -4203,7 +4211,7 @@ class UI extends BaseUI{
   /* FJ-005: remember the view so leaving Build mode puts the farm back where it was */
   camKeep(){const fc=G.farm&&G.farm.cameras.main;this.camSave=fc?{x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom}:null}
   /* everything the Build list can show, by tab. Built buildings are left out (Rob); chain buildings stay hidden until their item is made */
-  catKeys(){const st=G.st,own=st.festOwn||{};return BLDS.map(x=>x.k).concat(/* the farmhouse, bin, town pieces: only while they wait to be placed again */Object.keys(st.away||{}).filter(k=>!BLDS.some(b=>b.k===k)),DECO.filter(d=>d.lm?/* landmarks start at the Mayor's: here only one in hand or in storage */storedN(d.k)>0||!!G.deco&&G.deco.k===d.k:setOwned(d)?!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k):/* a set not owned yet is one card, its first piece */DECO.find(x=>x.set===d.set)===d).map(d=>d.k),waitN('plot')>0?['plot']:[]).filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))})}
+  catKeys(){const st=G.st,own=st.festOwn||{};return BLDS.map(x=>x.k).concat(/* the farmhouse, bin, town pieces: only while they wait to be placed again */Object.keys(st.away||{}).filter(k=>!BLDS.some(b=>b.k===k)),DECO.filter(d=>d.lm?/* landmarks start at the Mayor's: here only one in hand or in storage */storedN(d.k)>0||!!G.deco&&G.deco.k===d.k:setOwned(d)?!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k):/* a set not owned yet is one card, its first piece, while there is a store to buy it in */TEST_STORE&&DECO.find(x=>x.set===d.set)===d).map(d=>d.k),waitN('plot')>0?['plot']:[]).filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))})}
   bNew(k){const it=bItem(k);/* paid pieces never ask for attention */return !it.svc&&!it.own&&!(it.d&&(it.d.set||it.d.lm))&&it.lv<=G.st.level&&!G.st.seenB[k]&&!bOwned(it)}
   /* price of a Build item in one line: FREE, how many are left, or gold (and planks). A cost that can't be paid is red. Read .width; left end at x */
   bPrice(it,x,y,col,bad){const st=G.st,u=v=>this.u(v),d=it.d,c=this.add.container(x,y),n=it.own||(d&&(d.fest||d.plot))?waitN(it.k):null;let w=0;const add=(o,g)=>{const q=o.__nt?o.width:o.displayWidth;o.x=w+(o.__nt?0:q/2);w+=q+g;c.add(o)};
@@ -4677,7 +4685,7 @@ class UI extends BaseUI{
     else if((s===2||s===3)&&type==='baked'){this.closeModal();this.millGuide(4)}
     else if(s>=2&&s<=5&&type==='collected')this.millGuide(6);
     else if(s===6&&type==='gotit')this.millGuide(99)}
-  devMill(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(16),u(330));const fx=()=>{this.goldShown=st.gold;Object.values(this.basket).forEach(c=>c.shown=null);this.mats.bread.shown=null;this.refreshHud();save()};
+/*@dev*/  devMill(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(16),u(330));const fx=()=>{this.goldShown=st.gold;Object.values(this.basket).forEach(c=>c.shown=null);this.mats.bread.shown=null;this.refreshHud();save()};
     const items=[['+2 nails',()=>{st.nails+=2;fx()}],['+4 planks',()=>{st.lum.planks+=4;fx()}],
       ['+10 wheat',()=>{st.items.wheat+=10;fx()}],['+3 bread',()=>{st.items.bread+=3;fx()}],
       ['Carpenter now',()=>{if(st.tut<99){this.toast('Finish or skip the tutorial first.');return}if(st.level<CARP_UNLOCK){st.level=CARP_UNLOCK;st.xp=Math.max(st.xp,xpFor(CARP_UNLOCK))}st.carp.doneDay='';if(!G.farm.carp)st.carp.req=null;fx();this.closeModal()}],
@@ -4687,19 +4695,19 @@ class UI extends BaseUI{
       ['Replay Mill guide',()=>{st.mill.tut=st.mill.built?2:0;st.carp.intro=false;save();this.closeModal()}],['Back',()=>{this.closeModal(true);this.devPanel()}]];
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(24),'Dev: Mill + nails',20,'#4a2f22',{bold:true}));const bw=(w-u(36))/2;
       const L=this.scrollList(c,w-u(8),-h/2+u(42),h/2-u(50),Math.ceil(items.length/2)*u(42)+u(4));items.forEach(([lab,fn],i)=>{const b=this.button((i%2?1:-1)*(bw/2+u(4)),u(22)+Math.floor(i/2)*u(42),bw,u(36),{label:lab,size:13,style:lab==='Back'?'btnG':'btn',onTap:()=>fn(b)});b.tutKey='any';L.add(b)});L.refresh();
-      c.add(this.txt(0,h/2-u(28),'Carpenter now also resets today\'s request.',10,'#6a4a3a',{wrap:w-u(30)}))})}
+      c.add(this.txt(0,h/2-u(28),'Carpenter now also resets today\'s request.',10,'#6a4a3a',{wrap:w-u(30)}))})}/*@/dev*/
   // ---------- Blacksmith ----------
   smithHint(){const st=G.st;this.hintAt=Date.now();st.smith.intro=true;save();this.guideShown='smith';G.farm.panTo(FORGE_X-16,FORGE_Y-20,Math.max(G.farm.cameras.main.zoom,G.z0*.85),900);
     this.showTutText('Greta\'s forge: nails and better tools!');this.iconsAt(FORGE_X,FORGE_Y-62,['inails','can','scythe','dibber']);this.pointerTarget=()=>this.modal?null:G.farm.toScreen(FORGE_X,FORGE_Y-34)}
   openSmith(tab='nails'){gEv('smith',this);const st=G.st,u=v=>this.u(v);if(st.level<SMITH_UNLOCK)return;shopDaily();if(this.guideShown==='smith'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     const N='#493126',B='#77634e',G2='#193d21',GR='#3d6b32',RD='#9b432f',GH=u(44),G_=u(6),RN=u(66),RT=u(108),ks=Object.keys(TOOLS_UP),H=ks.length*(RT+G_)-G_;
-    this.openPanel({title:SMITH_NAME,icon:'inails',bodyH:u(12)+u(WHO_H)+G_+GH+u(8)+H+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_,y0=yt+GH+u(8),fits=tab==='nails'||y0+H<=b.y1-u(7),r1=fits?x1:x1-u(8),bw=u(92),bx=r1-u(8)-bw/2,tx=x0+u(56),L=this.panelList(c,b,y0,b.y1-u(8),tab==='nails'?RN*3+G_*2:H);
+    this.openPanel({title:SMITH_NAME,icon:'inails',bodyH:u(12)+u(WHO_H)+G_+GH+u(8)+H+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_,y0=yt+GH+u(8),fits=tab==='nails'||y0+H<=b.y1-u(7),r1=fits?x1:x1-u(8),bw=u(92),bx=r1-u(8)-bw/2,tx=x0+u(56),L=this.panelList(c,b,y0,b.y1-u(8),tab==='nails'?TEST_STORE?RN*3+G_*2:RN:H);
       /* what you have to spend */let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'greta');[['iplank',st.lum.planks],['inails',st.nails]].forEach(([k,n])=>{const i=this.img(0,b.y0+u(12)+u(WHO_H/2),k,1),t=this.txt(0,i.y,String(n),16,N,{ox:0,num:true});i.x=hx+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(6);hx=t.x+t.width+u(20);c.add([i,t])});
       this.tabRow(c,b,yt+GH/2,[['nails','Nails'],['tools','Tools']]/* Rob: Nails first */,tab,k=>this.smithTab(k));
       const row=(cy,h,ic,name,s)=>{L.add([this.slice((x0+r1)/2,cy,r1-x0,h,'card2'),ic,this.fitW(this.ntxt(tx,cy-(s?u(12):0),name,16,N,{ox:0}),bx-bw/2-u(6)-tx)]);if(s)L.add(this.ntxt(tx,cy+u(12),s,14,B,{ox:0}))};
       if(tab==='nails'){const left=nailsLeft(),price=nailPrice(),on=left>0&&st.gold>=price;row(RN/2,RN,this.img(x0+u(30),RN/2,'inails',1),'Forged nail',`${left} of ${NAIL_DAY} left today`);
         const q=this.button(bx,RN/2,bw,GH,{style:on?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===c)this.buyNailGold()}});if(left)this.payLab(q,'',null,price,bw,on?G2:'#807765');else q.add(this.txt(0,-u(1),'Sold out',14,'#807765'));q.enabled=on;L.add(q);
-        /* the pouch (test store) and the daily ad nail live only here */const two=(i,ic,name,s,on,lb,o,tap)=>{const y=RN*(i+.5)+G_*i,q=this.button(bx,y,bw,GH,{label:o.num?null:lb,size:14,style:on?o.sty:'btnD',color:on?o.col:'#807765',pitch:1.15,onTap:()=>{if(this.modal===c&&this.sameSpot('nail:'+i))tap()}});row(y,RN,this.img(x0+u(30),y,ic,1),name,s);if(o.num)q.add(this.txt(0,-u(1),lb,16,on?o.col:'#807765',{num:true}));q.enabled=on;L.add(q)};
+        if(!TEST_STORE)return;/* the pouch (test store) and the daily ad nail live only here */const two=(i,ic,name,s,on,lb,o,tap)=>{const y=RN*(i+.5)+G_*i,q=this.button(bx,y,bw,GH,{label:o.num?null:lb,size:14,style:on?o.sty:'btnD',color:on?o.col:'#807765',pitch:1.15,onTap:()=>{if(this.modal===c&&this.sameSpot('nail:'+i))tap()}});row(y,RN,this.img(x0+u(30),y,ic,1),name,s);if(o.num)q.add(this.txt(0,-u(1),lb,16,on?o.col:'#807765',{num:true}));q.enabled=on;L.add(q)};
         const P=PRODUCTS.nails,pl=pouchesLeft(),got=n=>{save();this.refreshHud();this.closeModal(true);this.openSmith('nails');this.toast(`+${n} ${n===1?'nail':'nails'}!`)};
         two(1,'nails_bundle',`Pouch of ${P.n} nails`,pl>0&&left?`${left} forged ${left===1?'nail':'nails'} left`:`${pl} of ${POUCH_WEEK} left this week`,pl>0&&!left,pl>0?P.price:'Sold out',{sty:'btnA',col:'#4a3324',num:pl>0},()=>this.buyStub('nails',()=>got(P.n),()=>{this.closeModal(true);this.openSmith('nails')}));
         const ad=nailAdLeft();two(2,'inails','Free nail',ad?'1 left today':'Come back tomorrow',ad,ad?(ownSkip()?'Claim':'Watch ad'):'Used',{sty:'btnAd',col:'#214b48'},()=>this.watchAd(()=>{const z=actNailAd();if(!z.ok)return;Snd.chime();haptic(10);got(z.n)}))}
@@ -4752,7 +4760,7 @@ class UI extends BaseUI{
       c.add(this.button(0,h/2-u(36),u(140),u(44),{label:'Let\'s go!',style:'btnG',size:17,color:'#24401a',onTap:()=>this.closeModal()}))},{lock:true,keep:true})}
   // ---------- shop: every ad and purchase lives here or on a small opt-in button ----------
   /* Shop (menu redesign): Daily boosts (opt-in ads) and Upgrades (test store). sw: redrawn in place. The tab lasts until the game is closed */
-  openShop(sw){const st=G.st,u=v=>this.u(v);if(st.tut<99){this.toast('The shop opens after the tutorial.');return}shopDaily();fishDaily();lumDaily();const tab=this.shopTab||'day',own=st.shop.own,N='#493126';let c0=null;
+  openShop(sw){/*@dev*/const st=G.st,u=v=>this.u(v);if(st.tut<99){this.toast('The shop opens after the tutorial.');return}shopDaily();fishDaily();lumDaily();const tab=this.shopTab||'day',own=st.shop.own,N='#493126';let c0=null;
     const re=()=>{this.refreshHud();this.closeModal(true);this.still(()=>this.openShop(true))},back=()=>{this.closeModal(true);this.openShop()},adS=ownSkip()?'Claim':'Watch ad',day=[],up=[];
     {const v=G.farm&&G.farm.vil,go=adsLeft()>0&&st.order&&v&&v.ready;day.push({ico:'ui_bonus_gold',t:'Double order gold',s:`${adsLeft()} of ${AD_ORDER_MAX} left today`,b:go?'Order':null,sty:'btnN',on:true,fn:()=>{this.closeModal(true);this.onVillagerTap()}})}
     const boost=(ico,t,cur,max,used,give,msg)=>day.push({ico,t,s:`${Math.floor(cur)}/${max} now`,b:used?'Used':cur>=max?'Full':adS,sty:'btnAd',on:!used&&cur<max,fn:()=>this.watchAd(()=>{give();save();Snd.chime();Snd.coin();this.toast(msg);if(this.modal===c0)re();else this.refreshHud()})});
@@ -4767,8 +4775,8 @@ class UI extends BaseUI{
       this.tabRow(c,b,b.y0+u(34),[['day','Daily boosts'],['up','Upgrades']],tab,k=>{this.shopTab=k;this.closeModal(true);this.still(()=>this.openShop(true))});
       rows.forEach((r,i)=>{const cy=i*(RH+RG)+RH/2,tx=x0+u(56),row=this.add.container(0,cy),mw=x1-u(8)-bw-u(6)-tx;row.add([this.slice(0,0,x1-x0,RH,'card2'),this.img(x0+u(30),0,r.ico,1),this.fitW(this.ntxt(tx,r.s?-u(12):0,r.t,16,N,{ox:0}),mw)]);if(r.s)row.add(this.fitW(this.ntxt(tx,u(12),r.s,14,'#77634e',{ox:0}),mw));L.add(row);const bx=x1-u(8)-bw/2;
         if(r.own){row.add([this.img(bx,-u(8),'recOk',.4),this.txt(bx,u(15),'Owned',14,'#3d6b32')]);return}if(!r.b)return;
-        const q=this.button(bx,cy,bw,u(44),{label:r.num?null:r.b,size:14,style:r.on?r.sty:'btnD',color:!r.on?'#807765':r.sty==='btnAd'?'#214b48':N,pitch:1.15,onTap:()=>{if(r.on&&this.modal===c&&this.sameSpot('shop:'+r.t))r.fn()}});if(r.num)q.add(this.txt(0,-u(1),r.b,16,'#4a3324',{num:true}));q.enabled=r.on;L.add(q)});L.refresh()}})}
-  devShop(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(n,v)=>`${n}: ${v?'ON':'OFF'}`;
+        const q=this.button(bx,cy,bw,u(44),{label:r.num?null:r.b,size:14,style:r.on?r.sty:'btnD',color:!r.on?'#807765':r.sty==='btnAd'?'#214b48':N,pitch:1.15,onTap:()=>{if(r.on&&this.modal===c&&this.sameSpot('shop:'+r.t))r.fn()}});if(r.num)q.add(this.txt(0,-u(1),r.b,16,'#4a3324',{num:true}));q.enabled=r.on;L.add(q)});L.refresh()}})/*@/dev*/}
+/*@dev*/  devShop(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(n,v)=>`${n}: ${v?'ON':'OFF'}`;
     const items=[[()=>lab('Own Ad-skip',st.shop.own.adSkip),b=>{st.shop.own.adSkip=!st.shop.own.adSkip;save();b.label.setText(lab('Own Ad-skip',st.shop.own.adSkip))}],
       ...['autoFish','autoChop','autoMine'].map(k=>[()=>lab('Own '+PRODUCTS[k].name,st.shop.own[k]),b=>{st.shop.own[k]=!st.shop.own[k];save();b.label.setText(lab('Own '+PRODUCTS[k].name,st.shop.own[k]))}]),
       ...Object.keys(PRODUCTS).filter(k=>PRODUCTS[k].set).map(k=>[()=>lab('Own '+PRODUCTS[k].name,st.shop.own[k]),b=>{st.shop.own[k]=!st.shop.own[k];save();b.label.setText(lab('Own '+PRODUCTS[k].name,st.shop.own[k]))}]),
@@ -4790,7 +4798,7 @@ class UI extends BaseUI{
     const h=Math.min(this.H-u(16),u(110)+Math.ceil(items.length/2)*u(42));
     this.openModal(w,h,(c)=>{c.add(this.txt(0,-h/2+u(24),'Dev: shop + late game',20,'#4a2f22',{bold:true}));const bw=(w-u(36))/2;
       const L=this.scrollList(c,w-u(8),-h/2+u(42),h/2-u(50),Math.ceil(items.length/2)*u(42)+u(4));items.forEach(([lb,fn],i)=>{const b=this.button((i%2?1:-1)*(bw/2+u(4)),u(22)+Math.floor(i/2)*u(42),bw,u(36),{label:typeof lb==='function'?lb():lb,size:13,style:lb==='Back'?'btnG':'btn',onTap:()=>fn(b)});b.tutKey='any';L.add(b)});L.refresh();
-      c.add(this.txt(0,h/2-u(26),'',10,'#6a4a3a',{wrap:w-u(30)}))})}
+      c.add(this.txt(0,h/2-u(26),'',10,'#6a4a3a',{wrap:w-u(30)}))})}/*@/dev*/
   checkLevel(){const st=G.st;if(!levelUps().length){this.refreshHud();return}this.refreshHud();G.farm.refreshSign();G.farm.buildMill();G.farm.buildLate();G.farm.buildCoop();G.farm.buildBarn();G.farm.buildPet();G.farm.townArrive();this.levelUp(st.level)}
   levelUp(lv){const u=v=>this.u(v),list=(UNLOCK_UI[lv]||[['coin','Bigger orders']]).filter(([k])=>ICON[k]||this.textures.exists(k)),n=list.length,cw=u(88),lbl=(x,y,s)=>this.txt(x,y,s,11,'#ffffff',{stroke:'#3d2b2e',wrap:cw-u(8)}),two=list.some(([,s])=>{const t=lbl(0,0,s),w2=t.getWrappedText().length>1;t.destroy();return w2}),ch=u(two?98:84)/* taller tiles when a label takes two lines */,cols=Math.min(3,n),rows=Math.ceil(n/cols),w=Math.min(this.W-u(24),Math.max(u(250),cols*(cw+u(8))+u(32))),h=u(166)+rows*(ch+u(8));Snd.level();haptic(20);
     /* Rob (Dec 15): sleeker level-up: big number, icon tiles with 1-2 words, no text wall */
@@ -4834,7 +4842,7 @@ class UI extends BaseUI{
     return (map[s]||[]).includes(key)||key==='any'}
   toolUsable(t){const s=G.st.tut;if(s>=99)return true;return(s===3&&t==='dibber'&&G.seed==='wheat')||(s===5&&t==='can')||(s===8&&t==='scythe')}
   setStep(n){const st=G.st;if(n===4){G.tool='can';n=5}if(n===7){G.tool='scythe';n=8}st.tut=n;save();const u=v=>this.u(v);
-    const steps={1:'Welcome to your farm! Tap the seed bag.',2:'Now plant your wheat seeds.',3:G.st.tutC?'Plant again! Drag across the empty plots.':'Drag across the empty plots to plant.',4:'Seeds need water. Tap the watering can.',5:'Drag over your seeds to water them.',6:'Your wheat is growing...',7:'Ready to harvest! Tap the scythe.',8:'Drag over the ripe wheat to harvest it.',9:'Someone is visiting! Tap them to see what they need.',10:'Tap Give to fill the order.',12:'Your farm is growing! Feel free to look around.',13:'Let\'s make room for more crops. Tap the sign to expand your farm.',16:'Sell your wheat in the shipping bin.',15:'You unlocked carrot seeds! Fill orders for the best pay, or sell extra crops in the shipping bin.'};
+    const steps={1:'Welcome to your farm! Tap the seed bag.',2:'Now plant your wheat seeds.',3:G.st.tutC?'Plant again! Drag across the empty plots.':'Drag across the empty plots to plant.',4:'Seeds need water. Tap the watering can.',5:'Drag over your seeds to water them.',6:`Your wheat is growing... ${TUT_GROW}s`,7:'Ready to harvest! Tap the scythe.',8:'Drag over the ripe wheat to harvest it.',9:'Someone is visiting! Tap them to see what they need.',10:'Tap Give to fill the order.',12:'Your farm is growing! Feel free to look around.',13:'Let\'s make room for more crops. Tap the sign to expand your farm.',16:'Sell your wheat in the shipping bin.',15:'You unlocked carrot seeds! Fill orders for the best pay, or sell extra crops in the shipping bin.'};
     this.pointerTarget=null;this.ghostPath=null;this.ghost.setVisible(false);if(this.ghostTw){this.ghostTw.stop();this.ghostTw=null}
     if(n===11||n===10||n===14){this.tutBox.setVisible(n!==11);}
     if(steps[n])this.showTutText(steps[n],n===12?'Got it':n===15?"Let's farm!":null);else this.hideTut();
@@ -5773,10 +5781,10 @@ class FishUI extends BaseUI{
     this.bag=this.add.container(u(10),u(84));this.bag.add(this.slice(u(30),0,u(60),u(30),'chip'));this.bag.add(this.img(u(16),0,'fish_perch',.6));this.bagTxt=this.txt(u(32),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true});this.bag.add(this.bagTxt);
     this.baitC=this.add.container(u(74),u(84));this.baitC.add(this.slice(u(24),0,u(48),u(30),'chip'));this.baitC.add(this.img(u(13),0,'bait',.55));this.baitTxt=this.txt(u(26),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true});this.baitC.add(this.baitTxt);
     this.adBtn=this.button(Math.max(u(176),bx+bw-u(44)),u(84),u(88),u(30),{label:'+30',icon:'tv',iconScale:.5,size:13,style:'btnSel',onTap:()=>this.adRefill()});
-    if(DEV_BUILD)this.devBtn=this.button(W-u(114),u(80),u(44),u(44),{label:'DEV',style:'btnR',size:11,onTap:()=>this.devPanel()});
+    /*@dev*/if(DEV_BUILD)this.devBtn=this.button(W-u(114),u(80),u(44),u(44),{label:'DEV',style:'btnR',size:11,onTap:()=>this.devPanel()});/*@/dev*/
     this.colBtn=this.button(this.W-u(76),u(124),u(132),u(34),{label:' ',icon:'icBook',iconScale:.5,size:15,onTap:()=>{if(G.fw.state!=='idle'){this.toast('Finish this cast first!');return}this.logLoc=fishLoc();this.openMonger('log')}});this.colDot=this.add.circle(this.W-u(16),u(110),u(6),0xe8524a).setStrokeStyle(u(1.5),0xffffff).setDepth(5).setVisible(false);this.locBtn=this.button(this.W-u(76),u(162),u(132),u(30),{label:' ',size:12,onTap:()=>this.travel()});
     // bottom bar
-    this.castBtn=this.button(W/2,H-u(52),u(150),u(60),{label:'Cast',style:'btnG',size:20,color:'#24401a',pitch:1.1,onTap:()=>G.fw.tryCast()});
+    this.castBtn=this.button(...this.mainBox(),{label:'Cast',style:'btnG',size:20,color:'#24401a',pitch:1.1,onTap:()=>G.fw.tryCast()});
     this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'token',iconScale:.6,size:15,style:'btnT',color:'#173c3a',onTap:()=>{if(G.fw.state!=='idle'){this.toast('Finish this cast first!');return}this.openMonger()}});
     this.autoBtn=this.autoButton('autoFish',autoRunning,()=>this.fishAuto());
     // reel minigame
@@ -5805,7 +5813,7 @@ class FishUI extends BaseUI{
     this.staSub.setText(sta>=mx?'Stamina full!':sta<STA_COST?'Next cast in '+fmtT((STA_COST-sta)*staMs()):'Full in '+fmtT((mx-sta)*staMs()));
     if(this.tokShown==null||this.tokShown>f.tok)this.tokShown=f.tok;this.tokTxt.setText(String(this.tokShown));
     this.bagTxt.setText(String(Object.values(f.bag).reduce((a,b)=>a+b,0)));this.baitC.setVisible(f.bait>0);this.baitTxt.setText(String(f.bait));
-    this.adBtn.setVisible(sta<STA_COST&&!f.adUsed);
+    this.adBtn.setVisible(TEST_STORE&&sta<STA_COST&&!f.adUsed);
     const s=G.fw?G.fw.state:'idle';this.castBtn.setVisible(s==='idle'||s==='cast'||s==='wait');this.castBtn.label.setText(s==='idle'?'Cast':'Waiting...');this.castBtn.setAlpha(s==='idle'&&sta>=STA_COST?1:.55);
     this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}
@@ -5979,7 +5987,7 @@ class FishUI extends BaseUI{
   buyTackle(k){const f=G.st.fish,r=actBuyTackle(k);if(!r.ok)return;this.tryT=null;this.tokShown=f.tok;save();Snd.buy();haptic(12);G.fw.tackle();this.toast(`${TACKLE[k].name} is yours!`);this.monAgain();this.refresh()}
   stockFish(k){const f=G.st.fish,r=actStockFish(k);if(!r.ok)return;this.tokShown=f.tok;save();Snd.buy();Snd.splash();haptic(12);const n=FISH[k].name;const full=pondSt().displayMode==='custom'&&!pondShown().includes(k);this.toast(!pondAt()?`${n} waits for your pond.`:full?`Stocked! ${POND_MAX} fish already swim.`:`${n} joined your pond.`,{num:pondAt()&&full});this.monAgain();this.refresh()}
   // ---------- dev ----------
-  devPanel(){const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
+/*@dev*/  devPanel(){const st=G.st,f=st.fish,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
     const items=[
       ['Fill stamina',()=>{f.sta=fishMax();f.t=now();save();this.refresh()}],['Empty stamina',()=>{f.sta=0;f.t=now();save();this.refresh()}],
       ['Treasure chest now',()=>{this.closeModal(true);pend().chest++;this.time.delayedCall(200,()=>this.showChest())}],['+50 tokens',()=>{f.tok+=50;this.tokShown=f.tok;save();this.refresh()}],['+500 tokens',()=>{f.tok+=500;this.tokShown=f.tok;save();this.refresh()}],
@@ -5995,7 +6003,7 @@ class FishUI extends BaseUI{
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Dev mode: fishing',20,'#4a2f22',{bold:true}));const bw=(w-u(36))/2;
       const L=this.scrollList(c,w-u(8),-h/2+u(42),h/2-u(84),Math.ceil(items.length/2)*u(42)+u(4));items.forEach(([l,fn],i)=>{const x=(i%2?1:-1)*(bw/2+u(4)),y=u(22)+Math.floor(i/2)*u(42);const b=this.button(x,y,bw,u(36),{label:typeof l==='function'?l():l,size:13,style:i>=10&&i<12?'btnSel':'btn',onTap:()=>fn(b)});L.add(b)});L.refresh();
       c.add(this.txt(0,h/2-u(60),'Odds, tokens and timings are first guesses from the economy doc.',11,'#6a4a3a',{wrap:w-u(30)}));
-    })}
+    })}/*@/dev*/
 }
 
 /* ================= LUMBERJACKING: FOREST WORLD ================= */
@@ -6141,7 +6149,7 @@ class MineUI extends BaseUI{
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
     this.countC=this.oreC=this.add.container(u(10),u(84));this.oreC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.oreIc=this.img(u(16),0,'ore_copper',.65);this.oreC.add(this.oreIc);this.oreTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.oreC.add(this.oreTxt);
     this.adBtn=this.button(Math.max(u(176),bx+bw-u(44)),u(84),u(88),u(30),{label:'+30',icon:'tv',iconScale:.5,size:13,style:'btnSel',onTap:()=>this.adRefill()});
-    this.mineBtn=this.button(W/2,H-u(52),u(150),u(60),{label:'Mine',style:'btnG',size:20,color:'#24401a',pitch:1.1});this.mineBtn.on('pointerdown',()=>{if(!this.modal)G.mw.hit()});
+    this.mineBtn=this.button(...this.mainBox(),{label:'Mine',style:'btnG',size:20,color:'#24401a',pitch:1.1});this.mineBtn.on('pointerdown',()=>{if(!this.modal)G.mw.hit()});
     this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'gem_emerald',iconScale:.6,size:15,style:'btnO',color:'#3d1f10',onTap:()=>this.openGemma()});
     this.autoBtn=this.autoButton('autoMine',()=>!!(G.mw&&G.mw.auto),()=>this.autoTap('autoMine',G.mw));
     this.events.on('wake',this.onWake,this);this.events.once('shutdown',()=>this.events.off('wake',this.onWake,this));this.enter()}
@@ -6151,7 +6159,7 @@ class MineUI extends BaseUI{
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/mx));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${mx}`);
     this.enSub.setText(en>=mx?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next rock in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((mx-en)*MEN_MS));
     this.oreTxt.setText(String(['ore_copper','ore_iron','ore_gold'].reduce((a,k)=>a+(st.items[k]||0),0)));this.gmTxt.setText(String(['gem_amethyst','gem_emerald','gem_ruby'].reduce((a,k)=>a+(st.items[k]||0),0)));
-    this.adBtn.setVisible(en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55);this.autoBtn.look()}
+    this.adBtn.setVisible(TEST_STORE&&en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55);this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}}
   noEnergy(){const m=mineSt();this.tweens.add({targets:[this.enBg,this.enFill],x:'+='+this.u(4),duration:40,yoyo:true,repeat:2});this.toast('Not enough energy.')}
   adRefill(){const m=mineSt();mineDaily();if(m.adUsed){this.toast('Back at midnight ET.');return}this.watchAd(()=>{if(!actMineRefill().ok)return;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()})}
@@ -6185,9 +6193,9 @@ class LumUI extends BaseUI{
     this.countC=this.logC=this.add.container(u(10),u(84));this.logC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.logIc=this.img(u(16),0,'ilog',.75);this.logC.add(this.logIc);
     this.logTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.logC.add(this.logTxt);
     this.adBtn=this.button(Math.max(u(176),bx+bw-u(44)),u(84),u(88),u(30),{label:'+30',icon:'tv',iconScale:.5,size:13,style:'btnSel',onTap:()=>this.adRefill()});
-    if(DEV_BUILD)this.devBtn=this.button(W-u(114),u(80),u(44),u(44),{label:'DEV',style:'btnR',size:11,onTap:()=>this.devPanel()});
+    /*@dev*/if(DEV_BUILD)this.devBtn=this.button(W-u(114),u(80),u(44),u(44),{label:'DEV',style:'btnR',size:11,onTap:()=>this.devPanel()});/*@/dev*/
     // bottom bar: Chop fires on press (not release) so it feels instant
-    this.chopBtn=this.button(W/2,H-u(52),u(150),u(60),{label:'Chop',style:'btnG',size:20,color:'#24401a',pitch:1.1});
+    this.chopBtn=this.button(...this.mainBox(),{label:'Chop',style:'btnG',size:20,color:'#24401a',pitch:1.1});
     this.chopBtn.on('pointerdown',()=>{if(!this.modal&&!this.blocking)G.lw.chop()});
     this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'iplank',iconScale:.75,size:15,style:'btnO',color:'#3d1f10',onTap:()=>this.tryShop()});
     this.autoBtn=this.autoButton('autoChop',()=>!!(G.lw&&G.lw.auto),()=>this.autoTap('autoChop',G.lw));/* the axe is in Oakley's shop */
@@ -6202,7 +6210,7 @@ class LumUI extends BaseUI{
     this.enSub.setText(en>=EN_MAX?'Energy full!':(en<EN_COST&&l.hits===0)?'Next tree in '+fmtT((EN_COST-en)*enMs()):'Full in '+fmtT((EN_MAX-en)*enMs()));
     if(this.logShown==null||this.logShown>l.logs)this.logShown=l.logs;if(this.plShown==null||this.plShown>l.planks)this.plShown=l.planks;
     this.logTxt.setText(String(this.logShown));this.plTxt.setText(String(this.plShown));
-    this.adBtn.setVisible(en<EN_COST&&l.hits===0&&!l.adUsed);
+    this.adBtn.setVisible(TEST_STORE&&en<EN_COST&&l.hits===0&&!l.adUsed);
     const fel=lw&&lw.felling,gro=lw&&lw.growing;this.chopBtn.label.setText(fel?'Timber!':gro?'Growing...':l.hits>0?`Chop ${l.hits}/${HITS}`:'Chop');
     this.chopBtn.setAlpha(!fel&&!gro&&(l.hits>0||en>=EN_COST)?1:.55);this.autoBtn.look();
     if(l.tut===1&&!this.hintC&&!this.modal&&l.logs>=AXES[l.axe].rate)this.hint('Enough logs for a plank!',()=>this.ptOf(this.shopBtn))}
@@ -6266,7 +6274,7 @@ class LumUI extends BaseUI{
   buyAxe(){const st=G.st,l=st.lum,res=actBuyAxe();if(!res.ok)return;const nx=res.axe;this.logShown=l.logs;save();
     Snd.buy();Snd.level();haptic(15);G.lw.setPose('celebrate');G.lw.time.delayedCall(800,()=>G.lw.setPose('idle'));this.toast(`New axe: ${nx.name}! ${nx.perk}.`);this.shopTab('axe');this.refresh()}
   // ---------- dev ----------
-  devPanel(){const st=G.st,l=st.lum,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
+/*@dev*/  devPanel(){const st=G.st,l=st.lum,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(s,v)=>s+': '+v;
     const items=[
       ['Fill energy',()=>{l.en=EN_MAX;l.t=now();save();this.refresh()}],['Empty energy',()=>{l.en=0;l.t=now();save();this.refresh()}],
       ['+50 logs',()=>{l.logs+=50;this.logShown=l.logs;save();this.refresh()}],['+5 planks',()=>{l.planks+=5;this.plShown=l.planks;save();this.refresh()}],
@@ -6281,10 +6289,10 @@ class LumUI extends BaseUI{
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Dev mode: lumber',20,'#4a2f22',{bold:true}));const bw=(w-u(36))/2;
       const L=this.scrollList(c,w-u(8),-h/2+u(42),h/2-u(84),Math.ceil(items.length/2)*u(42)+u(4));items.forEach(([lb,fn],i)=>{const x=(i%2?1:-1)*(bw/2+u(4)),y=u(22)+Math.floor(i/2)*u(42);const b=this.button(x,y,bw,u(36),{label:typeof lb==='function'?lb():lb,size:13,style:i===10?'btnSel':'btn',onTap:()=>fn(b)});L.add(b)});L.refresh();
       c.add(this.txt(0,h/2-u(60),'Logs, plank odds and prices are first guesses from the economy doc.',11,'#6a4a3a',{wrap:w-u(30)}));
-    })}
+    })}/*@/dev*/
 }
 
-/* ================= PLAYTEST ACTION LOG (opt-in, Phase 2A calibration) =================
+/*@dev*//* ================= PLAYTEST ACTION LOG (opt-in, Phase 2A calibration) =================
    Off unless turned on with ?playlog=1 (or ?playlog=new to start a fresh recording) or the Dev "Playtest log" row.
    Records what a person does so the simulator's player profiles can be calibrated: gameplay rule calls (act* in
    04b_rules.js) with their result, level-ups, new orders / Hazel requests, taps (scene + whether a popup was open),
@@ -6367,18 +6375,18 @@ if(PlayLog.on){
   {const lu=levelUps;levelUps=function(){const ups=lu();ups.forEach(L=>PlayLog.add('level',{to:L}));return ups}}
   {const ot=orderTick;orderTick=function(...a){const o=ot(...a);if(o)PlayLog.add('order',{crop:o.crop,qty:o.qty,who:o.who});return o}}
   {const ct=carpTick;carpTick=function(){const r=ct();if(r)PlayLog.add('hazel',{lines:r.lines.map(l=>[l.id||l.k,l.n])});return r}}
-}
+}/*@/dev*/
 
 /* ================= BOOT ================= */
 function fjErr(e){try{const m=(e&&(e.message||e.reason&&e.reason.message||String(e.reason||e)))||'error',st=((e&&(e.stack||e.reason&&e.reason.stack))||'').split('\n').slice(0,3).join(' | ');const k=m+st;fjErr.n=(fjErr.n||0)+1;if(fjErr.last===k&&fjErr.n>1)return;fjErr.last=k;console.error('[FJ]',m,st);
-  try{const L=JSON.parse(localStorage.getItem('fjErrs')||'[]');L.unshift({t:Date.now(),m,st:st.slice(0,400)});localStorage.setItem('fjErrs',JSON.stringify(L.slice(0,10)))}catch(_){}
+  try{const EK=/*@dev*/'fjErrs'||/*@/dev*/KEY+'.errs',L=JSON.parse(localStorage.getItem(EK)||'[]');L.unshift({t:Date.now(),m,st:st.slice(0,400)});localStorage.setItem(EK,JSON.stringify(L.slice(0,10)))}catch(_){}
   /* players get a short note with an OK button; the message and the code lines show only where the DEV button does. After OK it stays away for a while */
   if(!DEV_BUILD&&Date.now()<(fjErr.hush||0))return;
   let d=document.getElementById('fjerr');if(!d){d=document.createElement('div');d.id='fjerr';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:10px 12px;font:20px Tiny5,VT323,monospace;color:#4a2f22;box-shadow:0 4px 0 #3d2b2e';
     const row=document.createElement('div'),tx=document.createElement('div'),b=document.createElement('button');row.style.cssText='display:flex;gap:12px;align-items:center';tx.style.cssText='flex:1;line-height:1.15';tx.textContent='Something went wrong. If the game looks stuck, close it and open it again.';
     b.textContent='OK';b.style.cssText='font:inherit;color:#24401a;background:#7cc24a;border:3px solid #3d2b2e;border-radius:8px;padding:8px 16px;min-height:44px;cursor:pointer';b.onclick=()=>{fjErr.hush=Date.now()+300000;d.remove()};row.append(tx,b);d.append(row);
-    if(DEV_BUILD){const p=document.createElement('div');p.id='fjerrd';p.style.cssText='margin-top:8px;font:12px monospace;white-space:pre-wrap;word-break:break-all;max-height:30vh;overflow:auto';d.append(p)}domShield(d);document.body.appendChild(d)}
-  if(DEV_BUILD)d.querySelector('#fjerrd').textContent=m+'\n'+st.slice(0,300)}catch(_){}}
+    /*@dev*/if(DEV_BUILD){const p=document.createElement('div');p.id='fjerrd';p.style.cssText='margin-top:8px;font:12px monospace;white-space:pre-wrap;word-break:break-all;max-height:30vh;overflow:auto';d.append(p)}/*@/dev*/domShield(d);document.body.appendChild(d)}
+  /*@dev*/if(DEV_BUILD)d.querySelector('#fjerrd').textContent=m+'\n'+st.slice(0,300)/*@/dev*/}catch(_){}}
 window.addEventListener('error',e=>fjErr(e.error||e));window.addEventListener('unhandledrejection',e=>fjErr(e));
 function start(){const host=document.getElementById('g');G.dpr=Math.min(window.devicePixelRatio||1,3);
   const size=()=>{const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;G.S=G.dpr*Math.min(w/360,h/640,1.6);G.P=Math.max(2,Math.round(3*G.S));G.S=G.P/3;G.z0=3*G.S;return[Math.floor(w*G.dpr),Math.floor(h*G.dpr)]};
@@ -6396,7 +6404,7 @@ function start(){const host=document.getElementById('g');G.dpr=Math.min(window.d
       if(fw&&fw.sys.isActive()){fw.cameras.main.setSize(nw,nh);fw.fit()}else G.fishDirty=true;if(fu&&fu.sys.isActive()){fu.scene.restart()}else G.fuiDirty=true;
       const lw=game.scene.getScene('lum'),lu=game.scene.getScene('lumui');if(lw&&lw.sys.isActive()){lw.cameras.main.setSize(nw,nh);lw.fit()}else G.lumDirty=true;if(lu&&lu.sys.isActive()){lu.scene.restart()}else G.luiDirty=true;{const mw=game.scene.getScene('mine'),mu=game.scene.getScene('mineui');if(mw&&mw.sys.isActive()){mw.cameras.main.setSize(nw,nh);mw.fit()}if(mu&&mu.sys.isActive())mu.scene.restart()}},200)};window.addEventListener('resize',onResize);
   /* Rob (Dec 15): after reopening the app, taps landed in the wrong place. The WebView can change size or position while hidden without a resize event, so re-measure on every return. */['pageshow','focus','orientationchange'].forEach(e=>window.addEventListener(e,()=>setTimeout(onResize,250)));document.addEventListener('visibilitychange',()=>{if(!document.hidden){setTimeout(onResize,250);setTimeout(onResize,900)}});
-  window.__G=G;window.__S=Snd;window.__SEA=()=>[seasonIdx(),seasonDay()];window.__D=DECO;window.__DEC=DECOR;window.__PET={pb,petDrop,petReroll,petRerollCost,petLevelUp,PASSIVES,PET_COST};}
+  /*@dev*/window.__G=G;window.__S=Snd;window.__SEA=()=>[seasonIdx(),seasonDay()];window.__D=DECO;window.__DEC=DECOR;window.__PET={pb,petDrop,petReroll,petRerollCost,petLevelUp,PASSIVES,PET_COST};/*@/dev*/}
 const fontReady=document.fonts?Promise.race([Promise.all([document.fonts.load('16px "Tiny5"'),document.fonts.load('16px "VT323"')]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve();
 fontReady.then(start,start);
 }

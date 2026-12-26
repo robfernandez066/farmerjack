@@ -1,5 +1,6 @@
 /* ================= STATE ================= */
-const KEY='farmerjack.v2';
+/* the public build keeps its own farm, so trying it on the site that also holds the development build can't touch the farm there */
+const KEY=/*@dev*/'farmerjack.v2'||/*@/dev*/'farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
 const FJ_BUILD='__BUILD__';
@@ -35,7 +36,7 @@ function lookApply(sc){Object.keys(LOOK_SHEETS).forEach(k=>lookPaint(sc,k))}
    under it. Every page card that takes taps goes through this. */
 function domShield(d){for(const t of ['touchstart','touchmove','touchend','touchcancel','mousedown','mousemove','mouseup','pointerdown','pointermove','pointerup','pointercancel','wheel','keydown','keyup'])d.addEventListener(t,e=>e.stopPropagation(),{passive:true})}
 function fjUpdCheck(){if(FJ_BUILD.startsWith('__')||!/^https?:/.test(location.protocol)||document.getElementById('fjupd'))return;
-  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===FJ_BUILD||document.getElementById('fjupd'))return;
+  fetch(new URL('version.json?t='+Date.now(),location.href.split(/[?#]/)[0])/* beside this page, whatever its base address is */,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===FJ_BUILD||document.getElementById('fjupd'))return;
     const d=document.createElement('div');d.id='fjupd';d.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:98;background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:10px 12px;display:flex;gap:12px;align-items:center;font:20px Tiny5,VT323,monospace;color:#4a2f22;box-shadow:0 4px 0 #3d2b2e';
     d.innerHTML='<span>Update ready!</span><button style="font:inherit;background:#8fdc5f;color:#24401a;border:3px solid #3d2b2e;border-radius:8px;padding:6px 14px">Restart</button><span style="cursor:pointer;padding:0 4px">x</span>';
     d.children[1].onclick=()=>{save();/* unsaved play would be lost */if(FarmSave.failing()){d.remove();FarmSave.warn();return}location.reload()};d.children[2].onclick=()=>d.remove();domShield(d);document.body.appendChild(d)}).catch(()=>{})}
@@ -150,14 +151,14 @@ const lineName=l=>l.k==='item'?ITEM(l.id).name:l.k==='logs'?'Logs':(l.r?'Rare+ f
 const lineIcon=l=>l.k==='item'?'item_'+l.id:l.k==='logs'?'ilog':(l.r?'fish_trout':'fish_minnow');
 // ---- shop + ads helpers ----
 const AUTO_MS=800;/* the helpers' pause between swings */
-const ownSkip=()=>!!(G.st.shop.own.adSkip||G.st.dev.adSkip),ownAuto=id=>!!(G.st.shop.own[id]||G.st.dev.packs);/* id: autoFish | autoChop | autoMine */
+const ownSkip=()=>TEST_STORE&&!!(G.st.shop.own.adSkip||devSt().adSkip),ownAuto=id=>TEST_STORE&&!!(G.st.shop.own[id]||devSt().packs);/* id: autoFish | autoChop | autoMine */
 /* Rob (Dec 23): every cast is reeled in by hand; only with auto-fishing bought does a species already caught land by itself */
 const fishLands=sp=>{const f=G.st.fish;return ownAuto('autoFish')&&f.tut>=2&&f.log[sp]>0};
-/* a decor piece of a paid cosmetic set can be placed once the set is owned */const setOwned=d=>!d.set||!!(G.st.shop.own[d.set]||G.st.dev.packs);
+/* a decor piece of a paid cosmetic set can be placed once the set is owned */const setOwned=d=>!d.set||!!(G.st.shop.own[d.set]||devSt().packs);
 /* a pack (own: what it holds) is offered only while the player has none of it, so nobody pays twice */const packOpen=id=>!PRODUCTS[id].own.some(k=>G.st.shop.own[k]);
 function shopDaily(){const s=G.st.shop,k=dayKey();if(s.day===k)return false;s.day=k;s.ads=0;s.spd=0;if(G.st.smith)G.st.smith.bought=0;save();return true}
 /* Rob (Dec 17): rewarded speed-up finishes the item in the oven; the rest of the queue moves up by the same time [5/day is a guess] */
-const SPD_MAX=5,spdLeft=()=>{shopDaily();return Math.max(0,SPD_MAX-(G.st.shop.spd||0))};
+const SPD_MAX=5,spdLeft=()=>{if(!TEST_STORE)return 0;shopDaily();return Math.max(0,SPD_MAX-(G.st.shop.spd||0))};
 function prodSkip(b){const st=G.st;if(spdLeft()<=0)return false;if(b==='mill'){const m=st.mill;millSync();if(!m.q.length)return false;const rem=m.q[0]-now();m.q=m.q.map(e=>e-rem);millSync()}else{const k=st.kitch;kitchSync();if(!k.q.length)return false;const rem=k.q[0].e-now();k.q.forEach(x=>x.e-=rem);kitchSync()}st.shop.spd=(st.shop.spd||0)+1;save();return true}
 /* Bake Max (Rob): as many as wheat and free slots allow */
 function millMax(){const st=G.st,m=st.mill;millSync();return Math.max(0,Math.min(Math.floor((st.items.wheat||0)/FLOUR_WHEAT),millSlots()-m.q.length))}
@@ -165,11 +166,11 @@ function millMax(){const st=G.st,m=st.mill;millSync();return Math.max(0,Math.min
 const stamps=()=>G.st.shop.stamps||0,stampNext=()=>STAMP_DECO[G.st.shop.stampGot||0]||null;
 /* gold in the top bar: from a million on three digits, 1.49M, 14.9M, 149M, 1.49B (rounded down), as the full number does not fit */
 const goldStr=n=>{const f=(d,s)=>{const k=n<d*10?2:n<d*100?1:0,m=10**k;return(Math.floor(n/d*m)/m).toFixed(k)+s};return n<1e6?String(n):n<1e9?f(1e6,'M'):f(1e9,'B')};
-const adsLeft=()=>{shopDaily();return Math.max(0,AD_ORDER_MAX-G.st.shop.ads)};
+const adsLeft=()=>{if(!TEST_STORE)return 0;shopDaily();return Math.max(0,AD_ORDER_MAX-G.st.shop.ads)};
 /* false = refused (the pouch, when the day or week turned over while the store was open): nothing was given */
-function grantProduct(id){if(id==='nails'){if(!actBuyPouch().ok)return false}else(PRODUCTS[id].own||[id]).forEach(k=>G.st.shop.own[k]=true);save();return true}
+function grantProduct(id){/*@dev*/if(id==='nails'){if(!actBuyPouch().ok)return false}else(PRODUCTS[id].own||[id]).forEach(k=>G.st.shop.own[k]=true);save();return true;/*@/dev*/return false}
 /* pouches left this week (shop.pw = {wk, n bought}); the week starts Monday midnight ET (day 0 = a Thursday) */
-const weekKey=()=>Math.floor((dayIdx()+3)/7),pouchesLeft=()=>{const p=G.st.shop.pw;return POUCH_WEEK-(p&&p.wk===weekKey()?p.n:0)},nailAdLeft=()=>G.st.shop.nailAd!==dayKey();
+const weekKey=()=>Math.floor((dayIdx()+3)/7),pouchesLeft=()=>{if(!TEST_STORE)return 0;const p=G.st.shop.pw;return POUCH_WEEK-(p&&p.wk===weekKey()?p.n:0)},nailAdLeft=()=>TEST_STORE&&G.st.shop.nailAd!==dayKey();
 // ---- Blacksmith + Jam Kitchen helpers ----
 function freshSmith(){return{tools:{can:0,scythe:0,dibber:0},bought:0,intro:false}}
 const toolLv=k=>(G.st&&G.st.smith&&G.st.smith.tools[k])||0,toolV=k=>{const l=toolLv(k);return l?TOOLS_UP[k].v[l-1]:0};
@@ -310,7 +311,7 @@ const B_NAME={mill:'Mill',kitch:'Jam Kitchen',coop:'Coop',barn:'Barn',creamery:'
 const madeLast=(b,k)=>{(G.st.last=G.st.last||{})[b]=k};
 const wsCan=(o,k)=>{const r=wsR(o)[k];return !!r&&(o.q||[]).length<wsUp(o).slots&&Object.entries(r.need).every(([n,q])=>(G.st.items[n]||0)>=q)};
 function wsAdd(o,k){const st=G.st,r=wsR(o)[k];o.q=o.q||[];if(!wsCan(o,k))return false;madeLast(o.k,k);Object.entries(r.need).forEach(([n,q])=>st.items[n]-=q);const last=o.q.reduce((m,x)=>Math.max(m,x.t),now());{const s0=Math.max(now(),last),fast=o.k==='bakery'&&k==='bread'&&!o.f1;if(o.k==='bakery'&&k==='bread')o.f1=1;o.q.push({k,s:s0,t:s0+(fast?BAKE_FIRST_MS:Math.round(r.ms*wsUp(o).mul*(1-pb('prod'))))})}save();return true}/* the first loaf is quick (forced tutorial step) */
-window.__BLD={COOP_UP,BARN_UP,WS_UP,GH_UP,BOOK,bookInfo,creamObj,HOME_TIERS:()=>HOME_TIERS};
+/*@dev*/window.__BLD={COOP_UP,BARN_UP,WS_UP,GH_UP,BOOK,bookInfo,creamObj,HOME_TIERS:()=>HOME_TIERS};/*@/dev*/
 function freshBarn(){return{built:false,cows:Array(BARN_COWS).fill(0),out:0,first:true}}
 /* Sheep (Dec 15, Rob): barn add-on at L21, 2 sheep eat wheat and grow wool for the Loom. Numbers are guesses. */
 const SHEEP_UNLOCK=21,SHEEP_COST={gold:1200,planks:6,nails:2},SHEEP_N=2,SHEEP_FEED=WOOL.sheep.feed,WOOL_MS=WOOL.sheep.ms,WOOL_N=WOOL.sheep.out;
