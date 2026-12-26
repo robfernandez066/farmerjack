@@ -40,7 +40,7 @@ const GOALS={
   /* the next fishing water opens with every fish of the one before */
   water(){if(G.st.level<FISH_UNLOCK)return null;const ro=riverOpen(),to=!ro?'river':!lakeOpen()?'lake':null,from=ro?'river':'pond';if(!to||(to==='lake'&&G.st.level<LAKE_UNLOCK))return null;return{ic:'hudFish',t:FLOC[to].name,p:[locGot(from),locKs(from).length,'fish']}},
   land(){const st=G.st;if(!landOpen()||(st.land||[]).length>=LAND.length)return null;const needs=[goalGold(landCost())];return{ic:'icLand',t:'New land',ready:needs.every(needOk),needs}},
-  study(){if(!hasMuseum())return null;const ks=Object.keys(STUDY),n=ks.reduce((a,k)=>a+studyN(k),0),of=ks.reduce((a,k)=>a+STUDY[k].gold.length,0),r=studyRun();return n>=of?null:{ic:'bld_museum',t:'Research',ready:studyReady(),wait:r?Math.max(0,r.end-now()):0,p:[n,of]}},
+  study(){if(!hasMuseum())return null;const ks=Object.keys(STUDY),n=ks.reduce((a,k)=>a+studyN(k),0),of=ks.reduce((a,k)=>a+STUDY[k].gold.length,0),r=studyRun();return n>=of?null:{ic:'bld_museum',t:'Study',ready:studyReady(),wait:r?Math.max(0,r.end-now()):0,p:[n,of]}},
   trophies(){return!hasMuseum()||musCount()>=TROPHIES.length?null:{ic:'icTrophy',t:'Trophies',ready:musReady()>0,p:[musCount(),TROPHIES.length]}},
   wings(){const w=hasMuseum()&&(WINGS.find(w=>wingOpen(w)&&!wingGot(w)&&wingFull(w))||WINGS.find(w=>wingOpen(w)&&!wingGot(w)));return w?{ic:'wing_'+w.id,t:w.name+' wing',ready:wingFull(w),p:[wingN(w),w.l().length]}:null},
   rib(){if(!ribOpen())return null;const c=ribCount();return c.n>=c.of&&!ribReady().length?null:{ic:'icRibbon',t:'Ribbon Book',ready:ribReady().length>0,p:[c.n,c.of]}},
@@ -57,3 +57,19 @@ function goalBig(){const st=G.st,lv=(l,s)=>st.level<l?'Lv '+l:s,of=(n,m)=>`${n} 
     ['bld_museum','Museum',lv(decoOf('museum').lv,of(mus,mm)),mus>=mm],['icRibbon','Ribbon Book',lv(RIB_LV,c?of(c.n,c.of):''),!!c&&c.n>=c.of],['d_'+LANDMARKS[0].k,'Landmarks',lv(LM_LV,of(lm,LANDMARKS.length)),lm>=LANDMARKS.length]]}
 /* what the next levels open: [level, [[icon, name]]] */
 const goalLevels=n=>Object.keys(UNLOCK_UI).map(Number).filter(l=>l>G.st.level).slice(0,n).map(l=>[l,UNLOCK_UI[l]]);
+/* ---- Welcome back (release plan R08) ----
+   What to show after a while away, or null: {away, energy (a bar grew by 10 or more), todo: [{id, ic or who, t, s}]}. Goods are not in it: recapGoods reads them
+   when the panel is drawn, from the same prodState that Collect all takes from. An order, a festival prize or the next goal alone is no reason to open it */
+const recapGoods=()=>{const o={},ks=[];PRODS.forEach(k=>{const s=prodState(k);if(!s||s.away||!s.done.length)return;ks.push(k);s.done.forEach(([i,n])=>o[i]=(o[i]||0)+n)});return{ks,list:Object.entries(o),n:Object.values(o).reduce((a,n)=>a+n,0)}};
+function recapView(seen,pre){const st=G.st,tn=now();if(!seen||tn-seen<RECAP_MIN_MS||st.tut<99)return null;const r=makeRecap(seen,pre),energy=!!r&&r.rows.some(x=>x.ico==='fish'||x.ico==='iaxe'),todo=[],ripe={};
+  st.plots.forEach(p=>{if(plotStage(p,tn)===3)ripe[p.crop]=(ripe[p.crop]||0)+1});const n=Object.values(ripe).reduce((a,b)=>a+b,0);if(n)todo.push({id:'ripe',ic:'item_'+Object.keys(ripe).sort((a,b)=>ripe[b]-ripe[a])[0],t:`${n} ripe ${n===1?'crop':'crops'}`});
+  ['study','hall','lm'].forEach(id=>{const g=goalOf(id);if(g&&g.ready&&g.wait===0)todo.push({id,ic:g.ic,t:g.t,s:'Ready!'})});
+  const d=digSt();if(d&&!d.done)todo.push({id:'dig',ic:'icPaw',t:'Pet treasure',s:`${st.pet.name||'Your pet'} found something`});
+  if(!todo.length&&!energy&&!recapGoods().n)return null;
+  if(st.order)todo.splice(n?1:0,0,{id:'order',who:st.order.who,t:vill(st.order.who).name,s:'Waiting with an order'});
+  const f=goalOf('fest');if(f&&Object.keys(CROPS).reduce((a,k)=>a+(st.items[k]||0),0)>=f.p[1]-f.p[0])todo.push({id:'fest',ic:f.ic,t:f.t,s:'Enough crops for a prize'});
+  const g=goalNext();if(g&&!todo.some(x=>x.id===g.id))todo.push({id:'next',ic:g.ic,t:g.t,s:'Next goal'});return{away:tn-seen,energy,todo}}
+/* the Book: what one more batch in building k is short of, [item, have, need]; null when it is not a matter of ingredients (every slot is busy) */
+function againMiss(k){const st=G.st,s=prodState(k);if(!s||s.away||!s.again||s.again.ok)return null;const i=s.again.k,o=prodObjs(k)[0],it=n=>st.items[n]||0,first=need=>{const e=Object.entries(need).find(([n,q])=>it(n)<q);return e?[e[0],it(e[0]),e[1]]:null},wheat=q=>first({wheat:q});
+  if(k==='mill')return st.mill.q.length<millSlots()?wheat(FLOUR_WHEAT):null;if(k==='coop')return coopHungry()?wheat(HEN_FEED):null;if(k==='barn')return st.barn.cows.includes(0)?wheat(BARN_FEED):(st.barn.sheep||[]).includes(0)?wheat(SHEEP_FEED):null;
+  if(k==='kitch')return kitchShown(i)&&st.kitch.q.length<kitchSlots()?first(RECIPES[i].need):null;if(k==='greenhouse')return!o.s||o.s.some(x=>!x)?['gold',st.gold,EXO[i].seed]:null;const r=wsR(o)[i];return r&&(o.q||[]).length<wsUp(o).slots?first(r.need):null}

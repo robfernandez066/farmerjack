@@ -14,7 +14,7 @@ function start(){if(!FarmSave.open(start))return;/* the player has to pick a far
   const [w,h]=size();G.st=loadState();G.recapSeen=G.st.seen||0;G.recapPre={fs:G.st.fish.sta,ft:G.st.fish.t,le:G.st.lum.en,lt:G.st.lum.t};
   // remember when the player was last here, for the welcome-back summary
   setInterval(()=>{if(G.st&&!document.hidden){G.st.seen=now();save()}},5000);
-  document.addEventListener('visibilitychange',()=>{if(!G.st)return;if(document.hidden){G.st.seen=now();save();return}const r=makeRecap(G.st.seen);G.st.seen=now();save();const ui=G.ui;if(r&&ui&&G.started&&ui.sys.isActive())ui.time.delayedCall(400,()=>ui.showRecap(r))});if(G.st.seed&&CROPS[G.st.seed])G.seed=G.st.seed;G.ev=new Phaser.Events.EventEmitter();
+  document.addEventListener('visibilitychange',()=>{if(!G.st)return;if(document.hidden){G.st.seen=now();save();return}const r=recapView(G.st.seen);G.st.seen=now();save();const ui=G.ui;if(r&&ui&&G.started&&ui.sys.isActive())ui.time.delayedCall(400,()=>ui.showRecap(r))});if(G.st.seed&&CROPS[G.st.seed])G.seed=G.st.seed;G.ev=new Phaser.Events.EventEmitter();
   /* crash guard: an error in one frame used to stop the whole game loop (looks like a freeze/crash on phones). Now the frame is skipped, the game keeps running, and a small note tells the player (with what broke, in the development build). */
   if(!Phaser.Game.prototype.__guard){const _st=Phaser.Game.prototype.step;Phaser.Game.prototype.step=function(t,d){try{_st.call(this,t,d)}catch(e){fjErr(e)}};Phaser.Game.prototype.__guard=1}
   /* Dec 22: art URLs carry the build number, so an update never shows the previous build's pictures from the phone's cache */

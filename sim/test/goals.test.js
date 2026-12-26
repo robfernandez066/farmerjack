@@ -77,3 +77,46 @@ test('Later: the next levels that open something, and nothing already open', () 
   st.level = 60;
   assert.deepStrictEqual(J(api.goalLevels(5)), []);
 });
+
+/* ---- Welcome back and the Book's grey button ---- */
+const MIN = 60000;
+function away(mins, more = {}, setup = () => {}) {
+  const g = farm({ level: 13, ...more }), { api, st } = g, seen = api.now() - mins * MIN;
+  st.plots.forEach((p) => Object.assign(p, { crop: null })); st.order = null; st.mill.built = true; Object.assign(st.mill, { q: [], out: 0 });
+  st.fish.sta = 1e9; st.lum.en = 1e9; // full before leaving
+  setup(st, api);
+  return { ...g, seen };
+}
+
+test('Welcome back: not before 5 minutes, and not when nothing happened', () => {
+  let g = away(4, {}, (st) => { st.mill.out = 6; }); assert.strictEqual(g.api.recapView(g.seen), null);
+  g = away(6, {}, (st) => { st.mill.out = 6; }); assert.ok(g.api.recapView(g.seen));
+  g = away(600); const r = g.api.recapView(g.seen), d = g.api.digSt();
+  if (d && !d.done) assert.deepStrictEqual(J(r.todo.filter((x) => x.id !== 'next').map((x) => x.id)), ['dig']); else assert.strictEqual(r, null);
+  assert.strictEqual(g.api.recapView(0), null, 'a farm opened for the first time');
+});
+
+test('Welcome back: the goods are exactly what Collect all gives, once', () => {
+  const { api, st } = away(200, {}, (st, a) => { const n = a.now(); st.mill.q = [n - 1, n - 2, n + 1e7]; Object.assign(st.coop, { built: true, hens: [n - 1, n + 1e7, 0], out: 1 }); });
+  const D = J(api.recapGoods()), before = J(st.items), got = {};
+  assert.ok(D.n > 0);
+  D.ks.forEach((k) => J(api.actProdCollect(k).got).forEach(([i, n]) => { got[i] = (got[i] || 0) + n; }));
+  assert.deepStrictEqual(got, Object.fromEntries(D.list));
+  for (const [i, n] of D.list) assert.strictEqual(st.items[i], (before[i] || 0) + n);
+  assert.deepStrictEqual(J(api.recapGoods()), { ks: [], list: [], n: 0 });
+});
+
+test('Welcome back: ripe crops of every kind are one total; the next goal is not listed twice', () => {
+  const g = away(60, {}, (st, a) => st.plots.slice(0, 5).forEach((p, i) => Object.assign(p, { crop: i < 2 ? 'wheat' : 'carrot', w: true, t: a.now() - 864e5 })));
+  const r = J(g.api.recapView(g.seen));
+  assert.deepStrictEqual(r.todo[0], { id: 'ripe', ic: 'item_carrot', t: '5 ripe crops' });
+  assert.strictEqual(new Set(r.todo.map((x) => x.t)).size, r.todo.length);
+});
+
+test('the Book names what a batch is short of, and nothing when it can start or every slot is busy', () => {
+  const { api, st } = away(10); const n = api.now();
+  st.items.wheat = api.FLOUR_WHEAT - 1;
+  assert.deepStrictEqual(J(api.againMiss('mill')), ['wheat', api.FLOUR_WHEAT - 1, api.FLOUR_WHEAT]);
+  st.items.wheat = api.FLOUR_WHEAT; assert.strictEqual(api.againMiss('mill'), null);
+  st.items.wheat = 0; st.mill.q = Array.from({ length: api.millSlots() }, () => n + 1e7); assert.strictEqual(api.againMiss('mill'), null);
+});

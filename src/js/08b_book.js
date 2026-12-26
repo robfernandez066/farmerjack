@@ -22,7 +22,7 @@ Object.assign(UI.prototype,{
   buildBook(){const B=this.book,u=v=>this.u(v),list=this.bookList(),ready=list.reduce((a,s)=>a+(s.away?0:s.done.reduce((p,d)=>p+d[1],0)),0),
       redo=list.some(s=>!s.away&&s.again&&s.again.ok),
       kinds=s=>{const m={};s.jobs.forEach(([k,,n])=>m[k]=(m[k]||0)+(n||1));return Object.entries(m)},
-      key=JSON.stringify([this.W,this.H,list.map(s=>[s.k,s.away,kinds(s),s.done,s.again])]);
+      key=JSON.stringify([this.W,this.H,list.map(s=>[s.k,s.away,kinds(s),s.done,s.again,againMiss(s.k)])]);
     if(this.pressed&&this.bookPanel)return;if(key===B.key&&this.bookPanel&&this.bookPanel.active){this.bookTimes();return}B.key=key;if(this.bookTray&&this.bookTray.scene)B.at=this.bookTray.pos();if(this.bookPanel)this.bookPanel.destroy();
     const CH=u(BOOK_CH),w=Math.min(this.W-u(16),u(420)),h=u(HDR_H)+u(10)+CH+u(10)+u(5),pc=this.bookPanel=this.add.container(this.W/2,this.H-u(8)-h/2).setDepth(6),Q=this.q2(),hy=-h/2+u(HDR_H/2),x0=-w/2+u(12),x1=w/2-u(12),g=u(6),N='#493126',G2='#193d21',GR='#807765',S=u(44);pc.y0=pc.y;this.decoPH=h+u(8);
     const bg=this.slice(0,0,w,h,'pnl2');bg.setInteractive();bg.on('pointerdown',p=>p.__ui=p.downTime);pc.add(bg);const hh=u(HDR_H)-Q*2;pc.add(this.slice(0,-h/2+Q*2+hh/2,w-Q*4,hh,'hdr2'));
@@ -38,9 +38,9 @@ Object.assign(UI.prototype,{
       if(s.away)c.add(this.txt(0,ly,'Stored',14,'#77634e'));
       else if(job.length){const t=this.ntxt(0,0,this.bookTime(s.jobs[0][1]),14,'#8a5a0c',{ox:0}),l=this.bookGoods(c,ly,cw-u(10),job,N,[t],false);this.bookLive.push({t,e:s.jobs[0][1],l})}
       else if(!s.done.length)c.add(this.add.image(0,ly,'zzz').setScale(this.img32()*.75));
-      const item=s.again?s.again.k:{beehive:'honey',fruit:(decoOf((prodObjs('fruit')[0]||{}).k)||{}).fruit}[k],red=!s.away&&!s.done.length&&s.again&&s.again.ok,col=!s.away&&s.done.length>0,q=this.button(x,CH/2+by,bw,S,{style:col||red?'btnP':s.away?'btnN':item?'btnD':'btnN',pitch:col?1.1:1.2,onTap:col?on('col'+k,()=>this.bookCollect([k],q)):red?on('redo'+k,()=>this.bookRedo(k)):on('open'+k,()=>this.bookOpen(k))});
+      const item=s.again?s.again.k:{beehive:'honey',fruit:(decoOf((prodObjs('fruit')[0]||{}).k)||{}).fruit}[k],red=!s.away&&!s.done.length&&s.again&&s.again.ok,miss=againMiss(k),col=!s.away&&s.done.length>0,q=this.button(x,CH/2+by,bw,S,{style:col||red?'btnP':s.away?'btnN':item?'btnD':'btnN',pitch:col?1.1:1.2,onTap:col?on('col'+k,()=>this.bookCollect([k],q)):red?on('redo'+k,()=>this.bookRedo(k)):on('open'+k,()=>this.bookOpen(k))});
       q.itemKey=k;q.tutKey='any';
-      if(s.away)q.add(this.txt(0,-u(1),'Place',14,N));else if(col)this.bookGoods(q,-u(1),bw-u(10),s.done,G2);else if(item){const ic=this.bookIcon(item),l=[ic];if(s.again)l.push(this.img(0,0,'icAgain',1));const W=l.reduce((a,o)=>a+o.displayWidth,0)+u(8)*(l.length-1);let X=-W/2;l.forEach(o=>{o.x=X+o.displayWidth*o.originX;o.y=-u(1)+(o.originY-.5)*o.displayHeight;X+=o.displayWidth+u(8);if(!red)o.setTint(0x888888).setAlpha(.55)});q.add(l)}
+      if(s.away)q.add(this.txt(0,-u(1),'Place',14,N));else if(col)this.bookGoods(q,-u(1),bw-u(10),s.done,G2);else if(miss){/* what is missing, and how much of it */const ic=miss[0]==='gold'?this.img(0,0,'coin',1):this.bookIcon(miss[0]),t=this.ntxt(0,-u(1),miss[1]+'/'+miss[2],14,'#9b432f',{ox:0}),W=ic.displayWidth+u(4)+t.width,L2=this.add.container(0,0,[ic,t]);ic.x=-W/2+ic.displayWidth*ic.originX;ic.y=-u(1);t.x=W/2-t.width;L2.setScale(Math.min(1,(bw-u(8))/W));q.add(L2)}else if(item){const ic=this.bookIcon(item),l=[ic];if(s.again)l.push(this.img(0,0,'icAgain',1));const W=l.reduce((a,o)=>a+o.displayWidth,0)+u(8)*(l.length-1);let X=-W/2;l.forEach(o=>{o.x=X+o.displayWidth*o.originX;o.y=-u(1)+(o.originY-.5)*o.displayHeight;X+=o.displayWidth+u(8);if(!red)o.setTint(0x888888).setAlpha(.55)});q.add(l)}
       else q.add(this.txt(0,-u(1),'Open',14,N));
       L.add(q)});
     L.to(B.at||0)},
@@ -50,7 +50,7 @@ Object.assign(UI.prototype,{
   /* after goods or a batch moved: farm pictures, bubbles, HUD, then the tray */
   bookFx(k){const F=G.farm;({mill:()=>F.millFx(),coop:()=>F.coopFx(),barn:()=>F.barnFx(),kitch:()=>F.kitchFx()}[k]||(()=>F.refreshHives()))();F.bldMarks()},
   bookCollect(ks,btn){const p=this.ptOf(btn),sum={};ks.forEach(k=>{const r=actProdCollect(k);if(!r.ok)return;r.got.forEach(([i,n])=>sum[i]=(sum[i]||0)+n);this.bookFx(k);if(k==='mill')this.guideEvent('collected');if(k==='bakery')gEv('bakeDone',this)});
-    const got=Object.entries(sum);if(!got.length){Snd.nope();return}save();Snd.collect();haptic(10);this.refreshHud();this.prodPop(p,got);this.buildBook();this.time.delayedCall(900,()=>{if(!this.modal)this.checkLevel()})},
+    const got=Object.entries(sum);if(!got.length){Snd.nope();return}save();Snd.collect();haptic(10);this.refreshHud();this.prodPop(p,got);if(this.book)this.buildBook();this.time.delayedCall(900,()=>{if(!this.modal)this.checkLevel()})},
   /* Make again on a card (k), Restart all without k: every free slot, as far as the ingredients go. A quick double tap counts once */
   bookRedo(k){const B=this.book,id=k||'all';if(B.redo&&B.redo.id===id&&Date.now()-B.redo.t<600)return;const L=redoMax(k?[k]:PRODS);
     if(!L.length){Snd.nope();this.buildBook();return}[...new Set(L.map(r=>r.k))].forEach(k=>{if(k==='mill')this.guideEvent('baked');else if(k==='bakery'&&L.some(r=>r.k===k&&r.item==='bread'))gEv('bakeStart',this);else if(k==='creamery')gEv('creamStart',this);this.bookFx(k)});
