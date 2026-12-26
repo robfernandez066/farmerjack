@@ -24,7 +24,7 @@ const GUIDES={
   wings:{c:()=>wingOpen(WINGS[0])&&hasMuseum(),s:[{t:'You can now fill the Museum wings!',wp:()=>musPt(),ev:'open_museum'},{inm:1,at:u=>{const o=musPt();return u.modal?u.wingTab&&u.wingTab.active?u.ptOf(u.wingTab):null:o&&G.farm?G.farm.toScreen(...o):null},ev:'wings'}],end:'Give one of each, and a full wing sends a keepsake home with you.'},
   study:{c:()=>hasMuseum(),s:[{t:'You can now research at the Museum!',wp:()=>musPt(),ev:'open_museum'},{inm:1,at:u=>{const o=musPt();return u.modal?u.studyTab&&u.studyTab.active?u.ptOf(u.studyTab):null:o&&G.farm?G.farm.toScreen(...o):null},ev:'study'}],who:'quill',end:'Quill studies your farm, and every finding helps it for good.'},
   quill:{c:()=>hasMuseum(),s:[{t:'You can now meet Quill!',wp:()=>G.farm&&G.farm.quillAt?G.farm.quillAt():null,ev:'quill'}],who:'quill',end:'Quill writes down all your farm achieves, and brings every ribbon in person.'},
-  /* waits until the first piece is affordable, then the view goes to a sign */land:{c:()=>landOpen(),s:[{t:'You can now buy more land!',wp:()=>{const s=G.farm&&G.farm.landSigns&&G.farm.landSigns.n;return s&&s.scene?[s.x,s.y-12]:null},ev:'landOpen'},{inm:1,at:u=>{const s=G.farm.landSigns.n,b=u.landBuy;return u.modal?b&&b.active?u.ptOf(b):null:s&&s.scene?G.farm.toScreen(s.x,s.y-12):null},ev:'landBuy'},{/* the note waits until the forest is gone */dl:4000,ok:()=>true,ev:'landUp'}],end:'More room for barns, gardens and anything you dream up.'},
+  /* waits until the first piece is affordable, then the view goes to a sign */land:{c:()=>landOpen(),s:[{t:'You can now buy more land!',wp:()=>{const s=G.farm&&G.farm.landSigns&&G.farm.landSigns.n;return s&&s.scene?[s.x,s.y-12]:null},ev:'landOpen'},{inm:1,at:u=>{const s=G.farm.landSigns.n,b=u.landBuy;return u.modal?b&&b.active?u.ptOf(b):null:s&&s.scene?G.farm.toScreen(s.x,s.y-12):null},/* the offer was closed without buying: they know the way now */ok:()=>!G.ui.modal,ev:'landBuy'},{/* the note waits until the forest is gone */dl:4000,ok:()=>true,ev:'landUp'}],end:'More room for barns, gardens and anything you dream up.'},
   /* b_: the Build list scrolls to it */b_vane:{c:()=>(G.st.festOwn||{})[HALL_GIFT]>0,s:[{t:'You can now place the Golden Weathervane!',at:u=>u.bldPt(HALL_GIFT),ev:'built_'+HALL_GIFT,deco:1}],end:'A gift from the whole town, for bringing the hall back to life.'},
   comm:{s:[{t:'You can now take on big orders!',wp:()=>[TPOS.stall[0],TPOS.stall[1]-20],ev:'market'}],end:'Mabel takes big orders at her stall and pays extra for them.'},
   fount:{s:[{t:'You can now restore the wishing fountain!',wp:()=>[TPOS.well[0],TPOS.well[1]-20],ev:'fount'}],end:'Fix up the old fountain and it grants an extra wish each day.'},
@@ -45,7 +45,14 @@ function gStep(){const g=G.st&&G.st.gd;if(!g)return null;const D=gDef(g.id);retu
 function gIs(id){return !!(G.st&&G.st.gd&&G.st.gd.id===id)}
 function gBusy(){return !!(G.st.gd||G.notePend===1||(G.notePend&&G.notePend.active))}
 function gStart(id){const st=G.st,D=gDef(id);if(!D||st.tut<99||gDone(id)||(D.c&&!D.c()))return false;if(st.gd||gBusy()){if(!st.gd||st.gd.id!==id){st.gq=st.gq||[];if(!st.gq.includes(id)){st.gq.push(id);save()}}return false}st.gd={id,i:0};G.gdT=Date.now();if(st.gq)st.gq=st.gq.filter(x=>x!==id);save();return true}
-function gMark(id){const st=G.st;st.gdone=st.gdone||{};st.gdone[id]=1;if(st.gq)st.gq=st.gq.filter(x=>x!==id)}
-function gEv(name,sc){const st=G.st,g=st&&st.gd;if(!g)return;const D=gDef(g.id);if(!D){st.gd=null;save();return}const j=D.s.findIndex((s,i)=>i>=g.i&&s.ev===name);if(j<0)return;g.i=j+1;G.gdT=Date.now();if(g.i<D.s.length){save();return}
+function gMark(id){const st=G.st;st.gdone=st.gdone||{};st.gdone[id]=1;if(st.gq)st.gq=st.gq.filter(x=>x!==id);if(st.gs)delete st.gs[id]}
+/* a hint the player leaves alone for GIGN steps aside (st.gs) when another one is waiting (UI.hintIgnored). It gets one more turn after the others; left alone again, or past its first step, it is done */
+const GIGN=45000;
+function gAside(){const st=G.st,g=st.gd;if(!g)return;st.gs=st.gs||{};if(g.i>0||st.gs[g.id])gMark(g.id);else{st.gs[g.id]=1;st.gq=(st.gq||[]).filter(x=>x!==g.id).concat(g.id)}st.gd=null;save()}
+function gEv(name,sc){const st=G.st;if(!st)return;let g=st.gd,D=g&&gDef(g.id);if(g&&!D){st.gd=null;save();return}let j=D?D.s.findIndex((s,i)=>i>=g.i&&s.ev===name):-1;
+  /* the player does what a waiting hint is about: that one goes on from here. Halfway through another walkthrough it just counts as done */
+  if(j<0){const id=(st.gq||[]).find(q=>q.slice(0,2)!=='b_'&&!gDone(q)&&gDef(q)&&gDef(q).s[0].ev===name);if(!id)return;if(g&&g.i>0){gMark(id);save();return}gAside();g=st.gd={id,i:0};st.gq=st.gq.filter(x=>x!==id);D=gDef(id);j=0}
+  g.i=j+1;G.gdT=Date.now();if(g.i<D.s.length){save();return}
   gMark(g.id);st.gd=null;save();if(D.end)(sc&&sc.gNote?sc:G.ui).gNote(D.end,D.who);else gNext()}
-function gNext(){const st=G.st;if(gBusy())return;while(st.gq&&st.gq.length){const id=st.gq.shift();if(gStart(id))return}save()}
+/* right after a walkthrough without a closing note: the next waiting hint, but not one that stepped aside (UI.featureHints brings those back) */
+function gNext(){const st=G.st;if(gBusy())return;for(const id of (st.gq||[]).filter(x=>!(st.gs||{})[x])){st.gq=st.gq.filter(x=>x!==id);if(gStart(id))return}save()}

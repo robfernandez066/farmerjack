@@ -651,15 +651,16 @@ function actRibClaim(i){const st=G.st,p=RIB_PRIZES[i];if(!ribOpen())return{ok:fa
 function nearTile(c0,r0,test,max=40){for(let rad=0;rad<max;rad++)for(let dr=-rad;dr<=rad;dr++)for(let dc=-rad;dc<=rad;dc++){if(Math.max(Math.abs(dr),Math.abs(dc))!==rad)continue;if(test(c0+dc,r0+dr))return[c0+dc,r0+dr]}return null}
 /* The spot Build mode suggests for k near (c0,r0) (was inside Farm.pvAuto). Buildings are placed at ((c+.5)*T, (r+.6)*T) and
    decor at column c minus half its width, exactly as the Build-mode preview does. Quiet tiles first, then any free one.
+   clear(c,r), from Build mode: false where the piece's picture would hide another building, or the other way round; such a spot is only taken when there is no other near.
    A sprinkler goes where it waters the most plots nothing waters yet, on an empty plot if there is one. */
-function autoSpot(k,c0,r0){const it=bItem(k);if(!it)return null;
+function autoSpot(k,c0,r0,clear){const it=bItem(k);if(!it)return null;
   if(it.d&&it.d.sprk){const st=G.st,near=(a,b)=>Math.abs(a.c-b.c)<=SPRK_R&&Math.abs(a.r-b.r)<=SPRK_R,sp=(st.deco||[]).filter(o=>o.k==='sprinkler'),dry=st.plots.filter(p=>!sp.some(o=>near(o,p)));let best=null,bs=-1e9;
     /* looks one sprinkler ahead, so the first one does not land where it strands a strip of plots */
     const ok=st.plots.filter(p=>tileFree(p.c,p.r,it.d)),wet=ok.map(p=>dry.filter(q=>near(p,q))),next=i=>{const S=new Set(wet[i]);let m=0;wet.forEach(w=>{let n=0;w.forEach(q=>{if(!S.has(q))n++});if(n>m)m=n});return m};
     ok.forEach((p,i)=>{const s=(p.crop?0:1e4)+(wet[i].length+next(i))*100+wet[i].length*10-Math.hypot(p.c-c0,p.r-r0)*.1;if(s>bs){bs=s;best=p}});return best&&[best.c,best.r]}
   const off=it.bld?0:it.d.w?Math.round((it.d.w-1)/2):0,test=(c,r)=>it.bld?bFree(k,...bAt(k,c,r)):tileFree(c-off,r,it.d);
   const quiet=(c,r)=>{const t=it.bld?bTiles(k,...bAt(k,c,r)):[c-off,r-(it.d.rows||1)+1,c-off+(it.d.w||1)-1,r];for(let b=t[1];b<=t[3];b++)for(let a=t[0];a<=t[2];a++)if(!quietTile(a,b))return false;return true};
-  return nearTile(c0,r0,(c,r)=>quiet(c,r)&&test(c,r),12)||nearTile(c0,r0,test)}
+  return(clear&&nearTile(c0,r0,(c,r)=>quiet(c,r)&&test(c,r)&&clear(c,r),12))||nearTile(c0,r0,(c,r)=>quiet(c,r)&&test(c,r),12)||nearTile(c0,r0,test)}
 /* ---- Pete the Peddler (Rob, Dec 20) ---- */
 /* "All done": the player sends Pete off. No stock refresh; his return timer restarts from now (see pedDepart). */
 function actPedDone(){if(!pedHere())return{ok:false,why:'away'};const p=pedSt(),tn=now(),next0=p.next;pedDepart(tn);return{ok:true,next:p.next,gained:Math.max(0,next0-p.next)}}
