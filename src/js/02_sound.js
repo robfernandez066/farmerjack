@@ -11,7 +11,7 @@ const Snd={ctx:null,
     this.sfx=c.createGain();this.sfx.gain.value=(G.st&&G.st.sfx===false)?0:.6;const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=5200;this.sfx.connect(soft);soft.connect(this.master);
     this.mus=c.createGain();this.mus.gain.value=0;this.musV=c.createGain();this.mus.connect(this.musV);this.musV.connect(this.master);this.ambB=c.createGain();this.ambB.connect(this.master);this.applyVol();
     this.echo();
-    const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;window.__Snd=this;this.loadSmp();
+    const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=nb;/*@dev*/window.__Snd=this;/*@/dev*/this.loadSmp();
     setTimeout(()=>{if(G.ui&&G.ui.buildWeather&&G.ui.sys.isActive())G.ui.buildWeather()},200);
   },
   tone({f=440,f2=null,type='sine',a=.004,d=.15,v=.2,t=0,dest=null,detune=0}){if(!this.ctx)return;if(!isFinite(f)||!isFinite(d)||!isFinite(v)||!isFinite(t))return;if(f2!=null&&!isFinite(f2))f2=null; /* a NaN here crashed greenhouse planting */const c=this.ctx,t0=c.currentTime+t,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);o.detune.value=detune;if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d*.8);

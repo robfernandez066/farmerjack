@@ -1,13 +1,13 @@
 /* ================= BOOT ================= */
 function fjErr(e){try{const m=(e&&(e.message||e.reason&&e.reason.message||String(e.reason||e)))||'error',st=((e&&(e.stack||e.reason&&e.reason.stack))||'').split('\n').slice(0,3).join(' | ');const k=m+st;fjErr.n=(fjErr.n||0)+1;if(fjErr.last===k&&fjErr.n>1)return;fjErr.last=k;console.error('[FJ]',m,st);
-  try{const L=JSON.parse(localStorage.getItem('fjErrs')||'[]');L.unshift({t:Date.now(),m,st:st.slice(0,400)});localStorage.setItem('fjErrs',JSON.stringify(L.slice(0,10)))}catch(_){}
+  try{const EK=/*@dev*/'fjErrs'||/*@/dev*/KEY+'.errs',L=JSON.parse(localStorage.getItem(EK)||'[]');L.unshift({t:Date.now(),m,st:st.slice(0,400)});localStorage.setItem(EK,JSON.stringify(L.slice(0,10)))}catch(_){}
   /* players get a short note with an OK button; the message and the code lines show only where the DEV button does. After OK it stays away for a while */
   if(!DEV_BUILD&&Date.now()<(fjErr.hush||0))return;
   let d=document.getElementById('fjerr');if(!d){d=document.createElement('div');d.id='fjerr';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:10px 12px;font:20px Tiny5,VT323,monospace;color:#4a2f22;box-shadow:0 4px 0 #3d2b2e';
     const row=document.createElement('div'),tx=document.createElement('div'),b=document.createElement('button');row.style.cssText='display:flex;gap:12px;align-items:center';tx.style.cssText='flex:1;line-height:1.15';tx.textContent='Something went wrong. If the game looks stuck, close it and open it again.';
     b.textContent='OK';b.style.cssText='font:inherit;color:#24401a;background:#7cc24a;border:3px solid #3d2b2e;border-radius:8px;padding:8px 16px;min-height:44px;cursor:pointer';b.onclick=()=>{fjErr.hush=Date.now()+300000;d.remove()};row.append(tx,b);d.append(row);
-    if(DEV_BUILD){const p=document.createElement('div');p.id='fjerrd';p.style.cssText='margin-top:8px;font:12px monospace;white-space:pre-wrap;word-break:break-all;max-height:30vh;overflow:auto';d.append(p)}domShield(d);document.body.appendChild(d)}
-  if(DEV_BUILD)d.querySelector('#fjerrd').textContent=m+'\n'+st.slice(0,300)}catch(_){}}
+    /*@dev*/if(DEV_BUILD){const p=document.createElement('div');p.id='fjerrd';p.style.cssText='margin-top:8px;font:12px monospace;white-space:pre-wrap;word-break:break-all;max-height:30vh;overflow:auto';d.append(p)}/*@/dev*/domShield(d);document.body.appendChild(d)}
+  /*@dev*/if(DEV_BUILD)d.querySelector('#fjerrd').textContent=m+'\n'+st.slice(0,300)/*@/dev*/}catch(_){}}
 window.addEventListener('error',e=>fjErr(e.error||e));window.addEventListener('unhandledrejection',e=>fjErr(e));
 function start(){const host=document.getElementById('g');G.dpr=Math.min(window.devicePixelRatio||1,3);
   const size=()=>{const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;G.S=G.dpr*Math.min(w/360,h/640,1.6);G.P=Math.max(2,Math.round(3*G.S));G.S=G.P/3;G.z0=3*G.S;return[Math.floor(w*G.dpr),Math.floor(h*G.dpr)]};
@@ -25,7 +25,7 @@ function start(){const host=document.getElementById('g');G.dpr=Math.min(window.d
       if(fw&&fw.sys.isActive()){fw.cameras.main.setSize(nw,nh);fw.fit()}else G.fishDirty=true;if(fu&&fu.sys.isActive()){fu.scene.restart()}else G.fuiDirty=true;
       const lw=game.scene.getScene('lum'),lu=game.scene.getScene('lumui');if(lw&&lw.sys.isActive()){lw.cameras.main.setSize(nw,nh);lw.fit()}else G.lumDirty=true;if(lu&&lu.sys.isActive()){lu.scene.restart()}else G.luiDirty=true;{const mw=game.scene.getScene('mine'),mu=game.scene.getScene('mineui');if(mw&&mw.sys.isActive()){mw.cameras.main.setSize(nw,nh);mw.fit()}if(mu&&mu.sys.isActive())mu.scene.restart()}},200)};window.addEventListener('resize',onResize);
   /* Rob (Dec 15): after reopening the app, taps landed in the wrong place. The WebView can change size or position while hidden without a resize event, so re-measure on every return. */['pageshow','focus','orientationchange'].forEach(e=>window.addEventListener(e,()=>setTimeout(onResize,250)));document.addEventListener('visibilitychange',()=>{if(!document.hidden){setTimeout(onResize,250);setTimeout(onResize,900)}});
-  window.__G=G;window.__S=Snd;window.__SEA=()=>[seasonIdx(),seasonDay()];window.__D=DECO;window.__DEC=DECOR;window.__PET={pb,petDrop,petReroll,petRerollCost,petLevelUp,PASSIVES,PET_COST};}
+  /*@dev*/window.__G=G;window.__S=Snd;window.__SEA=()=>[seasonIdx(),seasonDay()];window.__D=DECO;window.__DEC=DECOR;window.__PET={pb,petDrop,petReroll,petRerollCost,petLevelUp,PASSIVES,PET_COST};/*@/dev*/}
 const fontReady=document.fonts?Promise.race([Promise.all([document.fonts.load('16px "Tiny5"'),document.fonts.load('16px "VT323"')]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve();
 fontReady.then(start,start);
 }
