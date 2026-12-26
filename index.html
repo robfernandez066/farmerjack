@@ -1290,7 +1290,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.v2';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261226033524';
+const FJ_BUILD='20261226040554';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -3700,14 +3700,18 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
         let drag=false;const mv=p=>{if(drag&&p.isDown)setX(p)},up=()=>{if(drag){drag=false;save();if(k!=='mu')Snd.tap&&Snd.tap(1.1)}};hit.on('pointerdown',p=>{drag=true;setX(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);c.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});hit.tutKey='any';show()});
       if(farm){const lb=this.button(0,-h/2+u(262),w-u(48),u(40),{label:'My farmer',size:15,onTap:()=>{this.closeModal(true);this.openLook(false)}});lb.tutKey='any';c.add(lb);const tb=this.button(0,-h/2+u(310),w-u(48),u(40),{label:'Move my farm',size:15,onTap:()=>this.openTransfer()});tb.tutKey='any';c.add(tb);const rb=this.button(0,-h/2+u(370),w-u(48),u(40),{label:'Start over...',size:15,style:'btnR',onTap:()=>{this.closeModal(true);this.confirmReset()}});rb.tutKey='any';c.add(rb)}
       /* Rob (Dec 18): small Credits button at the very bottom, out of the way */const cb=this.button(0,h/2-u(26),u(96),u(28),{label:'Credits',size:12,onTap:()=>this.openCredits()});cb.tutKey='any';c.add(cb)})}
-  /* sound credits (CC BY 4.0 needs title, author, source, license and changes) */
-  openCredits(){const u=v=>this.u(v),w=Math.min(this.W-u(24),u(310)),h=Math.min(this.H-u(40),u(420)),tw=w-u(40);
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Credits',20,'#4a2f22',{bold:true}));let y=-h/2+u(60);
-      const add=(t,sz,col,b)=>{const o=this.txt(0,y,t,sz,col,{wrap:tw,bold:!!b});o.setOrigin(.5,0);c.add(o);y+=o.height+u(8)};
-      add('Sound effects',14,'#4a2f22',1);
-      add('"UI Click Soft Wood V04" and "UI Cancel Back V03" by Zeno Sounds (freesound.org/s/885316, freesound.org/s/885382), CC BY 4.0 (creativecommons.org/licenses/by/4.0). Trimmed, converted to mono, level adjusted.',11,'#4a2f22');
-      add('"Chopping Logs" by PapercutterJohn via Pixabay, Pixabay Content License.',11,'#4a2f22');
-      add('CC0 sounds from freesound.org by BenjaminNelan, OwlStorm, HenKonen, Valenspire, ilyaShevelev, el_boss, SpliceSound, Melon11, BranndyBottle, mwchristian95, paulprit, Nox_Sound, TRP, soundrecorder7, peterkotrha, L.i.Z.e.L.l.E_+, vibe_crc, Ali_6868, wobesound, qubodup, michorvath, alexanderdanner, waterboy920, Naïma, TheKingOfGeeks360, melle_teich, skymary, iccleste, Angellu16, schreibsel, oggraphics, Qvantor and OverlookHotelRecords.',11,'#6a4a3a')},{onClose:()=>this.openSettings()})}
+  /* credits (CC BY 4.0 needs title, author, source, license and changes). The full font and engine licenses are in licenses.txt, which ships with the game */
+  openCredits(){const u=v=>this.u(v),N='#4a2f22',tw=Math.min(this.W-u(16),u(380))-u(44),L=[];let H=u(4);
+    const add=(t,sz,col,b)=>{const o=this.txt(0,H,t,sz,col,{wrap:tw,bold:!!b}).setOrigin(.5,0);L.push(o);H+=o.height+u(b?6:12)};
+    add('Sound effects',16,N,1);
+    add('"UI Click Soft Wood V04" and "UI Cancel Back V03" by Zeno Sounds (freesound.org/s/885316, freesound.org/s/885382), CC BY 4.0 (creativecommons.org/licenses/by/4.0). Trimmed, converted to mono, level adjusted.',12,N);
+    add('"Chopping Logs" by PapercutterJohn (Freesound) via Pixabay, Pixabay Content License. Cut into short clips and processed.',12,N);
+    add('CC0 sounds from freesound.org by BenjaminNelan, OwlStorm, HenKonen, Valenspire, ilyaShevelev, el_boss, SpliceSound, Melon11, BranndyBottle, mwchristian95, paulprit, Nox_Sound, TRP, soundrecorder7, peterkotrha, L.i.Z.e.L.l.E_+, vibe_crc, Ali_6868, wobesound, qubodup, michorvath, alexanderdanner, waterboy920, Naïma, TheKingOfGeeks360, melle_teich, skymary, iccleste, Angellu16, schreibsel, oggraphics, Qvantor and OverlookHotelRecords.',12,N);
+    add('Fonts',16,N,1);
+    add('Tiny5, copyright 2022-2024 The Tiny5 Project Authors (github.com/Gissio/font_tiny5). VT323, copyright 2011 The VT323 Project Authors. Both under the SIL Open Font License 1.1 (openfontlicense.org).',12,N);
+    add('Game engine',16,N,1);
+    add('Phaser 3.90.0, copyright 2024 Richard Davey, Phaser Studio Inc., MIT License (phaser.io).',12,N);
+    this.openPanel({title:'Credits',icon:'icBook',bodyH:H+u(20),onClose:()=>this.openSettings(),body:(c,b)=>{const P=this.panelList(c,b,b.y0+u(10),b.y1-u(8),H);P.add(L);P.refresh()}})}
   // ---------- move my farm (round 6): the whole save as a copy/paste code, browser <-> phone app, no account needed ----------
   async farmCode(){save();const j=JSON.stringify(G.st),b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
     try{const z=new Uint8Array(await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return 'FJ1.'+b64(z)}catch(e){return 'FJ0.'+b64(new TextEncoder().encode(j))}}
@@ -4852,7 +4856,11 @@ class UI extends BaseUI{
   showTutText(s,btn){const u=v=>this.u(v),W=this.W,c=this.tutBox;c.removeAll(true);const w=Math.min(W-u(68),u(340));const t=this.txt(0,0,s,16,'#4a2f22',{wrap:w-u(36)});const h=t.height+u(28)+(btn?u(52):0);
     c.add(this.slice(0,0,w,h,'panel'));t.y=-h/2+u(14)+t.height/2;c.add(t);c.tt=t;c.base=s;
     if(btn){const b=this.button(0,h/2-u(32),u(130),u(40),{label:btn,style:'btnG',size:16,onTap:()=>{this.tutEvent('gotit');this.guideEvent('gotit')}});b.tutKey='any';c.add(b)}
-    {const roomy=W/2-w/2>u(190)&&W/2+w/2<W-u(150);c.y=(roomy?u(12):u(134))+h/2;c.x=roomy?W/2:Math.min(W/2,W-u(52)-w/2)} /* never covers the right button column */ /* wide screens: sit in the gap between the HUD corners so it never covers the plots */c.setVisible(true).setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
+    {const roomy=W/2-w/2>u(190)&&W/2+w/2<W-u(150);c.y=(roomy?u(12):u(134))+h/2;c.x=roomy?W/2:Math.min(W/2,W-u(52)-w/2)} /* never covers the right button column */ /* wide screens: sit in the gap between the HUD corners so it never covers the plots */this.tutClear(w,h);c.setVisible(true).setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
+  /* on a short phone the box would lie over the plots the player is told to plant, water or harvest: then it goes right below them */
+  tutClear(w=this.tutBox.bw,h=this.tutBox.bh){const st=G.st,c=this.tutBox,u=v=>this.u(v);c.bw=w;c.bh=h;if(![3,5,6,8].includes(st.tut)||!G.farm||!st.plots.length)return;
+    const P=st.plots.slice(0,6),X=P.map(p=>p.c),Y=P.map(p=>p.r),a=G.farm.toScreen(Math.min(...X)*T,Math.min(...Y)*T),b=G.farm.toScreen((Math.max(...X)+1)*T,(Math.max(...Y)+1)*T);
+    /* the short waiting line stays where the watering line was */c.low=(c.x+w/2>a.x&&c.x-w/2<b.x&&c.y+h/2>a.y&&c.y-h/2<b.y)||(st.tut===6&&!!c.low);if(c.low)c.y=b.y+u(14)+h/2}
   hideTut(){this.tutBox.setVisible(false);this.pointerTarget=null;this.pointer.setVisible(false);this.ghost.setVisible(false);if(this.ghostTw){this.ghostTw.stop();this.ghostTw=null}}
   startGhost(){const order=[];const ps=G.st.plots.slice(0,6);[17,18].forEach((r,ri)=>{const row=ps.filter(p=>p.r===r).sort((a,b)=>a.c-b.c);if(ri%2)row.reverse();order.push(...row)});
     this.ghostPath=order.map(p=>({x:p.c*T+8,y:p.r*T+8}));const o={t:0};this.ghost.setVisible(true);
@@ -4872,7 +4880,7 @@ class UI extends BaseUI{
     else if(s===14&&type==='cancelExp')this.setStep(13);
     else if(s===14&&type==='expanded')this.setStep(15);
     else if(s===15&&type==='gotit'){st.tut=99;st.nextOrder=now()+12000;this.hideTut();save();this.refreshHud()}}
-  tutCycle2(){const st=G.st;if(st.tut!==16)return;this.closeModal(true);this.binTut=null;st.tutC=1;st.seeds.wheat=Math.max(st.seeds.wheat||0,6)+6; /* 6 for this cycle + 6 spare after the tutorial */G.seed='wheat';G.tool='dibber';this.refreshTools();save();this.setStep(3);/* Rob: after the tutorial bin sale, frame the farm again */if(G.farm&&G.farm.openView)G.farm.openView()}
+  tutCycle2(){const st=G.st;if(st.tut!==16)return;this.closeModal(true);this.binTut=null;st.tutC=1;st.seeds.wheat=Math.max(st.seeds.wheat||0,6)+6; /* 6 for this cycle + 6 spare after the tutorial */G.seed='wheat';G.tool='dibber';this.refreshTools();save();this.setStep(3);/* Rob: after the tutorial bin sale, frame the farm again */if(G.farm&&G.farm.openView){G.farm.openView();this.tutClear()}}
   onPlanted(){this.refreshHud();if(G.st.tut===3&&G.st.plots.slice(0,6).every(p=>p.crop)){G.tool=null;this.refreshTools();this.setStep(4)}}
   onWatered(){if(G.st.tut===5&&G.st.plots.slice(0,6).every(p=>p.w)){G.tool=null;this.refreshTools();this.setStep(6)}}
   onHarvested(){if(G.st.tut===8&&G.st.plots.slice(0,6).every(p=>!p.crop)){G.tool=null;this.refreshTools();this.time.delayedCall(700,()=>this.setStep(G.st.tutC?9:16))}} /* Rob: 1st harvest goes to the bin, 2nd to the villager */
@@ -6364,8 +6372,13 @@ if(PlayLog.on){
 /* ================= BOOT ================= */
 function fjErr(e){try{const m=(e&&(e.message||e.reason&&e.reason.message||String(e.reason||e)))||'error',st=((e&&(e.stack||e.reason&&e.reason.stack))||'').split('\n').slice(0,3).join(' | ');const k=m+st;fjErr.n=(fjErr.n||0)+1;if(fjErr.last===k&&fjErr.n>1)return;fjErr.last=k;console.error('[FJ]',m,st);
   try{const L=JSON.parse(localStorage.getItem('fjErrs')||'[]');L.unshift({t:Date.now(),m,st:st.slice(0,400)});localStorage.setItem('fjErrs',JSON.stringify(L.slice(0,10)))}catch(_){}
-  let d=document.getElementById('fjerr');if(!d){d=document.createElement('div');d.id='fjerr';d.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:99;background:#3d2b2e;color:#ffd7a8;font:12px monospace;padding:6px 8px;border-radius:6px;opacity:.92;white-space:pre-wrap;word-break:break-all;max-height:30vh;overflow:auto';d.onclick=()=>d.remove();domShield(d);document.body.appendChild(d)}
-  d.textContent='Oops, something broke (game keeps running). Screenshot this for Claude, tap to hide.\n'+m+'\n'+st.slice(0,300)}catch(_){}}
+  /* players get a short note with an OK button; the message and the code lines show only where the DEV button does. After OK it stays away for a while */
+  if(!DEV_BUILD&&Date.now()<(fjErr.hush||0))return;
+  let d=document.getElementById('fjerr');if(!d){d=document.createElement('div');d.id='fjerr';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:10px 12px;font:20px Tiny5,VT323,monospace;color:#4a2f22;box-shadow:0 4px 0 #3d2b2e';
+    const row=document.createElement('div'),tx=document.createElement('div'),b=document.createElement('button');row.style.cssText='display:flex;gap:12px;align-items:center';tx.style.cssText='flex:1;line-height:1.15';tx.textContent='Something went wrong. If the game looks stuck, close it and open it again.';
+    b.textContent='OK';b.style.cssText='font:inherit;color:#24401a;background:#7cc24a;border:3px solid #3d2b2e;border-radius:8px;padding:8px 16px;min-height:44px;cursor:pointer';b.onclick=()=>{fjErr.hush=Date.now()+300000;d.remove()};row.append(tx,b);d.append(row);
+    if(DEV_BUILD){const p=document.createElement('div');p.id='fjerrd';p.style.cssText='margin-top:8px;font:12px monospace;white-space:pre-wrap;word-break:break-all;max-height:30vh;overflow:auto';d.append(p)}domShield(d);document.body.appendChild(d)}
+  if(DEV_BUILD)d.querySelector('#fjerrd').textContent=m+'\n'+st.slice(0,300)}catch(_){}}
 window.addEventListener('error',e=>fjErr(e.error||e));window.addEventListener('unhandledrejection',e=>fjErr(e));
 function start(){const host=document.getElementById('g');G.dpr=Math.min(window.devicePixelRatio||1,3);
   const size=()=>{const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;G.S=G.dpr*Math.min(w/360,h/640,1.6);G.P=Math.max(2,Math.round(3*G.S));G.S=G.P/3;G.z0=3*G.S;return[Math.floor(w*G.dpr),Math.floor(h*G.dpr)]};
@@ -6373,7 +6386,7 @@ function start(){const host=document.getElementById('g');G.dpr=Math.min(window.d
   // remember when the player was last here, for the welcome-back summary
   setInterval(()=>{if(G.st&&!document.hidden){G.st.seen=now();save()}},5000);
   document.addEventListener('visibilitychange',()=>{if(!G.st)return;if(document.hidden){G.st.seen=now();save();return}const r=makeRecap(G.st.seen);G.st.seen=now();save();const ui=G.ui;if(r&&ui&&G.started&&ui.sys.isActive())ui.time.delayedCall(400,()=>ui.showRecap(r))});if(G.st.seed&&CROPS[G.st.seed])G.seed=G.st.seed;G.ev=new Phaser.Events.EventEmitter();
-  /* crash guard: an error in one frame used to stop the whole game loop (looks like a freeze/crash on phones). Now the frame is skipped, the game keeps running, and a small note shows what broke so Rob can screenshot it. */
+  /* crash guard: an error in one frame used to stop the whole game loop (looks like a freeze/crash on phones). Now the frame is skipped, the game keeps running, and a small note tells the player (with what broke, in the development build). */
   if(!Phaser.Game.prototype.__guard){const _st=Phaser.Game.prototype.step;Phaser.Game.prototype.step=function(t,d){try{_st.call(this,t,d)}catch(e){fjErr(e)}};Phaser.Game.prototype.__guard=1}
   /* Dec 22: art URLs carry the build number, so an update never shows the previous build's pictures from the phone's cache */
   if(!FJ_BUILD.startsWith('__')&&!Phaser.Loader.LoaderPlugin.prototype.__v){const LP=Phaser.Loader.LoaderPlugin.prototype,add=LP.addFile;LP.__v=1;LP.addFile=function(f){(Array.isArray(f)?f:[f]).forEach(x=>{if(typeof x.url==='string'&&x.url.startsWith('sprites/')&&!x.url.includes('?'))x.url+='?v='+FJ_BUILD});return add.call(this,f)}}

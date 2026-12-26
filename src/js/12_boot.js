@@ -1,8 +1,13 @@
 /* ================= BOOT ================= */
 function fjErr(e){try{const m=(e&&(e.message||e.reason&&e.reason.message||String(e.reason||e)))||'error',st=((e&&(e.stack||e.reason&&e.reason.stack))||'').split('\n').slice(0,3).join(' | ');const k=m+st;fjErr.n=(fjErr.n||0)+1;if(fjErr.last===k&&fjErr.n>1)return;fjErr.last=k;console.error('[FJ]',m,st);
   try{const L=JSON.parse(localStorage.getItem('fjErrs')||'[]');L.unshift({t:Date.now(),m,st:st.slice(0,400)});localStorage.setItem('fjErrs',JSON.stringify(L.slice(0,10)))}catch(_){}
-  let d=document.getElementById('fjerr');if(!d){d=document.createElement('div');d.id='fjerr';d.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:99;background:#3d2b2e;color:#ffd7a8;font:12px monospace;padding:6px 8px;border-radius:6px;opacity:.92;white-space:pre-wrap;word-break:break-all;max-height:30vh;overflow:auto';d.onclick=()=>d.remove();domShield(d);document.body.appendChild(d)}
-  d.textContent='Oops, something broke (game keeps running). Screenshot this for Claude, tap to hide.\n'+m+'\n'+st.slice(0,300)}catch(_){}}
+  /* players get a short note with an OK button; the message and the code lines show only where the DEV button does. After OK it stays away for a while */
+  if(!DEV_BUILD&&Date.now()<(fjErr.hush||0))return;
+  let d=document.getElementById('fjerr');if(!d){d=document.createElement('div');d.id='fjerr';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99;box-sizing:border-box;width:min(340px,calc(100vw - 24px));background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:10px 12px;font:20px Tiny5,VT323,monospace;color:#4a2f22;box-shadow:0 4px 0 #3d2b2e';
+    const row=document.createElement('div'),tx=document.createElement('div'),b=document.createElement('button');row.style.cssText='display:flex;gap:12px;align-items:center';tx.style.cssText='flex:1;line-height:1.15';tx.textContent='Something went wrong. If the game looks stuck, close it and open it again.';
+    b.textContent='OK';b.style.cssText='font:inherit;color:#24401a;background:#7cc24a;border:3px solid #3d2b2e;border-radius:8px;padding:8px 16px;min-height:44px;cursor:pointer';b.onclick=()=>{fjErr.hush=Date.now()+300000;d.remove()};row.append(tx,b);d.append(row);
+    if(DEV_BUILD){const p=document.createElement('div');p.id='fjerrd';p.style.cssText='margin-top:8px;font:12px monospace;white-space:pre-wrap;word-break:break-all;max-height:30vh;overflow:auto';d.append(p)}domShield(d);document.body.appendChild(d)}
+  if(DEV_BUILD)d.querySelector('#fjerrd').textContent=m+'\n'+st.slice(0,300)}catch(_){}}
 window.addEventListener('error',e=>fjErr(e.error||e));window.addEventListener('unhandledrejection',e=>fjErr(e));
 function start(){if(!FarmSave.open(start))return;/* the player has to pick a farm first */const host=document.getElementById('g');G.dpr=Math.min(window.devicePixelRatio||1,3);
   const size=()=>{const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;G.S=G.dpr*Math.min(w/360,h/640,1.6);G.P=Math.max(2,Math.round(3*G.S));G.S=G.P/3;G.z0=3*G.S;return[Math.floor(w*G.dpr),Math.floor(h*G.dpr)]};
@@ -10,7 +15,7 @@ function start(){if(!FarmSave.open(start))return;/* the player has to pick a far
   // remember when the player was last here, for the welcome-back summary
   setInterval(()=>{if(G.st&&!document.hidden){G.st.seen=now();save()}},5000);
   document.addEventListener('visibilitychange',()=>{if(!G.st)return;if(document.hidden){G.st.seen=now();save();return}const r=makeRecap(G.st.seen);G.st.seen=now();save();const ui=G.ui;if(r&&ui&&G.started&&ui.sys.isActive())ui.time.delayedCall(400,()=>ui.showRecap(r))});if(G.st.seed&&CROPS[G.st.seed])G.seed=G.st.seed;G.ev=new Phaser.Events.EventEmitter();
-  /* crash guard: an error in one frame used to stop the whole game loop (looks like a freeze/crash on phones). Now the frame is skipped, the game keeps running, and a small note shows what broke so Rob can screenshot it. */
+  /* crash guard: an error in one frame used to stop the whole game loop (looks like a freeze/crash on phones). Now the frame is skipped, the game keeps running, and a small note tells the player (with what broke, in the development build). */
   if(!Phaser.Game.prototype.__guard){const _st=Phaser.Game.prototype.step;Phaser.Game.prototype.step=function(t,d){try{_st.call(this,t,d)}catch(e){fjErr(e)}};Phaser.Game.prototype.__guard=1}
   /* Dec 22: art URLs carry the build number, so an update never shows the previous build's pictures from the phone's cache */
   if(!FJ_BUILD.startsWith('__')&&!Phaser.Loader.LoaderPlugin.prototype.__v){const LP=Phaser.Loader.LoaderPlugin.prototype,add=LP.addFile;LP.__v=1;LP.addFile=function(f){(Array.isArray(f)?f:[f]).forEach(x=>{if(typeof x.url==='string'&&x.url.startsWith('sprites/')&&!x.url.includes('?'))x.url+='?v='+FJ_BUILD});return add.call(this,f)}}
