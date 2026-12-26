@@ -702,6 +702,10 @@ Object.assign(CASES, {
     pre: PET(2, { mats: { scale: 1, pearl: 0, charm: 0 } }),
     steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { click: 'Level up', nth: 0 }],
   },
+  'pet-switch': {
+    pre: PET(3, { lock: [true, false, false] }),
+    steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { click: 'Change', nth: 0 }, { wait: 400 }, { eval: `__G.ui.openPetAdopt(['frenchie','Bean'])` }, { wait: 400 }, { click: 'Save', nth: 0 }],
+  },
   'pet-lock': {
     pre: PET(3),
     steps: [{ eval: `__G.ui.openPet()` }, { wait: 300 }, { eval: FTAP('/lock/i') }],
@@ -1324,6 +1328,7 @@ const NODE = {
   'pet-adopt': (a) => { const r = a.actPetAdopt('cat', a.PET_NAMES.cat[Math.floor(a.grand() * 8)]); a.digSt(); return r; },
   'pet-level-up': (a) => a.actPetLevel(),
   'pet-level-up-refused': (a) => a.actPetLevel(),
+  'pet-switch': (a) => a.actPetSwitch('frenchie', 'Bean'),
   'pet-lock': (a) => a.actPetLock(0),
   'pet-lock-refused-last-open': (a) => a.actPetLock(1),
   'pet-reroll': (a) => a.actPetReroll(),

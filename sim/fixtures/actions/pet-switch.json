@@ -1,0 +1,97 @@
+{
+ "case": "pet-switch",
+ "src": "41f83b670ed4",
+ "pre": "(s) => {\n  Object.assign(s, { level: 10, xp: 0, gold: 1000 });\n  const slots = [{ k: 'gold', t: 2 }, { k: 'grow', t: 4 }, { k: 'xp', t: 1 }, { k: 'dbl', t: 0 }, { k: 'sta', t: 3 }, { k: 'bin', t: 5 }].slice(0, lv);\n  Object.assign(s.pet, { has: 1, kind: 'cat', name: 'Biscuit', lv, slots, lock: slots.map(() => false), guided: 1 }, more);\n}",
+ "steps": [
+  {
+   "eval": "__G.ui.openPet()"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "click": "Change",
+   "nth": 0
+  },
+  {
+   "wait": 400
+  },
+  {
+   "eval": "__G.ui.openPetAdopt(['frenchie','Bean'])"
+  },
+  {
+   "wait": 400
+  },
+  {
+   "click": "Save",
+   "nth": 0
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "pet.kind",
+     "before": "cat",
+     "after": "frenchie"
+    },
+    {
+     "path": "pet.name",
+     "before": "Biscuit",
+     "after": "Bean"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "pet.kind",
+     "before": "cat",
+     "after": "frenchie"
+    },
+    {
+     "path": "pet.name",
+     "before": "Biscuit",
+     "after": "Bean"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
+    },
+    {
+     "path": "pet.kind",
+     "before": "cat",
+     "after": "frenchie"
+    },
+    {
+     "path": "pet.name",
+     "before": "Biscuit",
+     "after": "Bean"
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

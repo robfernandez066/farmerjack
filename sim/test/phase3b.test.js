@@ -56,6 +56,24 @@ test('festival: closed outside festival days and before L8; gives only what stil
   assert.ok(r2.ok && r2.n === 10 && t.st.fest.n === 10 * mul, JSON.stringify(r2));
 });
 
+test('pet: changing its look is free and never loses the level, passives, locks or materials', () => {
+  refused(at(10), 'nopet', 'actPetSwitch', 'frenchie', 'Bean');
+  const s = withPet(6);
+  assert.ok(s.do('actPetLock', 2).ok);
+  refused(s, 'unknown', 'actPetSwitch', 'cow', 'Bessie');
+  refused(s, 'same', 'actPetSwitch', 'cat', 'Biscuit');
+  const all = () => JSON.stringify({ ...s.st, pet: { ...s.st.pet, kind: 0, name: 0 } }), before = all();
+  for (const k of [...Object.keys(s.api.PET_KINDS), 'cat', 'frenchie']) {
+    s.do('actPetSwitch', k, 'Olive');
+    assert.strictEqual(s.st.pet.kind, k);
+    assert.strictEqual(all(), before, `switching to ${k} changed something else`);
+  }
+  assert.strictEqual(reload(s).st.pet.kind, 'frenchie');
+  assert.ok(s.do('actPetSwitch', 'frenchie', '  A very long pet name ').ok);
+  assert.strictEqual(s.st.pet.name, 'A very long ');
+  same(Object.keys(s.api.PET_KINDS), Object.keys(s.api.PET_NAMES));
+});
+
 test('pet: adopt once from L10, level with materials, one slot always open, locks survive rerolls', () => {
   refused(at(9), 'locked', 'actPetAdopt', 'cat', 'Biscuit');
   const s = at(10, { gold: 10 });
