@@ -31,6 +31,13 @@ test('another window opened the farm since: this one stops and does not write ov
   api.G.st.gold = 1; assert.equal(api.save(), false); assert.equal(api.save(), false); assert.equal(JSON.parse(store.getItem(KEY)).gold, 98765);
 });
 
+test('another window has the farm: this one can not replace it or copy its own old farm, also before it tried to save', () => {
+  const { api, store, F, KEY } = open(); api.save(); F.tick(); const o = JSON.parse(store.getItem(KEY)); o.gold = 98765; store.setItem(KEY, JSON.stringify(o)); store.setItem(KEY + '.win', 'other');
+  const before = JSON.stringify([...store._map]); api.G.st.gold = 1;
+  assert.equal(F.replace(api.fresh()), 'moved'); F.tick(); assert.equal(F.replace(farm()), 'moved'); assert.equal(api.save(), false);
+  assert.equal(JSON.stringify([...store._map]), before);
+});
+
 test('copies: 10 minutes apart, one a day, yesterday kept; a changed copy is not offered', () => {
   const { s, api, store, F, KEY } = open(), gold = () => F.list().map((c) => c.slot + c.farm.gold);
   api.G.st.gold = 1; F.tick(); assert.deepEqual([...gold()], ['last1']); // the day copy is the same farm

@@ -270,7 +270,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
       /* no Paste button where the browser never hands over the clipboard */
       if(!clip||!clip.readText)noPaste();else if(navigator.permissions)navigator.permissions.query({name:'clipboard-read'}).then(p=>{if(p.state==='denied')noPaste()}).catch(()=>{});
       yes.onclick=async()=>{
-        if(farm){if(FarmSave.replace(farm)){Snd.nope();say('This device is full. Nothing was changed.',true);return}FarmSave.again();return}
+        if(farm){const w=FarmSave.replace(farm);if(w){Snd.nope();if(w==='moved'){close();return}say('This device is full. Nothing was changed.',true);return}FarmSave.again();return}
         const o=await FarmSave.decode(ta.value);if(!o){Snd.nope();say('That code did not work. Copy it again and paste the whole thing.',true);return}
         const st=G.st;/* none yet: pasted to replace a damaged save, before the game starts */if(st&&o.level===st.level&&o.xp===st.xp&&o.gold===st.gold&&JSON.stringify(o.stats)===JSON.stringify(st.stats)){Snd.nope();say('That is the farm you have open now. Paste the code of the other farm.',true);return}
         farm=o;Snd.tap(1.1);ta.blur();ta.style.display=row.style.display='none';q('[data-t]').textContent='Replace this farm?';say(`Load the level ${o.level} farm with ${(o.gold||0).toLocaleString("en-US")} gold.`+(st?` This farm (level ${st.level}) will be replaced.`:''));yes.textContent='Load it'};}

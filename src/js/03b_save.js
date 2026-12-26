@@ -26,7 +26,7 @@ const FarmSave=(()=>{
   function list(){const seen=new Set();return SLOTS.map(copy).filter(Boolean).sort((a,b)=>b.at-a.at).filter(c=>{if(seen.has(c.raw))return false;seen.add(c.raw);c.farm=parse(c.raw,true).farm;return!!c.farm})}
   const day=t=>new Date(t).toDateString();
   /* a few times an hour while the farm is open. The first steps of the tutorial start over on every load, so they need no copy */
-  function tick(){const st=G.st;if(G.loading||stopped||!st||st.tut<99)return;const l=copy('last'),d=copy('day'),n=Date.now();
+  function tick(){const st=G.st;if(G.loading||!st||st.tut<99||taken())return;const l=copy('last'),d=copy('day'),n=Date.now();
     if(!l||Math.abs(n-l.at)>=TICK)put(S('last'),wrap(JSON.stringify(st)));
     if(!d||day(d.at)!==day(n)){if(d&&!put(S('day2'),peek(S('day'))))return;put(S('day'),wrap(JSON.stringify(st)))}}
   /* the farm being played, before another one takes its place. false = there was no room, so nothing may be replaced */
@@ -35,14 +35,15 @@ const FarmSave=(()=>{
   let me=null;/* the name of this window; the one opened last holds the farm (win) */
   let known=null,failed=false,stopped=false,nagAt=0;/* known = the text this page last read or wrote */
   function put1(raw){let was=null;try{was=get(KEY)}catch(e){return false}if(put(KEY,raw)){known=raw;return true}if(was!==null&&peek(KEY)!==was)put(KEY,was);return false}
-  function write(st){if(stopped)return false;let raw,was;try{raw=JSON.stringify(st);was=get(KEY)}catch(e){return fail()}
-    /* the farm was opened in another window since: going on here would undo what is done there */
-    if(![null,me].includes(peek(S('win')))){stopped=true;moved();return false}
+  /* the farm was opened in another window since: saving, copying or replacing here would undo what is done there. Nothing is stored any more, and a card says so */
+  function taken(){if(!stopped&&[null,me].includes(peek(S('win'))))return false;stopped=true;if(!document.getElementById('fjsave'))moved();return true}
+  function write(st){let raw;try{raw=JSON.stringify(st);get(KEY)}catch(e){return fail()}
+    if(taken())return false
     if(!put1(raw))return fail();if(failed){failed=false;nagAt=0;off('fjsave')}saved();return true}
   function fail(){failed=true;/* not over "Tap to start" */if(G.started&&Date.now()>=nagAt)warn();return false}
   function saved(){/* a cloud copy would be queued here */}
-  /* put another farm in place of this one: '' or why not ('damaged', 'newer', 'full'). The page has to load again after it */
-  function replace(farm){const raw=JSON.stringify(farm),p=parse(raw,true);if(!p.farm)return p.why;return keep()&&put1(raw)?'':'full'}
+  /* put another farm in place of this one: '' or why not ('damaged', 'newer', 'full', 'moved' = another window has it, the card is up). The page has to load again after it */
+  function replace(farm){const raw=JSON.stringify(farm),p=parse(raw,true);if(!p.farm)return p.why;if(taken())return'moved';return keep()&&put1(raw)?'':'full'}
   function load(){const raw=peek(KEY);known=raw;if(raw===null)return null;const p=parse(raw);if(p.farm)return p.farm;const c=list()[0];return c?c.farm:null}
   const again=()=>{G.loading=true;location.reload()};
   /* true = go on and start the game; false = the player has to choose first, then go() runs */
@@ -78,7 +79,7 @@ const FarmSave=(()=>{
     const b=el('div','display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:100%;max-width:340px;max-height:100%;overflow-y:auto;touch-action:pan-y;background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:12px;box-shadow:0 4px 0 #3d2b2e;text-align:center');d.append(b);domShield(d);document.body.appendChild(d);return b}
   const when=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),what=f=>`Level ${f.level}, ${(f.gold||0).toLocaleString('en-US')} gold`;
   const row=(c,tap)=>{const b=el('button',TAN+'flex:none;',what(c.farm),tap);b.append(el('div','font-size:16px;color:#6a4a3a',when(c.at)));return b};
-  function recover(why,L,go){const b=big(),say=el('div','font-size:16px;color:#a83a2a'),done=farm=>{const r=replace(farm);if(r){say.textContent='This device is full. Free up space and try again.';b.append(say);return}off('fjcopy');go()};
+  function recover(why,L,go){const b=big(),say=el('div','font-size:16px;color:#a83a2a'),done=farm=>{const r=replace(farm);if(r==='moved'){off('fjcopy');return}if(r){say.textContent='This device is full. Free up space and try again.';b.append(say);return}off('fjcopy');go()};
     b.append(el('div','',why==='newer'?'This farm needs the newest game':why==='missing'?'Your farm is missing':'Your farm could not be read'),el('div','font-size:16px;color:#6a4a3a',L.length?'Pick a copy to go on with.':why==='newer'?'Restart to update.':'Paste a farm code if you have one.'));
     if(why==='newer')b.append(el('button',GREEN+'flex:none;','Restart',again));
     L.forEach(c=>b.append(row(c,()=>done(c.farm))));
@@ -87,7 +88,7 @@ const FarmSave=(()=>{
   /* Settings > Move my farm > Earlier copies */
   function browse(){const b=big(),L=list(),close=()=>{Snd.tap(.9);off('fjcopy')},pick=()=>{b.replaceChildren(el('div','','Earlier copies'));if(!L.length)b.append(el('div','font-size:16px;color:#6a4a3a','None yet.'));L.forEach(c=>b.append(row(c,()=>{Snd.tap(1.1);ask(c)})));b.append(el('button',TAN+'flex:none;','Close',close))},
       ask=c=>{const say=el('div','font-size:16px;color:#6a4a3a','The farm you have now is kept as a copy.'),r=el('div','display:flex;gap:10px');
-        r.append(el('button',TAN+'flex:1;','Back',()=>{Snd.tap(.9);pick()}),el('button',GREEN+'flex:1;','Load it',()=>{const w=replace(c.farm);if(w){Snd.nope();say.style.color='#a83a2a';say.textContent='This device is full. Nothing was changed.';return}again()}));
+        r.append(el('button',TAN+'flex:1;','Back',()=>{Snd.tap(.9);pick()}),el('button',GREEN+'flex:1;','Load it',()=>{const w=replace(c.farm);if(w){Snd.nope();if(w==='moved'){off('fjcopy');return}say.style.color='#a83a2a';say.textContent='This device is full. Nothing was changed.';return}again()}));
         b.replaceChildren(el('div','','Go back to this farm?'),el('div','',what(c.farm)),el('div','font-size:16px;color:#6a4a3a',when(c.at)),say,r)};pick()}
   return{write,load,open,replace,parse,list,tick,encode,decode,browse,warn,again,failing:()=>failed}})();
 /* the phone app's first launch hands over the farm from the old app */
