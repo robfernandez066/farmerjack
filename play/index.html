@@ -7,9 +7,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="FarmerJack"><meta name="theme-color" content="#2e4a2c">
 <link rel="apple-touch-icon" href="sprites/app/icon180.png?v=2"><link rel="icon" sizes="32x32" href="sprites/app/icon32.png?v=2"><link rel="icon" sizes="192x192" href="sprites/app/icon192.png?v=2"><link rel="manifest" href="play/manifest.json">
 <meta name="claude:search" content="FarmerJack is a cozy pixel-art farming game for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preload" as="image" href="sprites/v45/welcome.webp" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="sprites/fonts/tiny5.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="sprites/fonts/vt323.woff2" crossorigin>
 <style>
+/* our own copies (licenses.txt), so the game starts without asking another server and the text is right offline */
+@font-face{font-family:'Tiny5';font-display:swap;src:url(sprites/fonts/tiny5.woff2) format('woff2')}
+@font-face{font-family:'VT323';font-display:swap;src:url(sprites/fonts/vt323.woff2) format('woff2')}
 #g,#g canvas{touch-action:none;-webkit-touch-callout:none;-ms-touch-action:none}html,body{margin:0;height:100%;background:#2e4a2c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #g{position:fixed;inset:0}
 #g canvas{display:block}
@@ -91,8 +94,6 @@ const Welcome=(()=>{
     ready(fn){onStart=fn;el.classList.add('ready')}};
 })();
 </script>
-<!-- the fonts come after the welcome screen, so a slow font server can't hold back the picture; the scripts below still wait for them -->
-<link href="https://fonts.googleapis.com/css2?family=Tiny5&family=VT323&display=swap" rel="stylesheet">
 <script src="phaser.min.js"></script>
 <script src="sprites/fishing_maps/fishing_maps.js"></script>
 <script>
@@ -1296,7 +1297,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY='farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261226042130';
+const FJ_BUILD='20261226044017';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -3534,6 +3535,8 @@ class BaseUI extends Phaser.Scene{
   sameSpot(act){const p=this.input.activePointer||{x:0,y:0},t=Date.now(),L=this.footTap;if(L&&L.act!==act&&t-L.t<800&&Math.abs(p.x-L.x)<this.u(40)&&Math.abs(p.y-L.y)<this.u(24))return false;const f=this.footTap={act,t,x:p.x,y:p.y};this.onceShown(()=>{f.t=Date.now()});return true}
   /* scale that draws a 32px sprite outside the icon sheets (fish, tokens) at the standard icon size, or the small one */
   img32(small){return this.crispSc(G.P*(small?ICON_SM:ICON_PX)/64)}
+  /* the small line under a stamina or energy bar: stops short of the counter chip on narrow phones */
+  setSub(t,s,chip){t.setScale(1).setText(s);this.fitW(t,chip.x-chip.displayWidth/2-this.u(4)-t.x)}
   fitW(t,maxW){maxW=Math.max(1,maxW);if(t.width>maxW)t.setScale(t.scaleX*maxW/t.width);return t}
   /* left-aligned words and numbers centred on y: one line, or two when wider than mw (broken near the middle, or at brk). Returns the parts to add */
   twoLine(x,y,s,size,col,mw,brk){const one=this.ntxt(x,y,s,size,col,{ox:0});if(one.width<=mw)return[one];one.destroy();const m=brk?s.indexOf(brk)+brk.length-1:s.lastIndexOf(' ',Math.ceil(s.length/2)+3),dy=this.u(size*.68);if(m<1)return[this.fitW(this.ntxt(x,y,s,size,col,{ox:0}),mw)];
@@ -5701,7 +5704,7 @@ class FishUI extends BaseUI{
     /* Rob (Dec 18): no timed Gus hint; it shows when you next come to the pond */}
   refresh(){const st=G.st,f=st.fish,sta=fishSta(),mx=fishMax();if(this.locBtn&&!f.lakeSeen&&lakeOpen()){f.lakeSeen=1;save();this.toast('Misty Lake is open!')}if(this.locBtn){const ro=riverOpen();this.locBtn.setVisible(ro);{const nx=nextLoc(fishLoc());this.locBtn.label.setText(nx==='pond'?'< Lily Pond':FLOC[nx].name+' >')}}if(this.colBtn){const L=fishLoc();this.colBtn.setVisible(f.tut>1||riverOpen());this.colBtn.label.setText(`${locGot(L)}/${locKs(L).length}`);this.colDot.setVisible(this.colBtn.visible&&jAny())}{const u=v=>this.u(v),cv=this.colBtn&&this.colBtn.visible,lv=this.locBtn&&this.locBtn.visible;this.screenPods(cv||lv?[[this.W-u(148),u(104),this.W-u(4),lv?u(180):u(144)]] /* Rob: one journal button (count + claim dot), travel only when another spot is open */:[],u(this.baitC&&this.baitC.visible?128:80))}
     this.staFill.width=Math.max(0,this.staW*Math.min(1,sta/mx));this.staHi.width=this.staFill.width;this.staTxt.setText(`${Math.floor(sta)}/${mx}`);
-    this.staSub.setText(sta>=mx?'Stamina full!':sta<STA_COST?'Next cast in '+fmtT((STA_COST-sta)*staMs()):'Full in '+fmtT((mx-sta)*staMs()));
+    this.setSub(this.staSub,sta>=mx?'Stamina full!':sta<STA_COST?'Next in '+fmtT((STA_COST-sta)*staMs()):'Full in '+fmtT((mx-sta)*staMs()),this.tokChip);
     if(this.tokShown==null||this.tokShown>f.tok)this.tokShown=f.tok;this.tokTxt.setText(String(this.tokShown));
     this.bagTxt.setText(String(Object.values(f.bag).reduce((a,b)=>a+b,0)));this.baitC.setVisible(f.bait>0);this.baitTxt.setText(String(f.bait));
     this.adBtn.setVisible(TEST_STORE&&sta<STA_COST&&!f.adUsed);
@@ -6019,7 +6022,7 @@ class MineUI extends BaseUI{
     const bx=u(86),bw=Math.max(u(110),Math.min(u(150),W-u(86)-u(148)));this.enW=bw-u(32);this.enX=bx+u(26);
     this.enBg=this.slice(bx+bw/2,u(24),bw,u(26),'bar');this.img(bx+u(12),u(24),'hudPick',.55);
     this.enFill=this.add.rectangle(this.enX,u(24),this.enW,u(12),0xd0a060).setOrigin(0,.5);this.enHi=this.add.rectangle(this.enX,u(20),this.enW,u(3),0xf5dca0).setOrigin(0,.5);
-    this.enTxt=this.txt(this.enX+this.enW/2,u(25),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});this.enSub=this.txt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
+    this.enTxt=this.txt(this.enX+this.enW/2,u(25),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});this.enSub=this.ntxt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.gmChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.gmIc=this.img(W-u(122),u(34),'gem_amethyst',.7);this.gmTxt=this.txt(W-u(100),u(33),'0',17,'#e8c8ff',{ox:0,stroke:'#3d2b2e',bold:true});
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
     this.countC=this.oreC=this.add.container(u(10),u(84));this.oreC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.oreIc=this.img(u(16),0,'ore_copper',.65);this.oreC.add(this.oreIc);this.oreTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.oreC.add(this.oreTxt);
@@ -6032,7 +6035,7 @@ class MineUI extends BaseUI{
   enter(){const m=mineSt();mineDaily();Snd.setTrack&&Snd.setTrack('mine');Snd.weatherAmb('clear');Snd.startAmb('cave');this.refresh();gEv('mineIn',this);if(!m.met){m.met=1;save();this.time.delayedCall(500,()=>this.toast('Welcome to the Mine!'))}}
   refresh(){const st=G.st,m=mineSt(),en=mineEn(),mx=menMax(),mw=G.mw,u=v=>this.u(v);{const ad=this.adBtn.visible;if(!this.podG||this.podAd!==ad){this.podAd=ad;this.screenPods([],u(84))}}
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/mx));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${mx}`);
-    this.enSub.setText(en>=mx?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next rock in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((mx-en)*MEN_MS));
+    this.setSub(this.enSub,en>=mx?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((mx-en)*MEN_MS),this.gmChip);
     this.oreTxt.setText(String(['ore_copper','ore_iron','ore_gold'].reduce((a,k)=>a+(st.items[k]||0),0)));this.gmTxt.setText(String(['gem_amethyst','gem_emerald','gem_ruby'].reduce((a,k)=>a+(st.items[k]||0),0)));
     this.adBtn.setVisible(TEST_STORE&&en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55);this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}}
@@ -6062,7 +6065,7 @@ class LumUI extends BaseUI{
     this.enBg=this.slice(bx+bw/2,u(24),bw,u(26),'bar');this.img(bx+u(12),u(24),'iaxe',.55);
     this.enFill=this.add.rectangle(this.enX,u(24),this.enW,u(12),0x7ac25a).setOrigin(0,.5);this.enHi=this.add.rectangle(this.enX,u(20),this.enW,u(3),0xc9f5a0).setOrigin(0,.5);
     this.enTxt=this.txt(this.enX+this.enW/2,u(25),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});
-    this.enSub=this.txt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
+    this.enSub=this.ntxt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.plChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.plIc=this.img(W-u(122),u(34),'iplank',.8);this.plTxt=this.txt(W-u(100),u(33),'0',17,'#ffe6b0',{ox:0,stroke:'#3d2b2e',bold:true});
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
     this.countC=this.logC=this.add.container(u(10),u(84));this.logC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.logIc=this.img(u(16),0,'ilog',.75);this.logC.add(this.logIc);
@@ -6082,7 +6085,7 @@ class LumUI extends BaseUI{
     if(l.tut===0)this.hint('Chop the tree!',()=>G.lw&&G.lw.treePt());else this.hint(null);gEv('lumIn',this)}
   refresh(){const st=G.st,l=st.lum,en=lumEn(),lw=G.lw;{const ad=this.adBtn?this.adBtn.visible:0;if(!this.podG||this.podAd!==ad){this.podAd=ad;this.screenPods([],this.u(84))}}
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/EN_MAX));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${EN_MAX}`);
-    this.enSub.setText(en>=EN_MAX?'Energy full!':(en<EN_COST&&l.hits===0)?'Next tree in '+fmtT((EN_COST-en)*enMs()):'Full in '+fmtT((EN_MAX-en)*enMs()));
+    this.setSub(this.enSub,en>=EN_MAX?'Energy full!':(en<EN_COST&&l.hits===0)?'Next in '+fmtT((EN_COST-en)*enMs()):'Full in '+fmtT((EN_MAX-en)*enMs()),this.plChip);
     if(this.logShown==null||this.logShown>l.logs)this.logShown=l.logs;if(this.plShown==null||this.plShown>l.planks)this.plShown=l.planks;
     this.logTxt.setText(String(this.logShown));this.plTxt.setText(String(this.plShown));
     this.adBtn.setVisible(TEST_STORE&&en<EN_COST&&l.hits===0&&!l.adUsed);
