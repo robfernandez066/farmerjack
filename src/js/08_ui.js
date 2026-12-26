@@ -1076,7 +1076,7 @@ class UI extends BaseUI{
       const upd=()=>{lookApply(sc);['m','f'].forEach(g=>gb[g].bg&&gb[g].bg.setTexture(L.g===g?'btnSel':'btn'));if(stv.hair)stv.hair.setText(L.hair+'/'+LOOK_HAIRS);if(stv.hat)stv.hat.setText((LOOK_HATS.indexOf(L.hat)+1)+'/'+LOOK_HATS.length);
         sws.forEach(([s,r,col])=>{const on=L.c[r]===col;s.setStrokeStyle(Math.max(1,u(on?3:2)),on?0xffffff:0x3d2b2e);s.setScale(on?1.12:1)});save()};upd()},first?{lock:true}:{onClose:()=>{this.closeModal()}})}
   // ---------- tutorial ----------
-  startTut(){const st=G.st;if(st.tut===1&&!lookSt().set){this.time.delayedCall(200,()=>this.openLook(true,()=>this.startTut()));return}if(st.tut<99){if(st.tut>=12&&st.cam===false){}this.setStep(st.tut)}else{this.hideTut()}}
+  startTut(){const st=G.st;if(st.tut===1&&!lookSt().set){this.time.delayedCall(200,()=>this.openLook(true,()=>this.startTut()));return}if(st.tut<99){this.setStep(st.tut);/* closed right after the sale */if(st.tut===16&&!(st.items.wheat>0))this.tutCycle2()}else{this.hideTut()}}
   tutAllows(key){const s=G.st.tut;const map={1:['tool:dibber'],2:['seed:wheat','tool:dibber'],3:['tool:dibber','seed:wheat'],4:['tool:can'],5:['tool:can'],6:[],7:['tool:scythe'],8:['tool:scythe'],9:[],10:['give'],11:['levelContinue'],12:['tool:hand','any'],13:['any'],14:['buyExp'],15:['any']};
     return (map[s]||[]).includes(key)||key==='any'}
   toolUsable(t){const s=G.st.tut;if(s>=99)return true;return(s===3&&t==='dibber'&&G.seed==='wheat')||(s===5&&t==='can')||(s===8&&t==='scythe')}

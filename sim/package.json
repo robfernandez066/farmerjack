@@ -20,6 +20,7 @@
     "browser:saves-roundtrip-3c": "node browser/save-roundtrip-3c.js",
     "browser:saves-roundtrip-3d": "node browser/save-roundtrip-3d.js",
     "browser:saves-roundtrip-landmarks": "node browser/save-roundtrip-landmarks.js",
+    "browser:tutorial-resume": "node browser/tutorial-resume.js",
     "browser:save-recovery": "node browser/save-recovery.js",
     "browser:play-existing": "node browser/existing-save-play.js",
     "browser:check": "node browser/capture-actions.js --check",

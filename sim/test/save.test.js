@@ -78,3 +78,12 @@ test('energy: a clock moved ahead and back never takes energy; normal refill is 
   assert.ok(Math.abs(f - (50 + 3600000 / api.staMs())) < 1e-6 && Math.abs(l - (50 + 3600000 / api.enMs())) < 1e-6 && Math.abs(m - (50 + 3600000 / api.MEN_MS)) < 1e-6);
   set(-450, s.now); assert.deepEqual(get(), [0, 0, 0]); // left over from before the fix
 });
+
+test('tutorial: every step loads at one the player can go on from', () => {
+  const { api } = open(), base = { ...api.fresh(), look: { g: 'f', set: 1 }, vol: { m: 0.5 } }, go = (o) => api.farmMigrate(JSON.parse(JSON.stringify({ ...base, ...o })));
+  for (let tut = 1; tut <= 11; tut++) for (const tutC of [0, 1]) { const s = go({ tut, tutC }); assert.equal(s.tut, 1); assert.equal(s.look.g, 'f'); assert.equal(s.vol.m, 0.5); }
+  const sale = { tut: 16, items: { ...base.items, wheat: 6 } }, s = go(sale); assert.deepEqual([s.tut, s.level, s.items.wheat, s.gold, s.cam], [16, 1, 6, 0, false]);
+  for (const o of [{ tut: 12 }, { tut: 13, gold: 100 }, { tut: 14, gold: 100 }, { tut: 15 }]) { const x = go({ ...sale, ...o, cam: true }); assert.deepEqual([x.tut, x.items.wheat, x.cam], [16, 6, false]); } // stuck by an earlier version
+  const lv2 = { level: 2, xp: 40, gold: 200, cam: true }; assert.equal(go({ ...lv2, tut: 12, cam: false }).tut, 12); // the normal way: as before
+  for (const tut of [12, 13, 14]) assert.equal(go({ ...lv2, tut }).tut, 13); assert.equal(go({ ...lv2, tut: 15, exp: 1 }).tut, 15); assert.equal(go({ ...lv2, tut: 99 }).tut, 99);
+});

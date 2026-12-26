@@ -1,6 +1,6 @@
 {
  "case": "bakery-cancel-waiting",
- "src": "20d883dc600a",
+ "src": "208877872a5c",
  "pre": "(s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 8e15, t: 9e15 }, { k: 'bread', s: 9e15, t: 9e15 + 600000 }] }); s.items.flour = 1; }",
  "steps": [
   {
@@ -10,10 +10,16 @@
    "wait": 600
   },
   {
+   "eval": "__fjClock.add(-800)"
+  },
+  {
    "eval": "(()=>{const f=c=>(c.list||[]).flatMap(b=>[...(b.style==='btnQ'&&b.icon?[b]:[]),...f(b)]);return f(__G.ui.modal)})()[1].onTap()"
   },
   {
    "wait": 600
+  },
+  {
+   "eval": "__fjClock.add(800)"
   },
   {
    "click": "Cancel it"
@@ -41,7 +47,17 @@
     {
      "path": "seen",
      "before": 0,
-     "after": 1803909600000
+     "after": 1803909599200
+    },
+    {
+     "path": "fish.sta",
+     "before": 112.5,
+     "after": 112.50277777777778
+    },
+    {
+     "path": "lum.en",
+     "before": 112.5,
+     "after": 112.50277777777778
     }
    ],
    "errors": []
@@ -65,7 +81,17 @@
     {
      "path": "seen",
      "before": 0,
-     "after": 1803909600000
+     "after": 1803909599200
+    },
+    {
+     "path": "fish.sta",
+     "before": 112.5,
+     "after": 112.50277777777778
+    },
+    {
+     "path": "lum.en",
+     "before": 112.5,
+     "after": 112.50277777777778
     }
    ],
    "errors": []
@@ -89,7 +115,17 @@
     {
      "path": "seen",
      "before": 0,
-     "after": 1803909600000
+     "after": 1803909599200
+    },
+    {
+     "path": "fish.sta",
+     "before": 112.5,
+     "after": 112.50277777777778
+    },
+    {
+     "path": "lum.en",
+     "before": 112.5,
+     "after": 112.50277777777778
     }
    ],
    "errors": []

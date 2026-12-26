@@ -1,6 +1,6 @@
 {
  "case": "mill-cancel",
- "src": "20d883dc600a",
+ "src": "208877872a5c",
  "pre": "(s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 1; }",
  "setup": "st.mill.q=[9e15];st.mill.first0=750000",
  "steps": [
@@ -11,10 +11,16 @@
    "wait": 600
   },
   {
+   "eval": "__fjClock.add(-800)"
+  },
+  {
    "eval": "(()=>{const f=c=>(c.list||[]).flatMap(b=>[...(b.style==='btnQ'&&b.icon?[b]:[]),...f(b)]);return f(__G.ui.modal)})()[0].onTap()"
   },
   {
    "wait": 600
+  },
+  {
+   "eval": "__fjClock.add(800)"
   },
   {
    "click": "Cancel it"
@@ -36,9 +42,14 @@
      "before": 9000000000000000
     },
     {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909600000
+     "path": "fish.sta",
+     "before": 112.5,
+     "after": 112.50277777777778
+    },
+    {
+     "path": "lum.en",
+     "before": 112.5,
+     "after": 112.50277777777778
     }
    ],
    "errors": []
@@ -58,7 +69,17 @@
     {
      "path": "seen",
      "before": 0,
-     "after": 1803909600000
+     "after": 1803909599200
+    },
+    {
+     "path": "fish.sta",
+     "before": 112.5,
+     "after": 112.50277777777778
+    },
+    {
+     "path": "lum.en",
+     "before": 112.5,
+     "after": 112.50277777777778
     }
    ],
    "errors": []
@@ -78,7 +99,17 @@
     {
      "path": "seen",
      "before": 0,
-     "after": 1803909600000
+     "after": 1803909599200
+    },
+    {
+     "path": "fish.sta",
+     "before": 112.5,
+     "after": 112.50277777777778
+    },
+    {
+     "path": "lum.en",
+     "before": 112.5,
+     "after": 112.50277777777778
     }
    ],
    "errors": []

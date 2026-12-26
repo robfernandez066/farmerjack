@@ -29,6 +29,7 @@ npm run browser:saves                # re-make fixtures/saves/post-tutorial.json
 npm run browser:capture              # re-capture fixtures/actions/*.json (only before a refactor!)
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
 npm run browser:saves-roundtrip      # headless saves after 3 days of play load in the real game unchanged, and back
+npm run browser:tutorial-resume      # closes and reopens the game at every moment of the tutorial and plays each one to the end
 npm run browser:save-recovery        # damaged, missing and newer saves, a full device, farm codes, copies, a second window, a changed clock
 npm run browser:saves-roundtrip-3a   # saves with Phase 3A progress (boosts, journal claims, half-done board, shop buys/sales, today's wish) load both ways, repeats stay refused, next day rolls over the same
 npm run browser:saves-roundtrip-3d   # the same for Phase 3D progress (wagon, mine, pick, jewelry, Museum)
