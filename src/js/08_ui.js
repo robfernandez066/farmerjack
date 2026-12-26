@@ -67,7 +67,7 @@ class UI extends BaseUI{
     this.pointer=this.img(0,0,'hand',1).setVisible(false).setDepth(95).setOrigin(.4,0);this.pointerBob=0;
     this.ghost=this.img(0,0,'hand',1).setVisible(false).setDepth(60).setOrigin(.4,0).setAlpha(.85);
     /*@dev*/if(DEV_BUILD){this.devBtn=this.button(W-u(26),u(78),u(36),u(34),{label:'DEV',style:'btnR',size:10,onTap:()=>this.devPanel()})}/*@/dev*/
-    this.refreshHud(true);this.refreshTools();
+    this.goalBuild();this.refreshHud(true);this.refreshTools();
   }
 /*@dev*/  devPanel(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340)),h=Math.min(this.H-u(16),u(550));
     const fx=()=>{this.goldShown=st.gold;Object.entries(this.basket).forEach(([k,c])=>c.shown=st.items[k]);this.refreshHud();save()};
@@ -136,9 +136,9 @@ class UI extends BaseUI{
   layoutBar(){const st=G.st,u=v=>this.u(v),W=this.W,y=this.H-u(34),tray=!!(G.deco||this.book),on=st.tut>=99&&!tray;this.updateBag();
     Object.values(this.basket).concat(Object.values(this.mats)).forEach(c=>c.setVisible(false)); /* chips stay as hidden counters; the Inventory shows them */
     if(G.farm&&G.farm.petBub)G.farm.petBub.setVisible(!petSt().has||petCanLevel());
-    if(this.devBtn)this.devBtn.setPosition(u(28),u(88)).setVisible(st.tut<99||on);
+    if(this.devBtn)this.devBtn.setPosition(on?W-u(28):u(28),u(88)).setVisible(st.tut<99||on);
     const bw=Math.min(W-u(8),u(400)),x=i=>Math.round(W/2+(i-2)*(bw-u(52))/4),B=[this.mapBtn,this.invBtn,this.bagBtn,this.bookBar,this.moreBtn];B.forEach((b,i)=>{b.setPosition(x(i),y);if(b!==this.bagBtn)b.setVisible(on)});
-    if(!on)this.pop=null;const P=this.pop&&this.popKids(this.pop),key=[W,this.H,on,tray,this.pop,P&&P.length].join();
+    this.goalLook();if(!on)this.pop=null;const P=this.pop&&this.popKids(this.pop),key=[W,this.H,on,tray,this.pop,P&&P.length].join();
     Object.entries(this.popG).forEach(([k,l])=>l.forEach(b=>{if(k!==this.pop||!b.can)b.setVisible(false)}));this.popZone.setVisible(!!P);
     if(P)P.forEach((b,i)=>b.setPosition(this.popB[this.pop].x,this.H-u(62)-u(30)-(P.length-1-i)*u(50)).setVisible(true));this.barLook();
     if(key===this.barKey2)return;this.barKey2=key;this.podsClear('bar');const w=on?bw:tray?0:u(52);this.barZone.setVisible(w>0);if(w){this.podAdd('bar',W/2-w/2,this.H-u(62),W/2+w/2,this.H-u(6)).setDepth(21);this.barZone.setPosition(W/2,y).setSize(w,u(56));this.barZone.input.hitArea.setSize(w,u(56))}
@@ -171,7 +171,7 @@ class UI extends BaseUI{
       /* a tab without the selected item starts with nothing selected; otherwise the item is scrolled into view */const cur=vis.find(r=>r[2]===F.sel)||(sw?null:vis[0]);if(cur){pick(cur);if(at!=null)L.to(at);if(at==null||F.sel!==F.was)L.show(...tiles[cur[2]].span)}else F.sel=null;if(!vis.length)c.add(this.txt(0,(y0+y1)/2,'Nothing here yet',14,'#77634e'));
       this.tabRow(c,b,b.y0+u(34),TABS,F.tab,k=>{F.tab=k;re()});c.add(this.ntxt(-b.w/2+u(13),b.y0+u(73),`${vis.length} item type${vis.length===1?'':'s'}`,14,'#77634e',{ox:0}));}})}
   /* where an item comes from: [one short line, what the Go button does (null = no button)] */
-  itemSrc(k){const st=G.st,D=f=>(st.deco||[]).find(f),bld=(o,own,open)=>own?open:()=>this.goBuild(o),ws=n=>{const o=D(x=>x.k===n);return bld(n,!!o,()=>this.openLoom(o,k))},spot=(n,o)=>bld(n,!!o,()=>G.farm.panTo((o.c+.5)*T,o.r*T,G.farm.cameras.main.zoom,700));
+  itemSrc(k){const st=G.st,D=f=>(st.deco||[]).find(f),bld=(o,own,open)=>own?open:Object.assign(()=>this.goBuild(o),{lk:bItem(o).lv>st.level?bItem(o).lv:0}),ws=n=>{const o=D(x=>x.k===n);return bld(n,!!o,()=>this.openLoom(o,k))},spot=(n,o)=>bld(n,!!o,()=>G.farm.panTo((o.c+.5)*T,o.r*T,G.farm.cameras.main.zoom,700));
     if(CROPS[k])return['Grows in your farm plots.',CROPS[k].unlock<=st.level?()=>this.openSeeds(k):null];
     if(EXO[k]){const o=D(x=>x.k==='greenhouse');return['Loves the warm air of the Greenhouse.',bld('greenhouse',!!o,()=>this.openGreenhouse(o,k))]}
     const tree=DECO.find(d=>d.fruit===k);if(tree)return[`Picked from your ${tree.name}s.`,spot(tree.k,D(x=>x.k===tree.k))];
@@ -187,8 +187,8 @@ class UI extends BaseUI{
     if(RECIPES[k])return['Made with care in the Jam Kitchen.',bld('kitch',st.kitch.built,()=>this.openKitchen(k))];return['A lucky find.',null]}
   /* Rob (Dec 22): opens over the Inventory, which stays open under it */
   openInfo(k){const u=v=>this.u(v),c=this.modal;if(!c)return;const [t,go]=this.itemSrc(k),w=c.mw-u(24),t0=this.txt(0,0,t,16,'#493126',{wrap:w-u(40)}),th=t0.height;t0.destroy();
-    this.popOver(c,{w,bodyH:th+u(go?92:40),title:itemName(k),icon:(this.invRows().find(r=>r[2]===k)||[k==='nail'?'inails':'barInv'])[0],body:(p,b)=>{p.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:w-u(40)}));
-      if(go)p.add(this.button(0,b.y1-u(34),b.w-u(24),u(44),{label:'Go',style:'btnP',color:'#193d21',onTap:()=>{if(this.modal===c)this.goSrc(go)}}))}})}
+    this.popOver(c,{w,bodyH:th+u(go?92:40),title:itemName(k),icon:(this.invRows().find(r=>r[2]===k)||[k==='plank'?'iplank':k==='nail'?'inails':'item_'+k])[0],body:(p,b)=>{p.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:w-u(40)}));
+      if(go&&go.lk)p.add(this.lvTag(u(30),b.y1-u(34),go.lk));else if(go)p.add(this.button(0,b.y1-u(34),b.w-u(24),u(44),{label:'Go',style:'btnP',color:'#193d21',onTap:()=>{if(this.modal===c)this.goSrc(go)}}))}})}
   openSell(k){const u=v=>this.u(v),back=()=>{/* a second tap while this popup fades out does nothing */if(this.modal!==m)return;this.closeModal(true);this.still(()=>this.openInv(false,this.invF&&this.invF.at))},m=this.openPanel({title:'Sell '+itemName(k),icon:'item_'+k,bodyH:u(SELL_H+50),onClose:back,body:(c,b)=>{const n=G.st.items[k]||0;
       c.add(this.ntxt(-b.w/2+u(14),b.y0+u(24),'Have '+n,14,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));this.sellBox(c,b,b.y0+u(44),k,n,(q,bt)=>{const F=this.invF,rs=this.invRows().filter(r=>!F||F.tab==='all'||r[3]===F.tab),i=rs.findIndex(r=>r[2]===k);this.sellGo(k,q,bt);/* sold out: the next item is picked */if(F&&!(G.st.items[k]>0))F.sel=(rs[i+1]||rs[i-1]||[])[2]||null;back()})}})}
   /* one sale through the bin's rule, with coins flying from the button */
@@ -230,7 +230,7 @@ class UI extends BaseUI{
       this.tweens.chain({targets:ic,tweens:[{alpha:1,y:sy-u(16),duration:200,delay:300+i*260,ease:'Quad.Out'},{x:t.x,y:t.y,scale:ic.scale*.6,duration:520,ease:'Cubic.In',onComplete:()=>{ic.destroy();Snd.tap&&Snd.tap(1.3+i*.08)}}]})}}
   // one-time hints for round-3 features, shown only when nothing else is on screen (after the tutorial)
   /* the hint whose turn it is: waiting unlocks, then what is new on the farm, then those that stepped aside */
-  hintNext(){const st=G.st,cur=st.gd&&st.gd.id,late=k=>!!(st.gs||{})[k];const E=[['mail',()=>mailN()>0&&!!(G.farm&&G.farm.mailSpr)],['tatters',()=>!!(G.farm&&G.farm.tatReady())],['lark',()=>!!(G.farm&&G.farm.larkReady())],['vivi',()=>!!(G.farm&&G.farm.viviReady())],['mayor',()=>!mayorMet()&&!!(G.farm&&G.farm.mayor&&G.farm.mayor.ready)],['hall',()=>!!st.hall&&!!(G.farm&&G.farm.townSpr&&G.farm.townSpr.hall)],['b_vane',()=>(st.festOwn||{})[HALL_GIFT]>0&&!(G.farm&&G.farm.time.now<G.farm.hallTill)],['drive',()=>driveOpen()&&!!(G.farm&&G.farm.townSpr&&G.farm.townSpr.crate)],['ribbon',()=>ribOpen()],['study',()=>hasMuseum()],['quill',()=>!!(G.farm&&G.farm.quillReady())],['wings',()=>wingOpen(WINGS[0])&&hasMuseum()],['land',()=>landOpen()&&!(st.land||[]).length&&st.gold>=landCost()],['fest',()=>st.level>=FEST_UNLOCK&&festOn()],['ped',()=>st.level>=PED_UNLOCK&&!!(G.farm&&G.farm.ped&&G.farm.ped.ready)],['sheep',()=>st.level>=SHEEP_UNLOCK&&bBuilt('barn')&&!!(G.farm&&G.farm.barnSpr)]].concat(Object.keys(CHAIN).map(k=>['b_'+k,()=>chainOpen(k)&&st.level>=(decoOf(k).lv||0)&&!(st.deco||[]).some(o=>o.k===k)&&(k!=='bakery'||st.mill.built)])),on=Object.fromEntries(E),ok=(k,c)=>k!==cur&&!gDone(k)&&(!c||c()),Q=(st.gq||[]).filter(k=>{const D=gDef(k);return D&&(!D.c||D.c())&&ok(k,on[k])}),ev=l=>(E.find(([k,c])=>late(k)===l&&ok(k,c))||[])[0];
+  hintNext(){const st=G.st,cur=st.gd&&st.gd.id,late=k=>!!(st.gs||{})[k];const E=[['mail',()=>mailN()>0&&!!(G.farm&&G.farm.mailSpr)],['tatters',()=>!!(G.farm&&G.farm.tatReady())],['lark',()=>!!(G.farm&&G.farm.larkReady())],['vivi',()=>!!(G.farm&&G.farm.viviReady())],['mayor',()=>!mayorMet()&&!!(G.farm&&G.farm.mayor&&G.farm.mayor.ready)],['hall',()=>!!st.hall&&!!(G.farm&&G.farm.townSpr&&G.farm.townSpr.hall)],['b_vane',()=>(st.festOwn||{})[HALL_GIFT]>0&&!(G.farm&&G.farm.time.now<G.farm.hallTill)],['drive',()=>driveOpen()&&!!(G.farm&&G.farm.townSpr&&G.farm.townSpr.crate)],/* the first house: once it can really be upgraded */['home',()=>homeTier()===0&&homeReady()],['ribbon',()=>ribOpen()],['study',()=>hasMuseum()],['quill',()=>!!(G.farm&&G.farm.quillReady())],['wings',()=>wingOpen(WINGS[0])&&hasMuseum()],['land',()=>landOpen()&&!(st.land||[]).length&&st.gold>=landCost()],['fest',()=>st.level>=FEST_UNLOCK&&festOn()],['ped',()=>st.level>=PED_UNLOCK&&!!(G.farm&&G.farm.ped&&G.farm.ped.ready)],['sheep',()=>st.level>=SHEEP_UNLOCK&&bBuilt('barn')&&!!(G.farm&&G.farm.barnSpr)]].concat(Object.keys(CHAIN).map(k=>['b_'+k,()=>chainOpen(k)&&st.level>=(decoOf(k).lv||0)&&!(st.deco||[]).some(o=>o.k===k)&&(k!=='bakery'||st.mill.built)])),on=Object.fromEntries(E),ok=(k,c)=>k!==cur&&!gDone(k)&&(!c||c()),Q=(st.gq||[]).filter(k=>{const D=gDef(k);return D&&(!D.c||D.c())&&ok(k,on[k])}),ev=l=>(E.find(([k,c])=>late(k)===l&&ok(k,c))||[])[0];
     return Q.find(k=>!late(k))||ev(false)||ev(true)||Q[0]}
   /* time the open hint has been left alone on the farm. Long enough, with another one waiting and no finger down: it steps aside */
   hintIgnored(tn,calm){const g=G.st.gd;if(!g)return;const k=g.id+':'+g.i,o=G.gIdle&&G.gIdle.k===k?G.gIdle:G.gIdle={k,ms:0,t:tn};if(calm)o.ms+=Math.min(1500,tn-o.t);o.t=tn;if(calm&&o.ms>=GIGN&&!this.input.manager.pointers.some(p=>p.isDown)&&this.hintNext())gAside()}
@@ -565,8 +565,8 @@ class UI extends BaseUI{
     F.buildDeco();if(x.t==='rm')F.plotRefreshAt(...x.rc.at);F.drawDecoGrid();Snd.decoRemove();haptic(8);this.goldShown=st.gold;save();this.refreshHud();this.enterDeco(true)}
   openHome(){gEv('home',this);const st=G.st,t=homeTier(),nx=homeNext(),u=v=>this.u(v),IC={mill:'b_mill',coop:'b_coop',barn:'b_barn',kitch:'b_kitch'};
     if(!nx){this.openCost({title:HOME_TIERS[t].name,get:['Fully upgraded'],picH:u(160),pic:(L,y,x)=>{if(this.textures.exists('farmhouse23'))L.add(this.add.image(x,y+u(77),'farmhouse23',t).setScale(u(150)/160))}});return}
-    const rows=nx.goals.map(g=>({ic:g.k?IC[g.k]||'bld_'+g.k:'star',t:g.t,v:Math.min(g.v(),g.n),n:g.n,go:g.k?()=>G.ui.goBuild(g.k):null}));
-    this.openCost({title:HOME_TIERS[t].name,get:['Next: '+nx.name,'Orders +5%'],rows:rows.concat(this.costList({planks:nx.pl,nails:nx.nl})),pay:[nx.gold,nx.xp],verb:'Upgrade house',fn:()=>{if(homeReady())this.upgradeHome()},
+    const rows=nx.goals.map(g=>({ic:g.k?IC[g.k]||'bld_'+g.k:'star',t:g.t,v:Math.min(g.v(),g.n),n:g.n,lk:homeGoalLv(g),go:g.k?()=>G.ui.goBuild(g.k):null}));
+    this.openCost({title:HOME_TIERS[t].name,get:['Next: '+nx.name,'Orders +5%'],rows:rows.concat(this.costList({planks:nx.pl,nails:nx.nl},true)),pay:[nx.gold,nx.xp],verb:'Upgrade house',fn:()=>{if(homeReady())this.upgradeHome()},
       onClose:()=>{this.closeModal();if(st.lum.planks<nx.pl&&!st.lum.woodsHint&&!st.lum.tut&&lumOpen()){this.time.delayedCall(300,()=>this.woodsHint())}}})}
   upgradeHome(){const st=G.st,nx=homeNext();if(!actUpgradeHome().ok)return;save();this.closeModal(true);
     G.farm.refreshHome();G.farm.homeBub.setVisible(false);this.refreshHud();this.homeFanfare(nx,st.home.tier)}
@@ -1130,7 +1130,7 @@ class UI extends BaseUI{
     else if(s===13&&type==='signTap')this.setStep(14);
     else if(s===14&&type==='cancelExp')this.setStep(13);
     else if(s===14&&type==='expanded')this.setStep(15);
-    else if(s===15&&type==='gotit'){st.tut=99;st.nextOrder=now()+12000;this.hideTut();save();this.refreshHud()}}
+    else if(s===15&&type==='gotit'){st.tut=99;st.nextOrder=now()+12000;this.hideTut();gStart('goals');save();this.refreshHud()}}
   tutCycle2(){const st=G.st;if(st.tut!==16)return;this.closeModal(true);this.binTut=null;st.tutC=1;st.seeds.wheat=Math.max(st.seeds.wheat||0,6)+6; /* 6 for this cycle + 6 spare after the tutorial */G.seed='wheat';G.tool='dibber';this.refreshTools();save();this.setStep(3);/* Rob: after the tutorial bin sale, frame the farm again */if(G.farm&&G.farm.openView){G.farm.openView();this.tutClear()}}
   onPlanted(){this.refreshHud();if(G.st.tut===3&&G.st.plots.slice(0,6).every(p=>p.crop)){G.tool=null;this.refreshTools();this.setStep(4)}}
   onWatered(){if(G.st.tut===5&&G.st.plots.slice(0,6).every(p=>p.w)){G.tool=null;this.refreshTools();this.setStep(6)}}
