@@ -1159,10 +1159,12 @@ const Snd={ctx:null,
   bed(n,v,fb){const c=this.ctx,g=c.createGain();g.gain.value=0;g.connect(this.ambB);const a={n,g,s:null,dead:false,lfo:{stop(){}}};
     this.bedBuf(n).then(b=>{if(a.dead)return;if(!b){fb&&fb();return}const s=c.createBufferSource();s.buffer=b;s.loop=true;s.connect(g);a.s=s;const t=c.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.5);s.start()});return a},
   bedStop(a,d=.5){if(!a)return;a.dead=true;const c=this.ctx,t=c.currentTime;a.g.gain.cancelScheduledValues(t);a.g.gain.setValueAtTime(a.g.gain.value,t);a.g.gain.linearRampToValueAtTime(0,t+d);setTimeout(()=>{try{a.s&&a.s.stop();a.g.disconnect()}catch(e){}},d*1000+200)},
+  /* Rob (Dec 26): water and woods beds were much too loud -> a quarter of the recorded level (-12 dB); the cave is unchanged */
+  AMBV:{pond:.25,wind:.25,cave:1},
   startAmb(kind){if(!this.ctx)return;kind=kind||'pond';if(this.amb){if(this.amb.kind===kind)return;this.stopAmb()}const n={wind:'amb_forest_wind_loop',cave:'amb_mine_cave_loop',pond:'amb_pond_water_loop'}[kind];
-    const a=this.bed(n,1,()=>{if(this.amb===a){this.amb=null;if(kind!=='cave')this.startAmbS(kind==='wind'?'wind':undefined)}});a.kind=kind;this.amb=a},
-  startAmbS(kind){const wind=kind==='wind';if(!this.ctx||this.amb)return;const c=this.ctx,s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=wind?700:420;const g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
-    lfo.frequency.value=wind?.08:.17;lg.gain.value=.03;lfo.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(this.ambB);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.045,c.currentTime+2);s.start();lfo.start();this.amb={s,lfo,g,kind:wind?'wind':'pond'}},
+    const a=this.bed(n,this.AMBV[kind],()=>{if(this.amb===a){this.amb=null;if(kind!=='cave')this.startAmbS(kind==='wind'?'wind':undefined)}});a.kind=kind;this.amb=a},
+  startAmbS(kind){const wind=kind==='wind',k=this.AMBV[wind?'wind':'pond'];if(!this.ctx||this.amb)return;const c=this.ctx,s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=wind?700:420;const g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
+    lfo.frequency.value=wind?.08:.17;lg.gain.value=.03*k;lfo.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(this.ambB);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.045*k,c.currentTime+2);s.start();lfo.start();this.amb={s,lfo,g,kind:wind?'wind':'pond'}},
   stopAmb(){if(!this.amb)return;if(this.amb.n){const a=this.amb;this.amb=null;this.bedStop(a);return}const a=this.amb,c=this.ctx;this.amb=null;a.g.gain.cancelScheduledValues(c.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,c.currentTime);a.g.gain.linearRampToValueAtTime(0,c.currentTime+.8);setTimeout(()=>{try{a.s.stop();a.lfo.stop()}catch(e){}},1000)},
   // ---- lumber sfx (soft woody knocks, never harsh) ----
   /* Rob (Dec 17): recorded lumber/mine SFX pack (sprites/sfx/lumber_mine). Samples go through the sfx bus (mute/volume unchanged);
@@ -1300,7 +1302,7 @@ const canVibrate=()=>typeof navigator.vibrate==='function',vibOn=()=>!(G.st&&G.s
 const KEY=/*@dev*/'farmerjack.v2'||/*@/dev*/'farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261226095544';
+const FJ_BUILD='20261226152808';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
