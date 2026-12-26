@@ -22,7 +22,7 @@ class BaseUI extends Phaser.Scene{
   /* the short cozy note that ends a guide: waits for any open popup to close first */
   /* who: their portrait beside the words */
   gNote(m,who){G.notePend=1;G.noteOf={m,who,key:this.sys.settings.key};const go=()=>{if(!this.sys.isActive()||this.leaving||this.modal||this.pic){this.time.delayedCall(300,go);return}const u=v=>this.u(v),w=Math.min(this.W-u(40),u(300)),pw=who?u(76):0,px=pw?pw+u(12):0,tw=w-u(44)-px,t0=this.txt(0,0,m,15,'#4a2f22',{wrap:tw}),th=Math.max(t0.height,pw),h=th+u(100);t0.destroy();
-      const fin=()=>{this.closeModal();G.notePend=0;if(G.ui)G.ui.hintAt=Date.now();gNext()};
+      const fin=()=>{this.closeModal();G.notePend=0;/* the next waiting hint comes after the usual pause (featureHints), never back to back */if(G.ui)G.ui.hintAt=Date.now()};
       const c=this.openModal(w,h,c=>{const y=-h/2+u(30)+th/2;c.add(this.txt(px/2,y,m,15,'#4a2f22',{wrap:tw}));if(who)c.add(this.portrait(-w/2+u(22)+pw/2,y,who,1,pw));c.add(this.button(0,h/2-u(34),u(120),u(42),{label:'Got it',style:'btnG',size:16,onTap:fin}))},{onClose:fin,lock:true,keep:true});G.notePend=c};this.time.delayedCall(450,go)}
 
   u(v){return v*G.S}
@@ -61,10 +61,10 @@ class BaseUI extends Phaser.Scene{
   srcHint(k){return k==='plank'?'Chop trees, or trade logs to Oakley':k==='nail'?(G.st.level>=SMITH_UNLOCK?'Hazel\'s request or the Blacksmith':'Hazel\'s daily request'):'Orders and the shipping bin'}
   /* Rob (Dec 17): no "where to get it" text. A short item gets a Go button that takes you there */
   srcGo(k){const st=G.st,U=()=>G.ui,D=(f,d)=>{f.dest=d;return f};if(k==='plank')return lumOpen()&&st.tut>=99?D(()=>U().goLumber(),['lum','lumui']):null;
-    if(k==='nail')return st.level>=SMITH_UNLOCK?()=>U().openSmith('nails'):st.carp&&st.carp.req?()=>U().openCarp():null;
+    if(k==='nail')return st.level>=SMITH_UNLOCK?()=>U().openSmith('nails'):st.carp&&st.carp.req?()=>U().openCarp():/* Hazel has nothing to ask today: a small box over this panel says where nails come from */this===U()&&st.tut>=99?Object.assign(()=>this.openInfo('nail'),{over:1}):null;
     if(k==='mine')return mineOpen()&&this.scene.key!=='mineui'?D(()=>U().goMine(),['mine','mineui']):null;
     if(k&&k.bld)return ()=>U().goBuild(k.bld);return null}
-  goSrc(fn){this.tapGuard();this.closeModal(true);if(this===G.ui){this.time.delayedCall(0,fn);return}
+  goSrc(fn){if(fn.over){fn();return}this.tapGuard();this.closeModal(true);if(this===G.ui){this.time.delayedCall(0,fn);return}
     /* Rob: from the pond, woods or mine go straight to the woods/mine, no stop at the farm */const WK={fishui:'fish',lumui:'lum',mineui:'mine'}[this.scene.key];if(fn.dest&&WK&&!this.leaving){if(this.scene.key===fn.dest[1])return;this.leaving=true;Snd.whoosh(true);this.cameras.main.fadeOut(220,30,20,20);const wc=this.scene.get(WK);wc&&wc.cameras.main.fadeOut(220,30,20,20);this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;/* Rob (Dec 17): mine was black on the next visit: clear the fade before sleeping */this.cameras.main.resetFX();wc&&wc.cameras.main.resetFX();Snd.stopAmb();sm.sleep(WK);sm.sleep(this.scene.key);Snd.weatherAmb('clear');sm.run(fn.dest[0]);sm.run(fn.dest[1])});return}if(this.leave){this.leave();setTimeout(()=>{const u=G.ui;if(u&&u.sys.isActive()&&!u.modal&&!u.leaving)fn()},700)}}
   costList(cost){const st=G.st;return [['iplank','Planks',cost.planks||0,st.lum.planks,this.srcGo('plank')],['inails','Nails',cost.nails||0,st.nails,this.srcGo('nail')],['coin','Gold',cost.gold||0,st.gold,null]].filter(r=>r[2]>0)}
   /* double taps: when a footer button turns into another one (Collect into Bake, Bake into Get), a second tap on the same spot within 0.8 s is ignored, counted from when the new button is on screen. Taps on the same button, or somewhere else, always count */
