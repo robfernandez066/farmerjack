@@ -23,13 +23,15 @@ class PG{
 }
 
 /* ================= ART (procedural pixel art, placeholder for Blender renders) ================= */
+/* How far a finger may slip and still count as a tap or a hold. Pointer positions are in canvas pixels, 2 or 3 to one screen pixel on phones, so a plain number would ask for a steadier hand there. */
+const slip=n=>n*Math.max(1,G.dpr||1);
 /* Rob (Dec 16): taps on buildings, villagers, the bin etc. fired the moment a finger touched them, so starting a camera drag on one opened it.
    On the farm, an object's pointerdown handler now runs on release, only if the finger stayed put (< 12px, < 700ms). Press-and-hold handlers (holdArm) keep their own timing. */
 const TAP_SCENES=new Set(['farm']);
 {const _on=Phaser.GameObjects.GameObject.prototype.on;Phaser.GameObjects.GameObject.prototype.on=function(ev,fn,ctx){
   if(ev==='pointerdown'&&typeof fn==='function'&&this.scene&&this.scene.sys&&TAP_SCENES.has(this.scene.sys.settings.key)&&!/holdArm/.test(fn.toString())){const self=this;
     _on.call(this,'pointerdown',p=>{self.__tp={x:p.x,y:p.y,t:performance.now(),id:p.id}});
-    return _on.call(this,'pointerup',p=>{const d=self.__tp;self.__tp=null;if(!d||d.id!==p.id||Math.hypot(p.x-d.x,p.y-d.y)>12||performance.now()-d.t>700)return;const S=self.scene;if(S&&S.panMoved&&S.panMoved>12)return;fn.call(ctx||self,p)})}
+    return _on.call(this,'pointerup',p=>{const d=self.__tp;self.__tp=null;if(!d||d.id!==p.id||Math.hypot(p.x-d.x,p.y-d.y)>slip(12)||performance.now()-d.t>700)return;const S=self.scene;if(S&&S.panMoved&&S.panMoved>slip(12))return;fn.call(ctx||self,p)})}
   return _on.apply(this,arguments)}}
 const DECOR=[];
 /* trees, rocks and fences cleared since the farm was planned (a building was put on them) leave the farm at once */
