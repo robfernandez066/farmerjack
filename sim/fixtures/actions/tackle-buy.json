@@ -1,6 +1,6 @@
 {
  "case": "tackle-buy",
- "src": "ccdc9eb49f41",
+ "src": "6afa40e01396",
  "pre": "(s) => { Object.assign(s, { level: 6, xp: 0 }); Object.assign(s.fish, { tut: 5, tok, log: { perch: 3, koi: 1 } }); }",
  "steps": [
   {
@@ -29,10 +29,10 @@
      "path": "tackle",
      "after": {
       "own": {
-       "bob_acorn": true
+       "bob_cork": true
       },
       "on": {
-       "bob": "bob_acorn"
+       "bob": "bob_cork"
       }
      }
     }
@@ -51,10 +51,10 @@
      "path": "tackle",
      "after": {
       "own": {
-       "bob_acorn": true
+       "bob_cork": true
       },
       "on": {
-       "bob": "bob_acorn"
+       "bob": "bob_cork"
       }
      }
     }
@@ -73,10 +73,10 @@
      "path": "tackle",
      "after": {
       "own": {
-       "bob_acorn": true
+       "bob_cork": true
       },
       "on": {
-       "bob": "bob_acorn"
+       "bob": "bob_cork"
       }
      }
     }
