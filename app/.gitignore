@@ -1,0 +1,17 @@
+# made by build_app.sh
+node_modules/
+www/
+out/
+android/capacitor-cordova-android-plugins/
+android/app/src/main/assets/
+android/app/src/main/res/xml/config.xml
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# never in the repository
+*.keystore
+*.jks
+*.apk
+*.aab
+.idea/
