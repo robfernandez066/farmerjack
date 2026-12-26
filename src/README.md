@@ -15,14 +15,14 @@
 | 03b_save.js | `FarmSave`: verified saves, copies of the farm, recovery from a damaged save, farm codes, the "not being saved" card |
 | 04_systems.js | Seasons, weather, day/night, festivals, decorations, farmhouse, daily gift, greenhouse, quests, achievements, compost, wagon, loom, `G`, `save()` |
 | 04b_rules.js | Gameplay rules shared with the headless simulator (`sim/`): the state-changing half of planting, watering, harvesting, level-ups, villager orders, shipping bin, land, building placement, Mill bread, Hazel, fishing and woods actions (`act*()` functions). No drawing or sound; gameplay rolls use `grand()` |
-| 04c_goals.js | What the Goals panel shows: reads the house, Hall, quests, land and so on, and never changes anything. Not loaded by the simulator |
+| 04c_goals.js | What the Goals panel and Welcome back show, and what a grey Book button is short of: reads the house, Hall, quests, land and so on, and never changes anything itself. Not loaded by the simulator |
 | 05_farm.js | Boot scene, Farm scene, villager order visits |
 | 05b_pond.js | The stocked farm pond: the fish that swim in it (which ones: `pondShown` in 04b_rules.js) |
 | 06_guides.js | Post-tutorial hint guides (GUIDES engine) |
 | 07_baseui.js | BaseUI: shared HUD, popups, buttons, guide drawing |
 | 08_ui.js | UI scene: farm HUD and every farm menu |
 | 08b_book.js | The Book: tray of production building cards (collect, make again, go to the building) |
-| 08c_goals.js | The goal button under the level shield and its panel: Now, Later and Help (the help texts are the table `HELP`) |
+| 08c_goals.js | The goal button under the level shield and its panel: Now, Later and Help (the help texts are the table `HELP`); the Welcome back panel (`showRecap`) |
 | 09b_mail.js | Dash the mail carrier: the mailbox painted on the farmhouse, his walk, and the letter panel |
 | 09c_tatters.js | Tatters the scarecrow: his weather post by day, his hops round the farm at night |
 | 09e_own_orders.js | Orders of the new villagers (Dash, Tatters, Lark, Quill): the bubble over them where they are, or at the order stand |
