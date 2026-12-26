@@ -29,6 +29,8 @@ npm run browser:saves                # re-make fixtures/saves/post-tutorial.json
 npm run browser:capture              # re-capture fixtures/actions/*.json (only before a refactor!)
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
 npm run browser:saves-roundtrip      # headless saves after 3 days of play load in the real game unchanged, and back
+npm run browser:tutorial-resume      # closes and reopens the game at every moment of the tutorial and plays each one to the end
+npm run browser:save-recovery        # damaged, missing and newer saves, a full device, farm codes, copies, a second window, a changed clock
 npm run browser:saves-roundtrip-3a   # saves with Phase 3A progress (boosts, journal claims, half-done board, shop buys/sales, today's wish) load both ways, repeats stay refused, next day rolls over the same
 npm run browser:saves-roundtrip-3d   # the same for Phase 3D progress (wagon, mine, pick, jewelry, Museum)
 npm run browser:saves-roundtrip-landmarks   # saves at every stage of a town landmark (offered, collecting, building, ready, done) load both ways, go on the same, and are the same ten days later
@@ -98,7 +100,7 @@ Unit tests (`npm test`), browser parity (`npm run browser:check`), determinism (
 
 - **One source of rules.** Tables and functions come from `src/js` at load time. The simulator must never copy a formula, cost, reward or table. Code in `sim/` may only decide *what a player does*, *when*, and *what to measure*.
 - **Exports are discovered, not listed.** The loader finds top-level declarations in the loaded files and keeps the ones that really exist, so new game functions appear in `api` automatically. If core names disappear or the `{ }` wrapper changes, it fails loudly.
-- **Files loaded:** `00_config`, `01_art` (farm layout data only), `03_state`, `04_systems`, `04b_rules`. Scene files (`05`+) need Phaser.
+- **Files loaded:** `00_config`, `01_art` (farm layout data only), `03_state`, `03b_save`, `04_systems`, `04b_rules`. Scene files (`05`+) need Phaser.
 - **Same functions in both.** The scenes call the `act*` rules and only animate the result; the simulator calls the same rules. `test/parity.test.js` proves it case by case against the real game (below).
 - **UI and sound calls** made by rules go to recording stand-ins (`sim.log`), never run.
 

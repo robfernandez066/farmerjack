@@ -1,7 +1,7 @@
 {
  "case": "mill-cancel",
- "src": "20d883dc600a",
- "pre": "(s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 1; }",
+ "src": "f4e9fa5abdc6",
+ "pre": "(s) => { Object.assign(s.fish, { sta: 200 }); Object.assign(s.lum, { en: 200 }); /* full: the clock moves back and forth in the steps, which would refill 0.8 s of it */ Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 1; }",
  "setup": "st.mill.q=[9e15];st.mill.first0=750000",
  "steps": [
   {
@@ -11,10 +11,16 @@
    "wait": 600
   },
   {
+   "eval": "__fjClock.add(-800)"
+  },
+  {
    "eval": "(()=>{const f=c=>(c.list||[]).flatMap(b=>[...(b.style==='btnQ'&&b.icon?[b]:[]),...f(b)]);return f(__G.ui.modal)})()[0].onTap()"
   },
   {
    "wait": 600
+  },
+  {
+   "eval": "__fjClock.add(800)"
   },
   {
    "click": "Cancel it"
@@ -38,7 +44,7 @@
     {
      "path": "seen",
      "before": 0,
-     "after": 1803909600000
+     "after": 1803909599200
     }
    ],
    "errors": []
@@ -58,7 +64,7 @@
     {
      "path": "seen",
      "before": 0,
-     "after": 1803909600000
+     "after": 1803909599200
     }
    ],
    "errors": []
@@ -78,7 +84,7 @@
     {
      "path": "seen",
      "before": 0,
-     "after": 1803909600000
+     "after": 1803909599200
     }
    ],
    "errors": []

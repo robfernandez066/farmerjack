@@ -32,7 +32,6 @@ function lookPaint(sc,k){const tex=sc.textures.get(k);if(!tex||!tex.__look)retur
 function lookInit(sc){Object.entries(LOOK_SHEETS).forEach(([k,S])=>{if(!sc.textures.exists(k)||sc.textures.get(k).__look)return;const src=sc.textures.get(k).getSourceImage(),W=src.width,H=src.height;sc.textures.renameTexture(k,k+'_src');
   const t=sc.textures.createCanvas(k,W,H);t.__look=1;let n=0;for(let y=0;y+S.fh<=H;y+=S.fh)for(let x=0;x+S.fw<=W;x+=S.fw)t.add(n++,0,x,y,S.fw,S.fh)});lookApply(sc)}
 function lookApply(sc){Object.keys(LOOK_SHEETS).forEach(k=>lookPaint(sc,k))}
-(()=>{try{const h=location.hash||'';if(h.startsWith('#fjimport=')){const raw=decodeURIComponent(h.slice(10));JSON.parse(raw);if(!localStorage.getItem(KEY))localStorage.setItem(KEY,raw);history.replaceState(null,'',location.pathname+location.search)}}catch(e){}})();
 /* Phaser listens for touch, mouse and keys on the whole window, so a tap on a page element over the canvas also presses the game button
    under it. Every page card that takes taps goes through this. */
 function domShield(d){for(const t of ['touchstart','touchmove','touchend','touchcancel','mousedown','mousemove','mouseup','pointerdown','pointermove','pointerup','pointercancel','wheel','keydown','keyup'])d.addEventListener(t,e=>e.stopPropagation(),{passive:true})}
@@ -40,13 +39,18 @@ function fjUpdCheck(){if(FJ_BUILD.startsWith('__')||!/^https?:/.test(location.pr
   fetch(new URL('version.json?t='+Date.now(),location.href.split(/[?#]/)[0])/* beside this page, whatever its base address is */,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v===FJ_BUILD||document.getElementById('fjupd'))return;
     const d=document.createElement('div');d.id='fjupd';d.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:98;background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:10px 12px;display:flex;gap:12px;align-items:center;font:20px Tiny5,VT323,monospace;color:#4a2f22;box-shadow:0 4px 0 #3d2b2e';
     d.innerHTML='<span>Update ready!</span><button style="font:inherit;background:#8fdc5f;color:#24401a;border:3px solid #3d2b2e;border-radius:8px;padding:6px 14px">Restart</button><span style="cursor:pointer;padding:0 4px">x</span>';
-    d.children[1].onclick=()=>{try{save()}catch(e){}location.reload()};d.children[2].onclick=()=>d.remove();domShield(d);document.body.appendChild(d)}).catch(()=>{})}
+    d.children[1].onclick=()=>{save();/* unsaved play would be lost */if(FarmSave.failing()){d.remove();FarmSave.warn();return}location.reload()};d.children[2].onclick=()=>d.remove();domShield(d);document.body.appendChild(d)}).catch(()=>{})}
 setTimeout(fjUpdCheck,8000);setInterval(fjUpdCheck,180000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fjUpdCheck,1500)});
 function fresh(){return{v:2,px:1,sd0:dayIdx(),made:{},gold:0,xp:0,level:1,toff:0,dev:{adSkip:false,packs:false},seeds:{wheat:6,carrot:0,turnip:0,pumpkin:0,strawberry:0},items:{turnip:0,carrot:0,wheat:0,bread:0,pumpkin:0,strawberry:0,jam:0,preserve:0,egg:0,custard:0,stew:0,pie:0},friend:{},deco:[],nails:0,coop:freshCoop(),mill:freshMill(),carp:freshCarp(),shop:{day:'',ads:0,own:{}},seen:0,smith:freshSmith(),kitch:freshKitch(),plots:INIT_PLOTS.map(([c,r])=>({c,r,crop:null,w:false,t:0})),exp:0,tut:1,cam:false,order:null,nextOrder:0,music:true,zoom:1,vis:0,fish:freshFish(),lum:freshLum()}}
 function freshFish(toff=0){return{sta:EN_FIRST,t:Date.now()+toff,rod:0,tok:0,bag:{},log:{},pity:0,bait:0,boost:{green:0,lucky:0,friendly:0,quick:0},day:'',adUsed:false,deal:'green',autoOn:false,force:null,autoWin:false,tut:0}}
-function loadState(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!s||s.v!==2)s=fresh();if(!s.px){(s.plots||[]).forEach(p=>p.c--);s.px=1} /* Rob: plots shifted 1 col left to line up with the fence */
-  if(s.tut>=1&&s.tut<=11){const f=fresh();f.music=s.music;s=f}
-  if(s.tut>=12&&s.tut<99){s.tut=!s.cam?12:(s.exp===0?13:15);if(s.tut===13&&s.gold<EXPANSIONS[0].cost)s.gold=EXPANSIONS[0].cost}
+function loadState(){return farmMigrate(FarmSave.load()||fresh())}
+/* brings a farm from any earlier version up to date; every farm passes through here, also one from a farm code or a copy */
+function farmMigrate(s){if(!Number.isFinite(s.gold))s.gold=0;if(!s.px){(s.plots||[]).forEach(p=>p.c--);s.px=1} /* Rob: plots shifted 1 col left to line up with the fence */
+  if(s.tut>=1&&s.tut<=11){const f=fresh();f.music=s.music;/* the farmer picked and the sound levels stay */['look','vol','sfx'].forEach(k=>{if(s[k]!=null)f[k]=s[k]});s=f}
+  /* Step 16 (the first wheat goes to the bin) comes before the villager and level 2, so it is resumed as it is. A farm at the later steps but still at level 1 was
+     put there by a load that took 16 for one of them: it goes back to the sale. */
+  if(s.tut===16||(s.tut>=12&&s.tut<99&&s.level<2)){s.tut=16;s.cam=false}
+  else if(s.tut>=12&&s.tut<99){s.tut=!s.cam?12:(s.exp===0?13:15);if(s.tut===13&&s.gold<EXPANSIONS[0].cost)s.gold=EXPANSIONS[0].cost}
   if(!s.mill)s.mill=freshMill();if(!s.carp)s.carp=freshCarp();if(s.carp.req&&s.carp.req.lines.some(l=>l.k!=='item'))s.carp.req=null;if(s.nails==null)s.nails=0;if(s.items.bread==null)s.items.bread=0;Object.keys(CROPS).forEach(k=>{if(s.items[k]==null)s.items[k]=0;if(s.seeds[k]==null)s.seeds[k]=0});if(s.mill.lv==null)s.mill.lv=0;
   if(s.tackle){const T=s.tackle={own:{},on:{},...s.tackle},was=k=>TACKLE_WAS[k]||k;T.own=Object.fromEntries(Object.keys(T.own).map(k=>[was(k),true]));Object.keys(T.on).forEach(x=>T.on[x]=was(T.on[x]))}
   if(!s.shop)s.shop={day:'',ads:0,own:{}};if(!s.shop.own)s.shop.own={};if(!s.smith)s.smith=freshSmith();if(!s.kitch)s.kitch=freshKitch();if(!s.coop)s.coop=freshCoop();if(!s.friend)s.friend={};if(s.level>1&&s.xp<xpFor(s.level))s.xp=xpFor(s.level);if(!s.deco)s.deco=[];if(!s.barn)s.barn=freshBarn();['custard','stew','pie','cheese','butter','cornbread','bpie','muffin','soap','mocha','cocoacake','vpud','bouquet'].forEach(k=>{if(s.kitch.out[k]==null)s.kitch.out[k]=0});['jam','preserve','egg','custard','stew','pie','milk','cheese','butter','honey','honeycake','apple','peach','cornbread','bpie','muffin','truffle','soap','wool','cloth','rug','sweater','coffee','cocoa','vanilla','orchid','mocha','cocoacake','vpud','bouquet'].forEach(k=>{if(s.items[k]==null)s.items[k]=0});if(s.kitch&&s.kitch.out&&s.kitch.out.honeycake==null)s.kitch.out.honeycake=0;if(!s.fish)s.fish=freshFish(s.toff||0);if(!s.lum)s.lum=freshLum(s.toff||0);if(!Number.isFinite(s.lum.planks))s.lum.planks=0;/* saves from the old Mill build panel can hold null planks (NaN); null nails are reset to 0 above */['bag','log'].forEach(b=>Object.keys(s.fish[b]).forEach(k=>{if(!FISH[k])delete s.fish[b][k]}));
@@ -355,12 +359,14 @@ const MINE_UP={pick:{icon:'hudPick',name:l=>PICKS[l].name,next:l=>`${PICKS[l].na
   sift:{icon:'icSifter',name:l=>l?'Sifter '+l:'Sifter',next:l=>`Level ${l}: more gems`,eff:()=>'More gems',cost:l=>SIFTS[l]}};
 const mineLv=k=>((G.st.mine||{})[k])||0,menMax=()=>MEN_MAX+LAMP_EN*mineLv('lamp');
 function mineSt(){const st=G.st;if(!st.mine)st.mine={en:EN_FIRST,t:now(),day:'',adUsed:false,pick:0,hits:0,rock:null,tot:0,met:0};return st.mine}
-function mineEn(){const m=mineSt(),tn=now();const mx=menMax();if(m.en<mx)m.en=Math.min(mx,m.en+(tn-m.t)/MEN_MS);m.t=tn;return m.en}
+/* what refills by the clock: the time since t. A clock that was moved back gives none, and never takes any away; below 0 is left over from before that rule */
+const since=t=>Math.max(0,now()-t);
+function mineEn(){const m=mineSt(),tn=now();const mx=menMax();if(m.en<mx)m.en=Math.min(mx,Math.max(0,m.en)+since(m.t)/MEN_MS);m.t=tn;return m.en}
 function mineDaily(){const m=mineSt(),k=dayKey();if(m.day===k)return false;m.day=k;m.adUsed=false;save();return true}
 function mineRoll(){const m=mineSt(),b=1+.5*m.pick,ws=MROCKS.map(r=>r.k==='stone'||r.k==='copper'?r.w:(r.w+(r.k==='gem'?mineLv('sift'):0))*b),tot=ws.reduce((a,x)=>a+x,0);let r=grand()*tot;for(let i=0;i<MROCKS.length;i++){r-=ws[i];if(r<0)return MROCKS[i].k}return 'stone'}
 function mineDrop(k){const m=mineSt();if(k==='stone')return {gold:8,xp:2};if(k==='gem'){let r=grand()*100,g=GEMS[0][0];for(const [id,w] of GEMS){r-=w;if(r<0){g=id;break}}return {item:g,n:1,xp:25}}const R=MROCKS.find(x=>x.k===k);return {item:R.drop,n:1+(grand()<.4?1:0)+(m.pick>=2?1:0),xp:k==='gold'?14:k==='iron'?9:6}}
 const mineOpen=()=>G.st.level>=MINE_UNLOCK;
-function lumEn(){const l=G.st.lum,tn=now();if(l.en<EN_MAX)l.en=Math.min(EN_MAX,l.en+(tn-l.t)/enMs());l.t=tn;return l.en}
+function lumEn(){const l=G.st.lum,tn=now();if(l.en<EN_MAX)l.en=Math.min(EN_MAX,Math.max(0,l.en)+since(l.t)/enMs());l.t=tn;return l.en}
 function lumDaily(){const l=G.st.lum,k=dayKey();if(l.day===k)return false;l.day=k;l.adUsed=false;save();return true}
 function rollFell(){const l=G.st.lum,ax=AXES[l.axe],glow=l.glow;const logs=glow?10:ax.lmin+Math.floor(grand()*(ax.lmax-ax.lmin+1));const plank=glow||l.first||l.force||grand()<ax.plank+jb('crystal_pike')+pb('plank');return{logs,plank:plank?1:0,first:l.first,glow}}
 // ---- fishing helpers ----
@@ -371,6 +377,6 @@ const studyN=row=>(((G.st&&G.st.study)||{}).n||{})[row]||0,studyRun=()=>{const r
 const fb=k=>((G.st&&G.st.fish&&G.st.fish.boost[k])||0)+Object.keys(STUDY).reduce((a,r)=>STUDY[r].boost===k?a+studyN(r)/2:a,0);
 const growMul=k=>(1-.04*fb('green')-toolV('can')-jb('minnow')-pb('grow')-(['rain','storm'].includes(weather())?jb('stormscale'):0)-(isNight()?jb('glowfin'):0)-(isMorn()?jb('mistfin'):0))*(k&&inSeason(k)?SEASON_FAST:1);
 const fishMax=()=>RODS[G.st.fish.rod].max;
-function fishSta(){const f=G.st.fish,tn=now();if(f.sta<fishMax())f.sta=Math.min(fishMax(),f.sta+(tn-f.t)/staMs());f.t=tn;return f.sta}
+function fishSta(){const f=G.st.fish,tn=now();if(f.sta<fishMax())f.sta=Math.min(fishMax(),Math.max(0,f.sta)+since(f.t)/staMs());f.t=tn;return f.sta}
 const ETFMT=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
 const dayKey=()=>ETFMT.format(new Date(now()));
