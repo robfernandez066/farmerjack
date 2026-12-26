@@ -24,7 +24,7 @@ const play = (days, land, set) => {
 const sound = (r) => { assert.deepStrictEqual(r.violations, []); assert.ok(r.reload); assert.strictEqual(r.economy.unbooked, 0); };
 
 test('landmarks are a trial: named runs only, never in all or approved, settings checked', () => {
-  assert.deepStrictEqual(TRIAL, ['landmark']); assert.ok(!SYSTEMS.includes('landmark') && !APPROVED.includes('landmark'));
+  assert.deepStrictEqual(TRIAL, ['landmark', 'travel']); assert.ok(TRIAL.every((k) => !SYSTEMS.includes(k) && !APPROVED.includes(k)));
   assert.ok(!parseSystems('all,approved').includes('landmark')); assert.ok(parseSystems('approved,landmark').includes('landmark'));
   const f = loadSystems('engaged-casual'), bad = (x) => () => checkSystems({ ...f, trial: { landmark: { ...f.trial.landmark, ...x } } }, 'engaged-casual');
   assert.throws(bad({ visitChance: 2 }), /landmark\.visitChance/); assert.throws(bad({ early: 1 }), /landmark\.early/); assert.throws(bad({ goldReserve: -1 }), /landmark\.goldReserve/);

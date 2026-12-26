@@ -17,8 +17,9 @@ const SYSTEMS = ['boosts', 'journal', 'board', 'shop', 'well', 'fest', 'pet', 'c
   'wagon', 'mine', 'jewel', 'museum', 'nailAd', 'hall', 'land', 'drive', 'wings', 'study', 'pond'];
 /* What only a paying player does (settings under `payer`). Never part of 'all' or 'approved': the baseline is a free player. */
 const PAYER = ['pouch'];
-/* Settings under `trial`: only in runs that name it, never part of 'all' or 'approved'. landmark: in the game since Dec 25; it joins SYSTEMS with the next approved baseline. */
-const TRIAL = ['landmark'];
+/* Settings under `trial`: only in runs that name it, never part of 'all' or 'approved'. landmark: in the game since Dec 25; it joins SYSTEMS with the next approved baseline.
+   travel: fishing in Willow River and Misty Lake once they open; without it the players never leave the Lily Pond, as in every baseline so far. */
+const TRIAL = ['landmark', 'travel'];
 const BOOST_KEYS = ['green', 'lucky', 'friendly', 'quick'];
 /* Baselines (Rob, Dec 20):
    - 'none' stays the historical regression baseline (Phase 2B / PR 7 player).
@@ -92,6 +93,7 @@ function checkSystems(f, id) {
   { const y = S.study || {}; if (!['cheapest', 'row'].includes(y.pick)) errs.push(`systems ${id}: study.pick must be cheapest or row`); if (!(Array.isArray(y.order) && [...y.order].sort().join() === 'crops,harvest,orders')) errs.push(`systems ${id}: study.order must list crops, harvest, orders`); }
   nn('drive', 'goldReserve', 'extraPerWeek');
   { const t = (f.trial || {}).landmark || {}; if (!p01(t.visitChance)) errs.push(`systems ${id}: landmark.visitChance must be 0..1`); if (typeof t.early !== 'boolean') errs.push(`systems ${id}: landmark.early must be true or false`); if (!(Number.isInteger(t.goldReserve) && t.goldReserve >= 0)) errs.push(`systems ${id}: landmark.goldReserve must be a whole number >= 0`); }
+  if (!p01(((f.trial || {}).travel || {}).visitChance)) errs.push(`systems ${id}: travel.visitChance must be 0..1`);
   nn('pond', 'tokenReserve', 'kindsPerVisit', 'mountsPerVisit'); tf('pond', 'afterGear');
   require('./config').scanSettings(f, `systems ${id}`, errs);
   if (errs.length) throw new Error(errs.join('\n'));

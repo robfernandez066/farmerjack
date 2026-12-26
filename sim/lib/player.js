@@ -79,10 +79,12 @@ const SRC = (rule) => rule.replace(/^act/, '');
  * @param {function} [o.onAction]   called after every rule the player runs: (rule, result, activeMin, simulation) (calibration counts)
  * @param {object}  [o.systems]     Phase 3A systems this player uses, id -> that profile's settings (lib/systems.js
  *                                  systemsFor). Empty = none, the historical (Phase 2B / PR 7) player: no extra rolls.
+ * @param {string}  [o.build]       'public' = the game as players get it: no ads, no purchases (lib/loader.js)
+ * @param {boolean} [o.record]      adds `daily` (the farm at the end of every day) and reloads the save once a week; changes no choice or roll
  * @returns {object} plain JSON: metrics, milestones, economy, shortages, upgrades, time, end state, violations, deadlocks
  */
-function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startSave(), onAction = null, systems = {} }) {
-  const s = new Simulation({ seed, start: from.start, save: from.save });
+function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startSave(), onAction = null, systems = {}, build = 'dev', record = false }) {
+  const s = new Simulation({ seed, start: from.start, save: from.save, build });
   const a = s.api, cost = P.actionCost, dec = P.decisions, sk = P.skill;
   const st = () => s.st;
   const me = createStreams(`${seed}:player:${P.id}`).gameplay.random;
@@ -105,6 +107,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const sys = systems || {}; // Phase 3A: only the systems listed here are used (each with this profile's settings)
   let commSeen = ''; // Phase 3B: the day the player last saw Mabel's commission
   let wagSeen = -1; // Phase 3D: the wagon visit (wagon.n) whose crates the player has looked at
+  const goodsIn = {}, goodsOut = {}, dailyRec = [], reloads = []; // only with record
   const tally = {}; // Phase 3A counts (boost ranks bought, journal claims, boards done, wishes, shop buys/sales)
   const gold0 = s.st.gold;
   let played = tutMin * MIN; // active play including the (assumed) tutorial
@@ -139,8 +142,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   /* Finishing something already started (reel, falling tree, level-up): always runs; time past the budget is overrun. */
   function must(rule, secs, ...args) { return run(rule, secs, args); }
   function run(rule, secs, args) {
-    const S0 = st(), g = S0.gold, x = S0.xp, pl = S0.lum.planks, nl = S0.nails;
+    const S0 = st(), g = S0.gold, x = S0.xp, pl = S0.lum.planks, nl = S0.nails, it0 = record ? { ...S0.items } : null;
     const r = s.do(rule, ...args);
+    if (it0) { const it = st().items; for (const k of new Set([...Object.keys(it0), ...Object.keys(it)])) { const d = (it[k] || 0) - (it0[k] || 0); add(d > 0 ? goodsIn : goodsOut, k, Math.abs(d)); } }
     spend(secs);
     if (budget < 0) overrun = Math.max(overrun, -budget);
     book(rule, args, r, st().gold - g);
@@ -660,6 +664,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     area = 'fishing';
     if (cost.screenChangeSeconds * 2 + cost.fishingCastSeconds > budget) return;
     spend(cost.screenChangeSeconds);
+    travel();
     if (sys.boosts || sys.journal) s.do('fishDaily'); // opening the pond starts its day (today's boost deal), as FishUI.enter does
     for (;;) {
       const c = go('actCast', cost.fishingCastSeconds);
@@ -685,6 +690,14 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     monger();
     stockPond();
     spend(Math.min(cost.screenChangeSeconds, Math.max(0, budget / SEC)));
+  }
+
+  /* The other fishing spots (trial): to the newest open one where a kind still missing can bite now, else to the newest open one. The
+     spot is st.fish.loc, set by the Travel button (10_fishing.js FishUI.travel), which goes round the open spots one tap at a time. */
+  function travel() {
+    if (!sys.travel || !chance(sys.travel.visitChance)) return;
+    const f = st().fish, open = a.LOCS.filter(a.locOk).reverse(), to = open.find((L) => a.locKs(L).some((k) => !(f.log[k] > 0) && a.fishCond(k))) || open[0];
+    while (a.fishLoc() !== to && budget > (cost.tapSeconds + cost.fishingCastSeconds) * SEC) { f.loc = a.nextLoc(a.fishLoc()); spend(cost.tapSeconds); mark(`travel_${f.loc}`); }
   }
 
   function woods() {
@@ -1352,9 +1365,18 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     ...['tree_apple', 'tree_peach'].flatMap((k) => pieces('fruit', k)).map((o) => Math.max(o.f, o.p + a.FT_FULL) + a.FT_MS),
     ...(maker('wool') ? st().barn.sheep.filter((t) => t > 0) : []), ...['loom', 'tailor'].flatMap((k) => pieces('sheep', k)).flatMap((o) => (o.q || []).map((q) => q.t)),
   ].filter((t) => t > s.now);
+  /* One line per played day, written after its last session (record). Goods, gold and materials are running totals. */
+  const recordDay = (d) => {
+    const S = st(), sum = (o) => Object.values(o).reduce((x, y) => x + y, 0);
+    dailyRec.push({ day: d, activeMin: +(played / MIN).toFixed(1), level: S.level, xp: sum(res.xp), gold: S.gold, earned: sum(earned), spent: sum(spent), nails: S.nails, nailsEarned: sum(res.nails), planks: S.lum.planks, planksEarned: sum(res.planks),
+      tokens: S.fish.tok, farmhouse: homeTier(), hall: S.hall ? Object.keys(S.hall.done || {}).length : 0, land: (S.land || []).length, studies: tally.studies || 0, landmarks: Object.keys((S.landmark || {}).done || {}).length,
+      hallGold: spent['Grange Hall'] || 0, landGold: spent['new land'] || 0, driveGold: spent['Harvest Drive'] || 0, landmarkGold: spent.landmarks || 0,
+      short: blockedBy ? { id: blockedBy.id, miss: Object.fromEntries(Object.entries(blockedBy.miss).filter(([, n]) => n > 0)) } : null, stock: { ...S.items }, goodsIn: { ...goodsIn }, goodsOut: { ...goodsOut } });
+    if (d % 7 === 0) reloads.push({ day: d, ok: s.checkReload() });
+  };
   const daily = {}; // day -> {xp, gold, playedMin}: deadlock detection
   const sessions = [];
-  for (const sl of slots) {
+  for (const [i, sl] of slots.entries()) {
     if (sl.t > s.now) s.advanceTo(sl.t);
     budget = sl.min * MIN; overrun = 0; out = false; blockedBy = null; once.clear();
     const d = dayOf(s.now);
@@ -1381,6 +1403,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (blockedBy) for (const [res, n] of Object.entries(blockedBy.miss)) if (n > 0) { add(shortSessions, res, 1); add(shortMin, res, usedMin); }
     const D = (daily[d] = daily[d] || { xp: 0, gold: 0, playedMin: 0 });
     D.xp += S.xp - x0; D.gold += Math.max(0, S.gold - g0); D.playedMin += usedMin;
+    if (record && (i === slots.length - 1 || dayOf(slots[i + 1].t) !== dayOf(sl.t))) recordDay(dayOf(sl.t));
     if (keepLog) log.push(`day ${d} ${new Date(sl.t).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })} ET  ${sl.min} min (used ${usedMin.toFixed(1)}): level ${l0}->${S.level}, gold ${g0}->${S.gold}, plots ${S.plots.length}, planks ${S.lum.planks}, nails ${S.nails}${blockedBy ? `, next ${blockedBy.id} short ${Object.entries(blockedBy.miss).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(', ')}` : ''}`);
   }
 
@@ -1536,6 +1559,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     metrics.landmarkGold = spent.landmarks || 0;
   }
   if (sys.pond) Object.assign(metrics, { pondKinds: tally.pondKinds || 0, pondTokens: tally.pondTokens || 0, mounts: tally.mounts || 0, mountTokens: tally.mountTokens || 0, fishTokensLeft: S.fish.tok, pondFullDay: m('pondFull', 'day') });
+  if (sys.travel) Object.assign(metrics, { riverDay: m('travel_river', 'day'), lakeDay: m('travel_lake', 'day'), fishKinds: Object.keys(a.FISH).filter((k) => S.fish.log[k] > 0).length, fishTokensLeft: S.fish.tok });
   if (sys.land) {
     metrics.landParcels = (S.land || []).length;
     a.LAND.forEach((_, i) => { metrics[`land${i + 1}Day`] = m(`land${i + 1}`, 'day'); });
@@ -1559,6 +1583,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     sessions: { count: sessions.length, budgetMin: +sessions.reduce((x, y) => x + y.budgetMin, 0).toFixed(2), usedMin: +sessions.reduce((x, y) => x + y.usedMin, 0).toFixed(2), maxOverrunSec: metrics.sessionOverrunMaxSec },
     end: { level: S.level, xp: S.xp, gold: S.gold, plots: S.plots.length, mill: !!S.mill.built, coop: built('coop'), barn: built('barn'), kitchen: built('kitch'), creamery: !!cream(), farmhouseTier: homeTier(), nails: S.nails, planks: S.lum.planks, fishCaught: Object.values(S.fish.log).reduce((x, y) => x + y, 0) },
     draws: s.rng.gameplay.draws,
+    ...(record ? { daily: dailyRec, reloads } : {}),
     log,
   };
 }
