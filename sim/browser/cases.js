@@ -571,7 +571,7 @@ Object.assign(CASES, {
   },
   'town-sell-wanted': {
     pre: TOWN_PRE, setup: `${TOWN0()};${TOWN_ITEMS}`,
-    steps: [{ eval: `__G.ui.openMarket()` }, { wait: 300 }, { eval: TAP('/^Sell\\d+$/') }],
+    steps: [{ eval: `__G.ui.openMarket()` }, { wait: 300 }, { eval: TAP('/^Sell *\\d+/') }],
   },
   'mayor-greet': {
     pre: (s) => { TOWN_PRE(s); s.gdone = { ...(s.gdone || {}), mayor: 1 }; }, // her hint is done, so its timing is not part of the case
