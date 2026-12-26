@@ -66,7 +66,7 @@ class Player {
   }
   async close() { // like a player: the green button of an announcement, else the X
     for (let i = 0; i < 8 && await this.ev('!!__eyes.panel()'); i++) {
-      const all = await this.ev("__eyes.buttons('')"), b = all.find((q) => /^(Continue|Got it|Let's go|Thanks|Nice|Yay|Done)/.test(q.t)) || all.filter((q) => !q.t && q.x > W * 0.7).sort((a, c) => a.y - c.y)[0];
+      const all = await this.ev("__eyes.buttons('')"), b = all.find((q) => /^(Continue|Got it|Let's go|Close|Thanks|Nice|Yay|Done)/.test(q.t)) || all.filter((q) => !q.t && q.x > W * 0.7).sort((a, c) => a.y - c.y)[0];
       await this.tap(b ? [b.x, b.y] : [W / 2, 60], 700); // the game ignores taps for a moment after a panel closes
     }
     this.must(!await this.ev('!!__eyes.panel()'), 'a panel does not close:', await this.ev('__eyes.panel()'));
