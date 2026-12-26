@@ -6,9 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="FarmerJack"><meta name="theme-color" content="#2e4a2c">
 <link rel="apple-touch-icon" href="sprites/app/icon180.png?v=2"><link rel="icon" sizes="32x32" href="sprites/app/icon32.png?v=2"><link rel="icon" sizes="192x192" href="sprites/app/icon192.png?v=2"><link rel="manifest" href="sprites/app/manifest.json?v=2">
 <meta name="claude:search" content="FarmerJack is a cozy pixel-art farming game for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preload" as="image" href="sprites/v45/welcome.webp" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="sprites/fonts/tiny5.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="sprites/fonts/vt323.woff2" crossorigin>
 <style>
+/* our own copies (licenses.txt), so the game starts without asking another server and the text is right offline */
+@font-face{font-family:'Tiny5';font-display:swap;src:url(sprites/fonts/tiny5.woff2) format('woff2')}
+@font-face{font-family:'VT323';font-display:swap;src:url(sprites/fonts/vt323.woff2) format('woff2')}
 #g,#g canvas{touch-action:none;-webkit-touch-callout:none;-ms-touch-action:none}html,body{margin:0;height:100%;background:#2e4a2c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #g{position:fixed;inset:0}
 #g canvas{display:block}
@@ -90,8 +93,6 @@ const Welcome=(()=>{
     ready(fn){onStart=fn;el.classList.add('ready')}};
 })();
 </script>
-<!-- the fonts come after the welcome screen, so a slow font server can't hold back the picture; the scripts below still wait for them -->
-<link href="https://fonts.googleapis.com/css2?family=Tiny5&family=VT323&display=swap" rel="stylesheet">
 <script src="phaser.min.js"></script>
 <script src="sprites/fishing_maps/fishing_maps.js"></script>
 <script>/*@@GAME_JS@@*/</script>
