@@ -166,3 +166,35 @@ test('the Mayor: between two landmarks she waits for the welcome, the week of re
   s.st.study.n.crops--; s.advance(1000); still('a new study came with an update'); s.st.study.n.crops++; s.sync();
   assert.strictEqual(a.lmNews(), true); assert.strictEqual(s.do('actLandmarkTold').id, 'band'); still('said once');
 });
+
+/* new content (a later line in LM_GATES) and what a farm already has: Rob, Dec 25 */
+test('once available it stays available: a later condition holds back only what the farm has not reached', () => {
+  const later = (s) => { s.api.LM_GATES.push(['new', () => false]); s.sync(); };
+  const s = farm({ land: 6 }), a = s.api;
+  assert.strictEqual(s.do('actLandmarkOpen').id, 'clock'); refused(s, 'none', 'actLandmarkOpen');
+  assert.deepStrictEqual(json(s.st.landmark), { id: null, need: null, g: {}, end: 0, done: {}, open: 'clock' });
+  later(s); assert.strictEqual(offer(s), 'clock');
+  s.st.land = a.LAND.map((p) => p.id); s.sync(); quiet(s, 'on offer in her panel, but she does not announce it while something waits');
+  const t = reload(s); later(t); assert.strictEqual(offer(t), 'clock', 'after a reload too');
+  // taken back untouched: still available. Finished: the next one was never available, so it waits
+  const r = start(s); assert.ok(s.do('actUnplaceDeco', r).ok); assert.strictEqual(offer(s), 'clock');
+  build(s); s.advance(30 * DAY); assert.strictEqual(offer(s), null); refused(s, 'none', 'actLandmarkOpen'); refused(s, 'locked', 'actPlaceDeco', 'lm_band', ...spot(s, 'lm_band'));
+  a.LM_GATES.pop(); assert.strictEqual(offer(s), 'band');
+  // a farm that was not there yet when the condition came
+  const u = farm({ land: 5 }); refused(u, 'none', 'actLandmarkOpen'); later(u); u.st.land = a.LAND.map((p) => p.id); u.sync(); assert.strictEqual(offer(u), null);
+});
+
+test('available does not skip the rest, nor a second one at a time', () => {
+  const s = farm(), a = s.api; assert.ok(s.do('actLandmarkOpen').ok); build(s);
+  assert.strictEqual(offer(s), null); refused(s, 'none', 'actLandmarkOpen'); s.advance(7 * DAY - 1000); refused(s, 'none', 'actLandmarkOpen'); s.advance(1000);
+  assert.strictEqual(s.do('actLandmarkOpen').id, 'band'); s.st.landmark.since = s.now; s.sync(); assert.deepStrictEqual(json(a.lmWaits()), ['rest']); assert.strictEqual(offer(s), null);
+  s.advance(7 * DAY); start(s); assert.strictEqual(offer(s), null); refused(s, 'none', 'actLandmarkOpen');
+});
+
+test('farms from before this was remembered: one the Mayor announced counts as available, the others are remembered on opening', () => {
+  const s = farm(); assert.ok(s.do('actLandmarkTold').ok); assert.ok(!('open' in s.st.landmark)); s.api.LM_GATES.push(['new', () => false]); s.sync();
+  assert.strictEqual(offer(s), 'clock'); assert.strictEqual(s.do('actLandmarkOpen').id, 'clock'); assert.strictEqual(s.st.landmark.told, 'clock');
+  // under way, or done: nothing about it changes
+  const t = farm(); start(t); fill(t, 'gold'); const m = json(t.st.landmark); assert.ok(!('open' in m)); refused(t, 'none', 'actLandmarkOpen'); assert.deepStrictEqual(json(reload(t).st.landmark), m);
+  fill(t); t.advance(3 * DAY); assert.ok(t.do('actLandmarkDone').ok); t.advance(7 * DAY); assert.strictEqual(t.do('actLandmarkOpen').id, 'band'); assert.ok(t.st.landmark.done.clock);
+});

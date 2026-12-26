@@ -1,7 +1,8 @@
 'use strict';
 /* Save compatibility for the town landmarks, both directions, on the current game code (same method as save-roundtrip-3d.js).
    The farm comes from the Optimizer playing 2 days; then its big projects are set to done, the way the game itself saves them (hall with `claimed`, all land,
-   every study). A save is taken at each stage: offered, collecting (some gifts), building, ready (built, not welcomed) and done (welcomed, its week of rest runs).
+   every study). A save is taken at each stage: old (offered, from before the game
+   remembered which landmark is available: the game adds that and nothing else), offered, collecting (some gifts), building, ready (built, not welcomed) and done (welcomed, its week of rest runs).
 
    Checks, per seed and stage:
    A. headless save -> real game: boots with no page errors and no gameplay or landmark field changes. The same next steps then give the same as headless.
@@ -16,7 +17,7 @@ const { runPlayer } = require('../lib/player');
 const { loadProfile } = require('../lib/config');
 const { systemsFor } = require('../lib/systems');
 
-const DAY = 864e5, STAGES = ['offered', 'collecting', 'building', 'ready', 'done'];
+const DAY = 864e5, STAGES = ['old', 'offered', 'collecting', 'building', 'ready', 'done'];
 const BOOT = ['camX', 'camY', 'zoom', 'login', 'ped.next', 'quillIn', 'larkIn', 'viviIn', 'heard', 'bpos']; // the view, and neighbors who come when the farm opens
 const isBoot = (p) => BOOT.some((k) => p === k || p.startsWith(k + '.'));
 const J = (x) => JSON.stringify(x);
@@ -34,7 +35,8 @@ function build(seed, stage) {
     hall: { cur: a.HALL.length, done: Object.fromEntries(a.HALL.map((r) => [r.id, 1])), claimed: 1, g: 0, it: {}, end: 0, fest: s.now - 8 * DAY } });
   st.mayor = { ...st.mayor, met: 1 }; st.home = { ...st.home, tier: a.HOME_TIERS.length - 1 }; st.lum.planks = 200; Object.assign(st.items, { ore_copper: 90, ore_iron: 90, cloth: 60 });
   s.sync();
-  const at = STAGES.indexOf(stage), k = 'lm_clock', give = (part) => { for (const [g, n] of Object.entries(st.landmark.need)) must('actLandmarkGive', g, part ? Math.ceil(n / 3) : n - (st.landmark.g[g] || 0)); };
+  if (stage !== 'old') must('actLandmarkOpen');
+  const at = STAGES.indexOf(stage) - 1, k = 'lm_clock', give = (part) => { for (const [g, n] of Object.entries(st.landmark.need)) must('actLandmarkGive', g, part ? Math.ceil(n / 3) : n - (st.landmark.g[g] || 0)); };
   if (at >= 1) { must('actLandmarkTold'); must('actPlaceDeco', k, ...a.nearTile(16, 28, (c, r) => a.tileFree(c, r, a.decoOf(k)))); give(true); }
   if (at >= 2) give(false);
   if (at >= 3) s.advance(st.landmark.end - s.now + 1000);
@@ -47,13 +49,14 @@ function build(seed, stage) {
 
 /* what the player may do next at any stage; what does not fit is refused, the same way in both */
 const NEXT = `
+  call('actLandmarkOpen'); // the farm does this every second
   const out = {}, go = (n, r) => { out[n] = r.ok ? 'ok' : r.why; };
   go('welcome', call('actLandmarkDone')); go('again', call('actLandmarkDone'));
   ['gold', 'planks', 'ore_iron', 'cloth'].forEach((k) => go(k, call('actLandmarkGive', k, 5)));
   go('second', call('actPlaceDeco', 'lm_band', 30, 30)); go('told', call('actLandmarkTold')); go('told2', call('actLandmarkTold'));
   out.deco = (st.deco || []).filter((o) => o.k.startsWith('lm_')); out.have = [st.gold, st.lum.planks, st.nails, st.items.ore_copper, st.items.ore_iron, st.items.cloth]; out.lm = st.landmark || null;
   return JSON.parse(JSON.stringify(out));`;
-const inPage = (body) => `(() => { const st = __G.st, F = { actLandmarkDone, actLandmarkGive, actPlaceDeco, actLandmarkTold }, call = (f, ...x) => F[f](...x); ${body} })()`;
+const inPage = (body) => `(() => { const st = __G.st, F = { actLandmarkDone, actLandmarkGive, actPlaceDeco, actLandmarkTold, actLandmarkOpen }, call = (f, ...x) => F[f](...x); ${body} })()`;
 const inNode = (s, body) => { s.sync(); return new Function('st', 'call', body)(s.st, (f, ...x) => s.do(f, ...x)); };
 const seen = "[!!(__G.farm.townBub || {}).mayor, (__G.farm.lmSpr('clock') || { frame: { name: null } }).frame.name]"; // the Mayor's bubble, the picture's stage
 const shouldSee = (a) => [a.lmNews(), { fund: 0, build: 1, ready: 2 }[a.lmStage()] ?? (a.lmDone(a.LANDMARKS[0]) ? 2 : null)];
@@ -61,12 +64,13 @@ const shouldSee = (a) => [a.lmNews(), { fund: 0, build: 1, ready: 2 }[a.lmStage(
 async function one(seed, stage) {
   const B = build(seed, stage), fails = [], need = (ok, msg) => { if (!ok) fails.push(msg); }, same = (what, x, y) => need(J(x) === J(y), `${what}: headless ${J(x)} game ${J(y)}`);
   need(!B.s.violations.length, `headless invariant violations: ${B.s.violations.slice(0, 3).map((v) => v.msg).join('; ')}`);
-  need(({ offered: '', collecting: 'fund', building: 'build', ready: 'ready', done: '' })[stage] === B.s.api.lmStage(), 'the save is not at this stage');
+  need(({ old: '', offered: '', collecting: 'fund', building: 'build', ready: 'ready', done: '' })[stage] === B.s.api.lmStage(), 'the save is not at this stage');
   const g = await openGame({ start: B.now, rand: { seed }, save: B.save });
   let saved;
   try {
-    await g.page.waitForTimeout(1200);
-    const diff = gameplayChanges(leafDiff(JSON.parse(B.save), JSON.parse(await g.page.evaluate('JSON.stringify(__G.st)')))).filter((d) => !isBoot(d.path));
+    await g.page.waitForTimeout(2000);
+    const diff = gameplayChanges(leafDiff(JSON.parse(B.save), JSON.parse(await g.page.evaluate('JSON.stringify(__G.st)')))).filter((d) => !isBoot(d.path) && !(stage === 'old' && d.path.startsWith('landmark')));
+    if (stage === 'old') same('what the game remembers', { id: null, need: null, g: {}, end: 0, done: {}, open: 'clock' }, await g.page.evaluate('__G.st.landmark'));
     need(!diff.length, `browser load changed fields: ${diff.slice(0, 5).map((d) => `${d.path} ${J(d.before)}->${J(d.after)}`).join(', ')}`);
     await g.page.evaluate('save()'); saved = await g.page.evaluate("localStorage.getItem('farmerjack.v2')");
     const h = new Simulation({ seed, start: B.now, save: B.save });
@@ -84,7 +88,7 @@ async function one(seed, stage) {
     const L = h2.api.lmOffer(), later = [h2.api.lmStage(), L && L.id];
     same('on the farm ten days later', shouldSee(h2.api), await g2.page.evaluate(seen));
     same('next steps ten days later', inNode(h2, NEXT), await g2.page.evaluate(inPage(NEXT)));
-    need({ offered: 'clock', done: 'band' }[stage] === (later[1] || undefined), `on offer ten days later: ${later[1]}`);
+    need({ old: 'clock', offered: 'clock', done: 'band' }[stage] === (later[1] || undefined), `on offer ten days later: ${later[1]}`);
     need(later[0] === ({ collecting: 'fund', building: 'ready', ready: 'ready' }[stage] || ''), `stage ten days later: ${later[0]}`);
     need(!g2.errors.length, `page errors later: ${g2.errors.slice(0, 2).join(' | ')}`);
   } finally { await g2.close(); }

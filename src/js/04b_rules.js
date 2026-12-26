@@ -531,6 +531,8 @@ function actLandmarkGive(k,n){const st=G.st,m=st.landmark,L=lmCur();if(!L)return
 function actLandmarkDone(){const st=G.st,m=st.landmark,L=lmCur();if(!L)return{ok:false,why:'none'};if(lmStage()!=='ready')return{ok:false,why:'wait'};m.done[L.id]=m.since=now();Object.assign(m,{id:null,need:null,g:{},end:0});return{ok:true,id:L.id}}
 /* The Mayor has told about the one on offer: she says it once. */
 function actLandmarkTold(){const st=G.st;if(!lmNews())return{ok:false,why:'none'};st.landmark={id:null,need:null,g:{},end:0,done:{},...st.landmark,told:lmNext().id};return{ok:true,id:st.landmark.told}}
+/* the landmark on offer is remembered the first time, so that it stays available whatever the game adds later */
+function actLandmarkOpen(){const st=G.st,L=lmOffer();if(!L||lmSt().open===L.id)return{ok:false,why:'none'};st.landmark={id:null,need:null,g:{},end:0,done:{},...st.landmark,open:L.id};return{ok:true,id:L.id}}
 function actMeetMayor(){if(!townOpen())return{ok:false,why:'locked'};if(mayorMet())return{ok:false,why:'done'};const first=!mayorHome();G.st.mayor={met:1};return{ok:true,first}}
 /* Give what you have toward today's Town Board request; finishing it pays gold, XP and planks (one request a day, two once the Grange Hall is whole). */
 function actBoardGive(){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,b=boardSt();if(b.done)return{ok:false,why:'done'};const n=Math.min(st.items[b.k]||0,b.n-b.got);if(!n)return{ok:false,why:'none'};

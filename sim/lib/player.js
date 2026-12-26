@@ -1282,6 +1282,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     const open = lmDay(s.now), waits = a.lmWaits(), all = (st().land || []).length >= a.LAND.length;
     for (const k of ['level', 'hall', 'manor', 'study', 'land']) if (!waits.includes(k) && !(k in lm.gates)) lm.gates[k] = open;
     if (all && !('land8' in lm.gates)) lm.gates.land8 = open;
+    s.do('actLandmarkOpen'); // the farm does this every second
     const L = a.lmOffer();
     if (L) { const x = (lm.each[L.id] = lm.each[L.id] || { offered: open }); if (all && x.quiet == null) x.quiet = open; }
   }

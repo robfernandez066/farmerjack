@@ -33,8 +33,8 @@ Object.assign(Farm.prototype,{
   lmTurn(im){const K=LM_TURN,q=this.add.image(im.x,im.y,im.texture.key,K.from).setOrigin(.5);let cut=false;
     this.lmFollow(im,q,im.width/2,im.height/2,.002,on=>{if(on!==cut){cut=on;if(on)im.setCrop(0,0,0,0);else im.setCrop()}if(on)q.setFrame(K.from+Math.floor(this.time.now/K.ms)%K.frames)})},
   lmSpr(id){return(this.decoObjs||[]).find(s=>s.active&&s.lm&&decoOf(s.lm.k).lm===id)},
-  /* every second: the picture follows the stage, so the building stands there on time without a tap. The dome opens and closes frame by frame */
-  lmTick(){(this.decoObjs||[]).forEach(s=>{if(!s.lm||!s.active)return;const f=lmLook(this,s.lm),at=s.frame.name;if(at===f||s.dome&&s.dome.getOverallProgress()<1)return;if(at<2||f<2){s.setFrame(f);return}
+  /* every second: a landmark that has become available is remembered, and the picture follows the stage, so the building stands there on time without a tap. The dome opens and closes frame by frame */
+  lmTick(){if(actLandmarkOpen().ok)save();(this.decoObjs||[]).forEach(s=>{if(!s.lm||!s.active)return;const f=lmLook(this,s.lm),at=s.frame.name;if(at===f||s.dome&&s.dome.getOverallProgress()<1)return;if(at<2||f<2){s.setFrame(f);return}
     s.dome=this.time.addEvent({delay:LM_DOME,repeat:Math.abs(f-at)-1,callback:()=>{if(s.active&&s.frame.name>=2)s.setFrame(s.frame.name+Math.sign(f-at))}})})},
   /* Lark's place on the bandstand while he plays there: [x, y, depth], or null */
   lmStageAt(){const h=dayHour();if(h<LM_STAGE.from||h>=LM_STAGE.to||G.deco)return null;const s=this.lmSpr('band');return s&&s.visible&&s.frame.name===2?[s.x+(LM_STAGE.x-s.width*s.originX)*s.scaleX,s.y+(LM_STAGE.y-s.height*s.originY)*s.scaleY,s.depth+.01]:null},

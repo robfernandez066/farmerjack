@@ -262,6 +262,11 @@ const LEDGER = {
   },
   actLandmarkDone: ({ a, prev, st }) => ({ delta: [...STILL, ['deco.length', 0]], out: prev.landmark.end && prev.landmark.end <= a.now() && !(prev.landmark.done || {})[prev.landmark.id] && st.landmark.done[prev.landmark.id] === a.now() && st.landmark.since === a.now() && !st.landmark.id ? [] : ['a landmark was welcomed out of turn'] }),
   actLandmarkTold: () => ({ delta: [...STILL, ['deco.length', 0]] }),
+  actLandmarkOpen: ({ prev, st, res }) => {
+    const was = { id: null, need: null, g: {}, end: 0, done: {}, ...prev.landmark, open: res.id }, now = st.landmark;
+    const off = [...new Set([...Object.keys(was), ...Object.keys(now)])].filter((k) => JSON.stringify(was[k]) !== JSON.stringify(now[k]));
+    return { delta: [...STILL, ['deco.length', 0]], out: off.map((k) => `remembering a landmark changed ${k}`) };
+  },
   // the Harvest Drive: a tier is paid once a week, in order; the extra step pays decor-only tokens, which never buy materials
   actDriveGive: ({ a, prev, st, args: [i], res }) => {
     const p = prev.hall.drive || {}, d = st.hall.drive, was = p.wk === a.weekKey() ? p.n : 0, R = a.DRIVE[i];
