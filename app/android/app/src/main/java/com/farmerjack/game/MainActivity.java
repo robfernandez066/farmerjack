@@ -31,11 +31,14 @@ public class MainActivity extends BridgeActivity {
                 new OnBackPressedCallback(true) {
                     @Override
                     public void handleOnBackPressed() {
-                        getBridge()
-                            .getWebView()
-                            .evaluateJavascript("!!(window.fjBack&&window.fjBack())", used -> {
-                                if (!"true".equals(used)) moveTaskToBack(true);
-                            });
+                        WebView page = getBridge().getWebView();
+                        // no answer (still loading, or stuck): Back must always work
+                        Runnable leave = () -> moveTaskToBack(true);
+                        page.postDelayed(leave, 1500);
+                        page.evaluateJavascript("!!(window.fjBack&&window.fjBack())", used -> {
+                            page.removeCallbacks(leave);
+                            if (!"true".equals(used)) moveTaskToBack(true);
+                        });
                     }
                 }
             );
