@@ -250,11 +250,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
       add('"Chopping Logs" by PapercutterJohn via Pixabay, Pixabay Content License.',11,'#4a2f22');
       add('CC0 sounds from freesound.org by BenjaminNelan, OwlStorm, HenKonen, Valenspire, ilyaShevelev, el_boss, SpliceSound, Melon11, BranndyBottle, mwchristian95, paulprit, Nox_Sound, TRP, soundrecorder7, peterkotrha, L.i.Z.e.L.l.E_+, vibe_crc, Ali_6868, wobesound, qubodup, michorvath, alexanderdanner, waterboy920, Naïma, TheKingOfGeeks360, melle_teich, skymary, iccleste, Angellu16, schreibsel, oggraphics, Qvantor and OverlookHotelRecords.',11,'#6a4a3a')},{onClose:()=>this.openSettings()})}
   // ---------- move my farm (round 6): the whole save as a copy/paste code, browser <-> phone app, no account needed ----------
-  async farmCode(){save();const j=JSON.stringify(G.st),b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
-    try{const z=new Uint8Array(await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return 'FJ1.'+b64(z)}catch(e){return 'FJ0.'+b64(new TextEncoder().encode(j))}}
-  async readFarmCode(code){code=(code||'').trim().replace(/\s+/g,'');const m=/^FJ([01])\.([A-Za-z0-9_-]+)$/.exec(code);if(!m)return null;let s=m[2].replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
-    const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
-    const txt=m[1]==='1'?await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():new TextDecoder().decode(a);const o=JSON.parse(txt);return o&&o.v===2&&o.level>=1?o:null}
+  farmCode(){save();return FarmSave.encode(G.st)}
   /* The farm code box is the game's own page element, not window.prompt: in the Android app that prompt grows with the text until its
      buttons leave the screen, and it opens empty when it should show a code to copy. This card keeps a fixed-height box that scrolls
      inside and stays within the part of the screen the keyboard leaves free. copy = a code to copy; without it the card asks for one.
@@ -274,17 +270,18 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
       /* no Paste button where the browser never hands over the clipboard */
       if(!clip||!clip.readText)noPaste();else if(navigator.permissions)navigator.permissions.query({name:'clipboard-read'}).then(p=>{if(p.state==='denied')noPaste()}).catch(()=>{});
       yes.onclick=async()=>{
-        if(farm){let ok=false;try{localStorage.setItem(KEY,JSON.stringify(farm));ok=true}catch(e){}if(!ok){Snd.nope();say('This device could not save the farm.',true);return}G.loading=true;location.reload();return}
-        let o=null;try{o=await this.readFarmCode(ta.value)}catch(e){}if(!o){Snd.nope();say('That code did not work. Copy it again and paste the whole thing.',true);return}
-        const st=G.st;if(o.level===st.level&&o.xp===st.xp&&o.gold===st.gold&&JSON.stringify(o.stats)===JSON.stringify(st.stats)){Snd.nope();say('That is the farm you have open now. Paste the code of the other farm.',true);return}
-        farm=o;Snd.tap(1.1);ta.blur();ta.style.display=row.style.display='none';q('[data-t]').textContent='Replace this farm?';say(`Load the level ${o.level} farm with ${o.gold.toLocaleString("en-US")} gold. This farm (level ${G.st.level}) will be replaced.`);yes.textContent='Load it'};}
+        if(farm){if(FarmSave.replace(farm)){Snd.nope();say('This device is full. Nothing was changed.',true);return}FarmSave.again();return}
+        const o=await FarmSave.decode(ta.value);if(!o){Snd.nope();say('That code did not work. Copy it again and paste the whole thing.',true);return}
+        const st=G.st;/* none yet: pasted to replace a damaged save, before the game starts */if(st&&o.level===st.level&&o.xp===st.xp&&o.gold===st.gold&&JSON.stringify(o.stats)===JSON.stringify(st.stats)){Snd.nope();say('That is the farm you have open now. Paste the code of the other farm.',true);return}
+        farm=o;Snd.tap(1.1);ta.blur();ta.style.display=row.style.display='none';q('[data-t]').textContent='Replace this farm?';say(`Load the level ${o.level} farm with ${(o.gold||0).toLocaleString("en-US")} gold.`+(st?` This farm (level ${st.level}) will be replaced.`:''));yes.textContent='Load it'};}
     domShield(d);document.body.appendChild(d);fit()}
-  openTransfer(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(330);
+  openTransfer(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(24),u(320)),h=u(navigator.share?380:330);
     this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(26),'Move my farm',20,'#4a2f22',{bold:true}));
       c.add(this.txt(0,-h/2+u(70),'Paste this code on another device. It replaces the farm there.',12,'#6a4a3a',{wrap:w-u(36)}));
       const status=this.txt(0,h/2-u(30),'',11,'#367a7c',{wrap:w-u(36)});c.add(status);
       c.add(this.button(0,-h/2+u(136),w-u(48),u(42),{label:'Copy my farm code',style:'btnG',size:15,color:'#24401a',onTap:async()=>{const code=await this.farmCode();let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
         if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else this.codeCard(code)}}));
       if(navigator.share)c.add(this.button(0,-h/2+u(186),w-u(48),u(42),{label:'Send it to myself',size:15,onTap:async()=>{const code=await this.farmCode();try{await navigator.share({title:'FarmerJack farm code',text:code})}catch(e){}}}));
-      c.add(this.button(0,-h/2+u(navigator.share?236:186),w-u(48),u(42),{label:'Paste a farm code',size:15,onTap:()=>this.codeCard()}))})}
+      c.add(this.button(0,-h/2+u(navigator.share?236:186),w-u(48),u(42),{label:'Paste a farm code',size:15,onTap:()=>this.codeCard()}));
+      c.add(this.button(0,-h/2+u(navigator.share?286:236),w-u(48),u(42),{label:'Earlier copies',size:15,onTap:()=>FarmSave.browse()}))})}
 }
