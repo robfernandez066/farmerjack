@@ -190,9 +190,9 @@ class FishUI extends BaseUI{
   // ---------- reel minigame ----------
   bigBite(cur,done){/* Rob: epic/legendary on the line gets an "oh boy, this one's big" moment before the reel */const u=v=>this.u(v),W=this.W,H=this.H,R=RAR[cur.r],leg=cur.r>=3,fw=G.fw,objs=[];this.reeling=false;haptic(leg?60:35);
     [0,1,2].forEach(i=>Snd.tone({f:Snd.n((leg?40:43)+i*(leg?4:3)),type:'triangle',d:.5,v:.09,t:i*.16}));this.time.delayedCall(560,()=>Snd.sting(cur.r));
-    const fl=this.add.rectangle(0,0,W,H,R.hex,0).setOrigin(0).setDepth(70);objs.push(fl);this.tweens.add({targets:fl,alpha:{from:0,to:.32},duration:160,yoyo:true,repeat:leg?2:1});
+    const fl=this.add.rectangle(0,0,W,H,R.hex,0).setOrigin(0).setDepth(70);objs.push(fl);if(!calm())this.tweens.add({targets:fl,alpha:{from:0,to:.32},duration:160,yoyo:true,repeat:leg?2:1});
     const vg=this.add.graphics().setDepth(70);vg.fillStyle(0x10141f,.38);vg.fillRect(0,0,W,u(70));vg.fillRect(0,H-u(70),W,u(70));vg.setAlpha(0);objs.push(vg);this.tweens.add({targets:vg,alpha:1,duration:200});
-    if(fw&&fw.cameras)fw.cameras.main.shake(leg?700:450,leg?.006:.004);
+    if(fw&&fw.cameras&&!calm())fw.cameras.main.shake(leg?700:450,leg?.006:.004);
     if(fw&&fw.bob&&fw.bob.visible){this.tweens.add({targets:fw.bob,angle:{from:-18,to:18},duration:70,yoyo:true,repeat:leg?11:7,onComplete:()=>fw.bob.setAngle(0)});
       const fc=fw.cameras.main,bp={x:(fw.bob.x-fc.worldView.x)*fc.zoom,y:(fw.bob.y-fc.worldView.y)*fc.zoom},ex=this.txt(bp.x,bp.y-u(34),'!!',30,R.col,{bold:true,stroke:'#3d2b2e'}).setDepth(72).setScale(.2);objs.push(ex);this.tweens.add({targets:ex,scale:1.2,duration:260,ease:'Back.Out',onComplete:()=>this.tweens.add({targets:ex,y:ex.y-u(6),duration:180,yoyo:true,repeat:-1})})}
     const t1=this.txt(W/2,H*.34,leg?'WHOA!!':'Whoa!',40,R.col,{bold:true,stroke:'#3d2b2e'}).setDepth(72).setScale(0);objs.push(t1);

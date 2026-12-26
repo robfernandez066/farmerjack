@@ -88,7 +88,7 @@ Object.assign(UI.prototype,{
   gStepOf(){return gStep()&&G.st.gd?G.st.gd.id:null},
   /* click: the buttons go, the next frame is the picture */
   picSnap(){const P=this.pic;if(!P||P.busy||P.photo)return;P.busy=true;P.on.clear();this.tweens.killTweensOf(P.snap);P.snap.setScale(1);Snd.shutter();haptic(12);this.picTick();
-    this.game.renderer.snapshot(im=>{if(this.pic!==P)return;const u=v=>this.u(v),k=this.q2(),cv=picFrame(im,this.W,this.H,k),fl=P.flash=this.add.rectangle(0,0,this.W,this.H,0xffffff,.9).setOrigin(0).setDepth(92);
+    this.game.renderer.snapshot(im=>{if(this.pic!==P)return;const u=v=>this.u(v),k=this.q2(),cv=picFrame(im,this.W,this.H,k),fl=P.flash=this.add.rectangle(0,0,this.W,this.H,0xffffff,calm()?.25:.9).setOrigin(0).setDepth(92);
       this.tweens.add({targets:fl,alpha:0,duration:320,ease:'Quad.Out',onComplete:()=>{fl.destroy();P.flash=null}});
       cv.toBlob(b=>{if(this.pic===P&&b)this.picPhoto(cv,new File([b],'FarmerJack-'+new Date().toISOString().slice(0,10)+'.png',{type:'image/png'}));P.busy=false},'image/png')})},
   /* the framed picture on show, with Save where the device can keep it; the X goes back to framing. In the Android app (Rob, Dec 24: no new app for this) the picture has the

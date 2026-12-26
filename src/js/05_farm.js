@@ -722,7 +722,7 @@ class Farm extends Phaser.Scene{
     this.weeds.filter(w=>w.ex===i).forEach(w=>{this.emGreen.explode(5,w.x,w.y);w.destroy()});
     land.plots.forEach(p=>{this.addPlot(p,d+=60);this.time.delayedCall(d,()=>Snd.pop())});
     save();this.buildExpansionArea()}
-  panTo(x,y,z,dur=900){const c=this.cameras.main;const proxy={x:c.scrollX+c.width/2,y:c.scrollY+c.height/2,z:c.zoom};
+  panTo(x,y,z,dur=900){if(calm())dur=1;const c=this.cameras.main;const proxy={x:c.scrollX+c.width/2,y:c.scrollY+c.height/2,z:c.zoom};
     this.tweens.add({targets:proxy,x,y,z:z||c.zoom,duration:dur,ease:'Sine.InOut',onUpdate:()=>{c.setZoom(proxy.z);c.centerOn(proxy.x,proxy.y)},onComplete:()=>this.camMoved()})}
 }
 /* makeOrder moved to 04b_rules.js (shared with the simulator) */
