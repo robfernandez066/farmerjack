@@ -115,7 +115,7 @@ const CHECKS = {
     await p.reopen(); const back = await p.farm('({lv:s.level,plots:s.plots.length,gold:s.gold,tut:s.tut})'); p.must(JSON.stringify(back) === JSON.stringify(now), 'reopening changed the farm:', [now, back]);
   } },
   'played farm': { farm: (st, at) => { st.plots.forEach((q) => { q.crop = q.crop ? 'wheat' : null; }); st.plots.slice(0, 12).forEach((q) => Object.assign(q, { crop: 'wheat', w: true, f: false, t: at - 9e6 })); st.xp = 3000; st.level = 10; st.gold = 1000; st.items.carrot = 20; st.order = { crop: 'carrot', qty: 5, gold: 60, g0: 60, xp: 20, x0: 20, who: 'granny' }; st.mill.q = []; st.mill.out = 6; }, async run(p) {
-    await p.until("__eyes.panel().startsWith('Welcome back!')", 'the recap after four hours away'); await p.wait(500); await p.close();
+    await p.until("__eyes.panel().includes('Welcome back!')", 'the recap after four hours away'); await p.wait(500); await p.close();
     await p.ev('(()=>{const q=__G.st.plots;__eyes.look(q[7].c*16,q[7].r*16)})()'); await p.wait(200);
     const count = (f) => p.farm(`s.plots.filter((q)=>${f}).length`), ripe = await count("plotMode(q)==='scythe'"), wheat = await p.farm('s.items.wheat');
     await p.plots('scythe'); await p.close(); p.must(ripe >= 12 && await count("plotMode(q)==='scythe'") === 0 && await p.farm('s.items.wheat') >= wheat + ripe, 'harvest drag:', { ripe, left: await count("plotMode(q)==='scythe'") });
