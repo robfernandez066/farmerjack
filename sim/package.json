@@ -12,6 +12,7 @@
     "progression": "node examples/progression.js",
     "fixtures:check": "node tools/fixtures.js check",
     "fixtures:update": "node tools/fixtures.js update",
+    "browser:smoke": "node browser/smoke.js",
     "browser:saves": "node browser/export-saves.js",
     "browser:capture": "node browser/capture-actions.js",
     "browser:saves-roundtrip": "node browser/save-roundtrip.js",

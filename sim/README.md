@@ -25,6 +25,7 @@ Browser tools (drive the real game in headless Chromium) need Playwright and a s
 ```sh
 python3 -m http.server 8765          # from the repo root, in another terminal
 cd sim
+npm run browser:smoke                # the most important paths played with finger taps in the real game (about 2 minutes, also on every pull request; needs no server)
 npm run browser:saves                # re-make fixtures/saves/post-tutorial.json with the game's own code
 npm run browser:capture              # re-capture fixtures/actions/*.json (only before a refactor!)
 npm run browser:check                # compare the live game against fixtures/actions (refactor gate)
