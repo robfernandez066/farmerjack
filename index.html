@@ -1297,7 +1297,7 @@ const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const KEY=/*@dev*/'farmerjack.v2'||/*@/dev*/'farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261226073349';
+const FJ_BUILD='20261226074449';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2804,6 +2804,11 @@ function clockFix(){const st=G.st,tn=now();let hit=false;const start=(o,f)=>{if(
 const upOf=k=>{if(UPG[k]){const s=UPG[k].s();return s&&s.built?{t:UPG[k].t,lv:s.lv||0}:null}const d=decoOf(k),o=d&&k!=='tailor'/* it follows the Loom */&&(d.loom||d.gh)&&(G.st.deco||[]).find(x=>x.k===k);return o?{t:d.gh?GH_UP:WS_UP,lv:o.lv||0,o}:null};
 /* the level a building at step n (1 = built) opens at */
 const stepLv=(k,n)=>{const it=bItem(k),t=n>1&&UPG[k]&&UPG[k].t[n-1];return Math.max(it?it.lv:0,t&&t.lvl||0)};
+/* the level from which the player can first have an item: its building's, its recipe's and that of everything it is made of */
+function itemLv(k){if(CROPS[k])return CROPS[k].unlock;if(k==='plank')return LUM_UNLOCK;if(k==='nail')return CARP_UNLOCK;if(ORES.includes(k))return MINE_UNLOCK;if(k==='truffle')return PIG_UNLOCK;if(k==='wool')return SHEEP_UNLOCK;
+  const L=b=>(bItem(b)||{}).lv||0,tree=DECO.find(d=>d.fruit===k);if(tree)return tree.lv;const src={egg:'coop',milk:'barn',flour:'mill',honey:'beehive'}[k];if(src)return L(src);if(EXO[k])return L('greenhouse');
+  const r=CREAM_R[k]||LOOM_R[k]||TAILOR_R[k]||RECIPES[k];if(!r)return 0;
+  return Math.max(r.lv||0,L(CREAM_R[k]?'creamery':LOOM_R[k]?'loom':TAILOR_R[k]?'tailor':r.bake?'bakery':'kitch'),...Object.keys(r.need).map(itemLv))}
 /* 0, or the level that a line of the house's list still waits for */
 const homeGoalLv=g=>{const l=g.k&&g.v()<g.n?stepLv(g.k,Math.max(1,Math.min(g.n,g.v()+1))):0;return l>G.st.level?l:0};
 /* planks and nails the upgrades on the house's list still take, and whose they are */
@@ -2837,7 +2842,7 @@ const GOALS={
   /* the next fishing water opens with every fish of the one before */
   water(){if(G.st.level<FISH_UNLOCK)return null;const ro=riverOpen(),to=!ro?'river':!lakeOpen()?'lake':null,from=ro?'river':'pond';if(!to||(to==='lake'&&G.st.level<LAKE_UNLOCK))return null;return{ic:'hudFish',t:'Open '+FLOC[to].name,p:[locGot(from),locKs(from).length,from+' fish']}},
   land(){const st=G.st;if(!landOpen()||(st.land||[]).length>=LAND.length)return null;const needs=[goalGold(landCost())];return{ic:'icLand',t:'New land',ready:needs.every(needOk),needs}},
-  study(){if(!hasMuseum())return null;const ks=Object.keys(STUDY),n=ks.reduce((a,k)=>a+studyN(k),0),of=ks.reduce((a,k)=>a+STUDY[k].gold.length,0),r=studyRun();return n>=of?null:{ic:'bld_museum',t:'Research',ready:studyReady(),wait:r?Math.max(0,r.end-now()):0,p:[n,of]}},
+  study(){if(!hasMuseum())return null;const ks=Object.keys(STUDY),n=ks.reduce((a,k)=>a+studyN(k),0),of=ks.reduce((a,k)=>a+STUDY[k].gold.length,0),r=studyRun();return n>=of?null:{ic:'bld_museum',t:'Study',ready:studyReady(),wait:r?Math.max(0,r.end-now()):0,p:[n,of]}},
   trophies(){return!hasMuseum()||musCount()>=TROPHIES.length?null:{ic:'icTrophy',t:'Trophies',ready:musReady()>0,p:[musCount(),TROPHIES.length]}},
   wings(){const w=hasMuseum()&&(WINGS.find(w=>wingOpen(w)&&!wingGot(w)&&wingFull(w))||WINGS.find(w=>wingOpen(w)&&!wingGot(w)));return w?{ic:'wing_'+w.id,t:w.name+' wing',ready:wingFull(w),p:[wingN(w),w.l().length]}:null},
   rib(){if(!ribOpen())return null;const c=ribCount();return c.n>=c.of&&!ribReady().length?null:{ic:'icRibbon',t:'Ribbon Book',ready:ribReady().length>0,p:[c.n,c.of]}},
@@ -2857,6 +2862,22 @@ function goalBig(){const st=G.st,lv=(l,s)=>st.level<l?'Lv '+l:s,of=(n,m)=>`${n} 
     ['bld_museum','Museum',lv(decoOf('museum').lv,of(mus,mm)),mus>=mm],['icRibbon','Ribbon Book',lv(RIB_LV,c?of(c.n,c.of):''),!!c&&c.n>=c.of],['d_'+LANDMARKS[0].k,'Landmarks',lv(LM_LV,of(lm,LANDMARKS.length)),lm>=LANDMARKS.length]]}
 /* what the next levels open: [level, [[icon, name]]] */
 const goalLevels=n=>Object.keys(UNLOCK_UI).map(Number).filter(l=>l>G.st.level).slice(0,n).map(l=>[l,UNLOCK_UI[l]]);
+/* ---- Welcome back (release plan R08) ----
+   What to show after a while away, or null: {away, energy (a bar grew by 10 or more), todo: [{id, ic or who, t, s}]}. Goods are not in it: recapGoods reads them
+   when the panel is drawn, from the same prodState that Collect all takes from. An order, a festival prize or the next goal alone is no reason to open it */
+const recapGoods=()=>{const o={},ks=[];PRODS.forEach(k=>{const s=prodState(k);if(!s||s.away||!s.done.length)return;ks.push(k);s.done.forEach(([i,n])=>o[i]=(o[i]||0)+n)});return{ks,list:Object.entries(o),n:Object.values(o).reduce((a,n)=>a+n,0)}};
+function recapView(seen,pre){const st=G.st,tn=now();if(!seen||tn-seen<RECAP_MIN_MS||st.tut<99)return null;const r=makeRecap(seen,pre),energy=!!r&&r.rows.some(x=>x.ico==='fish'||x.ico==='iaxe'),todo=[],ripe={};
+  st.plots.forEach(p=>{if(plotStage(p,tn)===3)ripe[p.crop]=(ripe[p.crop]||0)+1});const n=Object.values(ripe).reduce((a,b)=>a+b,0);if(n)todo.push({id:'ripe',ic:'item_'+Object.keys(ripe).sort((a,b)=>ripe[b]-ripe[a])[0],t:`${n} ripe ${n===1?'crop':'crops'}`});
+  ['study','hall','lm'].forEach(id=>{const g=goalOf(id);if(g&&g.ready&&g.wait===0)todo.push({id,ic:g.ic,t:g.t,s:'Ready!'})});
+  const d=digSt();if(d&&!d.done)todo.push({id:'dig',ic:'icPaw',t:'Pet treasure',s:`${st.pet.name||'Your pet'} found something`});
+  if(!todo.length&&!energy&&!recapGoods().n)return null;
+  if(st.order)todo.splice(n?1:0,0,{id:'order',who:st.order.who,t:vill(st.order.who).name,s:'Waiting with an order'});
+  const f=goalOf('fest');if(f&&Object.keys(CROPS).reduce((a,k)=>a+(st.items[k]||0),0)>=f.p[1]-f.p[0])todo.push({id:'fest',ic:f.ic,t:f.t,s:'Enough crops for a prize'});
+  const g=goalNext();if(g&&!todo.some(x=>x.id===g.id))todo.push({id:'next',ic:g.ic,t:g.t,s:'Next goal'});return{away:tn-seen,energy,todo}}
+/* the Book: what one more batch in building k is short of, [item, have, need]; null when it is not a matter of ingredients (every slot is busy) */
+function againMiss(k){const st=G.st,s=prodState(k);if(!s||s.away||!s.again||s.again.ok)return null;const i=s.again.k,o=prodObjs(k)[0],it=n=>st.items[n]||0,first=need=>{const e=Object.entries(need).find(([n,q])=>it(n)<q);return e?[e[0],it(e[0]),e[1]]:null},wheat=q=>first({wheat:q});
+  if(k==='mill')return st.mill.q.length<millSlots()?wheat(FLOUR_WHEAT):null;if(k==='coop')return coopHungry()?wheat(HEN_FEED):null;if(k==='barn')return st.barn.cows.includes(0)?wheat(BARN_FEED):(st.barn.sheep||[]).includes(0)?wheat(SHEEP_FEED):null;
+  if(k==='kitch')return kitchShown(i)&&st.kitch.q.length<kitchSlots()?first(RECIPES[i].need):null;if(k==='greenhouse')return!o.s||o.s.some(x=>!x)?['gold',st.gold,EXO[i].seed]:null;const r=wsR(o)[i];return r&&(o.q||[]).length<wsUp(o).slots?first(r.need):null}
 
 /* ================= SCENES ================= */
 class Boot extends Phaser.Scene{constructor(){super('boot')}preload(){domShield(document.getElementById('load'));const L=this.load;L.on('progress',v=>Welcome.progress(v));this.artQ=[];this.artTry=0;L.on('addfile',(k,type,l,f)=>{if(type==='image'||type==='spritesheet')this.artQ.push({k,type,url:f.url.split('?')[0],cfg:f.config})});L.spritesheet('tiles','sprites/tiles.png',{frameWidth:32,frameHeight:32});L.spritesheet('crops','sprites/v20/crops.png',{frameWidth:32,frameHeight:48});L.spritesheet('items','sprites/v26/icons/items.png',{frameWidth:32,frameHeight:32});L.spritesheet('vill','sprites/v17/chars/villager.png',{frameWidth:32,frameHeight:48});L.spritesheet('farmer','sprites/v17/chars/farmer.png',{frameWidth:32,frameHeight:48});loadFishArt(L);loadLmArt(L);loadLumArt(L);loadMillArt(L);loadV6Art(L)}create(){if(this.retryArt())return;planDecor();makeArt(this);soilFallback(this);makeMillArt(this);makeLateArt(this);makeCoopArt(this);planFishDecor();makeFishArt(this);planLumDecor();makeLumArt(this);try{lookInit(this)}catch(e){console.error(e)}this.scene.launch('farm');this.scene.launch('ui');this.scene.stop()}
@@ -4143,7 +4164,7 @@ class UI extends BaseUI{
       /* a tab without the selected item starts with nothing selected; otherwise the item is scrolled into view */const cur=vis.find(r=>r[2]===F.sel)||(sw?null:vis[0]);if(cur){pick(cur);if(at!=null)L.to(at);if(at==null||F.sel!==F.was)L.show(...tiles[cur[2]].span)}else F.sel=null;if(!vis.length)c.add(this.txt(0,(y0+y1)/2,'Nothing here yet',14,'#77634e'));
       this.tabRow(c,b,b.y0+u(34),TABS,F.tab,k=>{F.tab=k;re()});c.add(this.ntxt(-b.w/2+u(13),b.y0+u(73),`${vis.length} item type${vis.length===1?'':'s'}`,14,'#77634e',{ox:0}));}})}
   /* where an item comes from: [one short line, what the Go button does (null = no button)] */
-  itemSrc(k){const st=G.st,D=f=>(st.deco||[]).find(f),bld=(o,own,open)=>own?open:Object.assign(()=>this.goBuild(o),{lk:bItem(o).lv>st.level?bItem(o).lv:0}),ws=n=>{const o=D(x=>x.k===n);return bld(n,!!o,()=>this.openLoom(o,k))},spot=(n,o)=>bld(n,!!o,()=>G.farm.panTo((o.c+.5)*T,o.r*T,G.farm.cameras.main.zoom,700));
+  itemSrc(k){const st=G.st,D=f=>(st.deco||[]).find(f),bld=(o,own,open)=>own?open:()=>this.goBuild(o),ws=n=>{const o=D(x=>x.k===n);return bld(n,!!o,()=>this.openLoom(o,k))},spot=(n,o)=>bld(n,!!o,()=>G.farm.panTo((o.c+.5)*T,o.r*T,G.farm.cameras.main.zoom,700));
     if(CROPS[k])return['Grows in your farm plots.',CROPS[k].unlock<=st.level?()=>this.openSeeds(k):null];
     if(EXO[k]){const o=D(x=>x.k==='greenhouse');return['Loves the warm air of the Greenhouse.',bld('greenhouse',!!o,()=>this.openGreenhouse(o,k))]}
     const tree=DECO.find(d=>d.fruit===k);if(tree)return[`Picked from your ${tree.name}s.`,spot(tree.k,D(x=>x.k===tree.k))];
@@ -4158,9 +4179,9 @@ class UI extends BaseUI{
     if(RECIPES[k]&&RECIPES[k].bake)return['Baked fresh at the Bakery.',ws('bakery')];
     if(RECIPES[k])return['Made with care in the Jam Kitchen.',bld('kitch',st.kitch.built,()=>this.openKitchen(k))];return['A lucky find.',null]}
   /* Rob (Dec 22): opens over the Inventory, which stays open under it */
-  openInfo(k){const u=v=>this.u(v),c=this.modal;if(!c)return;const [t,go]=this.itemSrc(k),w=c.mw-u(24),t0=this.txt(0,0,t,16,'#493126',{wrap:w-u(40)}),th=t0.height;t0.destroy();
-    this.popOver(c,{w,bodyH:th+u(go?92:40),title:itemName(k),icon:(this.invRows().find(r=>r[2]===k)||[k==='plank'?'iplank':k==='nail'?'inails':'item_'+k])[0],body:(p,b)=>{p.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:w-u(40)}));
-      if(go&&go.lk)p.add(this.lvTag(u(30),b.y1-u(34),go.lk));else if(go)p.add(this.button(0,b.y1-u(34),b.w-u(24),u(44),{label:'Go',style:'btnP',color:'#193d21',onTap:()=>{if(this.modal===c)this.goSrc(go)}}))}})}
+  openInfo(k){const u=v=>this.u(v),c=this.modal;if(!c)return;/* not open yet: the level instead of Go; a friend's recipe not learned yet: neither */const [t,to]=this.itemSrc(k),lk=itemLv(k)>G.st.level?itemLv(k):0,go=RECIPES[k]&&!learned(k)?null:to,w=c.mw-u(24),t0=this.txt(0,0,t,16,'#493126',{wrap:w-u(40)}),th=t0.height;t0.destroy();
+    this.popOver(c,{w,bodyH:th+u(lk||go?92:40),title:itemName(k),icon:(this.invRows().find(r=>r[2]===k)||[k==='plank'?'iplank':k==='nail'?'inails':'item_'+k])[0],body:(p,b)=>{p.add(this.txt(0,b.y0+u(18)+th/2,t,16,'#493126',{wrap:w-u(40)}));
+      if(lk)p.add(this.lvTag(u(30),b.y1-u(34),lk));else if(go)p.add(this.button(0,b.y1-u(34),b.w-u(24),u(44),{label:'Go',style:'btnP',color:'#193d21',onTap:()=>{if(this.modal===c)this.goSrc(go)}}))}})}
   openSell(k){const u=v=>this.u(v),back=()=>{/* a second tap while this popup fades out does nothing */if(this.modal!==m)return;this.closeModal(true);this.still(()=>this.openInv(false,this.invF&&this.invF.at))},m=this.openPanel({title:'Sell '+itemName(k),icon:'item_'+k,bodyH:u(SELL_H+50),onClose:back,body:(c,b)=>{const n=G.st.items[k]||0;
       c.add(this.ntxt(-b.w/2+u(14),b.y0+u(24),'Have '+n,14,'#493126',{ox:0}));c.add(this.eachTxt(b.w/2-u(14),b.y0+u(24),k));this.sellBox(c,b,b.y0+u(44),k,n,(q,bt)=>{const F=this.invF,rs=this.invRows().filter(r=>!F||F.tab==='all'||r[3]===F.tab),i=rs.findIndex(r=>r[2]===k);this.sellGo(k,q,bt);/* sold out: the next item is picked */if(F&&!(G.st.items[k]>0))F.sel=(rs[i+1]||rs[i-1]||[])[2]||null;back()})}})}
   /* one sale through the bin's rule, with coins flying from the button */
@@ -4966,13 +4987,6 @@ class UI extends BaseUI{
         const b=D(this.button(w/2-u(50),y,u(62),u(34),{label:I.full?'Full':'Cook',style:'btnG',size:14,color:'#24401a',pitch:1.2,onTap:()=>{const ok=e.b==='mill'?millAdd():e.b==='cream'?(creamObj()&&actWsMake(creamObj(),e.r).ok):e.b==='bake'?(bakeryObj()&&actWsMake(bakeryObj(),e.r).ok):actCook(e.r).ok;if(ok&&(e.b==='cream'||e.b==='bake'))G.farm.refreshHives();if(ok&&e.b==='bake'&&e.r==='bread')gEv('bakeStart',this);if(!ok){Snd.nope();return}Snd.plant(1);if(e.b==='mill')this.guideEvent('baked');this.refreshHud();if(G.farm.kitchFx)G.farm.kitchFx();this.toast(`${I.name} is cooking in the ${I.bld}!`);draw()}}));this.setEnabled(b,I.can)});
       if(pages>1){const ay=h/2-u(26);D(this.button(-u(64),ay,u(40),u(32),{label:'<',size:16,onTap:()=>{pg=(pg+pages-1)%pages;draw()}}));D(this.ntxt(0,ay,`Page ${pg+1} / ${pages}`,14,'#6a4a3a',{}));D(this.button(u(64),ay,u(40),u(32),{label:'>',size:16,onTap:()=>{pg=(pg+1)%pages;draw()}}))}};
       draw()})}
-  // ---------- welcome back ----------
-  /* Rob (Dec 16): welcome back = compact icon + number tiles, no sentences, one button */
-  showRecap(r){if(!r||this.modal)return;const u=v=>this.u(v),w=Math.min(this.W-u(24),u(330)),N=r.rows.length,cols=Math.min(4,N),cw=Math.min(u(70),(w-u(36))/4),ch=u(62),gap=u(6),nr=Math.ceil(N/cols),h=u(150)+nr*(ch+gap);
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Welcome back!',22,'#4a2f22',{bold:true}));c.add(this.ntxt(0,-h/2+u(54),'Away '+fmtT(r.away),12,'#6a4a3a'));
-      r.rows.forEach((row,i)=>{const rw=Math.floor(i/cols),inRow=Math.min(cols,N-rw*cols),x=(i%cols-(inRow-1)/2)*(cw+gap),y=-h/2+u(80)+ch/2+rw*(ch+gap);c.add(this.slice(x,y,cw,ch,'chip'));c.add(this.img(x,y-u(9),row.ico,.55));
-        const t=this.ntxt(x,y+u(17),String(row.n),String(row.n)==='!'?15:13,String(row.n)==='!'?'#ffe27a':'#ffffff',{stroke:'#3d2b2e'});c.add(this.fitW?this.fitW(t,cw-u(8)):t)});
-      c.add(this.button(0,h/2-u(36),u(140),u(44),{label:'Let\'s go!',style:'btnG',size:17,color:'#24401a',onTap:()=>this.closeModal()}))},{lock:true,keep:true})}
   // ---------- shop: every ad and purchase lives here or on a small opt-in button ----------
   /* Shop (menu redesign): Daily boosts (opt-in ads) and Upgrades (test store). sw: redrawn in place. The tab lasts until the game is closed */
   openShop(sw){/*@dev*/const st=G.st,u=v=>this.u(v);if(st.tut<99){this.toast('The shop opens after the tutorial.');return}shopDaily();fishDaily();lumDaily();const tab=this.shopTab||'day',own=st.shop.own,N='#493126';let c0=null;
@@ -5005,7 +5019,7 @@ class UI extends BaseUI{
       ['Quests: finish all',()=>{this.closeModal(true);if(st.tut<99)this.skipTutorial();if(st.level<QUEST_UNLOCK){st.xp=Math.max(st.xp,xpFor(QUEST_UNLOCK));this.checkLevel()}questDaily().list.forEach(x=>x.p=x.n);save();G.farm.tick();this.toast('All quests complete.')}],['New quests',()=>{this.closeModal(true);if(G.st.quest)G.st.quest.day='';questDaily();save();G.farm.tick();this.toast('Fresh quests rolled.')}],
       ['Unlock Jam Kitchen',()=>{this.closeModal(true);if(st.tut<99)this.skipTutorial();st.xp=Math.max(st.xp,xpFor(KITCH_UNLOCK));this.checkLevel()}],['Build kitchen free',()=>{if(st.kitch.built){this.toast('Already built.');return}if(st.tut<99)this.skipTutorial();if(st.level<KITCH_UNLOCK){st.level=KITCH_UNLOCK;st.xp=Math.max(st.xp,xpFor(KITCH_UNLOCK))}st.kitch.built=true;save();this.closeModal(true);this.refreshHud();G.farm.constructLate(KITCH_X,KITCH_Y,()=>G.farm.kitchSpr)}],
       ['+9 berry, pumpkin',()=>{st.items.strawberry+=9;st.items.pumpkin+=9;Object.values(this.basket).forEach(c=>c.shown=null);save();this.refreshHud()}],['Finish cooking',()=>{st.kitch.q.forEach(e=>e.e=now()-1);G.farm.tick();save();this.toast('All jars are done.')}],
-      ['Away 2 hours',()=>{const s=now();st.toff=(st.toff||0)+7200000;this.closeModal(true);G.farm.tick();const r=makeRecap(s);r?this.showRecap(r):this.toast('Nothing to report.')}],['Away 9 hours',()=>{const s=now();st.toff=(st.toff||0)+32400000;this.closeModal(true);G.farm.tick();const r=makeRecap(s);r?this.showRecap(r):this.toast('Nothing to report.')}],
+      ['Away 2 hours',()=>{const s=now();st.toff=(st.toff||0)+7200000;this.closeModal(true);G.farm.tick();const r=recapView(s);r?this.showRecap(r):this.toast('Nothing to report.')}],['Away 9 hours',()=>{const s=now();st.toff=(st.toff||0)+32400000;this.closeModal(true);G.farm.tick();const r=recapView(s);r?this.showRecap(r):this.toast('Nothing to report.')}],
       /* Phase 2A: opt-in playtest log for simulator calibration (11b_playlog.js); local only, never sent */
       [()=>lab('Playtest log',PlayLog.on),b=>{const v=!PlayLog.on;PlayLog.setOn(v);this.toast(v?'Reload the page to start recording.':'Recording stops after a reload.')}],['Playtest log: export',()=>{const r=PlayLog.download();this.toast(r==='download'?`Saved ${PlayLog.count()} events.`:r==='clipboard'?'Log copied to the clipboard.':'Export failed.')}],['Playtest log: export previous',()=>{if(!PlayLog.prevCount()){this.toast('No previous recording.');return}const r=PlayLog.download('prev');this.toast(r==='download'?`Saved ${PlayLog.prevCount()} events.`:r==='clipboard'?'Log copied to the clipboard.':'Export failed.')}],
       /* Dec 20 design review: Rob lays out the town plot footprints on the farm (tiles only) and exports them */['Layout planner',()=>{this.closeModal(true);this.layoutPlanner()}],
@@ -5036,7 +5050,7 @@ class UI extends BaseUI{
     const n=this.button(-u(56),h/2-u(34),u(100),u(44),{label:'Keep',style:'btn',size:16,onTap:()=>this.closeModal()});y.tutKey=n.tutKey='any';c.add([y,n])},{lock:true})}
   /* the welcome screen (shell.html) stays up over the finished farm; a tap anywhere on it starts the game (Rob, Dec 23) */
   showTitle(){if(G.started){this.startTut();return}this.modal=this.add.zone(0,0,this.W,this.H); /* holds popups back until then */
-    Welcome.ready(()=>{Snd.init();Snd.tap(1.2);G.started=true;{const r=makeRecap(G.recapSeen,G.recapPre);G.recapSeen=0;if(r)this.time.delayedCall(900,()=>this.showRecap(r))}if(G.st.music)Snd.startMusic();this.modal.destroy();this.modal=null;this.time.delayedCall(250,()=>this.startTut())})}
+    Welcome.ready(()=>{Snd.init();Snd.tap(1.2);G.started=true;{const r=recapView(G.recapSeen,G.recapPre);G.recapSeen=0;if(r)this.time.delayedCall(900,()=>this.showRecap(r))}if(G.st.music)Snd.startMusic();this.modal.destroy();this.modal=null;this.time.delayedCall(250,()=>this.startTut())})}
   /* ---------- character creator (Rob, Dec 17): icons + swatches only, no labels ---------- */
   openLook(first,done){const st=G.st,L=lookSt(),u=v=>this.u(v),sc=this,v25=lookV25(this),regs=v25?['shirt','over','boots','hat','hair']:['shirt','over','hat'],RI={shirt:4,over:5,boots:6,hat:3,hair:2};
     const w=Math.min(this.W-u(16),u(344)),/* nine colours and the gaps between them, with room left for the ring of a picked one */sw=Math.min(u(28),(w-u(58+14+8*3))/9),rowH=u(36),h=u(230)+(v25?u(84):0)+regs.length*rowH+u(16);const back={...L,c:{...L.c}};
@@ -5163,7 +5177,7 @@ Object.assign(UI.prototype,{
   buildBook(){const B=this.book,u=v=>this.u(v),list=this.bookList(),ready=list.reduce((a,s)=>a+(s.away?0:s.done.reduce((p,d)=>p+d[1],0)),0),
       redo=list.some(s=>!s.away&&s.again&&s.again.ok),
       kinds=s=>{const m={};s.jobs.forEach(([k,,n])=>m[k]=(m[k]||0)+(n||1));return Object.entries(m)},
-      key=JSON.stringify([this.W,this.H,list.map(s=>[s.k,s.away,kinds(s),s.done,s.again])]);
+      key=JSON.stringify([this.W,this.H,list.map(s=>[s.k,s.away,kinds(s),s.done,s.again,againMiss(s.k)])]);
     if(this.pressed&&this.bookPanel)return;if(key===B.key&&this.bookPanel&&this.bookPanel.active){this.bookTimes();return}B.key=key;if(this.bookTray&&this.bookTray.scene)B.at=this.bookTray.pos();if(this.bookPanel)this.bookPanel.destroy();
     const CH=u(BOOK_CH),w=Math.min(this.W-u(16),u(420)),h=u(HDR_H)+u(10)+CH+u(10)+u(5),pc=this.bookPanel=this.add.container(this.W/2,this.H-u(8)-h/2).setDepth(6),Q=this.q2(),hy=-h/2+u(HDR_H/2),x0=-w/2+u(12),x1=w/2-u(12),g=u(6),N='#493126',G2='#193d21',GR='#807765',S=u(44);pc.y0=pc.y;this.decoPH=h+u(8);
     const bg=this.slice(0,0,w,h,'pnl2');bg.setInteractive();bg.on('pointerdown',p=>p.__ui=p.downTime);pc.add(bg);const hh=u(HDR_H)-Q*2;pc.add(this.slice(0,-h/2+Q*2+hh/2,w-Q*4,hh,'hdr2'));
@@ -5179,9 +5193,9 @@ Object.assign(UI.prototype,{
       if(s.away)c.add(this.txt(0,ly,'Stored',14,'#77634e'));
       else if(job.length){const t=this.ntxt(0,0,this.bookTime(s.jobs[0][1]),14,'#8a5a0c',{ox:0}),l=this.bookGoods(c,ly,cw-u(10),job,N,[t],false);this.bookLive.push({t,e:s.jobs[0][1],l})}
       else if(!s.done.length)c.add(this.add.image(0,ly,'zzz').setScale(this.img32()*.75));
-      const item=s.again?s.again.k:{beehive:'honey',fruit:(decoOf((prodObjs('fruit')[0]||{}).k)||{}).fruit}[k],red=!s.away&&!s.done.length&&s.again&&s.again.ok,col=!s.away&&s.done.length>0,q=this.button(x,CH/2+by,bw,S,{style:col||red?'btnP':s.away?'btnN':item?'btnD':'btnN',pitch:col?1.1:1.2,onTap:col?on('col'+k,()=>this.bookCollect([k],q)):red?on('redo'+k,()=>this.bookRedo(k)):on('open'+k,()=>this.bookOpen(k))});
+      const item=s.again?s.again.k:{beehive:'honey',fruit:(decoOf((prodObjs('fruit')[0]||{}).k)||{}).fruit}[k],red=!s.away&&!s.done.length&&s.again&&s.again.ok,miss=againMiss(k),col=!s.away&&s.done.length>0,q=this.button(x,CH/2+by,bw,S,{style:col||red?'btnP':s.away?'btnN':item?'btnD':'btnN',pitch:col?1.1:1.2,onTap:col?on('col'+k,()=>this.bookCollect([k],q)):red?on('redo'+k,()=>this.bookRedo(k)):on('open'+k,()=>this.bookOpen(k))});
       q.itemKey=k;q.tutKey='any';
-      if(s.away)q.add(this.txt(0,-u(1),'Place',14,N));else if(col)this.bookGoods(q,-u(1),bw-u(10),s.done,G2);else if(item){const ic=this.bookIcon(item),l=[ic];if(s.again)l.push(this.img(0,0,'icAgain',1));const W=l.reduce((a,o)=>a+o.displayWidth,0)+u(8)*(l.length-1);let X=-W/2;l.forEach(o=>{o.x=X+o.displayWidth*o.originX;o.y=-u(1)+(o.originY-.5)*o.displayHeight;X+=o.displayWidth+u(8);if(!red)o.setTint(0x888888).setAlpha(.55)});q.add(l)}
+      if(s.away)q.add(this.txt(0,-u(1),'Place',14,N));else if(col)this.bookGoods(q,-u(1),bw-u(10),s.done,G2);else if(miss){/* what is missing, and how much of it */const ic=miss[0]==='gold'?this.img(0,0,'coin',1):this.bookIcon(miss[0]),t=this.ntxt(0,-u(1),miss[1]+'/'+miss[2],14,'#9b432f',{ox:0}),W=ic.displayWidth+u(4)+t.width,L2=this.add.container(0,0,[ic,t]);ic.x=-W/2+ic.displayWidth*ic.originX;ic.y=-u(1);t.x=W/2-t.width;L2.setScale(Math.min(1,(bw-u(8))/W));q.add(L2)}else if(item){const ic=this.bookIcon(item),l=[ic];if(s.again)l.push(this.img(0,0,'icAgain',1));const W=l.reduce((a,o)=>a+o.displayWidth,0)+u(8)*(l.length-1);let X=-W/2;l.forEach(o=>{o.x=X+o.displayWidth*o.originX;o.y=-u(1)+(o.originY-.5)*o.displayHeight;X+=o.displayWidth+u(8);if(!red)o.setTint(0x888888).setAlpha(.55)});q.add(l)}
       else q.add(this.txt(0,-u(1),'Open',14,N));
       L.add(q)});
     L.to(B.at||0)},
@@ -5191,7 +5205,7 @@ Object.assign(UI.prototype,{
   /* after goods or a batch moved: farm pictures, bubbles, HUD, then the tray */
   bookFx(k){const F=G.farm;({mill:()=>F.millFx(),coop:()=>F.coopFx(),barn:()=>F.barnFx(),kitch:()=>F.kitchFx()}[k]||(()=>F.refreshHives()))();F.bldMarks()},
   bookCollect(ks,btn){const p=this.ptOf(btn),sum={};ks.forEach(k=>{const r=actProdCollect(k);if(!r.ok)return;r.got.forEach(([i,n])=>sum[i]=(sum[i]||0)+n);this.bookFx(k);if(k==='mill')this.guideEvent('collected');if(k==='bakery')gEv('bakeDone',this)});
-    const got=Object.entries(sum);if(!got.length){Snd.nope();return}save();Snd.collect();haptic(10);this.refreshHud();this.prodPop(p,got);this.buildBook();this.time.delayedCall(900,()=>{if(!this.modal)this.checkLevel()})},
+    const got=Object.entries(sum);if(!got.length){Snd.nope();return}save();Snd.collect();haptic(10);this.refreshHud();this.prodPop(p,got);if(this.book)this.buildBook();this.time.delayedCall(900,()=>{if(!this.modal)this.checkLevel()})},
   /* Make again on a card (k), Restart all without k: every free slot, as far as the ingredients go. A quick double tap counts once */
   bookRedo(k){const B=this.book,id=k||'all';if(B.redo&&B.redo.id===id&&Date.now()-B.redo.t<600)return;const L=redoMax(k?[k]:PRODS);
     if(!L.length){Snd.nope();this.buildBook();return}[...new Set(L.map(r=>r.k))].forEach(k=>{if(k==='mill')this.guideEvent('baked');else if(k==='bakery'&&L.some(r=>r.k===k&&r.item==='bread'))gEv('bakeStart',this);else if(k==='creamery')gEv('creamStart',this);this.bookFx(k)});
@@ -5212,19 +5226,20 @@ Object.assign(UI.prototype,{
 /* Help: one tile per topic; each line = [icon, title, one short sentence, Go (a function of the UI, null = no button), level it opens at].
    Nothing about the store or ads belongs here: the public build has neither */
 const farmSpot=(u,x,y)=>G.farm.panTo(x,y,Math.max(G.farm.cameras.main.zoom,G.z0*.8),700);
-const WELL=['icWish','Wishing well','One wish a day: gold, seeds or XP.',()=>farmSpot(G.ui,...TPOS.well),TOWN_UNLOCK];
+/* the restored fountain gives two wishes (actWish) */
+const wellRow=()=>{const f=(G.st.town||{}).fount;return['icWish',f?'Wishing Fountain':'Wishing well',`${f?'Two wishes':'One wish'} a day: gold, seeds or XP.`,()=>farmSpot(G.ui,...TPOS.well),TOWN_UNLOCK]};
 const HELP=[
   {id:'farm',ic:'seed_wheat',t:'Farming',l:()=>[['seed_wheat','Planting','Pick a seed, then drag over empty plots.',u=>u.openSeeds()],['can','Watering','Drag over dry crops.'],['scythe','Harvest','Drag over ripe crops.'],['season','Seasons','Crops in season grow faster.',u=>u.openSeason(),SEASON_UNLOCK],['d_sprinkler','Sprinkler','Waters the plots around it for you.',u=>u.goBuild('sprinkler'),decoOf('sprinkler').lv],['icComp','Compost Bin','Fill it with crops. It halves the time crops still need.',u=>u.goBuild('compost'),decoOf('compost').lv]]},
   {id:'mats',ic:'iplank',t:'Planks and nails',l:()=>[['iplank','Planks','Chop trees in the woods. Oakley also trades logs for planks.',u=>u.goLumber(),LUM_UNLOCK],['inails','Nails from Hazel','She comes by every day and pays in nails.',G.st.carp&&G.st.carp.req?u=>u.openCarp():null,CARP_UNLOCK],['forge','Nails from Greta','She forges a few each day for gold.',u=>u.openSmith('nails'),SMITH_UNLOCK],['icBuild','Upgrades','Each plank and nail works only once. Choose what comes first.']]},
   {id:'goods',ic:'item_bread',t:'Goods'},
   {id:'orders',ic:'heartBig',t:'Orders',l:()=>[['item_wheat','Villager orders','They pay gold and XP, and make a friend.'],['icX','Declining','It costs nothing. Someone else comes by soon.'],['heartBig','Friends','Good friends send you gifts.',u=>u.openFriends(),FR_UNLOCK],['icBoard','Quest board','New small quests every day.',u=>u.openQuests(),QUEST_UNLOCK]]},
-  {id:'gold',ic:'coin',t:'Gold and tokens',l:()=>[['coin','Gold','Sell at the shipping bin, or fill orders.',u=>u.openBin()],['star','XP','Harvests, orders and quests bring the next level.'],['token','Fishy Tokens','Gus pays them for fish. They buy rods and boosts.',null,FISH_UNLOCK],['icCrate','Drive tokens','From the weekly Harvest Drive, once the Grange Hall is whole.'],WELL]},
-  {id:'town',ic:'icMayorH',t:'Town',lv:TOWN_UNLOCK,l:()=>[WELL,['item_comm','Mabel','Sells seeds, and pays more for one good a day.',u=>u.openMarket()],['icHall','Grange Hall','Give gold and goods to restore it, room by room.',G.st.hall?u=>u.openHall():null],['icFest','Festivals','At the end of every season. Give crops, win prizes.',festOn()?u=>u.openFest():null]]},
+  {id:'gold',ic:'coin',t:'Gold and tokens',l:()=>[['coin','Gold','Sell at the shipping bin, or fill orders.',u=>u.openBin()],['star','XP','Harvests, orders and quests bring the next level.'],['token','Fishy Tokens','Gus pays them for fish. They buy rods and boosts.',null,FISH_UNLOCK],['icCrate','Drive tokens','From the weekly Harvest Drive, once the Grange Hall is whole.'],wellRow()]},
+  {id:'town',ic:'icMayorH',t:'Town',lv:TOWN_UNLOCK,l:()=>[wellRow(),['item_comm','Mabel','Sells seeds, and pays more for one good a day.',u=>u.openMarket()],['icHall','Grange Hall','Give gold and goods to restore it, room by room.',G.st.hall?u=>u.openHall():null],['icFest','Festivals','At the end of every season. Give crops, win prizes.',festOn()?u=>u.openFest():null]]},
   {id:'pond',ic:'hudFish',t:'Pond',lv:FISH_UNLOCK,l:()=>[['hudFish','Fishing','Each cast takes energy. It fills up again by itself.',u=>u.goFishing()],['token','Gus','Trades your fish for Fishy Tokens.'],['barMap','New waters','Catch every kind of fish here and the next water opens.']]},
   {id:'woods',ic:'hudAxe',t:'Woods',lv:LUM_UNLOCK,l:()=>[['hudAxe','Chopping','Trees give logs, and now and then a plank.',u=>u.goLumber()],['iplank','Oakley','Trades your logs for planks, and sells better axes.'],['item_truffle','Truffle pig','Sniffs out truffles in the woods.',null,PIG_UNLOCK]]},
   {id:'mine',ic:'hudPick',t:'Mine',lv:MINE_UNLOCK,l:()=>[['hudPick','Mining','Rocks hold stone, ore and rare gems.',u=>u.goMine()],['gem_ruby','Jewelry','Opal makes it from ore and gems. It helps your farm.',null,JEWEL_UNLOCK]]},
   {id:'pets',ic:'icPaw',t:'Pets',lv:PET_UNLOCK,l:()=>[['icPaw','Your pet','It helps your farm in small ways.',u=>petSt().has?u.openPet():u.openPetAdopt()],['icPaw','Treasure','It digs up one a day, close to its bed.'],['hudFish','Pet levels','They take rare finds from fishing.']]},
-  {id:'museum',ic:'bld_museum',t:'Museum',lv:decoOf('museum').lv,l:()=>[['bld_museum','Trophies','Each one you place adds gold to every order.',hasMuseum()?u=>u.openMuseum(undefined,'tro'):u=>u.goBuild('museum')],['bld_museum','Research','Costs gold and time, and helps the farm for good.',hasMuseum()?u=>u.openStudy():null],['wing_pantry','Wings','Give one of each thing to fill a wing.',hasMuseum()?u=>u.openWings():null,WINGS[0].lv]]},
+  {id:'museum',ic:'bld_museum',t:'Museum',lv:decoOf('museum').lv,l:()=>[['bld_museum','Trophies','Each one you place adds gold to every order.',hasMuseum()?u=>u.openMuseum(undefined,'tro'):u=>u.goBuild('museum')],['bld_museum','Study','Costs gold and time, and helps the farm for good.',hasMuseum()?u=>u.openStudy():null],['wing_pantry','Wings','Give one of each thing to fill a wing.',hasMuseum()?u=>u.openWings():null,WINGS[0].lv]]},
   {id:'build',ic:'icBuild',t:'Buildings',lv:MILL_UNLOCK,l:()=>[['recBook','The Book','Collect from every building and start them again.',u=>u.enterBook()],['icBuild','Build mode','Opens from the Book. Hold a piece to move it.',u=>{u.decoTab='bld';u.enterDeco()}],['item_wheat','Animals','Hens and cows eat wheat.',null,COOP_UNLOCK],['b_mill','Upgrades','The hammer in a building makes it better.']]}];
 Object.assign(UI.prototype,{
   /* ---- the button ---- */
@@ -5275,7 +5290,25 @@ Object.assign(UI.prototype,{
     const G_=u(6),GH=u(44),pw=Math.min(this.W-u(16),u(380)),x0=-pw/2+u(12),x1=pw/2-u(20),tx=x0+u(56),M=h.l().map(([ic,t,s,go,lv])=>{/* nothing leads to a place that is not open yet */lv=Math.max(lv||0,h.lv||0);const lk=lv>st.level,mw=x1-tx-(lk?u(100):go?u(84):u(10)),q=this.txt(0,0,s,14,B,{ox:0,align:'left',wrap:mw});return{ic,t,go,lv,lk,mw,q,h:Math.max(u(66),q.height+u(44))}}),H=M.reduce((a,m)=>a+m.h+G_,-G_);
     this.openPanel({title:h.t,icon:h.ic,bodyH:H+u(24),onClose:close,body:(c,b)=>{const L=this.panelList(c,b,b.y0+u(12),b.y1-u(8),H);let y=0;
       M.forEach(m=>{const cy=y+m.h/2;m.q.x=tx;m.q.y=y+u(32)+m.q.height/2;L.add([this.slice((x0+x1)/2,cy,x1-x0,m.h,'card2'),this.goalIc(x0+u(30),cy,m.ic),this.fitW(this.ntxt(tx,y+u(19),m.t,16,N,{ox:0}),m.mw),m.q]);
-        if(m.lk)L.add(this.lvTag(x1-u(12),cy,m.lv));else if(m.go)L.add(this.button(x1-u(8)-u(34),cy,u(68),GH,{label:'Go',size:16,style:'btnN',color:N,onTap:()=>{if(this.modal===c)this.goSrc(()=>m.go(this))}}));y+=m.h+G_});L.refresh()}})}
+        if(m.lk)L.add(this.lvTag(x1-u(12),cy,m.lv));else if(m.go)L.add(this.button(x1-u(8)-u(34),cy,u(68),GH,{label:'Go',size:16,style:'btnN',color:N,onTap:()=>{if(this.modal===c)this.goSrc(()=>m.go(this))}}));y+=m.h+G_});L.refresh()}})},
+  /* ---- Welcome back: what finished while away, and what can be done now (04c_goals.js: recapView, recapGoods) ----
+     Only "Let's go!" and the Go buttons close it. Collect all is the Book's own collect rule */
+  showRecap(r){if(!r||this.modal)return;const u=v=>this.u(v),N='#493126',B='#77634e',st=G.st,D=recapGoods(),g=u(6),RH=u(56),GH=u(44),CH=u(58),EH=u(44),cols=5,todo=r.todo,P=Math.min(this.W-u(16),u(380)),W=P-u(32),cw=(W-g*(cols-1))/cols,nr=Math.ceil(D.list.length/cols),
+      en=r.energy?[['hudFish',FISH_UNLOCK,()=>fishSta()/fishMax()],['hudAxe',LUM_UNLOCK,()=>lumEn()/EN_MAX],['hudPick',MINE_UNLOCK,()=>mineEn()/menMax()]].filter(e=>e[1]<=st.level):[],
+      H=(D.n?nr*(CH+g)+GH+g*2:0)+(en.length?EH+g:0)+todo.length*(RH+g)-g,done=()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})};
+    const c0=this.openPanel({title:'Welcome back!',icon:'icMayorH',lock:true,keep:true,bodyH:H+u(24),footH:u(64),foot:(c,b)=>c.add(this.button(0,(b.y0+b.y1)/2,b.w-u(24),GH,{label:"Let's go!",size:16,style:D.n?'btnN':'btnP',color:D.n?N:'#193d21',onTap:done})),
+      body:(c,b)=>{const x0=-b.w/2+u(12),x1=x0+W,mx=(x0+x1)/2,L=this.panelList(c,b,b.y0+u(12),b.y1-u(8),H);let y=0;
+        if(D.n){D.list.forEach(([k,n],i)=>{const j=Math.floor(i/cols),m=Math.min(cols,D.list.length-j*cols),x=mx+(i%cols-(m-1)/2)*(cw+g),cy=y+CH/2+j*(CH+g);L.add([this.slice(x,cy,cw,CH,'strip2'),this.goalIc(x,cy-u(9),'item_'+k),this.ntxt(x,cy+u(18),String(n),14,N)])});y+=nr*(CH+g);
+          const q=this.button(mx,y+GH/2,W,GH,{style:'btnP',pitch:1.1,onTap:()=>{if(this.modal!==c||!this.sameSpot('recap'))return;this.bookCollect(recapGoods().ks,q);this.closeModal(true,true);this.still(()=>this.showRecap(r));}});this.payLab(q,'Collect all','x'+D.n,null,W,'#193d21');L.add(q);y+=GH+g*2}
+        if(en.length){const cy=y+EH/2,tx=x0+u(72),sw=(x1-u(8)-tx)/en.length;L.add([this.slice(mx,cy,W,EH,'strip2'),this.txt(x0+u(12),cy,'Energy',14,B,{ox:0})]);en.forEach(([ic,,f],i)=>{const x=tx+sw*i,bw=sw-u(44),bx=x+u(36);L.add([this.goalIc(x+u(16),cy,ic,30),this.add.rectangle(bx,cy,bw,u(8),0x3a2620).setOrigin(0,.5),this.add.rectangle(bx+u(1),cy,Math.max(1,(bw-u(2))*Math.min(1,f())),u(6),0x6fd36a).setOrigin(0,.5)])});y+=EH+g}
+        todo.forEach(o=>{const cy=y+RH/2,tx=x0+u(60),mw=W-u(60)-u(92);L.add([this.slice(mx,cy,W,RH,'card2'),o.who?this.portrait(x0+u(30),cy,o.who,false,GH):this.goalIc(x0+u(30),cy,o.ic),this.fitW(this.ntxt(tx,o.s?cy-u(11):cy,o.t,16,N,{ox:0}),mw)]);if(o.s)L.add(this.fitW(this.ntxt(tx,cy+u(11),o.s,14,B,{ox:0}),mw));
+          L.add(this.button(x1-u(8)-u(38),cy,u(76),GH,{label:'Go',size:16,style:'btnN',color:N,onTap:()=>{if(this.modal===c)this.goSrc(this.recapGo(o))}}));y+=RH+g});L.refresh()}});
+    c0.add(this.ntxt(P/2-u(14),-c0.mh/2+u(HDR_H/2),'Away '+fmtT(r.away),14,'#e9cfa0',{ox:1}))},
+  recapGo(o){const F=G.farm,st=G.st,go=id=>{const g=goalOf(id),f=g&&this.goalGo(g);return f||(()=>{})};
+    if(o.id==='ripe')return()=>{const L=st.plots.filter(p=>plotStage(p)===3);if(!L.length)return;const m=k=>L.reduce((a,p)=>a+p[k],0)/L.length;farmSpot(this,(m('c')+.5)*T,(m('r')+.5)*T)};
+    if(o.id==='dig')return()=>{const d=digSt();if(d&&!d.done)farmSpot(this,d.x,d.y)};
+    /* the villager may still be on the way in */if(o.id==='order')return()=>{let n=0;const f=()=>{if(this.modal||!st.order)return;if(F.vil&&F.vil.ready)this.onVillagerTap();else if(n++<30)this.time.delayedCall(300,f)};f()};
+    if(o.id==='next'){const g=goalNext();return g&&this.goalGo(g)||(()=>{})}return go(o.id)}
 });
 
 /* ================= THE TOWN PIECES ON THE FARM ================= */
@@ -6680,7 +6713,7 @@ function start(){if(!FarmSave.open(start))return;/* the player has to pick a far
   const [w,h]=size();G.st=loadState();clockFix();G.recapSeen=G.st.seen||0;G.recapPre={fs:G.st.fish.sta,ft:G.st.fish.t,le:G.st.lum.en,lt:G.st.lum.t};
   // remember when the player was last here, for the welcome-back summary
   setInterval(()=>{if(G.st&&!document.hidden){clockFix();G.st.seen=now();save()}},5000);
-  document.addEventListener('visibilitychange',()=>{if(!G.st)return;if(document.hidden){G.st.seen=now();save();return}clockFix();const r=makeRecap(G.st.seen);G.st.seen=now();save();const ui=G.ui;if(r&&ui&&G.started&&ui.sys.isActive())ui.time.delayedCall(400,()=>ui.showRecap(r))});if(G.st.seed&&CROPS[G.st.seed])G.seed=G.st.seed;G.ev=new Phaser.Events.EventEmitter();
+  document.addEventListener('visibilitychange',()=>{if(!G.st)return;if(document.hidden){G.st.seen=now();save();return}clockFix();const r=recapView(G.st.seen);G.st.seen=now();save();const ui=G.ui;if(r&&ui&&G.started&&ui.sys.isActive())ui.time.delayedCall(400,()=>ui.showRecap(r))});if(G.st.seed&&CROPS[G.st.seed])G.seed=G.st.seed;G.ev=new Phaser.Events.EventEmitter();
   /* crash guard: an error in one frame used to stop the whole game loop (looks like a freeze/crash on phones). Now the frame is skipped, the game keeps running, and a small note tells the player (with what broke, in the development build). */
   if(!Phaser.Game.prototype.__guard){const _st=Phaser.Game.prototype.step;Phaser.Game.prototype.step=function(t,d){try{_st.call(this,t,d)}catch(e){fjErr(e)}};Phaser.Game.prototype.__guard=1}
   /* Dec 22: art URLs carry the build number, so an update never shows the previous build's pictures from the phone's cache */
