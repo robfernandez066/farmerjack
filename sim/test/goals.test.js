@@ -17,13 +17,27 @@ function farm(more = {}) {
 }
 const ids = (a) => J(a.goalList().map((g) => g.id));
 
-test('a new farm sees the next level first, and the house from level 3', () => {
+test('a new farm sees the next level first', () => {
   const { api, st } = farm({ level: 1 });
   assert.strictEqual(api.goalNext().id, 'level');
   assert.ok(!ids(api).includes('home'));
   st.level = api.HOME_UNLOCK; st.xp = api.xpFor(st.level);
-  assert.strictEqual(api.goalNext().id, 'home');
-  assert.ok(!ids(api).includes('level'));
+  assert.ok(ids(api).includes('home') && !ids(api).includes('level'));
+});
+
+test('the house leads once every step on its list is open at this level; before that, something that can be finished', () => {
+  const { api, st } = farm({ level: 3, gold: 0, home: { tier: 0 }, exp: 1 }), nx = api.homeNext();
+  st.mill.built = false;
+  assert.ok(nx.goals.some((g) => api.homeGoalLv(g)), 'the first house needs a building that is still locked');
+  assert.strictEqual(api.goalNext().id, 'plots');
+  api.questDaily().list.forEach((q) => { q.p = q.n; });
+  assert.strictEqual(api.goalNext().id, 'quest', 'the one that is ready goes first');
+  assert.ok(ids(api).indexOf('home') > 0);
+  for (let l = 3; l < 30; l++) {
+    st.level = l; st.xp = api.xpFor(l);
+    const open = nx.goals.every((g) => !api.homeGoalLv(g) && (g.k || g.v() >= g.n));
+    assert.strictEqual(api.goalNext().id === 'home', open, `level ${l}`);
+  }
 });
 
 test('reading the goals changes nothing on the farm and rolls nothing', () => {

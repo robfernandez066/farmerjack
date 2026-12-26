@@ -38,19 +38,22 @@ const GOALS={
   up(){const nx=homeNext(),L=[...Object.keys(UPG),...DECO.filter(d=>d.loom||d.gh).map(d=>d.k)].filter(k=>!nx||!nx.goals.some(g=>g.k===k&&g.v()<g.n)).map(k=>{const u=upOf(k),c=u&&u.t[u.lv+1];return c&&(c.lvl||0)<=G.st.level?{k,c,o:u.o,lv:u.lv+2}:null}).filter(Boolean).sort((a,b)=>a.c.planks-b.c.planks||a.c.gold-b.c.gold),x=L[0];if(!x)return null;
     const needs=goalCost(x.c);return{ic:homeIc(x.k),t:`${B_NAME[x.k]||decoOf(x.k).name} Lv ${x.lv}`,k:x.k,o:x.o,ready:needs.every(n=>needOk(n)&&!n.also),needs}},
   /* the next fishing water opens with every fish of the one before */
-  water(){if(G.st.level<FISH_UNLOCK)return null;const ro=riverOpen(),to=!ro?'river':!lakeOpen()?'lake':null,from=ro?'river':'pond';if(!to||(to==='lake'&&G.st.level<LAKE_UNLOCK))return null;return{ic:'hudFish',t:FLOC[to].name,p:[locGot(from),locKs(from).length,'fish']}},
+  water(){if(G.st.level<FISH_UNLOCK)return null;const ro=riverOpen(),to=!ro?'river':!lakeOpen()?'lake':null,from=ro?'river':'pond';if(!to||(to==='lake'&&G.st.level<LAKE_UNLOCK))return null;return{ic:'hudFish',t:'Open '+FLOC[to].name,p:[locGot(from),locKs(from).length,from+' fish']}},
   land(){const st=G.st;if(!landOpen()||(st.land||[]).length>=LAND.length)return null;const needs=[goalGold(landCost())];return{ic:'icLand',t:'New land',ready:needs.every(needOk),needs}},
   study(){if(!hasMuseum())return null;const ks=Object.keys(STUDY),n=ks.reduce((a,k)=>a+studyN(k),0),of=ks.reduce((a,k)=>a+STUDY[k].gold.length,0),r=studyRun();return n>=of?null:{ic:'bld_museum',t:'Study',ready:studyReady(),wait:r?Math.max(0,r.end-now()):0,p:[n,of]}},
   trophies(){return!hasMuseum()||musCount()>=TROPHIES.length?null:{ic:'icTrophy',t:'Trophies',ready:musReady()>0,p:[musCount(),TROPHIES.length]}},
   wings(){const w=hasMuseum()&&(WINGS.find(w=>wingOpen(w)&&!wingGot(w)&&wingFull(w))||WINGS.find(w=>wingOpen(w)&&!wingGot(w)));return w?{ic:'wing_'+w.id,t:w.name+' wing',ready:wingFull(w),p:[wingN(w),w.l().length]}:null},
   rib(){if(!ribOpen())return null;const c=ribCount();return c.n>=c.of&&!ribReady().length?null:{ic:'icRibbon',t:'Ribbon Book',ready:ribReady().length>0,p:[c.n,c.of]}},
   drive(){if(!driveOpen())return null;const n=driveSt().n;return n>=DRIVE.length?null:{ic:'icCrate',t:'Harvest Drive',ready:drivePays(),p:[n,DRIVE.length,'this week']}}};
-/* which one is "next": the first of these that is open and not just waiting for a timer */
+/* which one is "next": the first of these that can be finished at this level */
 const GOAL_NEXT=['level','home','hall','lm','land','study','wings','rib','drive'];
-const goalOf=id=>{const g=GOALS[id]();return g?{id,...g}:null},goalWaits=g=>!g.ready&&g.wait>0;
-function goalNext(){let later=null;for(const id of GOAL_NEXT){const g=goalOf(id);if(g&&!goalWaits(g))return g;later=later||g}return later}
-/* the Now tab: the next one first */
-function goalList(){const nx=goalNext(),L=Object.keys(GOALS).filter(id=>!nx||id!==nx.id).map(goalOf).filter(Boolean);return nx?[nx,...L]:L}
+const goalOf=id=>{const g=GOALS[id]();return g?{id,...g}:null},
+  /* it can't be finished yet: a timer runs, or something on its list needs a higher level */goalFar=g=>!g.ready&&(g.wait>0||!!g.needs&&g.needs.some(n=>n.lv||n.ic==='star'&&!needOk(n)));
+/* these lead while none of the others can be finished at this level: one that is ready first, else the first of them */
+const GOAL_FILL=['plots','build','up','quest'];
+function goalNext(){const L=GOAL_NEXT.map(goalOf).filter(Boolean),a=L.find(g=>!goalFar(g));if(a)return a;const F=GOAL_FILL.map(goalOf).filter(Boolean);return F.find(g=>g.ready)||F[0]||L[0]||null}
+/* the Now tab: the next one first, then what is ready, then the rest */
+function goalList(){const nx=goalNext(),L=Object.keys(GOALS).filter(id=>!nx||id!==nx.id).map(goalOf).filter(Boolean);return[...(nx?[nx]:[]),...L.filter(g=>g.ready),...L.filter(g=>!g.ready)]}
 /* the big projects for the Later tab: [icon, name, what it says, finished] */
 function goalBig(){const st=G.st,lv=(l,s)=>st.level<l?'Lv '+l:s,of=(n,m)=>`${n} of ${m}`,ln=(st.land||[]).length,mus=(st.museum?musCount():0)+WINGS.filter(wingGot).length,mm=TROPHIES.length+WINGS.length,c=ribOpen()?ribCount():null,lm=LANDMARKS.filter(lmDone).length;
   return[['house',HOME_TIERS[HOME_TIERS.length-1].name,lv(HOME_UNLOCK,of(homeTier(),HOME_TIERS.length-1)),!homeNext()],['icHall','Grange Hall',st.hall?of(hallStage(),HALL.length):lv(KITCH_UNLOCK,'Make jam first'),hallWhole()],['icLand','New land',lv(LAND_LV,of(ln,LAND.length)),ln>=LAND.length],

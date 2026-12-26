@@ -6,7 +6,7 @@ const musPt=()=>{const o=(G.st.deco||[]).find(o=>o.k==='museum'),F=G.farm,q=F&&F
 const G_BW={coop:['Your hens moved in!',()=>[COOP_X,COOP_Y-20],null]/* Rob (Dec 20): no "keep them fed" closing note for coop or barn */,barn:['Cows moved in!',()=>[BARN_X,BARN_Y-20],null],kitch:['Jam Kitchen ready!',()=>[KITCH_X,KITCH_Y-24],'Cook your harvest into jams and other sweet treats.'],greenhouse:['Your Greenhouse is ready!',null,'Grow rare exotic crops in the cozy warmth of the greenhouse.'],loom:['Your Loom is ready!',null,"Weave your sheep's soft wool into fine cloth."],tailor:['Your Tailor is ready!',null,'Sew your cloth into cozy sweaters and rugs.'],museum:['Your Museum is ready!',()=>musPt(),'Show off your finest treasures for the whole valley to see.'],creamery:['Your Creamery is ready!',null,'Churn fresh milk into butter and cheese.'],bakery:['The oven is warm!',null,'Fresh flour makes warm bread. Villagers love it!']};
 const gSpr=n=>()=>{const o=G.farm&&G.farm[n];return o&&o.active!==false?[o.x,o.y-18]:null};
 const GUIDES={
-  goals:{s:[{t:'You can now check your goals!',at:u=>u.modal?null:u.ptOf(u.goalBtn),ev:'goals'}],end:'Your next step waits up there whenever you wonder what to do.'},
+  goals:{s:[{t:'You can now check your goals!',at:u=>u.modal?null:u.ptOf(u.goalBtn),ev:'goals'}],end:'The button under your level always knows your next step.'},
   home:{s:[{t:'You can now upgrade your farmhouse!',wp:gSpr('houseSpr'),ev:'home'}],end:'Your farmhouse grows with your farm. Reach its goals to make it bigger and cozier!'},
   pond:{s:[{t:'You can now go fishing at the pond!',at:u=>u.gBtn(u.fishBtn),ev:'fishIn'},{sc:'fishui',ev:'fishDone',ok:()=>G.st.fish.tut>=3||!!G.st.fish.jHint}],end:'At the pond you can catch fish, sell them to Gus, and fill your Journal.'},
   season:{s:[{t:'You can now grow seasonal crops!',at:u=>u.gBtn(u.seaChip),ev:'season'}],end:'Every season has favorite crops. They grow faster, and villagers ask for them more.'},
@@ -34,7 +34,7 @@ const GUIDES={
   mine:{s:[{t:'You can now access the Mine!',at:u=>u.gBtn(u.mineBtn),ev:'mineIn'}],end:'In the Mine you can break rocks for stone, ore and shiny gems.'},
   fest:{s:[{t:'You can now join the festival!',at:u=>u.gBtn(u.seaChip),ev:'fest'}],end:'Bring your best crops to the festival to win special prizes.'},
   sheep:{s:[{t:'You can now raise sheep!',wp:gSpr('barnSpr'),ev:'barn'}],end:'Your sheep grow soft wool you can spin at the Loom.'}};
-const G_LV={3:'home',4:'pond',5:'season',10:'pet',12:'smith',14:'comm',16:'fount',19:'wagon',22:'mine',23:'jewel'};
+const G_LV={4:'pond',5:'season',10:'pet',12:'smith',14:'comm',16:'fount',19:'wagon',22:'mine',23:'jewel'};
 function gDef(id){if(GUIDES[id])return GUIDES[id];if(!id||id.slice(0,2)!=='b_')return null;const k=id.slice(2),it=bItem(k);if(!it)return null;const B=G_BW[k],s=[{t:CHAIN[k]?CHAIN[k][1]:`You can now build ${/^[AEIOU]/.test(it.name)?'an':'a'} ${it.name}!`,at:u=>u.bldPt(k),ev:'built_'+k,deco:1}];if(B)s.push({t:B[0],wp:()=>B[1]?B[1]():(G.st.gd&&G.st.gd.p),ev:'open_'+k,dl:1700});
   /* the walkthrough leads on to the first use where nothing has to be bought: the first loaf (3 flour, one Mill batch) and the first butter or cheese */
   const back=u=>{const p=G.st.gd&&G.st.gd.p;return !u.modal&&p&&G.farm?G.farm.toScreen(p[0],p[1]):null};
@@ -46,7 +46,14 @@ function gStep(){const g=G.st&&G.st.gd;if(!g)return null;const D=gDef(g.id);retu
 function gIs(id){return !!(G.st&&G.st.gd&&G.st.gd.id===id)}
 function gBusy(){return !!(G.st.gd||G.notePend===1||(G.notePend&&G.notePend.active))}
 function gStart(id){const st=G.st,D=gDef(id);if(!D||st.tut<99||gDone(id)||(D.c&&!D.c()))return false;if(st.gd||gBusy()){if(!st.gd||st.gd.id!==id){st.gq=st.gq||[];if(!st.gq.includes(id)){st.gq.push(id);save()}}return false}st.gd={id,i:0};G.gdT=Date.now();if(st.gq)st.gq=st.gq.filter(x=>x!==id);save();return true}
-function gMark(id){const st=G.st;st.gdone=st.gdone||{};st.gdone[id]=1;if(st.gq)st.gq=st.gq.filter(x=>x!==id)}
-function gEv(name,sc){const st=G.st,g=st&&st.gd;if(!g)return;const D=gDef(g.id);if(!D){st.gd=null;save();return}const j=D.s.findIndex((s,i)=>i>=g.i&&s.ev===name);if(j<0)return;g.i=j+1;G.gdT=Date.now();if(g.i<D.s.length){save();return}
+function gMark(id){const st=G.st;st.gdone=st.gdone||{};st.gdone[id]=1;if(st.gq)st.gq=st.gq.filter(x=>x!==id);if(st.gs)delete st.gs[id]}
+/* a hint the player leaves alone for GIGN steps aside (st.gs) when another one is waiting (UI.hintIgnored). It gets one more turn after the others; left alone again, or past its first step, it is done */
+const GIGN=45000;
+function gAside(){const st=G.st,g=st.gd;if(!g)return;st.gs=st.gs||{};if(g.i>0||st.gs[g.id])gMark(g.id);else{st.gs[g.id]=1;st.gq=(st.gq||[]).filter(x=>x!==g.id).concat(g.id)}st.gd=null;save()}
+function gEv(name,sc){const st=G.st;if(!st)return;let g=st.gd,D=g&&gDef(g.id);if(g&&!D){st.gd=null;save();return}let j=D?D.s.findIndex((s,i)=>i>=g.i&&s.ev===name):-1;
+  /* the player does what a waiting hint is about: that one goes on from here. Halfway through another walkthrough it just counts as done */
+  if(j<0){const id=(st.gq||[]).find(q=>q.slice(0,2)!=='b_'&&!gDone(q)&&gDef(q)&&gDef(q).s[0].ev===name);if(!id)return;if(g&&g.i>0){gMark(id);save();return}gAside();g=st.gd={id,i:0};st.gq=st.gq.filter(x=>x!==id);D=gDef(id);j=0}
+  g.i=j+1;G.gdT=Date.now();if(g.i<D.s.length){save();return}
   gMark(g.id);st.gd=null;save();if(D.end)(sc&&sc.gNote?sc:G.ui).gNote(D.end,D.who);else gNext()}
-function gNext(){const st=G.st;if(gBusy())return;while(st.gq&&st.gq.length){const id=st.gq.shift();if(gStart(id))return}save()}
+/* right after a note: the next waiting hint, but not one that stepped aside (UI.featureHints brings those back) */
+function gNext(){const st=G.st;if(gBusy())return;for(const id of (st.gq||[]).filter(x=>!(st.gs||{})[x])){st.gq=st.gq.filter(x=>x!==id);if(gStart(id))return}save()}
