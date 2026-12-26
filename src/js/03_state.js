@@ -239,7 +239,8 @@ const driveOpen=()=>hallWhole()&&!hallFest(),driveSt=()=>{const d=(G.st.hall||{}
    site is a placed piece, DECO k), gives gold and materials bit by bit, and the building goes up by itself. Nothing on the farm earns more for it, and nothing is ever urgent.
    Prices, building times and the week of rest: Rob, Dec 25. live:0 = players never see this one or any after it. days = building time, say = the Mayor's words.
    st.landmark = {id: the one being built (null = none), need: its price when it was started, g: {what was given}, end: when the building is done (0 = still collecting),
-   done: {id: when its end was welcomed}, since: the last of those, told: the one the Mayor has announced} */
+   done: {id: when its end was welcomed}, since: the last of those, told: the one the Mayor has announced,
+   open: the one that has become available to the player} */
 const LANDMARKS=[{id:'clock',k:'lm_clock',name:'Clock Tower',live:1,gold:200000,planks:30,nails:20,goods:{ore_copper:20,ore_iron:10},days:3,say:'A clock tower would look lovely on your farm!'},
   {id:'band',k:'lm_band',name:'Bandstand',live:1,gold:350000,planks:40,nails:25,goods:{cloth:15},days:4,say:'Lark could play for us all on a bandstand!'},
   {id:'observ',k:'lm_observ',name:'Observatory',live:1,gold:500000,planks:50,nails:30,goods:{ore_copper:50,ore_iron:40},days:5,say:'Quill would love an observatory. Such clear skies!'},
@@ -249,15 +250,17 @@ const lmSt=()=>G.st.landmark||{},lmCur=()=>LANDMARKS.find(L=>L.id===lmSt().id)||
   lmCost=L=>({gold:L.gold,planks:L.planks,nails:L.nails,...L.goods}),
   lmOut=L=>!!L.live&&Object.values(lmCost(L)).every(n=>Number.isInteger(n)&&n>0);/* lmOut: may players have it at all, so released and with a real price for everything */
 /* What a new landmark waits for. Only these, never "everything there is": small upgrades, the Museum and the Book may be skipped for good. A new big project of the farm gets a line here.
-   One that was started is never held up by them. */
+   Once a landmark is available it stays available, and one that was started is never held up: a later line only holds back what a farm has not reached yet (Rob, Dec 25). */
 const LM_GATES=[['level',()=>G.st.level>=LM_LV],['hall',()=>hallWhole()&&!hallFest()],['manor',()=>homeTier()>=HOME_TIERS.length-1],['study',()=>Object.keys(STUDY).every(r=>studyN(r)>=STUDY[r].gold.length)],
   ['land',()=>(G.st.land||[]).length>=LM_LAND],['rest',()=>now()>=lmRest()]];
-/* lmRest: a week of rest after the Grand Reopening, and after each landmark was welcomed. lmOffer: the landmark the player may start now.
-   lmNews: the Mayor speaks up about it, once, and only when all the land is bought; before that it just waits in her panel.
+/* lmRest: a week of rest after the Grand Reopening, and after each landmark was welcomed. lmOffer: the landmark the player may start now. lmOpened: it was
+   available before (saved by actLandmarkOpen; one the Mayor announced was too), so only the rest still counts.
+   lmNews: the Mayor speaks up about it, once, and only when all the land is bought and nothing in LM_GATES waits; before that it just waits in her panel.
    lmStage: 'fund' = collecting, 'build' = going up, 'ready' = up and waiting to be welcomed, '' = none. lmStands: its site or building is on the farm, not in storage. */
 const lmRest=()=>Math.max((G.st.hall||{}).fest||0,lmSt().since||0)+LM_REST,lmWaits=()=>LM_GATES.filter(([,ok])=>!ok()).map(([k])=>k),
-  lmOffer=()=>{if(lmCur())return null;const L=lmNext();return L&&lmOut(L)&&!lmWaits().length?L:null},
-  lmNews=()=>{const L=lmOffer();return !!L&&(G.st.land||[]).length>=LAND.length&&lmSt().told!==L.id},
+  lmOpened=L=>[lmSt().open,lmSt().told].includes(L.id),
+  lmOffer=()=>{if(lmCur())return null;const L=lmNext(),w=lmWaits();return L&&lmOut(L)&&!(lmOpened(L)?w.includes('rest'):w.length)?L:null},
+  lmNews=()=>{const L=lmOffer();return !!L&&!lmWaits().length&&(G.st.land||[]).length>=LAND.length&&lmSt().told!==L.id},
   lmStage=()=>{if(!lmCur())return'';const e=lmSt().end;return!e?'fund':now()<e?'build':'ready'},
   lmHas=k=>{const st=G.st;return k==='gold'?st.gold:k==='planks'?st.lum.planks:k==='nails'?st.nails:st.items[k]||0},lmNeed=k=>(lmSt().need||{})[k]||0,lmGot=k=>(lmSt().g||{})[k]||0,
   lmStands=id=>(G.st.deco||[]).some(o=>(decoOf(o.k)||{}).lm===id);

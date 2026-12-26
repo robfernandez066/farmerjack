@@ -333,6 +333,7 @@ const STATE = [
         const want = done[L.id] || (m && m.id === L.id) ? 1 : 0;
         if (n(L) !== want) out.push(`${n(L)} of ${L.k}, should be ${want}`);
       });
+      if (m && m.open && !done[m.open] && !(at >= 0 && api.LANDMARKS[at].id === m.open)) out.push(`${m.open} available out of turn`);
       if (!m || !m.id) return m && m.end ? out.concat('building nothing') : out;
       if (at < 0 || api.LANDMARKS[at].id !== m.id) out.push(`building ${m.id} out of turn`);
       for (const [k, v] of Object.entries(m.g)) if (!isInt(v) || v < 0 || v > (m.need[k] || 0)) out.push(`${v} ${k} given, ${m.id} takes ${m.need[k] || 0}`);
