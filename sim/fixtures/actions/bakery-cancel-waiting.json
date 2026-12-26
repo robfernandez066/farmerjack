@@ -1,7 +1,7 @@
 {
  "case": "bakery-cancel-waiting",
- "src": "f4e9fa5abdc6",
- "pre": "(s) => { Object.assign(s.fish, { sta: 200 }); Object.assign(s.lum, { en: 200 }); /* full: the clock moves back and forth in the steps, which would refill 0.8 s of it */ Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 8e15, t: 9e15 }, { k: 'bread', s: 9e15, t: 9e15 + 600000 }] }); s.items.flour = 1; }",
+ "src": "3f19c911da28",
+ "pre": "(s) => { Object.assign(s.fish, { sta: 200 }); Object.assign(s.lum, { en: 200 }); /* full: the clock moves back and forth in the steps, which would refill 0.8 s of it */ Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: START - 300000, t: START + 300000 }, { k: 'bread', s: START + 300000, t: START + 900000 }] }); s.items.flour = 1; }",
  "steps": [
   {
    "eval": "__G.ui.openLoom(__G.st.deco.find(o=>o.k==='bakery'))"
@@ -40,14 +40,9 @@
      "path": "deco.0.q.1",
      "before": {
       "k": "bread",
-      "s": 9000000000000000,
-      "t": 9000000000600000
+      "s": 1803909900000,
+      "t": 1803910500000
      }
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909599200
     }
    ],
    "errors": []
@@ -64,14 +59,9 @@
      "path": "deco.0.q.1",
      "before": {
       "k": "bread",
-      "s": 9000000000000000,
-      "t": 9000000000600000
+      "s": 1803909900000,
+      "t": 1803910500000
      }
-    },
-    {
-     "path": "seen",
-     "before": 0,
-     "after": 1803909599200
     }
    ],
    "errors": []
@@ -88,14 +78,14 @@
      "path": "deco.0.q.1",
      "before": {
       "k": "bread",
-      "s": 9000000000000000,
-      "t": 9000000000600000
+      "s": 1803909900000,
+      "t": 1803910500000
      }
     },
     {
      "path": "seen",
      "before": 0,
-     "after": 1803909600000
+     "after": 1803909599200
     }
    ],
    "errors": []

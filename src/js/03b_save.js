@@ -13,9 +13,10 @@ const FarmSave=(()=>{
   const sum=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
     a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
   const obj=o=>!!o&&typeof o==='object'&&!Array.isArray(o),opt=(o,ks,f)=>ks.every(k=>o[k]==null||f(o[k]));
+  const LISTS=['deco','store','bag','cleared','land','heard'],PARTS=['fish','lum','mine','mill','coop','barn','kitch','smith','shop','friend','carp','museum','quest','vol','look','made','stats','login','pet','ped','town','wagon','jewel','mayor','hall','landmark','study','tackle','fest','festOwn','hints','gdone','seenB','bpos','bTop','moved','rib','home','last','achSeen','achC','starN','dev'];
   /* the parts every farm has had since the first version; the rest may be missing (loadState adds it) but not be something else */
   const whole=o=>obj(o)&&o.v===2&&Number.isFinite(o.level)&&o.level>=1&&'gold' in o&&'xp' in o&&obj(o.items)&&obj(o.seeds)&&Array.isArray(o.plots)&&o.plots.every(p=>obj(p)&&Number.isFinite(p.c)&&Number.isFinite(p.r))&&
-    opt(o,['deco','store','bag'],Array.isArray)&&opt(o,['fish','lum','mine','mill','coop','barn','kitch','smith','shop','friend'],obj);
+    opt(o,LISTS,Array.isArray)&&opt(o,PARTS,obj)&&opt(o,['toff','xp','gold'],Number.isFinite);
   /* {farm} or {why:'damaged'|'newer'}. deep also runs the whole load on it, so a farm that would stop the game is caught here */
   function parse(raw,deep){let o=null;try{o=JSON.parse(raw)}catch(e){}if(obj(o)&&o.v>2)return{why:'newer'};if(!whole(o))return{why:'damaged'};
     if(deep)try{farmMigrate(JSON.parse(raw))}catch(e){return{why:'damaged'}}return{farm:o}}
@@ -40,7 +41,7 @@ const FarmSave=(()=>{
   function write(st){let raw;try{raw=JSON.stringify(st);get(KEY)}catch(e){return fail()}
     if(taken())return false
     if(!put1(raw))return fail();if(failed){failed=false;nagAt=0;off('fjsave')}saved();return true}
-  function fail(){failed=true;/* not over "Tap to start" */if(G.started&&Date.now()>=nagAt)warn();return false}
+  function fail(){failed=true;/* not over "Tap to start" or the Done button of a new farm's farmer */const st=G.st;if(G.started&&!(st&&st.tut===1&&!(st.look||{}).set)&&Date.now()>=nagAt)warn();return false}
   function saved(){/* a cloud copy would be queued here */}
   /* put another farm in place of this one: '' or why not ('damaged', 'newer', 'full', 'moved' = another window has it, the card is up). The page has to load again after it */
   function replace(farm){const raw=JSON.stringify(farm),p=parse(raw,true);if(!p.farm)return p.why;if(taken())return'moved';return keep()&&put1(raw)?'':'full'}

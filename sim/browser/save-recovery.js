@@ -51,7 +51,7 @@ const shot = (g, n) => process.env.SHOTS && g.screenshot({ path: path.join(proce
       await g.waitForSelector('#fjsave'); await g.waitForTimeout(500); await shot(g, 'not-saved'); ok(await stored(g) === good, 'device full: a warning shows, the last good save stays');
       await tap(g, 'Copy code'); await g.waitForTimeout(300); const code = await g.evaluate('navigator.clipboard.readText()'); ok((await g.evaluate((x) => FarmSave.decode(x), code)).gold === 777777, 'its farm code holds the unsaved play');
       await g.evaluate('Storage.prototype.setItem=window.__si'); await tap(g, 'Try again'); await g.waitForTimeout(200); ok(!(await g.$('#fjsave')) && JSON.parse(await stored(g)).gold === 777777, 'Try again saves and the warning goes'); ok(!g.errs.length, 'no page errors', g.errs); await c.close();
-      const d = await session({}, "Object.defineProperty(window,'localStorage',{get(){throw new DOMException('no','SecurityError')}})").catch((e) => ({ e })); await play(d.g); await d.g.evaluate('save()'); ok(!!(await d.g.$('#fjsave')), 'storage refused: the game plays and says it is not saving'); await d.c.close();
+      const d = await session({}, "Object.defineProperty(window,'localStorage',{get(){throw new DOMException('no','SecurityError')}})").catch((e) => ({ e })); await play(d.g); await d.g.evaluate('save()'); ok(!(await d.g.$('#fjsave')), 'storage refused on a new farm: the warning waits until the farmer is picked'); await d.g.evaluate('__G.st.look.set=1;save()'); ok(!!(await d.g.$('#fjsave')), 'storage refused: the game plays and says it is not saving'); await d.c.close();
     }),
     part('codes', async () => { // import over a farm, bad codes, back to the copy, Start over
       const { c, g } = await session({ [KEY]: json }); await play(g); await g.evaluate('__G.st.gold=1234;save()'); const other = { ...FARM, gold: 999, level: lv + 1, xp: 1e6 };
@@ -73,8 +73,8 @@ const shot = (g, n) => process.env.SHOTS && g.screenshot({ path: path.join(proce
       ok(!(await g.$('#fjcode')) && (await g.textContent('#fjsave')).includes('another window') && await all() === had, 'the older window can not load a farm code over the newer farm');
       await Promise.all([g.waitForNavigation(), tap(g, 'Play here')]); await play(g); ok((await st(g)).gold === 5000, 'Play here opens the newer farm'); await g2.close();
       await g.evaluate('__G.st.gold=6000'); await g.reload(); await play(g); ok((await st(g)).gold === 6000, 'closing or refreshing the page saves the last moments', await st(g));
-      await g.evaluate("(()=>{const s=__G.st,D=Date.now()+2*864e5;s.fish.sta=150;s.fish.t=D;s.lum.en=150;s.lum.t=D;s.level=Math.max(24,s.level);s.mine={en:150,t:D,day:'',adUsed:false,pick:0,hits:0,rock:null,tot:0,met:0};save()})()"); await g.reload(); await play(g);
-      const e = await st(g, 's=>[s.fish.sta,s.lum.en,mineEn()]'); ok(e.every((v) => v >= 100 && v < 151), 'clock corrected by 2 days: energy stays', e); ok(!g.errs.length, 'no page errors', g.errs); await c.close();
+      await g.evaluate("(()=>{const s=__G.st,D=Date.now()+2*864e5;s.fish.sta=150;s.fish.t=D;s.lum.en=150;s.lum.t=D;s.level=Math.max(24,s.level);s.plots[0].crop='wheat';s.plots[0].w=true;s.plots[0].t=D;s.order=null;s.nextOrder=D+3e4;s.mine={en:150,t:D,day:'',adUsed:false,pick:0,hits:0,rock:null,tot:0,met:0};save()})()"); await g.reload(); await play(g);
+      const e = await st(g, 's=>[s.fish.sta,s.lum.en,mineEn()]'); ok(e.every((v) => v >= 100 && v < 151), 'clock corrected by 2 days: energy stays', e); const w = await st(g, 's=>[plotStage(s.plots[0]),s.nextOrder-Date.now()]'); ok(w[0] >= 0 && w[1] < 46000, 'clock corrected by 2 days: the crop grows and the next order comes soon', w); ok(!g.errs.length, 'no page errors', g.errs); await c.close();
     }),
   ]);
   await b.close(); if (bad) process.exitCode = 1;
