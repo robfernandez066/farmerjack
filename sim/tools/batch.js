@@ -3,10 +3,14 @@
 
    node tools/batch.js [--config smoke|standard|<file.json>] [--workers N] [--seeds N] [--days N]
                        [--profiles a,b] [--start skip|played] [--systems none|approved|all|approved,<ids>|boosts,journal,board,shop,well] [--out DIR] [--strict]
+                       [--build public] [--record]
 
    Runs every (profile, seed) pair of the batch config through lib/player.js on N worker threads and writes
    <out>/<name>.json (everything: provenance, config, profiles, seeds, per-run results) and <name>.md (summary).
    Results are sorted by (profile, seed) before any statistic, so the report is the same for any worker count.
+
+   --build public plays the game as players get it (no ads, no purchases); --record adds every day's farm to each run and
+   reloads its save once a week. Neither is on by default, so baselines keep their hash.
 
    Exit code 1 when any run has an invalid state, a deadlock or a save that does not reload. Pacing targets are
    provisional, so missing them is reported but only fails the run with --strict. */
@@ -29,7 +33,7 @@ if (!isMainThread) {
   const { systemsFor } = require('../lib/systems');
   for (const j of workerData.jobs) {
     const profile = (cache[j.profile] = cache[j.profile] || loadProfile(j.profile));
-    parentPort.postMessage(runPlayer({ seed: j.seed, profile, days: j.days, from: startSave(j.start), systems: systemsFor(j.profile, j.systems) }));
+    parentPort.postMessage(runPlayer({ seed: j.seed, profile, days: j.days, from: startSave(j.start), systems: systemsFor(j.profile, j.systems), build: j.build, record: j.record }));
   }
   return;
 }
@@ -44,7 +48,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (!a.startsWith('--')) throw new Error(`unknown argument ${a}`);
     const k = a.slice(2);
-    if (k === 'strict') o.strict = true;
+    if (k === 'strict' || k === 'record') o[k] = true;
     else o[k] = argv[++i];
   }
   return o;
@@ -93,6 +97,8 @@ async function main() {
   if (o.systems != null) cfg.systems = parseSystems(o.systems);
   cfg.systems = parseSystems(cfg.systems);
   if (cfg.systems.length && o.systems != null) cfg.name = `${cfg.name}-${String(o.systems).replace(/,/g, '+')}`;
+  if (o.build && o.build !== 'dev') { if (o.build !== 'public') throw new Error(`unknown build ${o.build} (dev | public)`); cfg.build = o.build; cfg.name = `${cfg.name}-${o.build}`; }
+  if (o.record) cfg.record = true;
   if (o.profiles) cfg.profiles = o.profiles.split(',');
   if (!cfg.profiles || cfg.profiles === 'all') cfg.profiles = listProfiles();
   startSave(cfg.start); // unknown names fail here, before any run

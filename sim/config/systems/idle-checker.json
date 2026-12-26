@@ -191,11 +191,14 @@
     }
   },
   "trial": {
-    "_about": "Systems the simulated players use only in runs that name them (never in 'approved' or 'all'). landmark = the town landmarks (needs hall, land and study): visitChance = chance per session to look at them; early = start one as soon as the Mayor's panel offers it (6 parcels) instead of waiting for her to announce it (all 8); goldReserve = gold kept back besides the price of the next purchase and study.",
+    "_about": "Systems the simulated players use only in runs that name them (never in 'approved' or 'all'). landmark = the town landmarks (needs hall, land and study): visitChance = chance per session to look at them; early = start one as soon as the Mayor's panel offers it (6 parcels) instead of waiting for her to announce it (all 8); goldReserve = gold kept back besides the price of the next purchase and study. travel = the other fishing spots: visitChance = chance per trip to the water to go where a new kind of fish can bite (the newest open spot first), or to the newest open spot once every kind there is caught; otherwise stays where it fished last.",
     "landmark": {
       "visitChance": 0.4,
       "early": false,
       "goldReserve": 2000
+    },
+    "travel": {
+      "visitChance": 0.25
     }
   }
 }
