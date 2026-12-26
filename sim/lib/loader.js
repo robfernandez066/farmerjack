@@ -21,7 +21,7 @@ const JS_DIR = path.join(REPO, 'src', 'js');
 
 /* The files that hold tunables, save state and pure rules. Scene/UI files (05+) need Phaser and are not loaded;
    Phase 1 moves their rule halves into a rules file that gets added here. */
-const HEADLESS_FILES = ['00_config.js', '01_art.js', '03_state.js', '04_systems.js', '04b_rules.js'];
+const HEADLESS_FILES = ['00_config.js', '01_art.js', '03_state.js', '03b_save.js', '04_systems.js', '04b_rules.js'];
 
 const RESERVED = new Set(('break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package private protected public await async of get set undefined NaN Infinity arguments eval').split(' '));
 
