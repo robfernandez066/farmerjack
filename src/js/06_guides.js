@@ -38,14 +38,17 @@ const G_LV={4:'pond',5:'season',10:'pet',12:'smith',14:'comm',16:'fount',19:'wag
 function gDef(id){if(GUIDES[id])return GUIDES[id];if(!id||id.slice(0,2)!=='b_')return null;const k=id.slice(2),it=bItem(k);if(!it)return null;const B=G_BW[k],s=[{t:CHAIN[k]?CHAIN[k][1]:`You can now build ${/^[AEIOU]/.test(it.name)?'an':'a'} ${it.name}!`,at:u=>u.bldPt(k),ev:'built_'+k,deco:1}];if(B)s.push({t:B[0],wp:()=>B[1]?B[1]():(G.st.gd&&G.st.gd.p),ev:'open_'+k,dl:1700});
   /* the walkthrough leads on to the first use where nothing has to be bought: the first loaf (3 flour, one Mill batch) and the first butter or cheese */
   const back=u=>{const p=G.st.gd&&G.st.gd.p;return !u.modal&&p&&G.farm?G.farm.toScreen(p[0],p[1]):null};
-  if(k==='bakery')s.push({inm:1,at:u=>u.modal&&u.wsBtns&&u.wsBtns.bread&&u.wsBtns.bread.active?u.ptOf(u.wsBtns.bread):back(u),ev:'bakeStart'},{t:'Bread is baking!',wp:()=>G.st.gd&&G.st.gd.p,/* until it is ready; a loaf that takes long (not the quick first one) is only announced */ok:()=>!G.farm.dragging()&&(loafLeft()<=0||loafLeft()>3e4&&gAge()>BAKE_SAY),ev:'bakeReady',dl:1700},
-    {t:'Your bread is ready!',wp:()=>G.st.gd&&G.st.gd.p,/* also over when it was collected from the Book, or is left alone */ok:()=>loafLeft()!==0||gAge()>GIGN,ev:'bakeDone'});
+  if(k==='bakery')s.push({inm:1,at:u=>u.modal&&u.wsBtns&&u.wsBtns.bread&&u.wsBtns.bread.active?u.ptOf(u.wsBtns.bread):back(u),ev:'bakeStart'},{t:'Bread is baking!',wp:()=>G.st.gd&&G.st.gd.p,/* until it is ready; a loaf that takes long (not the quick first one) is only announced */ok:()=>!G.farm.dragging()&&(loafLeft()<=0||loafLeft()>3e4&&gSeen()>BAKE_SAY),ev:'bakeReady',dl:1700},
+    {t:'Your bread is ready!',wp:()=>G.st.gd&&G.st.gd.p,/* also over when it was collected from the Book, or is left alone */ok:()=>loafLeft()!==0||gSeen()>GIGN,ev:'bakeDone'});
   if(k==='creamery')s.push({inm:1,at:u=>{const b=u.modal&&u.wsBtns&&(u.wsBtns.butter||u.wsBtns.cheese);return b&&b.active?u.ptOf(b):back(u)},ev:'creamStart'});
   return{s,end:B&&B[2]}}
 function gDone(id){const st=G.st,h=st.hints||{};if((st.gdone||{})[id])return true;if(id.slice(0,2)==='b_'){const it=bItem(id.slice(2));return !it||bOwned(it)}if(id==='smith')return !!st.smith.intro;if(id==='woods')return !!st.lum.woodsHint&&!(st.gd&&st.gd.id==='woods');return !!h[id==='pond'?'fish':id]}
 /* ms until the next loaf in the Bakery; 0 = one waits to be collected, -1 = none */
 function loafLeft(){const o=bakeryObj(),t=(o&&o.q||[]).filter(x=>x.k==='bread').map(x=>x.t);return t.length?Math.max(0,Math.min(...t)-now()):-1}
-const BAKE_SAY=6500,gAge=()=>Date.now()-(G.gdT||0),gBaking=()=>['bakeReady','bakeDone'].includes((gStep()||{}).ev);
+/* ms the current step has been on the screen: a trip to the woods or a closed game does not count (UI.gTick) */
+const gStepK=()=>{const g=G.st&&G.st.gd;return g?g.id+':'+g.i:''},gSeen=()=>G.gShow&&G.gShow.k===gStepK()?G.gShow.ms:0;
+function gShown(){const k=gStepK(),tn=Date.now(),o=G.gShow&&G.gShow.k===k?G.gShow:G.gShow={k,ms:0,t:tn};o.ms+=Math.max(0,Math.min(500,tn-o.t));o.t=tn}
+const BAKE_SAY=5000,gBaking=()=>['bakeReady','bakeDone'].includes((gStep()||{}).ev);
 function gStep(){const g=G.st&&G.st.gd;if(!g)return null;const D=gDef(g.id);return D&&D.s[g.i]||null}
 function gIs(id){return !!(G.st&&G.st.gd&&G.st.gd.id===id)}
 function gBusy(){return !!(G.st.gd||G.notePend===1||(G.notePend&&G.notePend.active))}
