@@ -236,4 +236,5 @@ const Snd={ctx:null,
     this.lastA=t;this.lastK=k;if(k==='level'||k==='heartUp')this.bigT=t;this._in=1;try{return f.apply(this,a)}finally{this._in=0}}});
 Snd.waitBig=function(len){const c=this.ctx;return c?Math.max(0,(this.bigT??-9)+len-c.currentTime):0};
 Snd.busy=function(w){const c=this.ctx;return !!c&&c.currentTime-(this.bigT??-9)<w};
-const haptic=(ms=6)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+/* Settings: st.vib===false is vibration off (iPhone browsers have none, so there is no switch there) */
+const canVibrate=()=>typeof navigator.vibrate==='function',vibOn=()=>!(G.st&&G.st.vib===false),haptic=(ms=6)=>{try{if(canVibrate()&&vibOn())navigator.vibrate(ms)}catch(e){}};

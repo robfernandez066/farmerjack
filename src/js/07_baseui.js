@@ -1,5 +1,10 @@
 /* frames of the redesigned menus (01_art.js) */
 const UI2=new Set(['pnl2','hdr2','ftr2','card2','card2Sel','strip2','tag2','tag2G','tag2R','tab2','tab2On','btnP','btnA','btnAd','btnN','btnD','btnX2','btnQ']),HDR_H=56,SELL_H=98,WHO_H=72; /* panel header and sell controls height, in u() */
+/* Settings: Reduce motion (st.calm). Endless idle movement (swaying, bobbing, drifting) stands still, the camera jumps, nothing shakes or flashes, and no weather falls.
+   What tells the player something stays: the bite, the reel, walking characters, a press of a button, the pointing hand (its loop has an onUpdate). */
+const calm=()=>!!(G.st&&G.st.calm);
+{const TM=Phaser.Tweens.TweenManager.prototype,add=TM.add;TM.add=function(c){const t=add.call(this,c);if(c&&c.repeat===-1&&!c.onUpdate){t.idle=1;if(calm())t.pause()}return t}}
+function setCalm(on){G.st.calm=!!on;G.game.scene.scenes.forEach(s=>s.tweens&&(s.tweens.tweens||[]).forEach(t=>{if(!t.idle)return;if(on){t.pause();/* a glow that means something stops at its bright end, not where it happened to be */t.targets.forEach(o=>{if(o.rest)o.setAlpha(o.rest)})}else t.resume()}));/* each place has its own weather; one that sleeps draws it when it is entered */[G.ui,G.fui,G.lui].forEach(s=>{if(s&&s.sys.isActive())UI.prototype.buildWeather.call(s)});if(!G.ui.sys.isActive())G.uiDirty=true}
 class BaseUI extends Phaser.Scene{
   init(){this.events.off('update',this.gTick,this);this.events.on('update',this.gTick,this);this.gC=null;this.gH=null;this.gK=null;
     /* a note still waiting for its turn when the screen was turned: its timer went with the old run, so it is asked for again */const n=G.noteOf;if(G.notePend===1&&n&&n.key===this.sys.settings.key)this.gNote(n.m,n.who)}
@@ -241,7 +246,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
       c.add(this.txt(0,-h/2+u(66)+ph,P.name,19,'#4a2f22',{bold:true}));
       ds.y=-h/2+u(84)+ph;c.add(ds);
       const bb=this.button(0,h/2-u(36),u(150),u(44),{style:'btnG',pitch:1.2,onTap:()=>{this.closeModal(true);if(!grantProduct(id)){Snd.nope();back&&back();return}Snd.buy();Snd.chime();haptic(15);done&&done()}});this.payLab(bb,'Buy',P.price,null,u(150),'#24401a');c.add(bb)},{onClose:back,guard:true})/*@/dev*/}
-  openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',N='#493126',SH=u(46),GH=u(44),G_=u(8),bh=u(10)+SH*4+(farm?G_*2+GH*2:0)+u(10);
+  openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',N='#493126',SH=u(46),GH=u(44),G_=u(8),bh=u(10)+SH*4+G_+GH+(farm?G_*2+GH*2:0)+u(10);
     this.openPanel({title:'Settings',icon:'gear',bodyH:bh,footH:u(48),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),W=x1-x0;
       /*@dev*/{const z=this.add.zone(x0,b.y0-u(HDR_H/2),u(180),u(44)).setOrigin(0,.5).setInteractive();c.add(z);z.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}/*@/dev*/
       /* Rob (Dec 17): Master / Music / Sound effects / Ambience sliders (replace the on/off toggles) */
@@ -253,7 +258,11 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
         const setX=p=>{const m=hit.getWorldTransformMatrix(),lx=p.x-m.tx;v[k]=Phaser.Math.Clamp(Math.round(((lx+tw/2)/tw)*20)/20,0,1);show();
           if(k==='mu'){const on=v.mu>0;if(on!==!!st.music){st.music=on;on?Snd.startMusic():Snd.stopMusic()}}if(k==='sf')st.sfx=v.sf>0;Snd.applyVol()};
         let drag=false;const mv=p=>{if(drag&&p.isDown)setX(p)},up=()=>{if(drag){drag=false;save();if(k!=='mu')Snd.tap&&Snd.tap(1.1)}};hit.on('pointerdown',p=>{drag=true;setX(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);c.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});hit.tutKey='any';show()});
-      if(farm){let y=b.y0+u(10)+SH*4+G_+GH/2;const hw=(W-G_)/2,bt=(x,w,label,color,onTap)=>{const q=this.button(x,y,w,GH,{label,style:'btnN',size:16,color,onTap});q.tutKey='any';c.add(q)};
+      /* comfort switches: the word says the state, not only the color. A device that can't vibrate (iPhone browsers) shows no Vibration */
+      {const sw=[['Reduce motion',calm,()=>setCalm(!calm())]];if(canVibrate())sw.unshift(['Vibration',vibOn,()=>{st.vib=!vibOn();haptic(25)}]);const w=(W-G_*(sw.length-1))/sw.length;
+        sw.forEach(([name,on,flip],i)=>{const q=this.button(x0+w/2+i*(w+G_),b.y0+u(10)+SH*4+G_+GH/2,w,GH,{style:'btnN',onTap:()=>{flip();save();show()}}),t=this.txt(w/2-u(10),0,'Off',14,N,{ox:1}),room=w-u(26)-t.width,
+          show=()=>t.setText(on()?'On':'Off').setColor(on()?'#3d6b32':'#77634e');q.tutKey='any';q.add([this.fitW(this.txt(-w/2+u(10),0,name,14,N,{ox:0}),room),t]);show();c.add(q)})}
+      if(farm){let y=b.y0+u(10)+SH*4+G_*2+GH*1.5;const hw=(W-G_)/2,bt=(x,w,label,color,onTap)=>{const q=this.button(x,y,w,GH,{label,style:'btnN',size:16,color,onTap});q.tutKey='any';c.add(q)};
         const move=x=>bt(x,hw,'Move my farm',N,()=>this.openTransfer()),over=(x,w)=>bt(x,w,'Start over...','#9b432f',()=>{this.closeModal(true);this.confirmReset()});
         bt(x0+hw/2,hw,'My farmer',N,()=>{this.closeModal(true);this.openLook(false)});/* Help comes after the tutorial */if(st.tut>=99){bt(x1-hw/2,hw,'Help',N,()=>{this.closeModal(true);this.openGoals('help')});y+=GH+G_;move(x0+hw/2);over(x1-hw/2,hw)}else{move(x1-hw/2);y+=GH+G_;over(0,W)}}},
       /* Rob (Dec 18): small Credits button at the very bottom, out of the way */foot:(c,b)=>{const cb=this.button(0,(b.y0+b.y1)/2,u(96),u(28),{label:'Credits',size:12,style:'btnN',color:N,onTap:()=>this.openCredits()});cb.tutKey='any';c.add(cb)}})}

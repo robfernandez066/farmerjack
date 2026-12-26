@@ -54,7 +54,7 @@ class LumWorld extends Phaser.Scene{
   fit(){const S=G.S,W=this.scale.width,H=this.scale.height,top=100*S,bot=112*S,ah=Math.max(120,H-top-bot);const z=Math.max(1.2,Math.min(W/165,ah/150));const c=this.cameras.main;c.setZoom(z);c.centerOn(LFX,LFY-(top-bot)/2/z)}
   toScreen(x,y){const c=this.cameras.main;return{x:(x-c.worldView.x)*c.zoom,y:(y-c.worldView.y)*c.zoom}}
   treePt(){return this.toScreen(TRX,TRY-20)}
-  ambLeaf(){if(Math.random()<.4)return;const x=LFX-90+Math.random()*180,y=LFY-110+Math.random()*30,lf=this.add.image(x,y,'lchips',3+(Math.random()<.6?0:1)).setScale(.5).setDepth(9050);
+  ambLeaf(){if(calm()||Math.random()<.4)return;const x=LFX-90+Math.random()*180,y=LFY-110+Math.random()*30,lf=this.add.image(x,y,'lchips',3+(Math.random()<.6?0:1)).setScale(.5).setDepth(9050);
     this.tweens.add({targets:lf,y:y+90+Math.random()*60,duration:5200,ease:'Linear',onComplete:()=>lf.destroy()});this.tweens.add({targets:lf,x:x+14,angle:180,duration:1300,yoyo:true,repeat:2,ease:'Sine.InOut'});this.tweens.add({targets:lf,alpha:0,delay:4200,duration:1000})}
   setPips(n){this.pips.forEach((p,i)=>{p.setVisible(n>0).setTexture(i<n?'pip1':'pip0');if(i===n-1){p.setScale(1.8);this.tweens.add({targets:p,scale:1,duration:220,ease:'Back.Out'})}})}
   chop(){const st=G.st,l=st.lum,lu=G.lui;if(!lu||lu.modal||lu.blocking||lu.leaving)return false;if(this.felling||this.growing||this.time.now<this.nextSwing)return false;

@@ -132,7 +132,7 @@ class Farm extends Phaser.Scene{
       if(anim&&v.stage!==stg){v.crop.setScale(.2,.7);this.tweens.add({targets:v.crop,scaleX:.5,scaleY:.5,duration:380,ease:'Back.Out'})}
       if(stg===3&&!v.sway){v.sway=this.tweens.add({targets:v.crop,angle:{from:-3,to:3},duration:1300+Math.random()*500,yoyo:true,repeat:-1,ease:'Sine.InOut'})}
       if(stg!==3&&v.sway){v.sway.stop();v.sway=null;v.crop.angle=0}
-      /* golden crops: a rare shiny ripe crop worth a bonus */if(stg===3&&p.g){v.crop.setTint(0xffd040);if(!v.gg){v.gg=this.add.image(v.crop.x,v.crop.y,v.crop.texture.key,v.crop.frame.name).setOrigin(v.crop.originX,v.crop.originY).setScale(.5).setTintFill(0xffe070).setBlendMode(Phaser.BlendModes.ADD).setDepth(v.crop.depth+1).setAlpha(.5);this.tweens.add({targets:v.gg,alpha:.15,duration:900,yoyo:true,repeat:-1,ease:'Sine.InOut'})}if(!v.gfx){v.gfx=this.time.addEvent({delay:650,loop:true,callback:()=>{if(v.crop.visible)this.emSpark.explode(1,p.c*T+4+Math.random()*8,p.r*T-4+Math.random()*8)}})}}else{v.crop.clearTint();if(v.gfx){v.gfx.remove();v.gfx=null}if(v.gg){v.gg.destroy();v.gg=null}}}
+      /* golden crops: a rare shiny ripe crop worth a bonus */if(stg===3&&p.g){v.crop.setTint(0xffd040);if(!v.gg){v.gg=this.add.image(v.crop.x,v.crop.y,v.crop.texture.key,v.crop.frame.name).setOrigin(v.crop.originX,v.crop.originY).setScale(.5).setTintFill(0xffe070).setBlendMode(Phaser.BlendModes.ADD).setDepth(v.crop.depth+1).setAlpha(.5);v.gg.rest=.5;this.tweens.add({targets:v.gg,alpha:.15,duration:900,yoyo:true,repeat:-1,ease:'Sine.InOut'})}if(!v.gfx){v.gfx=this.time.addEvent({delay:650,loop:true,callback:()=>{if(v.crop.visible)this.emSpark.explode(1,p.c*T+4+Math.random()*8,p.r*T-4+Math.random()*8)}})}}else{v.crop.clearTint();if(v.gfx){v.gfx.remove();v.gfx=null}if(v.gg){v.gg.destroy();v.gg=null}}}
     const needDrop=p.crop&&!p.w; /* Rob (Dec 17): dry plots show the water drop during the tutorial too */if(needDrop&&!v.drop){v.drop=this.add.image(p.c*T+8,p.r*T-2,'pDrop').setScale(1.5).setDepth(9000);this.tweens.add({targets:v.drop,y:'-=3',duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'})}
     if(!needDrop&&v.drop){v.drop.destroy();v.drop=null}
     v.stage=stg}
@@ -722,7 +722,7 @@ class Farm extends Phaser.Scene{
     this.weeds.filter(w=>w.ex===i).forEach(w=>{this.emGreen.explode(5,w.x,w.y);w.destroy()});
     land.plots.forEach(p=>{this.addPlot(p,d+=60);this.time.delayedCall(d,()=>Snd.pop())});
     save();this.buildExpansionArea()}
-  panTo(x,y,z,dur=900){const c=this.cameras.main;const proxy={x:c.scrollX+c.width/2,y:c.scrollY+c.height/2,z:c.zoom};
+  panTo(x,y,z,dur=900){if(calm())dur=1;const c=this.cameras.main;const proxy={x:c.scrollX+c.width/2,y:c.scrollY+c.height/2,z:c.zoom};
     this.tweens.add({targets:proxy,x,y,z:z||c.zoom,duration:dur,ease:'Sine.InOut',onUpdate:()=>{c.setZoom(proxy.z);c.centerOn(proxy.x,proxy.y)},onComplete:()=>this.camMoved()})}
 }
 /* makeOrder moved to 04b_rules.js (shared with the simulator) */
