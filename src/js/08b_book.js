@@ -30,12 +30,12 @@ Object.assign(UI.prototype,{
     this.bookX=hb(0,'icX','btnX2','x',()=>this.exitBook());this.buildBtn=hb(1,'icBuild','btnN','build',()=>this.bookBuild());this.bookBtn=hb(2,'icRecipes','btnN','recipes',()=>this.openRecipes());
     {const a=-w/2+u(9),z=w/2-u(9)-S*3-g*3,q=this.bookAll=this.button((a+z)/2,hy,z-a,S,{style:ready||redo?'btnP':'btnD',pitch:1.1,onTap:ready?on('all',()=>this.bookCollect(list.map(s=>s.k),q)):on('redoAll',()=>this.bookRedo())});q.enabled=ready>0||redo;q.tutKey='any';
       /* Rob, Dec 23: with nothing left to collect it restarts every building that can */if(!ready&&redo)this.payLab(q,'Restart all',null,null,z-a,G2);else this.payLab(q,'Collect all',ready?'x'+ready:null,null,z-a,ready?G2:GR);pc.add(q)}
-    const y=-h/2+u(HDR_H)+u(10);this.bookLive=[];if(!list.length){this.bookTray=null;pc.add(this.txt(0,y+CH/2,'Nothing built yet',14,'#77634e'));return}
+    const y=-h/2+u(HDR_H)+u(10);this.bookLive=[];if(!list.length){this.bookTray=null;pc.add(this.txt(0,y+CH/2,'Nothing built yet',14,'#695643'));return}
     /* all cards are one size: room for the longest name */
     const nw=Math.max(...list.map(s=>{const t=this.txt(0,0,this.bookName(s.k),14,N),v=t.width;t.destroy();return v})),V=x1-x0,min=nw+u(12),fit=(V-g*(list.length-1))/list.length,/* when they don't all fit, the last one in view is cut, so the row clearly goes on */f=[6.6,5.6,4.6,3.6,2.7].find(f=>(V-g*Math.floor(f))/f>=min)||1.7,cw=fit>=min?Math.min(u(130),fit):(V-g*Math.floor(f))/f,tot=list.length*(cw+g)-g,off=Math.max(0,(V-tot)/2),L=this.bookTray=this.rowList(pc,x0,x1,y,CH,tot);
     list.forEach((s,i)=>{const k=s.k,x=off+i*(cw+g)+cw/2,bw=cw-u(14),c=this.button(x,CH/2,cw,CH,{style:'card2',pitch:1.15,onTap:on('go'+k,()=>this.bookGo(k))}),top=-CH/2;c.itemKey=k;c.tutKey='any';
       c.add([this.txt(0,top+u(17),this.bookName(k),14,N),this.bookPic(k,0,top+u(45))]);L.add(c);const ly=top+u(80),by=CH/2-u(7)-S/2,job=kinds(s);
-      if(s.away)c.add(this.txt(0,ly,'Stored',14,'#77634e'));
+      if(s.away)c.add(this.txt(0,ly,'Stored',14,'#695643'));
       else if(job.length){const t=this.ntxt(0,0,this.bookTime(s.jobs[0][1]),14,'#8a5a0c',{ox:0}),l=this.bookGoods(c,ly,cw-u(10),job,N,[t],false);this.bookLive.push({t,e:s.jobs[0][1],l})}
       else if(!s.done.length)c.add(this.add.image(0,ly,'zzz').setScale(this.img32()*.75));
       const item=s.again?s.again.k:{beehive:'honey',fruit:(decoOf((prodObjs('fruit')[0]||{}).k)||{}).fruit}[k],red=!s.away&&!s.done.length&&s.again&&s.again.ok,miss=againMiss(k),col=!s.away&&s.done.length>0,q=this.button(x,CH/2+by,bw,S,{style:col||red?'btnP':s.away?'btnN':item?'btnD':'btnN',pitch:col?1.1:1.2,onTap:col?on('col'+k,()=>this.bookCollect([k],q)):red?on('redo'+k,()=>this.bookRedo(k)):on('open'+k,()=>this.bookOpen(k))});
