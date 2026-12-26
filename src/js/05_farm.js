@@ -303,8 +303,14 @@ class Farm extends Phaser.Scene{
     if(it.bld){const [x,y]=bAt(k,c,r),g=bGhost(k);ok=bFree(k,x,y);this.pvG=this.add.image(x,y,g[0],bGF(k)).setScale(g[3]||.5).setOrigin(.5,g[2]).setDepth(9500).setAlpha(.82);this.pvF=this.layShow(this.add.graphics().setDepth(9400));bFoot(this.pvF,k,x,y,ok,.32);D.pv={x,y,c,r,ok}}
     else{const d=it.d;c-=d.w?Math.round((d.w-1)/2):0;ok=tileFree(c,r,d);if(d.sprk){this.pvF=this.layShow(this.add.graphics().setDepth(9400));this.sprkCover(this.pvF,c,r)}const gh=this.decoSprite({k,c,r});if(gh.input)gh.disableInteractive();gh.setDepth(9500).setAlpha(.82);this.pvG=gh;D.pv={c,r,ok,crop:!!(d.sprk&&ok&&plotAt(c,r).crop)}}
     if(!ok)this.pvG.setTint(0xff8a8a);this.tweens.add({targets:this.pvG,alpha:{from:.6,to:.9},duration:600,yoyo:true,repeat:-1});return ok}
+  /* for a building or big piece k: does its picture, standing at c,r, leave the pictures of the others in view (and they its own)? A corner of a few pixels may touch */
+  artClear(k){const it=bItem(k);if(!it||it.svc||!(it.bld||bigPiece(it.d)))return null;
+    /* the visible part of a picture whose origin is at x,y */const seen=(key,fr,ox,oy,sc,x,y)=>{const f=this.textures.getFrame(key,fr),{cols,h,pad}=artCols({scene:this,texture:{key},frame:f},f.name),n=cols.length;let a=0,b=n-1;while(a<b&&cols[a]>=h)a++;while(b>a&&cols[b]>=h)b--;return[x+(a-ox*n)*sc,y+(Math.min(...cols)-oy*h)*sc,x+(b+1-ox*n)*sc,y+(h-pad-oy*h)*sc]},
+      bld=(q,x,y)=>{const g=bGhost(q);return g&&seen(g[0],bGF(q),.5,g[2],g[3]||.5,x,y)},big=(d,c,r)=>seen(d.sh,d.f,.5,80/96,.5,(c+1.5)*T,(r+1)*T),
+      L=bList().filter(b=>b[0]!==k).map(b=>bld(...b)).concat((G.st.deco||[]).filter(o=>bigPiece(decoOf(o.k))).map(o=>big(decoOf(o.k),o.c,o.r))).filter(b=>b);
+    return(c,r)=>{const a=it.bld?bld(k,...bAt(k,c,r)):big(it.d,c-Math.round((it.d.w-1)/2),r);return!a||!L.some(b=>Math.min(a[2],b[2])-Math.max(a[0],b[0])>4&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>4)}}
   pvAuto(k){const cam=this.cameras.main,it=bItem(k);if(!it)return false;let c0,r0;if(it.bld&&BDEF[k]){[c0,r0]=bCell(k,...((G.st.away||{})[k]||(G.st.bpos||{})[k]||BDEF[k]))}else{c0=Math.floor(cam.midPoint.x/T);r0=Math.floor(cam.midPoint.y/T)}
-    const sp=autoSpot(k,c0,r0);if(sp){const [c,r]=sp;this.pvSet(k,c,r);this.panTo((c+.5)*T,r*T-12,G.layout?cam.zoom:Math.max(cam.zoom,G.z0*.8),600);return true}return false}
+    const sp=autoSpot(k,c0,r0,this.artClear(k));if(sp){const [c,r]=sp;this.pvSet(k,c,r);this.panTo((c+.5)*T,r*T-12,G.layout?cam.zoom:Math.max(cam.zoom,G.z0*.8),600);return true}return false}
   /* Press and hold in Build mode moves anything: a placed piece (m.o), a building (m.b) or a plot (m.p). It stays in the save
      where it was until it is set down on a free tile; the rules (actMove*) do the moving. */
   moveBegin(m,d,p){this.bldMarks();this.hold=null;this.pend=null;this.downAt=null;this.bagOut=null;this.moving=m;this.dragTool=false;this.panning=false;this.decoDown=null;m.gh.setDepth(9500).setAlpha(.85);if(!this.decoGrid)this.decoGrid=this.layShow(this.add.graphics().setDepth(9000));this.decoGrid.clear();this.freeGrid(this.decoGrid,d);haptic(15);Snd.select();this.edgeFrom(p);this.moveTo(p)}
