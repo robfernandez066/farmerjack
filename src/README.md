@@ -2,7 +2,7 @@
 
 `index.html` is generated. Edit the files here, then run `python3 build.py` to bundle them back into one page (the deploy does this too).
 
-- `shell.html`: the page around the game code (fonts, styles, canvas host, and the welcome screen with its loading bar and tap to start, `Welcome`). `/*@@GAME_JS@@*/` marks where the code goes.
+- `shell.html`: the page around the game code (fonts from `sprites/fonts/`, styles, canvas host, and the welcome screen with its loading bar and tap to start, `Welcome`). `/*@@GAME_JS@@*/` marks where the code goes.
 - `js/` is joined in file-name order, as one classic script, so a later file can use anything declared in an earlier one.
 
 | File | What it holds |

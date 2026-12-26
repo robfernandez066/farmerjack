@@ -136,7 +136,7 @@ class MineUI extends BaseUI{
     const bx=u(86),bw=Math.max(u(110),Math.min(u(150),W-u(86)-u(148)));this.enW=bw-u(32);this.enX=bx+u(26);
     this.enBg=this.slice(bx+bw/2,u(24),bw,u(26),'bar');this.img(bx+u(12),u(24),'hudPick',.55);
     this.enFill=this.add.rectangle(this.enX,u(24),this.enW,u(12),0xd0a060).setOrigin(0,.5);this.enHi=this.add.rectangle(this.enX,u(20),this.enW,u(3),0xf5dca0).setOrigin(0,.5);
-    this.enTxt=this.txt(this.enX+this.enW/2,u(25),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});this.enSub=this.txt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
+    this.enTxt=this.txt(this.enX+this.enW/2,u(25),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});this.enSub=this.ntxt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.gmChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.gmIc=this.img(W-u(122),u(34),'gem_amethyst',.7);this.gmTxt=this.txt(W-u(100),u(33),'0',17,'#e8c8ff',{ox:0,stroke:'#3d2b2e',bold:true});
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
     this.countC=this.oreC=this.add.container(u(10),u(84));this.oreC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.oreIc=this.img(u(16),0,'ore_copper',.65);this.oreC.add(this.oreIc);this.oreTxt=this.txt(u(37),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true,num:true});this.oreC.add(this.oreTxt);
@@ -149,7 +149,7 @@ class MineUI extends BaseUI{
   enter(){const m=mineSt();mineDaily();Snd.setTrack&&Snd.setTrack('mine');Snd.weatherAmb('clear');Snd.startAmb('cave');this.refresh();gEv('mineIn',this);if(!m.met){m.met=1;save();this.time.delayedCall(500,()=>this.toast('Welcome to the Mine!'))}}
   refresh(){const st=G.st,m=mineSt(),en=mineEn(),mx=menMax(),mw=G.mw,u=v=>this.u(v);{const ad=this.adBtn.visible;if(!this.podG||this.podAd!==ad){this.podAd=ad;this.screenPods([],u(84))}}
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/mx));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${mx}`);
-    this.enSub.setText(en>=mx?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next rock in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((mx-en)*MEN_MS));
+    this.setSub(this.enSub,en>=mx?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((mx-en)*MEN_MS),this.gmChip);
     this.oreTxt.setText(String(['ore_copper','ore_iron','ore_gold'].reduce((a,k)=>a+(st.items[k]||0),0)));this.gmTxt.setText(String(['gem_amethyst','gem_emerald','gem_ruby'].reduce((a,k)=>a+(st.items[k]||0),0)));
     this.adBtn.setVisible(TEST_STORE&&en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55);this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}}
@@ -179,7 +179,7 @@ class LumUI extends BaseUI{
     this.enBg=this.slice(bx+bw/2,u(24),bw,u(26),'bar');this.img(bx+u(12),u(24),'iaxe',.55);
     this.enFill=this.add.rectangle(this.enX,u(24),this.enW,u(12),0x7ac25a).setOrigin(0,.5);this.enHi=this.add.rectangle(this.enX,u(20),this.enW,u(3),0xc9f5a0).setOrigin(0,.5);
     this.enTxt=this.txt(this.enX+this.enW/2,u(25),'',11,'#ffffff',{stroke:'#3d2b2e',num:true});
-    this.enSub=this.txt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
+    this.enSub=this.ntxt(bx+u(4),u(46),'',11,'#ffffff',{ox:0,stroke:'#3d2b2e'});
     this.plChip=this.slice(W-u(96),u(34),u(84),u(34),'chip');this.plIc=this.img(W-u(122),u(34),'iplank',.8);this.plTxt=this.txt(W-u(100),u(33),'0',17,'#ffe6b0',{ox:0,stroke:'#3d2b2e',bold:true});
     this.musBtn=this.button(W-u(26),u(34),u(40),u(40),{icon:'gear',style:'btn',iconScale:.75,onTap:()=>this.openSettings()});
     this.countC=this.logC=this.add.container(u(10),u(84));this.logC.add(this.slice(u(34),0,u(68),u(30),'chip'));this.logIc=this.img(u(16),0,'ilog',.75);this.logC.add(this.logIc);
@@ -199,7 +199,7 @@ class LumUI extends BaseUI{
     if(l.tut===0)this.hint('Chop the tree!',()=>G.lw&&G.lw.treePt());else this.hint(null);gEv('lumIn',this)}
   refresh(){const st=G.st,l=st.lum,en=lumEn(),lw=G.lw;{const ad=this.adBtn?this.adBtn.visible:0;if(!this.podG||this.podAd!==ad){this.podAd=ad;this.screenPods([],this.u(84))}}
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/EN_MAX));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${EN_MAX}`);
-    this.enSub.setText(en>=EN_MAX?'Energy full!':(en<EN_COST&&l.hits===0)?'Next tree in '+fmtT((EN_COST-en)*enMs()):'Full in '+fmtT((EN_MAX-en)*enMs()));
+    this.setSub(this.enSub,en>=EN_MAX?'Energy full!':(en<EN_COST&&l.hits===0)?'Next in '+fmtT((EN_COST-en)*enMs()):'Full in '+fmtT((EN_MAX-en)*enMs()),this.plChip);
     if(this.logShown==null||this.logShown>l.logs)this.logShown=l.logs;if(this.plShown==null||this.plShown>l.planks)this.plShown=l.planks;
     this.logTxt.setText(String(this.logShown));this.plTxt.setText(String(this.plShown));
     this.adBtn.setVisible(TEST_STORE&&en<EN_COST&&l.hits===0&&!l.adUsed);

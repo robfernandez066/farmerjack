@@ -69,6 +69,8 @@ class BaseUI extends Phaser.Scene{
   sameSpot(act){const p=this.input.activePointer||{x:0,y:0},t=Date.now(),L=this.footTap;if(L&&L.act!==act&&t-L.t<800&&Math.abs(p.x-L.x)<this.u(40)&&Math.abs(p.y-L.y)<this.u(24))return false;const f=this.footTap={act,t,x:p.x,y:p.y};this.onceShown(()=>{f.t=Date.now()});return true}
   /* scale that draws a 32px sprite outside the icon sheets (fish, tokens) at the standard icon size, or the small one */
   img32(small){return this.crispSc(G.P*(small?ICON_SM:ICON_PX)/64)}
+  /* the small line under a stamina or energy bar: stops short of the counter chip on narrow phones */
+  setSub(t,s,chip){t.setScale(1).setText(s);this.fitW(t,chip.x-chip.displayWidth/2-this.u(4)-t.x)}
   fitW(t,maxW){maxW=Math.max(1,maxW);if(t.width>maxW)t.setScale(t.scaleX*maxW/t.width);return t}
   /* left-aligned words and numbers centred on y: one line, or two when wider than mw (broken near the middle, or at brk). Returns the parts to add */
   twoLine(x,y,s,size,col,mw,brk){const one=this.ntxt(x,y,s,size,col,{ox:0});if(one.width<=mw)return[one];one.destroy();const m=brk?s.indexOf(brk)+brk.length-1:s.lastIndexOf(' ',Math.ceil(s.length/2)+3),dy=this.u(size*.68);if(m<1)return[this.fitW(this.ntxt(x,y,s,size,col,{ox:0}),mw)];
