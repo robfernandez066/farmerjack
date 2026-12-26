@@ -849,12 +849,12 @@ Object.assign(CASES, {
   // the red X on a running batch and its question
   // the question takes no answer in its first moment (double taps), so it opens a moment earlier on the game's clock
   'mill-cancel': {
-    pre: (s) => { Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 1; },
+    pre: (s) => { Object.assign(s.fish, { sta: 200 }); Object.assign(s.lum, { en: 200 }); /* full: the clock moves back and forth in the steps, which would refill 0.8 s of it */ Object.assign(s, { level: 8, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.items.wheat = 1; },
     setup: `st.mill.q=[9e15];st.mill.first0=750000`, // a batch in the save itself would be read as bread from before the Bakery
     steps: [{ eval: `__G.ui.openMill()` }, { wait: 600 }, { eval: '__fjClock.add(-800)' }, { eval: `${redX}[0].onTap()` }, { wait: 600 }, { eval: '__fjClock.add(800)' }, { click: 'Cancel it' }],
   },
   'bakery-cancel-waiting': {
-    pre: (s) => { Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 8e15, t: 9e15 }, { k: 'bread', s: 9e15, t: 9e15 + 600000 }] }); s.items.flour = 1; },
+    pre: (s) => { Object.assign(s.fish, { sta: 200 }); Object.assign(s.lum, { en: 200 }); /* full: the clock moves back and forth in the steps, which would refill 0.8 s of it */ Object.assign(s, { level: 13, xp: 0 }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 8e15, t: 9e15 }, { k: 'bread', s: 9e15, t: 9e15 + 600000 }] }); s.items.flour = 1; },
     steps: [{ eval: `__G.ui.openLoom(__G.st.deco.find(o=>o.k==='bakery'))` }, { wait: 600 }, { eval: '__fjClock.add(-800)' }, { eval: `${redX}[1].onTap()` }, { wait: 600 }, { eval: '__fjClock.add(800)' }, { click: 'Cancel it' }],
   },
   // the Book: its buttons do what the buildings' own menus do

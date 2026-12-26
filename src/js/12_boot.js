@@ -9,7 +9,7 @@ function fjErr(e){try{const m=(e&&(e.message||e.reason&&e.reason.message||String
     /*@dev*/if(DEV_BUILD){const p=document.createElement('div');p.id='fjerrd';p.style.cssText='margin-top:8px;font:12px monospace;white-space:pre-wrap;word-break:break-all;max-height:30vh;overflow:auto';d.append(p)}/*@/dev*/domShield(d);document.body.appendChild(d)}
   /*@dev*/if(DEV_BUILD)d.querySelector('#fjerrd').textContent=m+'\n'+st.slice(0,300)/*@/dev*/}catch(_){}}
 window.addEventListener('error',e=>fjErr(e.error||e));window.addEventListener('unhandledrejection',e=>fjErr(e));
-function start(){const host=document.getElementById('g');G.dpr=Math.min(window.devicePixelRatio||1,3);
+function start(){if(!FarmSave.open(start))return;/* the player has to pick a farm first */const host=document.getElementById('g');G.dpr=Math.min(window.devicePixelRatio||1,3);
   const size=()=>{const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;G.S=G.dpr*Math.min(w/360,h/640,1.6);G.P=Math.max(2,Math.round(3*G.S));G.S=G.P/3;G.z0=3*G.S;return[Math.floor(w*G.dpr),Math.floor(h*G.dpr)]};
   const [w,h]=size();G.st=loadState();G.recapSeen=G.st.seen||0;G.recapPre={fs:G.st.fish.sta,ft:G.st.fish.t,le:G.st.lum.en,lt:G.st.lum.t};
   // remember when the player was last here, for the welcome-back summary

@@ -325,7 +325,7 @@ function rollFish(){const f=G.st.fish,o=RODS[f.rod].odds;let r=0,bait=false;
 function gameRng(){const s=new Uint32Array(4);if(typeof crypto!=='undefined'&&crypto.getRandomValues)crypto.getRandomValues(s);else for(let i=0;i<4;i++)s[i]=Math.random()*4294967296>>>0;let [a,b,c,d]=s;
   return()=>{a>>>=0;b>>>=0;c>>>=0;d>>>=0;let t=(a+b)|0;a=b^(b>>>9);b=(c+(c<<3))|0;c=(c<<21)|(c>>>11);d=(d+1)|0;t=(t+d)|0;c=(c+t)|0;return(t>>>0)/4294967296}}
 const G={st:null,tool:null,seed:'wheat',ev:null,z0:3,dpr:1,rng:gameRng()};
-function save(){if(G.loading)return;try{localStorage.setItem(KEY,JSON.stringify(G.st))}catch(e){}}
+function save(){return!G.loading&&FarmSave.write(G.st)}/* true = stored and read back (03b_save.js) */
 const xpFor=l=>{if(l<LEVELS.length)return LEVELS[l];let x=LEVELS[LEVELS.length-1];for(let i=LEVELS.length;i<=l;i++)x+=1800+400*(i-13);return x}; /* past L13 each level costs 400 more than the last (old flat +400 gave ~10 levels a day) */
 function plotMode(p){if(!p.crop&&plotBlocked(p))return null;const s=plotStage(p);return s===3?'scythe':(p.crop&&!p.w)?'can':!p.crop?'dibber':null}
 function plotStage(p,tn=now()){if(!p.crop)return -1;if(!p.w)return 0;const pr=(tn-p.t)/((p.f?TUT_GROW:CROPS[p.crop].grow)*1000*growMul(p.f?null:p.crop));return pr>=1?3:Math.min(2,Math.floor(pr*3))}
