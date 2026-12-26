@@ -1103,7 +1103,11 @@ class UI extends BaseUI{
   showTutText(s,btn){const u=v=>this.u(v),W=this.W,c=this.tutBox;c.removeAll(true);const w=Math.min(W-u(68),u(340));const t=this.txt(0,0,s,16,'#4a2f22',{wrap:w-u(36)});const h=t.height+u(28)+(btn?u(52):0);
     c.add(this.slice(0,0,w,h,'panel'));t.y=-h/2+u(14)+t.height/2;c.add(t);c.tt=t;c.base=s;
     if(btn){const b=this.button(0,h/2-u(32),u(130),u(40),{label:btn,style:'btnG',size:16,onTap:()=>{this.tutEvent('gotit');this.guideEvent('gotit')}});b.tutKey='any';c.add(b)}
-    {const roomy=W/2-w/2>u(190)&&W/2+w/2<W-u(150);c.y=(roomy?u(12):u(134))+h/2;c.x=roomy?W/2:Math.min(W/2,W-u(52)-w/2)} /* never covers the right button column */ /* wide screens: sit in the gap between the HUD corners so it never covers the plots */c.setVisible(true).setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
+    {const roomy=W/2-w/2>u(190)&&W/2+w/2<W-u(150);c.y=(roomy?u(12):u(134))+h/2;c.x=roomy?W/2:Math.min(W/2,W-u(52)-w/2)} /* never covers the right button column */ /* wide screens: sit in the gap between the HUD corners so it never covers the plots */this.tutClear(w,h);c.setVisible(true).setScale(.9).setAlpha(0);this.tweens.add({targets:c,scale:1,alpha:1,duration:220,ease:'Back.Out'});Snd.tone({f:880,d:.12,v:.05});Snd.tone({f:1320,d:.15,v:.04,t:.06})}
+  /* on a short phone the box would lie over the plots the player is told to plant, water or harvest: then it goes right below them */
+  tutClear(w=this.tutBox.bw,h=this.tutBox.bh){const st=G.st,c=this.tutBox,u=v=>this.u(v);c.bw=w;c.bh=h;if(![3,5,6,8].includes(st.tut)||!G.farm||!st.plots.length)return;
+    const P=st.plots.slice(0,6),X=P.map(p=>p.c),Y=P.map(p=>p.r),a=G.farm.toScreen(Math.min(...X)*T,Math.min(...Y)*T),b=G.farm.toScreen((Math.max(...X)+1)*T,(Math.max(...Y)+1)*T);
+    /* the short waiting line stays where the watering line was */c.low=(c.x+w/2>a.x&&c.x-w/2<b.x&&c.y+h/2>a.y&&c.y-h/2<b.y)||(st.tut===6&&!!c.low);if(c.low)c.y=b.y+u(14)+h/2}
   hideTut(){this.tutBox.setVisible(false);this.pointerTarget=null;this.pointer.setVisible(false);this.ghost.setVisible(false);if(this.ghostTw){this.ghostTw.stop();this.ghostTw=null}}
   startGhost(){const order=[];const ps=G.st.plots.slice(0,6);[17,18].forEach((r,ri)=>{const row=ps.filter(p=>p.r===r).sort((a,b)=>a.c-b.c);if(ri%2)row.reverse();order.push(...row)});
     this.ghostPath=order.map(p=>({x:p.c*T+8,y:p.r*T+8}));const o={t:0};this.ghost.setVisible(true);
@@ -1123,7 +1127,7 @@ class UI extends BaseUI{
     else if(s===14&&type==='cancelExp')this.setStep(13);
     else if(s===14&&type==='expanded')this.setStep(15);
     else if(s===15&&type==='gotit'){st.tut=99;st.nextOrder=now()+12000;this.hideTut();save();this.refreshHud()}}
-  tutCycle2(){const st=G.st;if(st.tut!==16)return;this.closeModal(true);this.binTut=null;st.tutC=1;st.seeds.wheat=Math.max(st.seeds.wheat||0,6)+6; /* 6 for this cycle + 6 spare after the tutorial */G.seed='wheat';G.tool='dibber';this.refreshTools();save();this.setStep(3);/* Rob: after the tutorial bin sale, frame the farm again */if(G.farm&&G.farm.openView)G.farm.openView()}
+  tutCycle2(){const st=G.st;if(st.tut!==16)return;this.closeModal(true);this.binTut=null;st.tutC=1;st.seeds.wheat=Math.max(st.seeds.wheat||0,6)+6; /* 6 for this cycle + 6 spare after the tutorial */G.seed='wheat';G.tool='dibber';this.refreshTools();save();this.setStep(3);/* Rob: after the tutorial bin sale, frame the farm again */if(G.farm&&G.farm.openView){G.farm.openView();this.tutClear()}}
   onPlanted(){this.refreshHud();if(G.st.tut===3&&G.st.plots.slice(0,6).every(p=>p.crop)){G.tool=null;this.refreshTools();this.setStep(4)}}
   onWatered(){if(G.st.tut===5&&G.st.plots.slice(0,6).every(p=>p.w)){G.tool=null;this.refreshTools();this.setStep(6)}}
   onHarvested(){if(G.st.tut===8&&G.st.plots.slice(0,6).every(p=>!p.crop)){G.tool=null;this.refreshTools();this.time.delayedCall(700,()=>this.setStep(G.st.tutC?9:16))}} /* Rob: 1st harvest goes to the bin, 2nd to the villager */

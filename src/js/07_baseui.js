@@ -241,14 +241,18 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
         let drag=false;const mv=p=>{if(drag&&p.isDown)setX(p)},up=()=>{if(drag){drag=false;save();if(k!=='mu')Snd.tap&&Snd.tap(1.1)}};hit.on('pointerdown',p=>{drag=true;setX(p)});this.input.on('pointermove',mv);this.input.on('pointerup',up);c.once('destroy',()=>{this.input.off('pointermove',mv);this.input.off('pointerup',up)});hit.tutKey='any';show()});
       if(farm){const lb=this.button(0,-h/2+u(262),w-u(48),u(40),{label:'My farmer',size:15,onTap:()=>{this.closeModal(true);this.openLook(false)}});lb.tutKey='any';c.add(lb);const tb=this.button(0,-h/2+u(310),w-u(48),u(40),{label:'Move my farm',size:15,onTap:()=>this.openTransfer()});tb.tutKey='any';c.add(tb);const rb=this.button(0,-h/2+u(370),w-u(48),u(40),{label:'Start over...',size:15,style:'btnR',onTap:()=>{this.closeModal(true);this.confirmReset()}});rb.tutKey='any';c.add(rb)}
       /* Rob (Dec 18): small Credits button at the very bottom, out of the way */const cb=this.button(0,h/2-u(26),u(96),u(28),{label:'Credits',size:12,onTap:()=>this.openCredits()});cb.tutKey='any';c.add(cb)})}
-  /* sound credits (CC BY 4.0 needs title, author, source, license and changes) */
-  openCredits(){const u=v=>this.u(v),w=Math.min(this.W-u(24),u(310)),h=Math.min(this.H-u(40),u(420)),tw=w-u(40);
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(28),'Credits',20,'#4a2f22',{bold:true}));let y=-h/2+u(60);
-      const add=(t,sz,col,b)=>{const o=this.txt(0,y,t,sz,col,{wrap:tw,bold:!!b});o.setOrigin(.5,0);c.add(o);y+=o.height+u(8)};
-      add('Sound effects',14,'#4a2f22',1);
-      add('"UI Click Soft Wood V04" and "UI Cancel Back V03" by Zeno Sounds (freesound.org/s/885316, freesound.org/s/885382), CC BY 4.0 (creativecommons.org/licenses/by/4.0). Trimmed, converted to mono, level adjusted.',11,'#4a2f22');
-      add('"Chopping Logs" by PapercutterJohn via Pixabay, Pixabay Content License.',11,'#4a2f22');
-      add('CC0 sounds from freesound.org by BenjaminNelan, OwlStorm, HenKonen, Valenspire, ilyaShevelev, el_boss, SpliceSound, Melon11, BranndyBottle, mwchristian95, paulprit, Nox_Sound, TRP, soundrecorder7, peterkotrha, L.i.Z.e.L.l.E_+, vibe_crc, Ali_6868, wobesound, qubodup, michorvath, alexanderdanner, waterboy920, Naïma, TheKingOfGeeks360, melle_teich, skymary, iccleste, Angellu16, schreibsel, oggraphics, Qvantor and OverlookHotelRecords.',11,'#6a4a3a')},{onClose:()=>this.openSettings()})}
+  /* credits (CC BY 4.0 needs title, author, source, license and changes). The full font and engine licenses are in licenses.txt, which ships with the game */
+  openCredits(){const u=v=>this.u(v),N='#4a2f22',tw=Math.min(this.W-u(16),u(380))-u(44),L=[];let H=u(4);
+    const add=(t,sz,col,b)=>{const o=this.txt(0,H,t,sz,col,{wrap:tw,bold:!!b}).setOrigin(.5,0);L.push(o);H+=o.height+u(b?6:12)};
+    add('Sound effects',16,N,1);
+    add('"UI Click Soft Wood V04" and "UI Cancel Back V03" by Zeno Sounds (freesound.org/s/885316, freesound.org/s/885382), CC BY 4.0 (creativecommons.org/licenses/by/4.0). Trimmed, converted to mono, level adjusted.',12,N);
+    add('"Chopping Logs" by PapercutterJohn (Freesound) via Pixabay, Pixabay Content License. Cut into short clips and processed.',12,N);
+    add('CC0 sounds from freesound.org by BenjaminNelan, OwlStorm, HenKonen, Valenspire, ilyaShevelev, el_boss, SpliceSound, Melon11, BranndyBottle, mwchristian95, paulprit, Nox_Sound, TRP, soundrecorder7, peterkotrha, L.i.Z.e.L.l.E_+, vibe_crc, Ali_6868, wobesound, qubodup, michorvath, alexanderdanner, waterboy920, Naïma, TheKingOfGeeks360, melle_teich, skymary, iccleste, Angellu16, schreibsel, oggraphics, Qvantor and OverlookHotelRecords.',12,N);
+    add('Fonts',16,N,1);
+    add('Tiny5, copyright 2022-2024 The Tiny5 Project Authors (github.com/Gissio/font_tiny5). VT323, copyright 2011 The VT323 Project Authors. Both under the SIL Open Font License 1.1 (openfontlicense.org).',12,N);
+    add('Game engine',16,N,1);
+    add('Phaser 3.90.0, copyright 2024 Richard Davey, Phaser Studio Inc., MIT License (phaser.io).',12,N);
+    this.openPanel({title:'Credits',icon:'icBook',bodyH:H+u(20),onClose:()=>this.openSettings(),body:(c,b)=>{const P=this.panelList(c,b,b.y0+u(10),b.y1-u(8),H);P.add(L);P.refresh()}})}
   // ---------- move my farm (round 6): the whole save as a copy/paste code, browser <-> phone app, no account needed ----------
   async farmCode(){save();const j=JSON.stringify(G.st),b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
     try{const z=new Uint8Array(await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return 'FJ1.'+b64(z)}catch(e){return 'FJ0.'+b64(new TextEncoder().encode(j))}}
