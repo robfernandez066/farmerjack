@@ -1,7 +1,7 @@
 {
  "case": "book-collect-all",
- "src": "87b2323bb008",
- "pre": "(s) => { Object.assign(s, { level: 13, xp: 0, made: { ...s.made, flour: 1 } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false });\n      s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: 2, t: 9e15 }] }); }",
+ "src": "3f19c911da28",
+ "pre": "(s) => { Object.assign(s, { level: 13, xp: 0, made: { ...s.made, flour: 1 } }); Object.assign(s.mill, { built: true, tut: 99, q: [], out: 0, first: false }); Object.assign(s.coop, { built: true, hens: [1, 1, 0], out: 1, first: false }); Object.assign(s.barn, { built: true, cows: [1, 0], out: 1, first: false });\n      s.deco.push({ k: 'bakery', c: 3, r: 26, f1: 1, q: [{ k: 'bread', s: 1, t: 2 }, { k: 'pie', s: 2, t: START + 300000 }] }); }",
  "setup": "st.mill.out=6",
  "steps": [
   {
@@ -57,14 +57,14 @@
     {
      "path": "deco.0.q.0.t",
      "before": 2,
-     "after": 9000000000000000
+     "after": 1803909900000
     },
     {
      "path": "deco.0.q.1",
      "before": {
       "k": "pie",
       "s": 2,
-      "t": 9000000000000000
+      "t": 1803909900000
      }
     },
     {
@@ -76,6 +76,11 @@
      "path": "mill.out",
      "before": 6,
      "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "barn.out",
@@ -156,14 +161,14 @@
     {
      "path": "deco.0.q.0.t",
      "before": 2,
-     "after": 9000000000000000
+     "after": 1803909900000
     },
     {
      "path": "deco.0.q.1",
      "before": {
       "k": "pie",
       "s": 2,
-      "t": 9000000000000000
+      "t": 1803909900000
      }
     },
     {
@@ -175,6 +180,11 @@
      "path": "mill.out",
      "before": 6,
      "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "barn.out",
@@ -255,14 +265,14 @@
     {
      "path": "deco.0.q.0.t",
      "before": 2,
-     "after": 9000000000000000
+     "after": 1803909900000
     },
     {
      "path": "deco.0.q.1",
      "before": {
       "k": "pie",
       "s": 2,
-      "t": 9000000000000000
+      "t": 1803909900000
      }
     },
     {
@@ -274,6 +284,11 @@
      "path": "mill.out",
      "before": 6,
      "after": 0
+    },
+    {
+     "path": "seen",
+     "before": 0,
+     "after": 1803909600000
     },
     {
      "path": "barn.out",
