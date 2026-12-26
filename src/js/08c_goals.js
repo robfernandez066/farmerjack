@@ -40,16 +40,16 @@ Object.assign(UI.prototype,{
   needChips(x0,w,needs){const u=v=>this.u(v),H=u(26),out=[],num=n=>n>=1000?(Math.floor(n/100)/10)+'k':String(n);let x=0,y=0;
     needs.forEach(n=>{const ok=needOk(n),c=this.add.container(0,0),ic=this.goalIc(0,0,n.ic);ic.setScale(ic.scaleX*u(20)/Math.max(ic.displayWidth,ic.displayHeight));ic.x=u(10);c.add(ic);let W=u(24);
       if(ok&&!n.also){const k=this.img(0,0,'recOk',.28);k.setScale(k.scaleX*u(14)/k.displayWidth);k.x=W+u(7);c.add(k);W+=u(14)}
-      else{const t=this.ntxt(W,0,n.lv?'Lv '+n.lv:num(Math.min(n.v,n.n))+'/'+num(n.n),14,n.lv?'#77634e':n.also&&ok?'#8a5a0c':'#9b432f',{ox:0});if(n.lv)ic.setAlpha(.5);c.add(t);W+=t.width}
+      else{const t=this.ntxt(W,0,n.lv?'Lv '+n.lv:num(Math.min(n.v,n.n))+'/'+num(n.n),14,n.lv?'#695643':n.also&&ok?'#8a5a0c':'#9b432f',{ox:0});if(n.lv)ic.setAlpha(.5);c.add(t);W+=t.width}
       if(x&&x+W>w){x=0;y+=H}c.x=x0+x;c.y=y;x+=W+u(11);out.push(c)});return{out,h:y+H}},
-  goalNow(c,b,y0){const u=v=>this.u(v),N='#493126',B='#77634e',GR='#3d6b32',GH=u(44),x0=-b.w/2+u(12),x1=b.w/2-u(20),W=x1-x0,G_=u(6),tx=x0+u(56),mw=W-u(56)-u(92),rows=goalList(),M=rows.map(g=>{const ch=g.needs?this.needChips(tx,mw,g.needs):null;return{g,ch,h:Math.max(u(66),u(38)+(ch?ch.h:0)+u(4))}}),L=this.panelList(c,b,y0,b.y1-u(8),M.reduce((a,m)=>a+m.h+G_,-G_));let y=0;
+  goalNow(c,b,y0){const u=v=>this.u(v),N='#493126',B='#695643',GR='#38642e',GH=u(44),x0=-b.w/2+u(12),x1=b.w/2-u(20),W=x1-x0,G_=u(6),tx=x0+u(56),mw=W-u(56)-u(92),rows=goalList(),M=rows.map(g=>{const ch=g.needs?this.needChips(tx,mw,g.needs):null;return{g,ch,h:Math.max(u(66),u(38)+(ch?ch.h:0)+u(4))}}),L=this.panelList(c,b,y0,b.y1-u(8),M.reduce((a,m)=>a+m.h+G_,-G_));let y=0;
     if(!rows.length)c.add(this.txt(0,(y0+b.y1)/2,'All goals reached!',16,B));
     M.forEach(({g,ch,h},i)=>{const cy=y+h/2,go=this.goalGo(g);L.add([this.slice((x0+x1)/2,cy,W,h,i?'card2':'card2Sel'),this.goalIc(x0+u(30),cy,g.ic),this.fitW(this.ntxt(tx,y+u(19),g.t,16,N,{ox:0}),mw)]);
       if(ch)ch.out.forEach(o=>{o.y+=y+u(46);L.add(o)});
       else if(g.wait>0||g.ready&&g.p[1]===1)L.add(this.ntxt(tx,y+u(44),g.ready?'Ready!':'Ready in '+fmtT(g.wait),14,g.ready?GR:B,{ox:0}));
       else{const[v,n,w='']=g.p,t=this.ntxt(0,y+u(44),`${v} of ${n}${w?' '+w:''}`,14,B,{ox:0}),/* a long line takes room from the bar, not from its own size */pw=Math.max(u(24),Math.min(u(56),mw-u(7)-t.width));L.add(this.slice(tx+pw/2,y+u(45),pw,u(14),'strip2'));if(v>0)L.add(this.add.rectangle(tx+u(3),y+u(45),Math.max(1,(pw-u(6))*Math.min(1,v/n)),u(6),0x74a958).setOrigin(0,.5));t.x=tx+pw+u(7);L.add(this.fitW(t,mw-pw-u(7)))}
       if(go)L.add(this.button(x1-u(8)-u(38),cy,u(76),GH,{label:'Go',size:16,style:g.ready?'btnP':'btnN',color:g.ready?'#193d21':N,onTap:()=>{if(this.modal===c)this.goSrc(go)}}));y+=h+G_});L.refresh();return L},
-  goalLater(c,b,y0){const u=v=>this.u(v),N='#493126',B='#77634e',x0=-b.w/2+u(12),x1=b.w/2-u(20),W=x1-x0,G_=u(6),lx=x0+u(54),cw=(x1-lx-u(4))/3,big=goalBig(),BH=u(50);
+  goalLater(c,b,y0){const u=v=>this.u(v),N='#493126',B='#695643',x0=-b.w/2+u(12),x1=b.w/2-u(20),W=x1-x0,G_=u(6),lx=x0+u(54),cw=(x1-lx-u(4))/3,big=goalBig(),BH=u(50);
     /* one thing at a level: picture and name side by side. More: tiles; a name that does not fit goes on two lines, never smaller */
     const name=(x,y,s,w,ox)=>{const t=this.ntxt(x,y,s,14,N,{ox});if(t.width<=w||/\d/.test(s))return t;t.destroy();const q=this.txt(x,y,s,14,N,{wrap:w});return q};
     const M=goalLevels(5).map(([l,its])=>{if(its.length===1)return{l,its,h:BH};const T=its.map(([,s])=>{const t=name(0,0,s,cw-u(4),.5);t.hh=Math.max(t.height,u(18));return t}),rh=[];for(let i=0;i<its.length;i+=3)rh.push(u(38)+Math.max(...T.slice(i,i+3).map(t=>t.hh))+u(4));return{l,its,T,rh,h:rh.reduce((a,v)=>a+v,0)+u(6)}}),
@@ -61,9 +61,9 @@ Object.assign(UI.prototype,{
     big.forEach(([ic,t,s,ok])=>{const cy=y+BH/2;L.add([this.slice((x0+x1)/2,cy,W,BH,'card2'),this.goalIc(x0+u(30),cy,ic),this.ntxt(x0+u(58),cy,t,16,N,{ox:0}),ok?this.img(x1-u(26),cy,'recOk',1):this.ntxt(x1-u(12),cy,s,14,B,{ox:1})]);y+=BH+G_});L.refresh();return L},
   helpTiles(c,b,y0){const u=v=>this.u(v),N='#493126',g=u(7),cw=(b.w-u(32)-g*2)/3,ch=u(88),L=this.panelList(c,b,y0,b.y1-u(8),Math.ceil(HELP.length/3)*(ch+g)-g);
     HELP.forEach((h,i)=>{const lk=h.lv>G.st.level,q=this.button(-b.w/2+u(12)+cw/2+(i%3)*(cw+g),ch/2+Math.floor(i/3)*(ch+g),cw,ch,{style:'card2',onTap:()=>{if(this.modal!==c)return;const p=L.pos();this.closeModal(true);this.still(()=>this.openHelp(h.id,p))}});
-      q.add([this.goalIc(0,-u(lk?22:18),h.ic),this.txt(0,u(lk?12:22),h.t,14,N,{wrap:cw-u(8)})]);if(lk)q.add(this.ntxt(0,u(30),'Lv '+h.lv,14,'#77634e'));L.add(q)});L.refresh();return L},
+      q.add([this.goalIc(0,-u(lk?22:18),h.ic),this.txt(0,u(lk?12:22),h.t,14,N,{wrap:cw-u(8)})]);if(lk)q.add(this.ntxt(0,u(30),'Lv '+h.lv,14,'#695643'));L.add(q)});L.refresh();return L},
   /* one topic; closing it goes back to the tiles */
-  openHelp(id,back=0){const h=HELP.find(x=>x.id===id);if(!h)return;const u=v=>this.u(v),N='#493126',B='#77634e',st=G.st,close=()=>{this.closeModal(true);this.still(()=>this.openGoals('help',back))};
+  openHelp(id,back=0){const h=HELP.find(x=>x.id===id);if(!h)return;const u=v=>this.u(v),N='#493126',B='#695643',st=G.st,close=()=>{this.closeModal(true);this.still(()=>this.openGoals('help',back))};
     if(!h.l){/* every item, with the "where from" of the Inventory */const ks=[...Object.keys(CROPS),...Object.keys(GOODS),'plank','nail'],R=this.itemGrid(ks.map(k=>[k==='plank'?'iplank':k==='nail'?'inails':'item_'+k,'',k]));
       this.openPanel({title:h.t,icon:h.ic,bodyH:u(470),onClose:close,body:(c,b)=>{const L=this.panelList(c,b,b.y0+u(12),b.y1-u(8),R.h);R.draw(L,r=>this.openInfo(r[2]));L.refresh()}});return}
     const G_=u(6),GH=u(44),pw=Math.min(this.W-u(16),u(380)),x0=-pw/2+u(12),x1=pw/2-u(20),tx=x0+u(56),M=h.l().map(([ic,t,s,go,lv])=>{/* nothing leads to a place that is not open yet */lv=Math.max(lv||0,h.lv||0);const lk=lv>st.level,mw=x1-tx-(lk?u(100):go?u(84):u(10)),q=this.txt(0,0,s,14,B,{ox:0,align:'left',wrap:mw});return{ic,t,go,lv,lk,mw,q,h:Math.max(u(66),q.height+u(44))}}),H=M.reduce((a,m)=>a+m.h+G_,-G_);
@@ -72,7 +72,7 @@ Object.assign(UI.prototype,{
         if(m.lk)L.add(this.lvTag(x1-u(12),cy,m.lv));else if(m.go)L.add(this.button(x1-u(8)-u(34),cy,u(68),GH,{label:'Go',size:16,style:'btnN',color:N,onTap:()=>{if(this.modal===c)this.goSrc(()=>m.go(this))}}));y+=m.h+G_});L.refresh()}})},
   /* ---- Welcome back: what finished while away, and what can be done now (04c_goals.js: recapView, recapGoods) ----
      Only "Let's go!" and the Go buttons close it. Collect all is the Book's own collect rule */
-  showRecap(r){if(!r||this.modal)return;const u=v=>this.u(v),N='#493126',B='#77634e',st=G.st,D=recapGoods(),g=u(6),RH=u(56),GH=u(44),CH=u(58),EH=u(44),cols=5,todo=r.todo,P=Math.min(this.W-u(16),u(380)),W=P-u(32),cw=(W-g*(cols-1))/cols,nr=Math.ceil(D.list.length/cols),
+  showRecap(r){if(!r||this.modal)return;const u=v=>this.u(v),N='#493126',B='#695643',st=G.st,D=recapGoods(),g=u(6),RH=u(56),GH=u(44),CH=u(58),EH=u(44),cols=5,todo=r.todo,P=Math.min(this.W-u(16),u(380)),W=P-u(32),cw=(W-g*(cols-1))/cols,nr=Math.ceil(D.list.length/cols),
       en=r.energy?[['hudFish',FISH_UNLOCK,()=>fishSta()/fishMax()],['hudAxe',LUM_UNLOCK,()=>lumEn()/EN_MAX],['hudPick',MINE_UNLOCK,()=>mineEn()/menMax()]].filter(e=>e[1]<=st.level):[],
       H=(D.n?nr*(CH+g)+GH+g*2:0)+(en.length?EH+g:0)+todo.length*(RH+g)-g,done=()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})};
     const c0=this.openPanel({title:'Welcome back!',icon:'icMayorH',lock:true,keep:true,bodyH:H+u(24),footH:u(64),foot:(c,b)=>c.add(this.button(0,(b.y0+b.y1)/2,b.w-u(24),GH,/* the strong button is the one that does something: Collect all, else the first Go */{label:D.n||todo.length?'Close':"Let's go!",size:16,style:D.n||todo.length?'btnN':'btnP',color:D.n||todo.length?N:'#193d21',onTap:done})),

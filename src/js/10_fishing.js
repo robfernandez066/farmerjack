@@ -122,7 +122,7 @@ class FishWorld extends Phaser.Scene{
 
 /* ================= FISHING: HUD, REEL MINIGAME, FISH MONGER ================= */
 /* rarity colours dark enough to read on the light menu cards */
-const RAR_INK=['#3d6b32','#2b5f86','#6d3f9c','#8a5a0c'];
+const RAR_INK=['#38642e','#2b5f86','#6d3f9c','#8a5a0c'];
 class FishUI extends BaseUI{
   constructor(){super('fishui')}
   create(){this.cameras.main.setRoundPixels(true); /* Rob: crisper menus */G.fui=this;this.modal=null;this.blocking=false;this.reeling=false;const W=this.scale.width,H=this.scale.height,u=v=>this.u(v),st=G.st,f=st.fish;this.W=W;this.H=H;
@@ -275,10 +275,10 @@ class FishUI extends BaseUI{
         const has=(ic,n)=>{const t=this.ntxt(0,b.y0+u(12+WHO_H/2),String(n),16,'#493126',{ox:0});ic.y=t.y;ic.x=hx+ic.displayWidth/2;t.x=ic.x+ic.displayWidth/2+u(6);hx=t.x+t.width+u(20);c.add([ic,t])};has(this.img(0,0,'token',1).setScale(this.img32()),f.tok);
         const T=this.tabRow(c,b,yt+GH/2,[['sell','Sell'],['rod','Rod'],['boost','Boosts'],['log','Journal']].concat(Object.values(f.log).some(q=>q>0)?[['pond','Extras']]:[]),ext?'pond':tab,k=>{this.tryT=null;this.monTab(k==='pond'?this.exT||k:k)});if(tab!=='log'&&jAny())T[3].add(this.add.circle(T[3].width/2-u(9),-T[3].height/2+u(9),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));
         if(tab==='log'){has(this.img(0,0,'icBook',1),`${locGot(loc)}/${n}`);
-          /* the river's tab shows once it is open; the lake's is locked until then */if(riverOpen()){const lk=!lakeOpen(),q=this.tabRow(c,b,yl+GH/2,LOCS.map(l=>[l,l==='lake'&&st.level<LAKE_UNLOCK&&lk?`Lv ${LAKE_UNLOCK}`:FLOC[l].name]),loc,l=>{if(!locOk(l)){this.toast('Catch every Willow River fish to open Misty Lake.');return}this.logLoc=l;this.monTab('log')});if(lk){const l0=q[2].label,i=this.img(0,0,'lock',.3),t=this.ntxt(0,l0.y,l0.text,14,'#755635',{bold:true}),d=(i.displayWidth+u(4))/2;l0.setVisible(false);t.x=d;i.x=d-t.width/2-u(4)-i.displayWidth/2;q[2].add([t,i])}}}
+          /* the river's tab shows once it is open; the lake's is locked until then */if(riverOpen()){const lk=!lakeOpen(),q=this.tabRow(c,b,yl+GH/2,LOCS.map(l=>[l,l==='lake'&&st.level<LAKE_UNLOCK&&lk?`Lv ${LAKE_UNLOCK}`:FLOC[l].name]),loc,l=>{if(!locOk(l)){this.toast('Catch every Willow River fish to open Misty Lake.');return}this.logLoc=l;this.monTab('log')});if(lk){const l0=q[2].label,i=this.img(0,0,'lock',.3),t=this.ntxt(0,l0.y,l0.text,14,'#6f5131',{bold:true}),d=(i.displayWidth+u(4))/2;l0.setVisible(false);t.x=d;i.x=d-t.width/2-u(4)-i.displayWidth/2;q[2].add([t,i])}}}
         if(ext){this.exT=tab;if(tab==='pond')has(this.img(0,0,'hudFish',1),`${pondOwn().length}/${n}`);this.tabRow(c,b,yl+GH/2,[['pond','Pond'],['mount','Mounted fish'],['tackle','Tackle Box']],tab,k=>{this.tryT=null;this.monTab(k)});if(tab==='tackle')this.tackleShow(c,(x0+x1)/2,y-u(84)-G_,x1-x0,u(84))}
-                if(tab==='sell'&&!n)c.add(this.txt(0,(y+y1)/2,'Your bucket is empty',16,'#77634e'));
-        const o={c,L,x0,r1,mx:(x0+r1)/2,W:r1-x0,RH,G_,GH,tx:x0+u(64),ic:x0+u(33),N:'#493126',B:'#77634e',GR:'#3d6b32',top};({sell:this.secSell,rod:this.secRod,boost:this.secBoost,log:this.secLog,pond:this.secPond,mount:this.secMount,tackle:this.secTackle})[tab].call(this,o,ks);L.refresh();if(at)L.to(at)},
+                if(tab==='sell'&&!n)c.add(this.txt(0,(y+y1)/2,'Your bucket is empty',16,'#695643'));
+        const o={c,L,x0,r1,mx:(x0+r1)/2,W:r1-x0,RH,G_,GH,tx:x0+u(64),ic:x0+u(33),N:'#493126',B:'#695643',GR:'#38642e',top};({sell:this.secSell,rod:this.secRod,boost:this.secBoost,log:this.secLog,pond:this.secPond,mount:this.secMount,tackle:this.secTackle})[tab].call(this,o,ks);L.refresh();if(at)L.to(at)},
       foot:(c,b)=>{const w=b.w-u(24),q=this.button(0,b.y0+u(10)+GH/2,w,GH,{style:tot?'btnP':'btnD',onTap:()=>{if(this.modal===c&&this.sameSpot('fish:all'))this.sellFish(ks,q)}});this.payLab(q,'Sell all',null,tot||null,w,tot?'#193d21':'#807765',null,'token');q.enabled=tot>0;c.add(q)}})}
   /* redraws the panel in place; the same tab keeps its scroll position */
   monTab(tab,at){if(at==null)at=0;this.closeModal(true);this.still(()=>this.openMonger(tab,at))}
@@ -321,7 +321,7 @@ class FishUI extends BaseUI{
       if(p.displayMode==='auto'){o.L.add([this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Stocked',14,o.GR)]);return}
       const on=sh.includes(k),q=this.button(bx,cy,bw,o.GH,{label:on?'Hide':'Show',size:14,style:on?'btnA':'btnN',color:'#4a3324',onTap:()=>{if(this.modal!==o.c||!this.sameSpot('pshow:'+k+on))return;const r=actPondPick(k,!on);if(r.ok){save();Snd.tap(1);this.monAgain()}else if(r.why==='full')this.toast(`Only ${POND_MAX} fish fit. Hide one first.`,{num:1})}});o.L.add(q)})}
   /* who picks the fish that swim, with how many are picked in the number font */
-  pondMode(o,p,sh){const u=v=>this.u(v),w=(o.W-u(3))/2;[['auto','Auto'],['custom','Pick fish']].forEach(([m,l],i)=>{const on=p.displayMode===m,col=on?'#36552e':'#755635',q=this.button(o.x0+w/2+i*(w+u(3)),o.GH/2,w,o.GH,{label:l,style:on?'tab2On':'tab2',size:14,color:col,onTap:()=>{if(on||this.modal!==o.c||!this.sameSpot('pmode:'+m)||!actPondMode(m).ok)return;save();this.monAgain()}});
+  pondMode(o,p,sh){const u=v=>this.u(v),w=(o.W-u(3))/2;[['auto','Auto'],['custom','Pick fish']].forEach(([m,l],i)=>{const on=p.displayMode===m,col=on?'#36552e':'#6f5131',q=this.button(o.x0+w/2+i*(w+u(3)),o.GH/2,w,o.GH,{label:l,style:on?'tab2On':'tab2',size:14,color:col,onTap:()=>{if(on||this.modal!==o.c||!this.sameSpot('pmode:'+m)||!actPondMode(m).ok)return;save();this.monAgain()}});
     if(on&&i){const t=this.ntxt(0,q.label.y,`${sh.length}/${POND_MAX}`,14,col),d=(t.width+u(6))/2;q.label.x-=d;t.x=q.label.x+q.label.width/2+u(6)+t.width/2;q.add(t)}o.L.add(q)})}
   /* mounted fish for the farm: every caught kind, as many as the player likes; they wait in Build mode */
   secMount(o){const f=G.st.fish,u=v=>this.u(v),bw=u(92),bx=o.r1-u(8)-bw/2,w=bx-bw/2-u(6)-o.tx;
