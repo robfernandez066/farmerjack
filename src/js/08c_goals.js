@@ -3,6 +3,7 @@
    To take the button away, remove goalBuild from UI.build; the panel also opens from Settings. */
 /* Help: one tile per topic; each line = [icon, title, one short sentence, Go (a function of the UI, null = no button), level it opens at].
    Nothing about the store or ads belongs here: the public build has neither */
+const seasonIc=()=>['hudSpring','icSun','hudAutumn','hudWinter'][seasonIdx()];
 const farmSpot=(u,x,y)=>G.farm.panTo(x,y,Math.max(G.farm.cameras.main.zoom,G.z0*.8),700);
 /* the restored fountain gives two wishes (actWish) */
 const wellRow=()=>{const f=(G.st.town||{}).fount;return['icWish',f?'Wishing Fountain':'Wishing well',`${f?'Two wishes':'One wish'} a day: gold, seeds or XP.`,()=>farmSpot(G.ui,...TPOS.well),TOWN_UNLOCK]};
@@ -28,7 +29,7 @@ Object.assign(UI.prototype,{
     const g=goalNext(),[v,n]=g?goalPart(g):[0,1],key=g?g.ic+homeTier():'star';if(key!==this.goalKey){this.goalKey=key;if(this.goalPic)this.goalPic.destroy();b.icon.setVisible(false);this.goalPic=this.goalIc(0,-this.u(4),g?g.ic:'star',36);b.addAt(this.goalPic,1)}
     const f=Math.min(1,v/n);this.goalFill.setVisible(f>.01).width=(this.u(32)-this.u(2))*f;this.goalDot.setVisible(!!g&&!!g.ready)},
   /* a goal's picture at the standard icon size; the house shows what it will become */
-  goalIc(x,y,k,px=44){const u=v=>this.u(v);if(k==='house'){const o=this.add.image(x,y,'farmhouse23',Math.min(HOME_TIERS.length-1,homeTier()+1));return o.setScale(u(px)/o.width)}if(k==='season')k=['hudSpring','icSun','hudAutumn','hudWinter'][seasonIdx()];const o=this.img(x,y,k,1),m=u(Math.min(34,px));if(k==='d_plot'||o.displayWidth>u(40)||o.displayHeight>u(40))o.setScale(o.scaleX*m/Math.max(o.displayWidth,o.displayHeight));return o},
+  goalIc(x,y,k,px=44){const u=v=>this.u(v);if(k==='house'){const o=this.add.image(x,y,'farmhouse23',Math.min(HOME_TIERS.length-1,homeTier()+1));return o.setScale(u(px)/o.width)}if(k==='season')k=seasonIc();const o=this.img(x,y,k,1),m=u(Math.min(34,px));if(k==='d_plot'||o.displayWidth>u(40)||o.displayHeight>u(40))o.setScale(o.scaleX*m/Math.max(o.displayWidth,o.displayHeight));return o},
   /* ---- the panel ---- */
   openGoals(tab='now',at){gEv('goals',this);const u=v=>this.u(v);let L=null;const re=(k,p)=>{this.closeModal(true);this.still(()=>this.openGoals(k,p))};
     this.openPanel({title:'Goals',icon:'star',bodyH:u(470),body:(c,b)=>{const y0=b.y0+u(66);L=this[{now:'goalNow',later:'goalLater',help:'helpTiles'}[tab]](c,b,y0);if(at&&L)L.to(at);this.tabRow(c,b,b.y0+u(34),[['now','Now'],['later','Later'],['help','Help']],tab,k=>re(k))}})},
@@ -74,13 +75,13 @@ Object.assign(UI.prototype,{
   showRecap(r){if(!r||this.modal)return;const u=v=>this.u(v),N='#493126',B='#77634e',st=G.st,D=recapGoods(),g=u(6),RH=u(56),GH=u(44),CH=u(58),EH=u(44),cols=5,todo=r.todo,P=Math.min(this.W-u(16),u(380)),W=P-u(32),cw=(W-g*(cols-1))/cols,nr=Math.ceil(D.list.length/cols),
       en=r.energy?[['hudFish',FISH_UNLOCK,()=>fishSta()/fishMax()],['hudAxe',LUM_UNLOCK,()=>lumEn()/EN_MAX],['hudPick',MINE_UNLOCK,()=>mineEn()/menMax()]].filter(e=>e[1]<=st.level):[],
       H=(D.n?nr*(CH+g)+GH+g*2:0)+(en.length?EH+g:0)+todo.length*(RH+g)-g,done=()=>{this.closeModal();this.time.delayedCall(400,()=>{if(!this.modal)this.checkLevel()})};
-    const c0=this.openPanel({title:'Welcome back!',icon:'icMayorH',lock:true,keep:true,bodyH:H+u(24),footH:u(64),foot:(c,b)=>c.add(this.button(0,(b.y0+b.y1)/2,b.w-u(24),GH,{label:"Let's go!",size:16,style:D.n?'btnN':'btnP',color:D.n?N:'#193d21',onTap:done})),
+    const c0=this.openPanel({title:'Welcome back!',icon:'icMayorH',lock:true,keep:true,bodyH:H+u(24),footH:u(64),foot:(c,b)=>c.add(this.button(0,(b.y0+b.y1)/2,b.w-u(24),GH,/* the strong button is the one that does something: Collect all, else the first Go */{label:D.n||todo.length?'Close':"Let's go!",size:16,style:D.n||todo.length?'btnN':'btnP',color:D.n||todo.length?N:'#193d21',onTap:done})),
       body:(c,b)=>{const x0=-b.w/2+u(12),x1=x0+W,mx=(x0+x1)/2,L=this.panelList(c,b,b.y0+u(12),b.y1-u(8),H);let y=0;
         if(D.n){D.list.forEach(([k,n],i)=>{const j=Math.floor(i/cols),m=Math.min(cols,D.list.length-j*cols),x=mx+(i%cols-(m-1)/2)*(cw+g),cy=y+CH/2+j*(CH+g);L.add([this.slice(x,cy,cw,CH,'strip2'),this.goalIc(x,cy-u(9),'item_'+k),this.ntxt(x,cy+u(18),String(n),14,N)])});y+=nr*(CH+g);
           const q=this.button(mx,y+GH/2,W,GH,{style:'btnP',pitch:1.1,onTap:()=>{if(this.modal!==c||!this.sameSpot('recap'))return;this.bookCollect(recapGoods().ks,q);this.closeModal(true,true);this.still(()=>this.showRecap(r));}});this.payLab(q,'Collect all','x'+D.n,null,W,'#193d21');L.add(q);y+=GH+g*2}
         if(en.length){const cy=y+EH/2,tx=x0+u(72),sw=(x1-u(8)-tx)/en.length;L.add([this.slice(mx,cy,W,EH,'strip2'),this.txt(x0+u(12),cy,'Energy',14,B,{ox:0})]);en.forEach(([ic,,f],i)=>{const x=tx+sw*i,bw=sw-u(44),bx=x+u(36);L.add([this.goalIc(x+u(16),cy,ic,30),this.add.rectangle(bx,cy,bw,u(8),0x3a2620).setOrigin(0,.5),this.add.rectangle(bx+u(1),cy,Math.max(1,(bw-u(2))*Math.min(1,f())),u(6),0x6fd36a).setOrigin(0,.5)])});y+=EH+g}
-        todo.forEach(o=>{const cy=y+RH/2,tx=x0+u(60),mw=W-u(60)-u(92);L.add([this.slice(mx,cy,W,RH,'card2'),o.who?this.portrait(x0+u(30),cy,o.who,false,GH):this.goalIc(x0+u(30),cy,o.ic),this.fitW(this.ntxt(tx,o.s?cy-u(11):cy,o.t,16,N,{ox:0}),mw)]);if(o.s)L.add(this.fitW(this.ntxt(tx,cy+u(11),o.s,14,B,{ox:0}),mw));
-          L.add(this.button(x1-u(8)-u(38),cy,u(76),GH,{label:'Go',size:16,style:'btnN',color:N,onTap:()=>{if(this.modal===c)this.goSrc(this.recapGo(o))}}));y+=RH+g});L.refresh()}});
+        todo.forEach((o,i)=>{const cy=y+RH/2,top=!i&&!D.n,tx=x0+u(60),mw=W-u(60)-u(92);L.add([this.slice(mx,cy,W,RH,'card2'),o.who?this.portrait(x0+u(30),cy,o.who,false,GH):this.goalIc(x0+u(30),cy,o.ic),this.fitW(this.ntxt(tx,o.s?cy-u(11):cy,o.t,16,N,{ox:0}),mw)]);if(o.s)L.add(this.fitW(this.ntxt(tx,cy+u(11),o.s,14,B,{ox:0}),mw));
+          L.add(this.button(x1-u(8)-u(38),cy,u(76),GH,{label:'Go',size:16,style:top?'btnP':'btnN',color:top?'#193d21':N,onTap:()=>{if(this.modal===c)this.goSrc(this.recapGo(o))}}));y+=RH+g});L.refresh()}});
     c0.add(this.ntxt(P/2-u(14),-c0.mh/2+u(HDR_H/2),'Away '+fmtT(r.away),14,'#e9cfa0',{ox:1}))},
   recapGo(o){const F=G.farm,st=G.st,go=id=>{const g=goalOf(id),f=g&&this.goalGo(g);return f||(()=>{})};
     if(o.id==='ripe')return()=>{const L=st.plots.filter(p=>plotStage(p)===3);if(!L.length)return;const m=k=>L.reduce((a,p)=>a+p[k],0)/L.length;farmSpot(this,(m('c')+.5)*T,(m('r')+.5)*T)};
