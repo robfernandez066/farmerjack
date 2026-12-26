@@ -1,14 +1,14 @@
 /* ================= LUMBERJACKING: FOREST WORLD ================= */
 class LumWorld extends Phaser.Scene{
   constructor(){super('lum')}
-  create(){G.lw=this;this.time.addEvent({delay:1000,loop:true,callback:()=>seaApply(this,SEA_TEX.lum)});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.lum));this.felling=false;this.growing=false;this.nextSwing=0;const l=G.st.lum;
+  create(){G.lw=this;this.time.addEvent({delay:1000,loop:true,callback:()=>{seaApply(this,SEA_TEX.lum);this.updateNight()}});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.lum));this.nightRect=this.add.rectangle(0,0,LW,LH,0x1a2550,0).setOrigin(0).setDepth(8500);this.felling=false;this.growing=false;this.nextSwing=0;const l=G.st.lum;
     this.add.image(0,0,'forestGround').setOrigin(0).setDepth(-1000);
     LDECOR.forEach(d=>{const [sh,fr,oy]=LPROP[d.k],s=this.add.image(d.x,d.y,sh,fr).setOrigin(.5,oy).setScale(.5).setDepth(d.y);castShade(this,s,{still:1,...(sh==='lbg'?{grow:[5,2]}:{})});if(sh==='lbg')this.tweens.add({targets:s,scaleX:{from:.5,to:.515},duration:2400+Math.random()*1500,yoyo:true,repeat:-1,ease:'Sine.InOut',delay:Math.random()*2000})});
     for(let i=0;i<12;i++){const m=this.add.image(Math.random()*LW,30+Math.random()*(LH-40),'px').setDepth(9000).setTint(0xfff3a6).setAlpha(0);this.tweens.add({targets:m,alpha:{from:0,to:.8},y:'-=10',x:'+='+(Math.random()*10-5),duration:2800,yoyo:true,repeat:-1,delay:Math.random()*4000})}
     // Oakley's stall: back, Oakley, front, log pile, speech bubble
     this.npc=traderStand(this,'oakley',LSX,LSY).npc;
     castShade(this,this.add.image(LSX+28,LSY+6,'lprops',6).setOrigin(.5,.84).setScale(.5).setDepth(LSY+6),{still:1});
-    this.sBub=this.add.container(LSX+16,LSY-44).setDepth(LSY+1);this.sBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.sBub.add(this.add.image(0,-7.5,'litems',1).setScale(.32));
+    this.sBub=this.add.container(LSX+16,LSY-44).setDepth(9000);this.sBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.sBub.add(this.add.image(0,-7.5,'litems',1).setScale(.32));
     this.tweens.add({targets:this.sBub,y:LSY-46,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'});
     this.shopZone=this.add.zone(LSX,LSY-22,40,46).setInteractive();this.shopZone.on('pointerdown',p=>{p.__ui=p.downTime;const lu=G.lui;if(!lu||lu.modal||lu.blocking)return;
       this.tweens.add({targets:this.npc,scaleY:.44,scaleX:.56,duration:70,yoyo:true});Snd.tap(.9);haptic();lu.tryShop()});
@@ -33,7 +33,9 @@ class LumWorld extends Phaser.Scene{
     this.time.addEvent({delay:1700,loop:true,callback:()=>this.ambLeaf()});
     this.events.on('wake',this.enter,this);this.events.once('shutdown',()=>this.events.off('wake',this.enter,this));this.enter();
   }
-  enter(){this.auto=false;if(G.st&&G.st.lum)G.st.lum.woodsHint=true;if(G.lumDirty){G.lumDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb('wind');
+  /* the same night tint as the pond. Bubbles and the chop meter lie above it */
+  updateNight(){const d=nightLevel().d;this.nightRect.setFillStyle(0x1a2550,d);this.glowA=d/NIGHT_A}
+  enter(){this.updateNight();this.auto=false;if(G.st&&G.st.lum)G.st.lum.woodsHint=true;if(G.lumDirty){G.lumDirty=false;this.cameras.main.setSize(this.scale.width,this.scale.height);this.fit()}this.cameras.main.fadeIn(320,30,20,20);Snd.setTrack('farm');Snd.startAmb('wind');
     const l=G.st.lum;this.setPose(this.pose||'idle');if(!this.felling&&!this.growing){this.tree.setFrame(l.hits>0?TF['chop'+l.hits]:TF.idle);this.tintTree();this.setPips(l.hits)}this.glowFx.emitting=!!l.glow&&!this.felling}
   makePig(){const pg=this.add.image(205,200,'pig21',0).setScale(.5).setOrigin(.5,.9).setDepth(200);this.pig=pg;this.pigSh=this.add.ellipse(205,201,12,3,0x000000,.2).setDepth(-900);
     this.pigBub=this.add.container(205,186).setDepth(9000).setVisible(false);this.pigBub.add(this.add.image(0,0,'bubble0').setOrigin(.5,1));this.pigBub.add(this.add.image(0,-7.5,'truf21',0).setScale(.32));this.tweens.add({targets:this.pigBub,y:'-=2',duration:600,yoyo:true,repeat:-1,ease:'Sine.InOut'});

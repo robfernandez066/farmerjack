@@ -6,11 +6,11 @@
    pool = light on the ground, under everything that stands there.
    They follow the piece (place, frame, tap squash, fade, hiding) and go with it, so a moved or stored building takes its light along.
    A light = [kind, x, y, w, h] in art pixels:
-   w a window that is already painted lit | y the same behind turning sails: its glow stays whole | g dark glass | d a dark room behind an opening | l lantern or lamp | s street lamp
+   w a window that is already painted lit | y the same behind turning sails: its glow stays whole | g dark glass | d a dark room behind an opening | l lantern or lamp | t tiny lanterns in a row, each with its own small glow | s street lamp
    f fire | e embers | h greenhouse glass | n a small lantern that hangs there only in the evening (stalls without a lamp in the art)
    | b a button eye: one pixel, lit whatever its colour
    | c clock face | p pool on the ground: middle x, y, half width, half height, strength */
-const LIT_KIND={/* reach in art px, strength, colour of the glow, extra strength close by. Only soft shapes here: the glow lies over people, so a pane's outline would show through them */w:[14,.46,[255,150,48]],g:[14,.44,[255,150,48]],d:[11,.3,[255,146,50],.1],l:[21,.52,[255,160,56]],s:[54,.6,[255,170,58]],f:[30,.52,[255,112,30]],y:[14,.46,[255,150,48]],e:[6,.3,[255,112,30]],c:[9,.24,[255,160,56],.1],h:[14,.15,[255,178,70],.03],n:[28,.52,[255,160,56]],b:[4,.45,[255,180,80],.4]};
+const LIT_KIND={/* reach in art px, strength, colour of the glow, extra strength close by. Only soft shapes here: the glow lies over people, so a pane's outline would show through them */w:[14,.46,[255,150,48]],g:[14,.44,[255,150,48]],d:[11,.3,[255,146,50],.1],l:[21,.52,[255,160,56]],s:[54,.6,[255,170,58]],f:[30,.52,[255,112,30]],y:[14,.46,[255,150,48]],e:[6,.3,[255,112,30]],c:[9,.24,[255,160,56],.1],h:[14,.15,[255,178,70],.03],n:[28,.52,[255,160,56]],b:[4,.45,[255,180,80],.4],t:[7,.3,[255,160,56]]};
 const LIGHTS=(()=>{const W=(...b)=>b.map(a=>['w',...a]),L=(...b)=>b.map(a=>['l',...a]),P=(...a)=>['p',...a],to=(fs,v)=>Object.fromEntries(fs.map(f=>[f,v])),
   mill=[['y',46,84,8,8],P(48,124,17,7,.3)],millOn=[...mill,['y',43,106,11,14],P(48,125,24,9,.34)],
   jam=[['l',36,82,5,6],['d',46,84,21,9],P(36,116,26,9,.26)],jamOn=[...jam,['w',21,82,14,19],['f',79,115,8,4],P(28,114,24,11,.34),P(82,118,18,7,.36)],
@@ -34,7 +34,7 @@ const LIGHTS=(()=>{const W=(...b)=>b.map(a=>['w',...a]),L=(...b)=>b.map(a=>['l',
     loom22:to([1,2],loom),cream23:{1:cream,2:[...cream,['w',31,60,12,10]]},bake30:to([1,2],bake),tailor47:{1:sew('g'),2:sew('w')},
     gh19:{1:[...[9,26,41,57,73].map((x,i)=>['h',x,33,i===2?15:15,28]),...[9,26,57,73].map(x=>['h',x,62,15,16]),P(48,92,42,8,.24)]},
     ostand32:to([0,1],[['n',12,32],P(32,60,26,7,.24)]),stand_mabel:{1:[['n',11,18],P(32,60,28,7,.24)]},stand_opal:{1:[['n',9,19],P(32,71,28,7,.24)]},stand_gus:{1:[['l',50,57,7,5],P(32,94,28,7,.24)]},
-    decoT8:{0:[['s',13,13,6,8],P(16,50,50,19,.46)]},fest9:{1:[['s',17,21,15,14],P(16,55,40,14,.36)],3:[['l',23,14,9,9]]},msup22:{'*':[['s',20,12,6,7]]},lant21:{'*':L([6,15,5,4],[14,15,4,3],[22,15,5,4])},
+    decoT8:{0:[['s',13,13,6,8],P(16,50,50,19,.46)]},fest9:{1:[['s',17,21,15,14],P(16,55,40,14,.36)],3:[['l',23,14,9,9]]},msup22:{'*':[['s',20,12,6,7]]},lant21:{'*':[[6,15,5,4],[14,15,4,3],[22,15,5,4]].map(a=>['t',...a])},
     /* the town landmarks, once they are built (sprites/v61). The big dial counts as a lamp: its pale face turns warm */
     lm_clock:{2:[['l',55,44,17,17],['w',61,71,7,12],...L([50,98,4,5],[74,98,4,5]),P(64,121,28,8,.34)]},
     lm_band:{2:[...W([54,35,4,5],[61,35,6,6],[71,35,4,5]),...L([28,73,3,5],[96,73,4,5])/* not the middle one, it would shine in Lark's face */,P(64,121,48,10,.34)]},
@@ -59,7 +59,7 @@ function lightPic(sc,im){const key=im.texture.key,T=LIGHTS[key],f=im.frame,nm=T[
       else if(kd==='c'){if(m>105&&r-b>38){c=[r,g,b]}}
       else if(kd==='g'){if(b>=r-14)c=warm(Math.min(1,.78-v*.42+(m-90)/500))}
       else if(kd==='d'){if(m<74){c=mix([128,66,34],[214,134,62],1-v*.6)}}
-      else if(kd==='l'||kd==='s'){if(m>118&&(r-b>20||m>205))c=warm(Math.min(1,.45+(m-118)/190))}
+      else if(kd==='l'||kd==='s'||kd==='t'){if(m>118&&(r-b>20||m>205))c=warm(Math.min(1,.45+(m-118)/190))}
       else if(kd==='f'||kd==='e'){if(r>190&&r-b>90)c=[r,g,b]}
       else if(kd==='h'){if(!(r>225&&g>200)){c=mix([r,g,b],[255,190,84],.3-v*.1)}}
       if(!c)continue;lit.set(j*w+i,LIT_ASIS.has(key)?null:c);x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,j);y1=Math.max(y1,j)}
