@@ -34,6 +34,15 @@
 
 `python3 build.py --check` reports whether index.html matches src. The build refuses to overwrite a hand-edited index.html.
 
+## Two builds from one source
+- **Development build:** `index.html` at the site root. Rob's playtest address: Dev menus (where they were always reached), the test store and stand-in ads.
+- **Public build:** `python3 build.py --public` writes `play/` (a preview on this site), `python3 build.py --export DIR` a complete folder for any other host or an app.
+  It is the same source with everything between `/*@dev*/` and `/*@/dev*/` cut out, so no address, tap, stored value or loaded farm can bring it back.
+- Put new Dev menu rows, test globals and stand-in store code between those marks. Read Dev menu settings through `devSt()`, never `st.dev`. Gate ads and paid
+  buttons with `TEST_STORE`. `build.py --verify` (part of `npm test` in `sim/`) fails when a banned word is left (`BANNED` in `build.py`).
+- The public build keeps its farm under its own name (`KEY`), so it can't touch a farm of the development build on the same site.
+- `play/` is written by the deploy, like `index.html`: never commit it from a work branch.
+
 ## Randomness
 Gameplay rolls (drops, rarities, order picks, chances) call `grand()` (00_config.js), which draws from `G.rng`, the
 game's own gameplay generator. Visual-only randomness (particles, wobble, idle animations) keeps `Math.random()`.

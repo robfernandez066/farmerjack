@@ -1,4 +1,4 @@
-/* ================= PLAYTEST ACTION LOG (opt-in, Phase 2A calibration) =================
+/*@dev*//* ================= PLAYTEST ACTION LOG (opt-in, Phase 2A calibration) =================
    Off unless turned on with ?playlog=1 (or ?playlog=new to start a fresh recording) or the Dev "Playtest log" row.
    Records what a person does so the simulator's player profiles can be calibrated: gameplay rule calls (act* in
    04b_rules.js) with their result, level-ups, new orders / Hazel requests, taps (scene + whether a popup was open),
@@ -81,4 +81,4 @@ if(PlayLog.on){
   {const lu=levelUps;levelUps=function(){const ups=lu();ups.forEach(L=>PlayLog.add('level',{to:L}));return ups}}
   {const ot=orderTick;orderTick=function(...a){const o=ot(...a);if(o)PlayLog.add('order',{crop:o.crop,qty:o.qty,who:o.who});return o}}
   {const ct=carpTick;carpTick=function(){const r=ct();if(r)PlayLog.add('hazel',{lines:r.lines.map(l=>[l.id||l.k,l.n])});return r}}
-}
+}/*@/dev*/

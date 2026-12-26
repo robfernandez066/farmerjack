@@ -8,20 +8,20 @@ const dayIdx=()=>{const [y,m,d]=dayKey().split('-').map(Number);return Math.floo
 /* Rob (Dec 17): new farms start on Spring day 1 (st.sd0 = start day); older saves keep the shared calendar */
 /* these take a day (dayIdx), today without one */
 const sdIdx=(d=dayIdx())=>d-((G.st&&G.st.sd0!=null)?G.st.sd0:0);
-const seasonIdx=d=>{const o=G.st&&G.st.dev&&G.st.dev.season;return o!=null?o:((Math.floor(sdIdx(d)/SEASON_DAYS)%4)+4)%4};
+const seasonIdx=d=>{const o=devSt().season;return o!=null?o:((Math.floor(sdIdx(d)/SEASON_DAYS)%4)+4)%4};
 const seasonDay=()=>((sdIdx()%SEASON_DAYS)+SEASON_DAYS)%SEASON_DAYS+1;
 const inSeason=k=>!!G.st&&G.st.level>=SEASON_UNLOCK&&G.st.tut>=99&&(CROP_SEASONS[k]||[]).includes(seasonIdx());
-/* the weather of a day; the dev override holds for today only, st.dev.tom for any other day */
-function weather(day){const st=G.st,d=day==null?dayIdx():day;/* Rob (Dec 17): tutorial and a new farm's first day are always clear */if(st.tut<99||(st.sd0!=null&&sdIdx(d)<=0))return 'clear';const o=st.dev&&(d===dayIdx()?st.dev.weather:st.dev.tom);if(o)return o;if(st.level<SEASON_UNLOCK)return 'clear';const s=seasonIdx(d);let h=Math.sin(d*12.9898+78.233)*43758.5453;h-=Math.floor(h);return h<RAIN_P[s]?'rain':h<RAIN_P[s]+SNOW_P[s]?'snow':'clear'}
+/* the weather of a day; a Dev menu override holds for today only, its tom for any other day */
+function weather(day){const st=G.st,d=day==null?dayIdx():day;/* Rob (Dec 17): tutorial and a new farm's first day are always clear */if(st.tut<99||(st.sd0!=null&&sdIdx(d)<=0))return 'clear';const o=d===dayIdx()?devSt().weather:devSt().tom;if(o)return o;if(st.level<SEASON_UNLOCK)return 'clear';const s=seasonIdx(d);let h=Math.sin(d*12.9898+78.233)*43758.5453;h-=Math.floor(h);return h<RAIN_P[s]?'rain':h<RAIN_P[s]+SNOW_P[s]?'snow':'clear'}
 // ---- day/night (round 5): follows the player's own clock; dusk 17-19:30, night until 5:30, dawn to 7 ----
 const NIGHT_A=.4;
 /* the hour of the farm's day, 0 to 24: the player's own clock (Dev can set it) */
-const dayHour=()=>{const st=G.st,o=st&&st.dev&&st.dev.hour,d=new Date(now());return o!=null?o:d.getHours()+d.getMinutes()/60};
+const dayHour=()=>{const o=devSt().hour,d=new Date(now());return o!=null?o:d.getHours()+d.getMinutes()/60};
 function nightLevel(){const h=dayHour();
   if(h>=7&&h<17)return{d:0,dusk:0};if(h>=17&&h<19.5){const k=(h-17)/2.5;return{d:k*NIGHT_A,dusk:1-k}}if(h>=19.5||h<5.5)return{d:NIGHT_A,dusk:0};const k=(7-h)/1.5;return{d:k*NIGHT_A,dusk:0}}
 // ---- weekly festival (round 4): the last FEST_DAYS days of every season; bring crops to the basket for tier prizes [numbers are guesses] ----
 const FEST=[{name:'Blossom Fair',deco:'fest_arch'},{name:'Sunny Fest',deco:'fest_lantern'},{name:'Harvest Festival',deco:'fest_pumpkins'},{name:'Starlight Night',deco:'fest_snowman'}],FEST_DAYS=2,FEST_TIERS=[40,100,200],FEST_UNLOCK=8,FEST_ORDER=1.25;
-const festOn=()=>{const st=G.st;if(!st||st.tut<99||st.level<FEST_UNLOCK)return false;if(st.dev&&st.dev.fest)return true;return seasonDay()>SEASON_DAYS-FEST_DAYS};
+const festOn=()=>{const st=G.st;if(!st||st.tut<99||st.level<FEST_UNLOCK)return false;if(devSt().fest)return true;return seasonDay()>SEASON_DAYS-FEST_DAYS};
 const festId=()=>Math.floor(sdIdx()/SEASON_DAYS)*4+seasonIdx();
 function festTake(k){/* FJ-002: crops that still count toward the last prize (never more than you have) */const fs=festState(),left=FEST_TIERS[2]-fs.n,have=G.st.items[k]||0;if(left<=0)return 0;return Math.min(have,Math.ceil(left/(inSeason(k)?2:1)))}
 function festState(){const st=G.st,id=festId();if(!st.fest||st.fest.id!==id)st.fest={id,n:0,got:0};return st.fest}
