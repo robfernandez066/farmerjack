@@ -9,9 +9,17 @@ android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+ios/build/
+ios/App/CapApp-SPM/symlinks/
 # never in the repository
 *.keystore
 *.jks
 *.apk
 *.aab
+*.p8
+*.p12
+*.mobileprovision
+*.ipa
 .idea/
+# made by run.sh
+ios-check/PlayTest.xcodeproj/

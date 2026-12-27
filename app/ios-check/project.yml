@@ -1,0 +1,14 @@
+# xcodegen makes PlayTest.xcodeproj from this: a tester that plays the installed app from the outside, like a finger
+name: PlayTest
+options: { bundleIdPrefix: com.everacre.check }
+targets:
+  PlayTest:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "16.4"
+    sources: [PlayTest]
+    settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: NO }
+schemes:
+  PlayTest:
+    build: { targets: { PlayTest: [test] } }
+    test: { targets: [PlayTest] }
