@@ -11,9 +11,9 @@ tests=$(ls "$tmp"/build/Build/Products/*.xctestrun)
 phone() { xcrun simctl list devices available | grep -F "    $1 (" | tail -1 | grep -oE "[0-9A-F-]{36}" || true; }
 # what the page keeps under a name, read from WebKit's own file
 stored() { node store.js "$(files)/Library" "$1"; }
-visit() { # name, test
+visit() { # name, test; a visit that hangs is stopped after 8 minutes, so the log and the pictures still come
   echo "== $1"; rm -f "$left"
-  TEST_RUNNER_LEFT="$left" TEST_RUNNER_SHOTS="$shots" TEST_RUNNER_VISIT="$1" xcodebuild test-without-building -quiet -xctestrun "$tests" -destination "id=$udid" -only-testing "PlayTest/PlayTest/$2"
+  TEST_RUNNER_LEFT="$left" TEST_RUNNER_SHOTS="$shots" TEST_RUNNER_VISIT="$1" perl -e 'alarm 480; exec @ARGV' xcodebuild test-without-building -quiet -xctestrun "$tests" -destination "id=$udid" -only-testing "PlayTest/PlayTest/$2"
 }
 files() { xcrun simctl get_app_container "$udid" $id data; }
 kept() { echo "$(files)/Library/Application Support/farm.json"; }
