@@ -68,6 +68,7 @@ function farmMigrate(s){if(!Number.isFinite(s.gold))s.gold=0;if(!s.px){(s.plots|
   /* A hall that was whole before it came with the Golden Weathervane: the gift is waiting in the Build list, once */
   if(s.hall&&s.hall.cur>=HALL.length&&!s.hall.claimed){s.hall.claimed=1;s.festOwn=s.festOwn||{};s.festOwn[HALL_GIFT]=(s.festOwn[HALL_GIFT]||0)+1}
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
+  /* sheep bought when there were only ever two (Rob, Dec 27): the Barn's level gives the others */if(s.barn.sheep)flockFill(s.barn);
   studyFromRanks(s);plotsTrim(s);return s}
 /* PLAYTEST SAVES ONLY (Rob, Dec 24): delete this function and its call in loadState before the public release. The Monger sold 5 ranks of the boosts that are now
    researched; each rank over his 2 becomes the two studies worth the same. Nothing is refunded and no bonus changes. */
@@ -320,8 +321,10 @@ const wsCan=(o,k)=>{const r=wsR(o)[k];return !!r&&(o.q||[]).length<wsUp(o).slots
 function wsAdd(o,k){const st=G.st,r=wsR(o)[k];o.q=o.q||[];if(!wsCan(o,k))return false;madeLast(o.k,k);Object.entries(r.need).forEach(([n,q])=>st.items[n]-=q);const last=o.q.reduce((m,x)=>Math.max(m,x.t),now());{const s0=Math.max(now(),last),fast=o.k==='bakery'&&k==='bread'&&!o.f1;if(o.k==='bakery'&&k==='bread')o.f1=1;o.q.push({k,s:s0,t:s0+(fast?BAKE_FIRST_MS:Math.round(r.ms*wsUp(o).mul*(1-pb('prod'))))})}save();return true}/* the first loaf is quick (forced tutorial step) */
 /*@dev*/window.__BLD={COOP_UP,BARN_UP,WS_UP,GH_UP,BOOK,bookInfo,creamObj,HOME_TIERS:()=>HOME_TIERS};/*@/dev*/
 function freshBarn(){return{built:false,cows:Array(BARN_COWS).fill(0),out:0,first:true}}
-/* Sheep (Dec 15, Rob): barn add-on at L21, 2 sheep eat wheat and grow wool for the Loom. Numbers are guesses. */
-const SHEEP_UNLOCK=21,SHEEP_COST={gold:1200,planks:6,nails:2},SHEEP_N=2,SHEEP_FEED=WOOL.sheep.feed,WOOL_MS=WOOL.sheep.ms,WOOL_N=WOOL.sheep.out;
+/* Sheep (Dec 15, Rob): barn add-on at L21, they eat wheat and grow wool for the Loom. Bought once; how many there are follows the Barn's level (BARN_UP). */
+const SHEEP_UNLOCK=21,SHEEP_COST={gold:1200,planks:6,nails:2},SHEEP_FEED=WOOL.sheep.feed,WOOL_MS=WOOL.sheep.ms,WOOL_N=WOOL.sheep.out;
+/* new sheep, hungry, up to what this Barn (b) holds; the ones that live there keep their timers */
+function flockFill(b){const n=BARN_UP[b.lv||0].sheep;while(b.sheep.length<n)b.sheep.push(0)}
 function barnSync(){const b=G.st.barn,tn=now();let n=0,w=0;b.cows=b.cows.map(t=>{if(t>0&&t<=tn){n+=PEN_YIELD;return 0}return t});b.out+=n;if(b.sheep){b.sheep=b.sheep.map(t=>{if(t>0&&t<=tn){w+=WOOL_N;return 0}return t});b.wool=(b.wool||0)+w}if(n||w)save();return n}
 const barnHungry=()=>G.st.barn.cows.filter(t=>t===0).length+(G.st.barn.sheep||[]).filter(t=>t===0).length,barnAll=()=>G.st.barn.cows.length+(G.st.barn.sheep||[]).length,barnReady=()=>G.st.barn.out>0||(G.st.barn.wool||0)>0;
 function barnFeed(){const st=G.st,b=st.barn;barnSync();let n=0;b.cows=b.cows.map(t=>{if(t===0&&(st.items.wheat||0)>=BARN_FEED){st.items.wheat-=BARN_FEED;n++;const ms=Math.round(MILK_MS*barnUp().mul*(1-jb('moonfin')-pb('prod')));b.first=false;return now()+ms}return t});if(b.sheep)b.sheep=b.sheep.map(t=>{if(t===0&&(st.items.wheat||0)>=SHEEP_FEED){st.items.wheat-=SHEEP_FEED;n++;const ms=Math.round(WOOL_MS*(1-pb('prod')));b.sfirst=true;/* Rob (Dec 20): the first wool takes the normal time */return now()+ms}return t});if(n)save();return n}

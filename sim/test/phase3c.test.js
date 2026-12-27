@@ -122,10 +122,28 @@ test('sheep: L21, a barn, the full price, once; wool feeds the Loom', () => {
   assert.ok(s.do('actBuySheep').ok);
   refused(s, 'has', 'actBuySheep');
   const loom = place(s, 'loom');
-  for (let i = 0; i < 2; i++) { s.st.items.wheat = 100; assert.ok(s.do('actFeedBarn').ok); s.advance(HOUR); assert.strictEqual(s.do('actCollectMilk').wool, a.SHEEP_N * a.WOOL_N); }
+  for (let i = 0; i < 2; i++) { s.st.items.wheat = 100; assert.ok(s.do('actFeedBarn').ok); s.advance(HOUR); assert.strictEqual(s.do('actCollectMilk').wool, a.BARN_UP[0].sheep * a.WOOL_N); }
   assert.ok(s.do('actWsMake', loom, 'cloth').ok);
   s.advance(HOUR);
   assert.deepStrictEqual(Array.from(s.do('actWsCollect', loom).got), ['cloth']);
+});
+
+test('sheep follow the Barn: 2, 2, 3 and 4; an upgrade keeps the running ones; a farm from before gets the others once', () => {
+  const a = at(21).api, tops = Array.from(a.BARN_UP, (x) => x.sheep);
+  assert.deepStrictEqual([tops, a.BARN_UP[3].cows], [[2, 2, 3, 4], 4]); // Rob, Dec 27
+  tops.forEach((n, lv) => { const s = barn(at(21)); s.st.barn.lv = lv; s.st.barn.cows = Array(a.BARN_UP[lv].cows).fill(0); assert.strictEqual(s.do('actBuySheep').n, n); assert.strictEqual(s.st.barn.sheep.length, n); });
+  const s = barn(at(21));
+  Object.assign(s.st, { gold: 20000, nails: 50 }); s.st.lum.planks = 50; s.st.items.wheat = 1000;
+  assert.ok(s.do('actUpgrade', 'barn').ok);
+  assert.strictEqual(s.st.barn.sheep, undefined); // the upgrade alone brings no sheep
+  s.do('actBuySheep'); s.do('actFeedBarn');
+  const run = Array.from(s.st.barn.sheep);
+  for (const add of [[0], [0, 0]]) { assert.ok(s.do('actUpgrade', 'barn').ok); assert.deepStrictEqual(Array.from(s.st.barn.sheep), [...run, ...add]); }
+  const save = JSON.parse(s.exportSave());
+  save.barn.sheep.length = 2; save.barn.wool = 3; // the same farm before the change
+  const b = new Simulation({ seed: 3, start: s.now, save: JSON.stringify(save), strict: true });
+  assert.deepStrictEqual([Array.from(b.st.barn.sheep), b.st.barn.wool, b.st.barn.cows.length], [[...run, 0, 0], 3, 4]);
+  assert.strictEqual(b.checkReload(), true);
 });
 
 test('saves with 3C progress reload unchanged and stay collected', () => {

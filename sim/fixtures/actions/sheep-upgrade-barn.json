@@ -1,0 +1,110 @@
+{
+ "case": "sheep-upgrade-barn",
+ "src": "885c25b814ff",
+ "pre": "(s) => { Object.assign(s, { level: 21, xp: 0, gold: 3000, nails: 9 }); Object.assign(s.barn, { built: true, lv: 2, cows: [0, START + 6e5, 0, 0], out: 0, first: false, sheep: [START + 9e5, 0, 0], wool: 1 }); s.lum.planks = 13; }",
+ "steps": [
+  {
+   "eval": "__G.ui.openBarnUp()"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "Upgrade"
+  }
+ ],
+ "start": "2027-03-01T14:00:00.000Z",
+ "save": "fixtures/saves/post-tutorial.json",
+ "runs": [
+  {
+   "rand": 0.001,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 3000,
+     "after": 200
+    },
+    {
+     "path": "nails",
+     "before": 9,
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 13,
+     "after": 1
+    },
+    {
+     "path": "barn.lv",
+     "before": 2,
+     "after": 3
+    },
+    {
+     "path": "barn.sheep.3",
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.5,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 3000,
+     "after": 200
+    },
+    {
+     "path": "nails",
+     "before": 9,
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 13,
+     "after": 1
+    },
+    {
+     "path": "barn.lv",
+     "before": 2,
+     "after": 3
+    },
+    {
+     "path": "barn.sheep.3",
+     "after": 0
+    }
+   ],
+   "errors": []
+  },
+  {
+   "rand": 0.999,
+   "diff": [
+    {
+     "path": "gold",
+     "before": 3000,
+     "after": 200
+    },
+    {
+     "path": "nails",
+     "before": 9,
+     "after": 1
+    },
+    {
+     "path": "lum.planks",
+     "before": 13,
+     "after": 1
+    },
+    {
+     "path": "barn.lv",
+     "before": 2,
+     "after": 3
+    },
+    {
+     "path": "barn.sheep.3",
+     "after": 0
+    }
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -228,7 +228,8 @@ const STATE = [
       const b = st.barn;
       if (b && b.sheep) {
         if (!b.built) out.push('sheep without a barn');
-        if (b.sheep.length !== api.SHEEP_N) out.push(`${b.sheep.length} sheep (table says ${api.SHEEP_N})`);
+        const n = api.BARN_UP[b.lv || 0].sheep;
+        if (b.sheep.length !== n) out.push(`${b.sheep.length} sheep (table says ${n})`);
         if (st.level < api.SHEEP_UNLOCK) out.push(`sheep at level ${st.level}, unlock at ${api.SHEEP_UNLOCK}`);
       }
       return out;
