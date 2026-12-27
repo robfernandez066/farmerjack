@@ -419,6 +419,8 @@ function actRedo(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)return{ok:
 /* Make again and Restart all do the most they can (Rob, Dec 23): round after round one batch in each of these buildings, so a shared ingredient is split fairly, until
    nothing more starts. Returns what each batch gave back (actRedo). */
 const redoMax=ks=>{const L=[];for(let n=-1;n<L.length;){n=L.length;ks.forEach(k=>{const r=actRedo(k);if(r.ok)L.push(r)})}return L};
+/* the gold redoMax over every building would spend right now. Only the Greenhouse costs gold: a seed for each free bed, as far as the gold goes */
+function redoGold(){const s=prodState('greenhouse');if(!s||s.away||!s.again||!s.again.ok)return 0;const o=prodObjs('greenhouse')[0],c=EXO[s.again.k].seed;return c*Math.min(o.s?o.s.filter(x=>!x).length:GH_SLOTS,Math.floor(G.st.gold/c))}
 /* Two sheep for the Dairy Barn, once. */
 function actBuySheep(){const st=G.st,b=st.barn,cs=SHEEP_COST;if(!b||!b.built)return{ok:false,why:'unbuilt'};if(st.level<SHEEP_UNLOCK)return{ok:false,why:'level'};if(b.sheep)return{ok:false,why:'has'};
   if(st.lum.planks<cs.planks||st.nails<cs.nails||st.gold<cs.gold)return{ok:false,why:'cost'};st.lum.planks-=cs.planks;st.nails-=cs.nails;st.gold-=cs.gold;b.sheep=Array(SHEEP_N).fill(0);b.wool=0;return{ok:true,n:SHEEP_N}}

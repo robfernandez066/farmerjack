@@ -20,16 +20,16 @@ Object.assign(UI.prototype,{
     last.forEach(o=>parts.push([o]));let X=0;const all=[];parts.forEach((p,i)=>{if(i)X+=G_;p.forEach((o,j)=>{if(j)X+=g;const W=o.__nt?o.width:o.displayWidth;o.x=o.__nt?X:X+W*(o.originX||0);o.y=o.__nt?y:y+((o.originY||.5)-.5)*o.displayHeight;X+=W;all.push(o)})});
     const L=this.add.container(0,0,all);all.forEach(o=>o.x-=X/2);if(X>w){L.setScale(w/X);L.y=y*(1-w/X)}c.add(L);return L},
   buildBook(){const B=this.book,u=v=>this.u(v),list=this.bookList(),ready=list.reduce((a,s)=>a+(s.away?0:s.done.reduce((p,d)=>p+d[1],0)),0),
-      redo=list.some(s=>!s.away&&s.again&&s.again.ok),
+      redo=list.some(s=>!s.away&&s.again&&s.again.ok),cost=redoGold(),
       kinds=s=>{const m={};s.jobs.forEach(([k,,n])=>m[k]=(m[k]||0)+(n||1));return Object.entries(m)},
-      key=JSON.stringify([this.W,this.H,list.map(s=>[s.k,s.away,kinds(s),s.done,s.again,againMiss(s.k)])]);
+      key=JSON.stringify([this.W,this.H,cost,list.map(s=>[s.k,s.away,kinds(s),s.done,s.again,againMiss(s.k)])]);
     if(this.pressed&&this.bookPanel)return;if(key===B.key&&this.bookPanel&&this.bookPanel.active){this.bookTimes();return}B.key=key;if(this.bookTray&&this.bookTray.scene)B.at=this.bookTray.pos();if(this.bookPanel)this.bookPanel.destroy();
     const CH=u(BOOK_CH),w=Math.min(this.W-u(16),u(420)),h=u(HDR_H)+u(10)+CH+u(10)+u(5),pc=this.bookPanel=this.add.container(this.W/2,this.H-u(8)-h/2).setDepth(6),Q=this.q2(),hy=-h/2+u(HDR_H/2),x0=-w/2+u(12),x1=w/2-u(12),g=u(6),N='#493126',G2='#193d21',GR='#807765',S=u(44);pc.y0=pc.y;this.decoPH=h+u(8);
     const bg=this.slice(0,0,w,h,'pnl2');bg.setInteractive();bg.on('pointerdown',p=>p.__ui=p.downTime);pc.add(bg);const hh=u(HDR_H)-Q*2;pc.add(this.slice(0,-h/2+Q*2+hh/2,w-Q*4,hh,'hdr2'));
     const on=(act,fn)=>()=>{if(!this.modal&&this.book===B&&this.sameSpot(act))fn()},hb=(i,icon,style,act,fn)=>{const q=this.button(w/2-u(9)-S/2-i*(S+g),hy,S,S,{icon,style,onTap:on(act,fn)});q.tutKey='any';pc.add(q);return q};
     this.bookX=hb(0,'icX','btnX2','x',()=>this.exitBook());this.buildBtn=hb(1,'icBuild','btnN','build',()=>this.bookBuild());this.bookBtn=hb(2,'icRecipes','btnN','recipes',()=>this.openRecipes());
     {const a=-w/2+u(9),z=w/2-u(9)-S*3-g*3,q=this.bookAll=this.button((a+z)/2,hy,z-a,S,{style:ready||redo?'btnP':'btnD',pitch:1.1,onTap:ready?on('all',()=>this.bookCollect(list.map(s=>s.k),q)):on('redoAll',()=>this.bookRedo())});q.enabled=ready>0||redo;q.tutKey='any';
-      /* Rob, Dec 23: with nothing left to collect it restarts every building that can */if(!ready&&redo)this.payLab(q,'Restart all',null,null,z-a,G2);else this.payLab(q,'Collect all',ready?'x'+ready:null,null,z-a,ready?G2:GR);pc.add(q)}
+      /* Rob, Dec 23: with nothing left to collect it restarts every building that can. The gold it takes shows on it */if(!ready&&redo)this.payLab(q,'Restart all',null,cost||null,z-a,G2);else this.payLab(q,'Collect all',ready?'x'+ready:null,null,z-a,ready?G2:GR);pc.add(q)}
     const y=-h/2+u(HDR_H)+u(10);this.bookLive=[];if(!list.length){this.bookTray=null;pc.add(this.txt(0,y+CH/2,'Nothing built yet',14,'#695643'));return}
     /* all cards are one size: room for the longest name */
     const nw=Math.max(...list.map(s=>{const t=this.txt(0,0,this.bookName(s.k),14,N),v=t.width;t.destroy();return v})),V=x1-x0,min=nw+u(12),fit=(V-g*(list.length-1))/list.length,/* when they don't all fit, the last one in view is cut, so the row clearly goes on */f=[6.6,5.6,4.6,3.6,2.7].find(f=>(V-g*Math.floor(f))/f>=min)||1.7,cw=fit>=min?Math.min(u(130),fit):(V-g*Math.floor(f))/f,tot=list.length*(cw+g)-g,off=Math.max(0,(V-tot)/2),L=this.bookTray=this.rowList(pc,x0,x1,y,CH,tot);
