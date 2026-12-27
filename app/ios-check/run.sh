@@ -14,6 +14,7 @@ visit() { # name, test
 }
 files() { xcrun simctl get_app_container "$udid" $id data; }
 kept() { echo "$(files)/Library/Application Support/farm.json"; }
+trap 'echo "exit"; for l in ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Data/Application/*/Library/Application\ Support/log.txt; do echo "LOG $l"; cat "$l"; done || true' EXIT
 put() { mkdir -p "$(dirname "$(kept)")"; cp "$tmp/farm.json" "$(kept)"; }
 node farm.js make > "$tmp/farm.json"
 

@@ -7,8 +7,10 @@ struct CapacitorApp: App {
 
     var body: some Scene {
         WindowGroup {
+            // the game stands between the clock and the home bar, on its own green; the keyboard goes over it and doesn't squeeze it
             CapacitorView()
-                .ignoresSafeArea()
+                .ignoresSafeArea(.keyboard)
+                .background(Color(red: 46 / 255, green: 74 / 255, blue: 44 / 255).ignoresSafeArea())
                 .onOpenURL { url in
                     SceneDelegateProxy.shared.handle(openURL: url)
                 }
