@@ -172,7 +172,7 @@ class FishUI extends BaseUI{
     this.setSub(this.staSub,sta>=mx?'Stamina full!':sta<STA_COST?'Next in '+fmtT((STA_COST-sta)*staMs()):'Full in '+fmtT((mx-sta)*staMs()),this.tokChip);
     if(this.tokShown==null||this.tokShown>f.tok)this.tokShown=f.tok;this.tokTxt.setText(String(this.tokShown));
     this.bagTxt.setText(String(Object.values(f.bag).reduce((a,b)=>a+b,0)));this.baitC.setVisible(f.bait>0);this.baitTxt.setText(String(f.bait));
-    this.adBtn.setVisible(TEST_STORE&&sta<STA_COST&&!f.adUsed);
+    this.adBtn.setVisible(adsOn()&&sta<STA_COST&&!f.adUsed);
     const s=G.fw?G.fw.state:'idle';this.castBtn.setVisible(s==='idle'||s==='cast'||s==='wait');this.castBtn.label.setText(s==='idle'?'Cast':'Waiting...');this.castBtn.setAlpha(s==='idle'&&sta>=STA_COST?1:.55);
     this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}
@@ -265,7 +265,7 @@ class FishUI extends BaseUI{
     const give=()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 stamina!');this.refresh()};
     this.watchAd(give)}
   fishAuto(){const st=G.st,f=st.fish;
-    if(!ownAuto('autoFish')){this.buyStub('autoFish',()=>{f.autoOn=true;if(G.fw)G.fw.autoGo=true;/* bought by tapping Auto: that tap starts it */save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
+    if(!ownAuto('autoFish')){this.openProduct('autoFish',()=>{f.autoOn=true;if(G.fw)G.fw.autoGo=true;/* bought by tapping Auto: that tap starts it */save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
     f.autoOn=!autoRunning();if(G.fw)G.fw.autoGo=f.autoOn;save();this.toast(f.autoOn?'Auto-fishing on.':'Auto-fishing off.');this.refresh()}
   // ---------- Fish Monger ----------
   /* Gus the Fish Monger (menu redesign): who and tokens on top, then Sell, Rod, Boosts, Journal and, from the first fish caught, Extras (looks only: the farm pond's fish, mounted fish and the Tackle Box). at = scroll position to come back to */

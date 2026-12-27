@@ -442,8 +442,12 @@ function actUpgradeHome(){const st=G.st,nx=homeNext();if(!nx)return{ok:false,why
 function actBuyNail(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const n=st.shop.day!==dayKey()?0:st.smith.bought;if(n>=NAIL_DAY)return{ok:false,why:'today'};const cost=NAIL_PRICES[n];if(st.gold<cost)return{ok:false,why:'gold'};shopDaily();
   st.gold-=cost;st.nails++;st.smith.bought++;return{ok:true,gold:cost}}
 /* A paid pouch of nails, at most POUCH_WEEK a week, and only once the day's forged nails (gold) are all bought: paying never comes before playing. */
-function actBuyPouch(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const left=pouchesLeft();if(left<=0)return{ok:false,why:'week'};if(st.shop.day!==dayKey()||st.smith.bought<NAIL_DAY)return{ok:false,why:'forged'};
+const pouchNo=()=>{const st=G.st;return st.level<SMITH_UNLOCK?'level':pouchesLeft()<=0?'week':st.shop.day!==dayKey()||st.smith.bought<NAIL_DAY?'forged':null};/* why no pouch can be bought now; null = it can */
+function actBuyPouch(){const st=G.st,why=pouchNo();if(why)return{ok:false,why};const left=pouchesLeft();
   st.shop.pw={wk:weekKey(),n:POUCH_WEEK-left+1};st.nails+=PRODUCTS.nails.n;return{ok:true,n:PRODUCTS.nails.n}}
+/* A pouch Apple has already taken the money for (receipt tx): always given, even when the week turned over meanwhile, and once per receipt. pouchNo() is asked before paying. */
+function actPaidPouch(tx){const st=G.st,s=st.shop,had=s.tx||[],wk=weekKey();if(!tx||had.includes(tx))return{ok:false,why:'had'};
+  s.tx=had.concat(tx).slice(-20);s.pw={wk,n:Math.min(POUCH_WEEK,(s.pw&&s.pw.wk===wk?s.pw.n:0)+1)};st.nails+=PRODUCTS.nails.n;return{ok:true,n:PRODUCTS.nails.n}}
 /* The nail for watching an ad, once a day. */
 function actNailAd(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};if(!nailAdLeft())return{ok:false,why:'today'};st.shop.nailAd=dayKey();st.nails+=NAIL_AD;return{ok:true,n:NAIL_AD}}
 function actUpgradeTool(k){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};if(!TOOLS_UP[k])return{ok:false,why:'unknown'};const lv=toolLv(k),nx=TOOL_COST[lv];if(!nx)return{ok:false,why:'max'};

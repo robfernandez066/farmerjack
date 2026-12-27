@@ -154,14 +154,19 @@ const lineName=l=>l.k==='item'?ITEM(l.id).name:l.k==='logs'?'Logs':(l.r?'Rare+ f
 const lineIcon=l=>l.k==='item'?'item_'+l.id:l.k==='logs'?'ilog':(l.r?'fish_trout':'fish_minnow');
 // ---- shop + ads helpers ----
 const AUTO_MS=800;/* the helpers' pause between swings */
-const ownSkip=()=>TEST_STORE&&!!(G.st.shop.own.adSkip||devSt().adSkip),ownAuto=id=>TEST_STORE&&!!(G.st.shop.own[id]||devSt().packs);/* id: autoFish | autoChop | autoMine */
+/* Can things be bought? In the development build from the test store, in the iPhone app from Apple (03c_store.js sets appStore), nowhere else. owns(k): the test store keeps
+   what was bought in the farm, Apple's store knows it by itself */
+let appStore=null;const storeOn=()=>TEST_STORE||!!appStore,owns=k=>TEST_STORE?!!G.st.shop.own[k]:!!appStore&&appStore.has(k);
+/* the price to show; null = it can't be bought right now */const storePrice=id=>TEST_STORE?PRODUCTS[id].price:appStore&&appStore.price(id);
+/* are there rewarded ads? */const adsOn=()=>TEST_STORE;
+const ownSkip=()=>owns('adSkip')||!!devSt().adSkip,ownAuto=id=>owns(id)||!!devSt().packs;/* id: autoFish | autoChop | autoMine */
 /* Rob (Dec 23): every cast is reeled in by hand; only with auto-fishing bought does a species already caught land by itself */
 const fishLands=sp=>{const f=G.st.fish;return ownAuto('autoFish')&&f.tut>=2&&f.log[sp]>0};
-/* a decor piece of a paid cosmetic set can be placed once the set is owned */const setOwned=d=>!d.set||!!(G.st.shop.own[d.set]||devSt().packs);
-/* a pack (own: what it holds) is offered only while the player has none of it, so nobody pays twice */const packOpen=id=>!PRODUCTS[id].own.some(k=>G.st.shop.own[k]);
+/* a decor piece of a paid cosmetic set can be placed once the set is owned */const setOwned=d=>!d.set||owns(d.set)||!!(G.st.shop.own[d.set]||devSt().packs);
+/* a pack (own: what it holds) is offered only while the player has none of it, so nobody pays twice */const packOpen=id=>!PRODUCTS[id].own.some(owns);
 function shopDaily(){const s=G.st.shop,k=dayKey();if(s.day===k)return false;s.day=k;s.ads=0;s.spd=0;if(G.st.smith)G.st.smith.bought=0;save();return true}
 /* Rob (Dec 17): rewarded speed-up finishes the item in the oven; the rest of the queue moves up by the same time [5/day is a guess] */
-const SPD_MAX=5,spdLeft=()=>{if(!TEST_STORE)return 0;shopDaily();return Math.max(0,SPD_MAX-(G.st.shop.spd||0))};
+const SPD_MAX=5,spdLeft=()=>{if(!adsOn())return 0;shopDaily();return Math.max(0,SPD_MAX-(G.st.shop.spd||0))};
 function prodSkip(b){const st=G.st;if(spdLeft()<=0)return false;if(b==='mill'){const m=st.mill;millSync();if(!m.q.length)return false;const rem=m.q[0]-now();m.q=m.q.map(e=>e-rem);millSync()}else{const k=st.kitch;kitchSync();if(!k.q.length)return false;const rem=k.q[0].e-now();k.q.forEach(x=>x.e-=rem);kitchSync()}st.shop.spd=(st.shop.spd||0)+1;save();return true}
 /* Bake Max (Rob): as many as wheat and free slots allow */
 function millMax(){const st=G.st,m=st.mill;millSync();return Math.max(0,Math.min(Math.floor((st.items.wheat||0)/FLOUR_WHEAT),millSlots()-m.q.length))}
@@ -169,11 +174,11 @@ function millMax(){const st=G.st,m=st.mill;millSync();return Math.max(0,Math.min
 const stamps=()=>G.st.shop.stamps||0,stampNext=()=>STAMP_DECO[G.st.shop.stampGot||0]||null;
 /* gold in the top bar: from a million on three digits, 1.49M, 14.9M, 149M, 1.49B (rounded down), as the full number does not fit */
 const goldStr=n=>{const f=(d,s)=>{const k=n<d*10?2:n<d*100?1:0,m=10**k;return(Math.floor(n/d*m)/m).toFixed(k)+s};return n<1e6?String(n):n<1e9?f(1e6,'M'):f(1e9,'B')};
-const adsLeft=()=>{if(!TEST_STORE)return 0;shopDaily();return Math.max(0,AD_ORDER_MAX-G.st.shop.ads)};
+const adsLeft=()=>{if(!adsOn())return 0;shopDaily();return Math.max(0,AD_ORDER_MAX-G.st.shop.ads)};
 /* false = refused (the pouch, when the day or week turned over while the store was open): nothing was given */
 function grantProduct(id){/*@dev*/if(id==='nails'){if(!actBuyPouch().ok)return false}else(PRODUCTS[id].own||[id]).forEach(k=>G.st.shop.own[k]=true);save();return true;/*@/dev*/return false}
 /* pouches left this week (shop.pw = {wk, n bought}); the week starts Monday midnight ET (day 0 = a Thursday) */
-const weekKey=()=>Math.floor((dayIdx()+3)/7),pouchesLeft=()=>{if(!TEST_STORE)return 0;const p=G.st.shop.pw;return POUCH_WEEK-(p&&p.wk===weekKey()?p.n:0)},nailAdLeft=()=>TEST_STORE&&G.st.shop.nailAd!==dayKey();
+const weekKey=()=>Math.floor((dayIdx()+3)/7),pouchesLeft=()=>{if(!storeOn())return 0;const p=G.st.shop.pw;return POUCH_WEEK-(p&&p.wk===weekKey()?p.n:0)},nailAdLeft=()=>adsOn()&&G.st.shop.nailAd!==dayKey();
 // ---- Blacksmith + Jam Kitchen helpers ----
 function freshSmith(){return{tools:{can:0,scythe:0,dibber:0},bought:0,intro:false}}
 const toolLv=k=>(G.st&&G.st.smith&&G.st.smith.tools[k])||0,toolV=k=>{const l=toolLv(k);return l?TOOLS_UP[k].v[l-1]:0};
