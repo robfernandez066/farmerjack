@@ -1,8 +1,8 @@
 #!/bin/bash
-# Plays out/FarmerJack-sim.app (build_ios.sh sim) in iPhone simulators. Needs xcodegen. Pictures: app/out/shots
+# Plays out/Everacre-sim.app (build_ios.sh sim) in iPhone simulators. Needs xcodegen. Pictures: app/out/shots
 set -euo pipefail
 cd "$(dirname "$0")"
-id=com.farmerjack.game; app=../out/FarmerJack-sim.app; shots="$PWD/../out/shots"; tmp=$(mktemp -d)
+id=com.everacre.game; app=../out/Everacre-sim.app; shots="$PWD/../out/shots"; tmp=$(mktemp -d)
 rm -rf "$shots"; mkdir -p "$shots"
 xcodegen --quiet
 xcodebuild build-for-testing -quiet -project PlayTest.xcodeproj -scheme PlayTest -derivedDataPath "$tmp/build" -destination 'generic/platform=iOS Simulator'
