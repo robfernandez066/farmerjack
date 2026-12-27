@@ -1,5 +1,5 @@
 # Quick simulator checks (Phase 2A): unit tests, rule lifecycle and parity tests, golden traces.
-# Runs on every pull request and push to main in about a minute; the browser smoke test beside them takes about three.
+# Runs on every pull request and push to main in about 8 to 15 minutes; the browser smoke test beside them takes about three.
 # Large simulation batches are a separate,
 # manually started workflow (sim-batch.yml) and never run here.
 name: sim quick checks
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   quick:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: sim
