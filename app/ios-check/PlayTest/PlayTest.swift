@@ -54,10 +54,9 @@ final class PlayTest: XCTestCase {
         // the ad can be closed for its reward after up to 30 seconds
         pause(30)
         shot("ad-over")
-        let close = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'close'")).allElementsBoundByIndex.filter { $0.isHittable }
-        print("CLOSE", close.map { "\($0.label) \($0.frame)" })
-        if let x = close.first { x.tap() } else { at(362, 72).tap() }
-        pause(4)
+        // the X of "Reward granted". It can take a moment before a tap on it counts
+        for _ in 1...6 where !gameOnTop() { at(365, 71).tap(); pause(5) }
+        XCTAssertTrue(gameOnTop(), "the ad did not close")
         shot("reward")
         leave()
     }
