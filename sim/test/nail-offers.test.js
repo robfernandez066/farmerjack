@@ -9,7 +9,7 @@ const { systemsFor, loadSystems, checkSystems, parseSystems, PAYER } = require('
 const DAY = 86400000;
 
 const at = (start, level = 12) => { const s = new Simulation({ seed: 1, start }); Object.assign(s.st, { tut: 99, level }); return s; };
-const refused = (s, why, k) => { s.sync(); const b = JSON.stringify(s.st), r = s.do(k); assert.ok(!r.ok); assert.strictEqual(r.why, why); assert.strictEqual(JSON.stringify(s.st), b); };
+const refused = (s, why, k, ...args) => { s.sync(); const b = JSON.stringify(s.st), r = s.do(k, ...args); assert.ok(!r.ok); assert.strictEqual(r.why, why); assert.strictEqual(JSON.stringify(s.st), b); };
 
 test('pouch: from the Blacksmith level, 2 a week, new ones on Monday midnight ET', () => {
   refused(at('2027-03-03T17:00:00Z', 11), 'level', 'actBuyPouch');
@@ -29,6 +29,18 @@ test('pouch: from the Blacksmith level, 2 a week, new ones on Monday midnight ET
   for (let d = 1; d < 7; d++) { s.advance(DAY); refused(s, 'week', 'actBuyPouch'); } // Tuesday to Sunday
   s.advance(DAY); forge();
   assert.ok(s.do('actBuyPouch').ok);
+});
+
+test('pouch paid for in the app: always given, once per receipt, counted for the week', () => {
+  const s = at('2027-03-03T17:00:00Z'), n = s.st.nails;
+  assert.ok(s.do('actPaidPouch', '1001').ok); // forged nails are left and the test store would refuse: the money is already paid
+  refused(s, 'had', 'actPaidPouch', '1001');
+  refused(s, 'had', 'actPaidPouch');
+  assert.strictEqual(s.api.pouchesLeft(), 1);
+  assert.ok(s.do('actPaidPouch', '1002').ok && s.do('actPaidPouch', '1003').ok);
+  assert.strictEqual(s.st.nails, n + 15);
+  assert.strictEqual(s.api.pouchesLeft(), 0);
+  assert.strictEqual(s.api.pouchNo(), 'week');
 });
 
 test('ad nail: one a day, back at midnight ET', () => {

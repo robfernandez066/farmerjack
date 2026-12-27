@@ -344,6 +344,11 @@ const LEDGER = {
     const wk = a.weekKey(), n = prev.shop.pw && prev.shop.pw.wk === wk ? prev.shop.pw.n : 0, p = st.shop.pw;
     return { delta: [['nails', a.PRODUCTS.nails.n], ['gold', 0]], out: p && p.wk === wk && p.n === n + 1 && p.n <= a.POUCH_WEEK ? [] : [`pouch ${n + 1} of week ${wk} left ${JSON.stringify(p)}`] };
   },
+  /* the app's real store: paid for already, so the cap does not refuse it; the count of the week never passes the cap, and one receipt gives once */
+  actPaidPouch: ({ a, prev, st, args: [tx] }) => {
+    const wk = a.weekKey(), n = prev.shop.pw && prev.shop.pw.wk === wk ? prev.shop.pw.n : 0, p = st.shop.pw, had = prev.shop.tx || [];
+    return { delta: [['nails', a.PRODUCTS.nails.n], ['gold', 0]], out: !had.includes(tx) && st.shop.tx.includes(tx) && p.wk === wk && p.n === Math.min(a.POUCH_WEEK, n + 1) ? [] : [`receipt ${tx}: pouches ${n} -> ${JSON.stringify(p)}, receipts ${JSON.stringify(st.shop.tx)}`] };
+  },
   actNailAd: ({ a, prev, st }) => ({ delta: [['nails', a.NAIL_AD], ['gold', 0]], out: prev.shop.nailAd !== a.dayKey() && st.shop.nailAd === a.dayKey() ? [] : [`nail ad on ${a.dayKey()}: ${prev.shop.nailAd} -> ${st.shop.nailAd}`] }),
   actUpgradeTool: ({ a, prev, args: [k] }) => {
     const nx = a.TOOL_COST[prev.smith.tools[k] || 0];

@@ -25,7 +25,8 @@ const UNLOCKS={2:['Pan and zoom the camera','Farm expansion','Carrot seeds','Vil
    old app's save moves over (only Rob had the old app), or by tapping the Settings title 7 times. Desktop/claude.ai copies keep it on. *//*@/dev*/
 const DEV_BUILD=/*@dev*/(()=>{try{if(!/github\.io$/.test(location.hostname))return true;if((location.hash||'').startsWith('#fjimport='))localStorage.setItem('fj.dev','1');return localStorage.getItem('fj.dev')==='1'}catch(e){return false}})()||/*@/dev*/false;
 /* The public build (python3 build.py --public) is this same source with every stretch between two dev marks cut out, so none of it can be switched back on.
-   TEST_STORE: the stand-in ads and purchases, which give things away. Off in the public build: every ad and paid button is hidden and nothing is granted. */
+   TEST_STORE: the stand-in ads and purchases, which give things away. Off in the public build. Ask storeOn() or adsOn() (03_state.js), not this:
+   the iPhone app has real ones. */
 const TEST_STORE=/*@dev*/true||/*@/dev*/false;
 /* what the Dev menus set on a farm (hour, weather, season, free packs...); a farm that carries it into the public build keeps it unread */
 const devSt=()=>/*@dev*/G.st&&G.st.dev||/*@/dev*/({});
@@ -249,7 +250,7 @@ const PRODUCTS={
   autoChop:{name:'Auto-chopping',price:'$3.99',ico:'icAuto',desc:'Your farmer chops on their own while you are in the woods. Same energy, same logs and planks.'},
   autoMine:{name:'Auto-mining',price:'$3.99',ico:'icAuto',desc:'Your farmer mines on their own while you are in the mine. Same energy, same ore and gems.'},
   nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5},
-  /* cosmetic sets: every DECO piece with set:<this id>, for good, free to place, no function. Offered in the Build list only, always whole: no piece is ever
+  /* cosmetic sets: every DECO piece with set:<this id>, for good, free to place, no function. Offered in the Shop and the Build list, always whole: no piece is ever
      sold by itself (Rob, Dec 23). set = its pieces as the store shows them, row by row. The id stays 'cottage': farms that own the set have it saved */
   cottage:{name:'Moonlit Garden',price:'$4.99',set:[['wisteria_arch','koi_pond','moonlit_bench'],['lantern_pillar','flower_bowl','moonstone_path','miniature_tree']]}};
 const POUCH_WEEK=2,NAIL_AD=1;/* Greta sells at most this many pouches a week (from Monday midnight ET); one ad a day gives NAIL_AD nails. Both from her unlock */
