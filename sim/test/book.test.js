@@ -73,10 +73,12 @@ test('Restart all and Make again fill every free slot, sharing what is short rou
   st.mill.q = []; st.coop.hens = st.coop.hens.map(() => 0); st.barn.cows = st.barn.cows.map(() => 0); st.barn.sheep = [0, 0]; st.last = { bakery: 'bread', kitch: 'jam', greenhouse: 'orchid' };
   st.items.wheat = 9999; st.items.flour = 9999; st.items.strawberry = 9999; st.gold = 9999;
   const g = st.gold, at = (k) => st.deco.find((o) => o.k === k), beds = a.GH_SLOTS - at('greenhouse').s.filter(Boolean).length;
+  const cost = a.redoGold();
   a.redoMax(a.PRODS);
   s.sync();
   assert.deepStrictEqual([st.mill.q.length, st.coop.hens.includes(0), st.barn.cows.includes(0), st.barn.sheep.includes(0), at('greenhouse').s.filter(Boolean).length], [a.millSlots(), false, false, false, a.GH_SLOTS]);
   assert.strictEqual(g - st.gold, beds * a.EXO.orchid.seed, 'only the Greenhouse costs gold');
+  assert.deepStrictEqual([cost, a.redoGold()], [g - st.gold, 0], 'the price on Restart all is what it spends');
   for (const k of a.PRODS) assert.ok(!((a.prodState(k) || {}).again || {}).ok, `${k} could still start`);
   /* wheat for one round only: the Mill does not take it all */
   st.mill.q = []; st.coop.hens = st.coop.hens.map(() => 0); st.items.wheat = a.FLOUR_WHEAT + a.HEN_FEED;
@@ -89,6 +91,18 @@ test('Restart all and Make again fill every free slot, sharing what is short rou
   assert.strictEqual(a.redoMax(['mill']).length, Math.min(2, a.millSlots()));
   s.sync();
   assert.ok(!a.PRODS.includes('compost'), 'compost has no card (Rob, Dec 23)');
+});
+
+test('Restart all names the exact gold it will spend, and looking changes nothing', () => {
+  const seed = farm().api.EXO.orchid.seed, busy = (n) => [0, 1, 2, 3].map((i) => (i < n ? { k: 'orchid', t: 9e14, m: 1 } : null));
+  for (const [gold, beds, want] of [[5000, undefined, 4], [5000, busy(0), 4], [5000, busy(3), 1], [5000, busy(4), 0], [seed * 2 + 5, busy(0), 2], [seed, busy(1), 1], [seed - 1, busy(0), 0]]) {
+    const s = farm((st, n, at) => { st.gold = gold; st.last = { greenhouse: 'orchid', bakery: 'bread' }; if (beds) at('greenhouse').s = beds; }), a = s.api, was = JSON.stringify(s.st);
+    assert.strictEqual(a.redoGold(), want * seed); assert.strictEqual(JSON.stringify(s.st), was);
+    a.redoMax(a.PRODS); s.sync(); assert.strictEqual(gold - s.st.gold, want * seed);
+  }
+  const s = farm((st) => { st.last = { greenhouse: 'orchid' }; });
+  assert.ok(s.do('actRemoveDeco', ...piece(s, 'greenhouse')).ok); assert.strictEqual(s.api.redoGold(), 0, 'stored');
+  assert.strictEqual(farm().api.redoGold(), 0, 'nothing planted yet'); assert.strictEqual(postTut().api.redoGold(), 0, 'no Greenhouse');
 });
 
 test('a building in storage shows as stored: no collecting, no Make again', () => {
