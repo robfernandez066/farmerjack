@@ -43,6 +43,7 @@ jobs:
           brew install --quiet xcodegen
           app/ios-check/run.sh
       - name: Build for a real iPhone
+        if: ${{ !cancelled() }}
         run: app/build_ios.sh archive
       - name: Pictures in the log, for a reader who can't open the artifact
         if: always()

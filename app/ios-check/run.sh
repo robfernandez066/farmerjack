@@ -14,8 +14,9 @@ visit() { # name, test
 }
 files() { xcrun simctl get_app_container "$udid" $id data; }
 kept() { echo "$(files)/Library/Application Support/farm.json"; }
-put() { mkdir -p "$(dirname "$(kept)")"; cp "$tmp/farm.json" "$(kept)"; }
-node farm.js make > "$tmp/farm.json"
+put() { # a farm made just now: after a few minutes away the game opens with Welcome back over the farm
+  node farm.js make "$@" > "$tmp/farm.json"; mkdir -p "$(dirname "$(kept)")"; cp "$tmp/farm.json" "$(kept)"
+}
 
 udid=$(phone "iPhone 17e")
 xcrun simctl bootstatus "$udid" -b > /dev/null; xcrun simctl install "$udid" "$app"
@@ -34,8 +35,7 @@ visit 3-again testVisit
 node farm.js check "$tmp/played.json" "$(kept)"
 
 # a real test ad from Google, closed, and its reward
-node farm.js make tired > "$tmp/farm.json"
-xcrun simctl uninstall "$udid" $id; xcrun simctl install "$udid" "$app"; put
+xcrun simctl uninstall "$udid" $id; xcrun simctl install "$udid" "$app"; put tired
 visit 4-ad testAd
 node farm.js check "$tmp/farm.json" "$(kept)" ad
 xcrun simctl shutdown "$udid"
