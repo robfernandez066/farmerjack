@@ -1308,7 +1308,7 @@ const canVibrate=()=>typeof navigator.vibrate==='function',vibOn=()=>!(G.st&&G.s
 const KEY='farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261227191110';
+const FJ_BUILD='20261227192450';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -2581,6 +2581,8 @@ function actRedo(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)return{ok:
 /* Make again and Restart all do the most they can (Rob, Dec 23): round after round one batch in each of these buildings, so a shared ingredient is split fairly, until
    nothing more starts. Returns what each batch gave back (actRedo). */
 const redoMax=ks=>{const L=[];for(let n=-1;n<L.length;){n=L.length;ks.forEach(k=>{const r=actRedo(k);if(r.ok)L.push(r)})}return L};
+/* the gold redoMax over every building would spend right now. Only the Greenhouse costs gold: a seed for each free bed, as far as the gold goes */
+function redoGold(){const s=prodState('greenhouse');if(!s||s.away||!s.again||!s.again.ok)return 0;const o=prodObjs('greenhouse')[0],c=EXO[s.again.k].seed;return c*Math.min(o.s?o.s.filter(x=>!x).length:GH_SLOTS,Math.floor(G.st.gold/c))}
 /* Two sheep for the Dairy Barn, once. */
 function actBuySheep(){const st=G.st,b=st.barn,cs=SHEEP_COST;if(!b||!b.built)return{ok:false,why:'unbuilt'};if(st.level<SHEEP_UNLOCK)return{ok:false,why:'level'};if(b.sheep)return{ok:false,why:'has'};
   if(st.lum.planks<cs.planks||st.nails<cs.nails||st.gold<cs.gold)return{ok:false,why:'cost'};st.lum.planks-=cs.planks;st.nails-=cs.nails;st.gold-=cs.gold;b.sheep=Array(SHEEP_N).fill(0);b.wool=0;return{ok:true,n:SHEEP_N}}
@@ -4962,7 +4964,7 @@ class UI extends BaseUI{
       this.tabRow(c,b,yt+GH/2,[['nails','Nails'],['tools','Tools']]/* Rob: Nails first */,tab,k=>this.smithTab(k));
       const row=(cy,h,ic,name,s)=>{L.add([this.slice((x0+r1)/2,cy,r1-x0,h,'card2'),ic,this.fitW(this.ntxt(tx,cy-(s?u(12):0),name,16,N,{ox:0}),bx-bw/2-u(6)-tx)]);if(s)L.add(this.ntxt(tx,cy+u(12),s,14,B,{ox:0}))};
       if(tab==='nails'){const left=nailsLeft(),price=nailPrice(),on=left>0&&st.gold>=price;row(RN/2,RN,this.img(x0+u(30),RN/2,'inails',1),'Forged nail',`${left} of ${NAIL_DAY} left today`);
-        const q=this.button(bx,RN/2,bw,GH,{style:on?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===c)this.buyNailGold()}});if(left)this.payLab(q,'',null,price,bw,on?G2:'#807765');else q.add(this.txt(0,-u(1),'Sold out',14,'#807765'));q.enabled=on;L.add(q);
+        const q=this.button(bx,RN/2,bw,GH,{style:on?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===c)this.nailAsk()}});if(left)this.payLab(q,'',null,price,bw,on?G2:'#807765');else q.add(this.txt(0,-u(1),'Sold out',14,'#807765'));q.enabled=on;L.add(q);
         /* the paid pouch and the daily ad nail live only here */const two=(i,ic,name,s,on,lb,o,tap)=>{const y=RN*(i+.5)+G_*i,q=this.button(bx,y,bw,GH,{label:o.num?null:lb,size:14,style:on?o.sty:'btnD',color:on?o.col:'#807765',pitch:1.15,onTap:()=>{if(this.modal===c&&this.sameSpot('nail:'+i))tap()}});row(y,RN,this.img(x0+u(30),y,ic,1),name,s);if(o.num)q.add(this.txt(0,-u(1),lb,16,on?o.col:'#807765',{num:true}));q.enabled=on;L.add(q)};
         const P=PRODUCTS.nails,pl=pouchesLeft(),got=n=>{save();this.refreshHud();this.closeModal(true);this.openSmith('nails');this.toast(`+${n} ${n===1?'nail':'nails'}!`)};
         const pp=storePrice('nails');if(storeOn())two(1,'nails_bundle',`Pouch of ${P.n} nails`,pl>0&&left?`${left} forged ${left===1?'nail':'nails'} left`:`${pl} of ${POUCH_WEEK} left this week`,pl>0&&!left&&!!pp,pl>0?pp||'...':'Sold out',{sty:'btnA',col:'#4a3324',num:pl>0},()=>this.openProduct('nails',()=>got(P.n),()=>{this.closeModal(true);this.openSmith('nails')}));
@@ -4976,8 +4978,12 @@ class UI extends BaseUI{
       L.refresh();if(this.smithAt&&tab==='tools')L.to(this.smithAt);this.smithL=tab==='tools'?L:null}});this.smithAt=0}
   /* redraws the forge in place, keeping the scroll position */
   smithTab(tab){this.smithAt=tab==='tools'&&this.smithL&&this.smithL.scene?this.smithL.pos():0;this.closeModal(true);this.still(()=>this.openSmith(tab))}
-  buyNailGold(){const st=G.st;if(!actBuyNail().ok)return;this.goldShown=st.gold;save();Snd.buy();Snd.anvil();haptic(10);this.refreshHud();
-    this.bump(this.mats.nail,1.3,120);G.farm.clink();this.smithTab('nails')}
+  /* "Forge a nail?" with its price (Rob, Dec 27): quick taps on the row must not spend gold. As in cancelAsk, no answer counts for a moment */
+  nailAsk(){const u=v=>this.u(v),RH=u(56),back=()=>this.smithTab('nails');
+    this.askBox({title:'Forge a nail?',icon:'inails',wait:700,bodyH:u(24)+RH,body:(c,b)=>{const y=b.y0+u(12)+RH/2,p=this.img(0,y,'coin',1),t=this.ntxt(0,y,String(nailPrice()),18,'#493126',{ox:0}),w=p.displayWidth+u(6)+t.width;
+      p.x=(p.displayWidth-w)/2;t.x=w/2-t.width;c.add([this.slice(0,y,b.w-u(24),RH,'card2'),p,t])},no:['Keep gold',back],yes:['Forge',()=>{if(!this.buyNailGold()){Snd.nope();back()}}]})}
+  buyNailGold(){const st=G.st;if(!actBuyNail().ok)return false;this.goldShown=st.gold;save();Snd.buy();Snd.anvil();haptic(10);this.refreshHud();
+    this.bump(this.mats.nail,1.3,120);G.farm.clink();this.smithTab('nails');return true}
   upgradeTool(k){const st=G.st,lv=toolLv(k);if(!actUpgradeTool(k).ok)return;this.goldShown=st.gold;save();
     Snd.buy();Snd.level();haptic(15);this.refreshHud();G.farm.clink();G.farm.emSpark.explode(10,FORGE_X,FORGE_Y-30);const T_=TOOLS_UP[k];this.toast(`${toolName(k)}! ${T_.eff(T_.v[lv])[0].toUpperCase()+T_.eff(T_.v[lv]).slice(1)}.`);this.smithTab('tools');this.refreshTools()}
   // ---------- Jam Kitchen ----------
@@ -5154,16 +5160,16 @@ Object.assign(UI.prototype,{
     last.forEach(o=>parts.push([o]));let X=0;const all=[];parts.forEach((p,i)=>{if(i)X+=G_;p.forEach((o,j)=>{if(j)X+=g;const W=o.__nt?o.width:o.displayWidth;o.x=o.__nt?X:X+W*(o.originX||0);o.y=o.__nt?y:y+((o.originY||.5)-.5)*o.displayHeight;X+=W;all.push(o)})});
     const L=this.add.container(0,0,all);all.forEach(o=>o.x-=X/2);if(X>w){L.setScale(w/X);L.y=y*(1-w/X)}c.add(L);return L},
   buildBook(){const B=this.book,u=v=>this.u(v),list=this.bookList(),ready=list.reduce((a,s)=>a+(s.away?0:s.done.reduce((p,d)=>p+d[1],0)),0),
-      redo=list.some(s=>!s.away&&s.again&&s.again.ok),
+      redo=list.some(s=>!s.away&&s.again&&s.again.ok),cost=redoGold(),
       kinds=s=>{const m={};s.jobs.forEach(([k,,n])=>m[k]=(m[k]||0)+(n||1));return Object.entries(m)},
-      key=JSON.stringify([this.W,this.H,list.map(s=>[s.k,s.away,kinds(s),s.done,s.again,againMiss(s.k)])]);
+      key=JSON.stringify([this.W,this.H,cost,list.map(s=>[s.k,s.away,kinds(s),s.done,s.again,againMiss(s.k)])]);
     if(this.pressed&&this.bookPanel)return;if(key===B.key&&this.bookPanel&&this.bookPanel.active){this.bookTimes();return}B.key=key;if(this.bookTray&&this.bookTray.scene)B.at=this.bookTray.pos();if(this.bookPanel)this.bookPanel.destroy();
     const CH=u(BOOK_CH),w=Math.min(this.W-u(16),u(420)),h=u(HDR_H)+u(10)+CH+u(10)+u(5),pc=this.bookPanel=this.add.container(this.W/2,this.H-u(8)-h/2).setDepth(6),Q=this.q2(),hy=-h/2+u(HDR_H/2),x0=-w/2+u(12),x1=w/2-u(12),g=u(6),N='#493126',G2='#193d21',GR='#807765',S=u(44);pc.y0=pc.y;this.decoPH=h+u(8);
     const bg=this.slice(0,0,w,h,'pnl2');bg.setInteractive();bg.on('pointerdown',p=>p.__ui=p.downTime);pc.add(bg);const hh=u(HDR_H)-Q*2;pc.add(this.slice(0,-h/2+Q*2+hh/2,w-Q*4,hh,'hdr2'));
     const on=(act,fn)=>()=>{if(!this.modal&&this.book===B&&this.sameSpot(act))fn()},hb=(i,icon,style,act,fn)=>{const q=this.button(w/2-u(9)-S/2-i*(S+g),hy,S,S,{icon,style,onTap:on(act,fn)});q.tutKey='any';pc.add(q);return q};
     this.bookX=hb(0,'icX','btnX2','x',()=>this.exitBook());this.buildBtn=hb(1,'icBuild','btnN','build',()=>this.bookBuild());this.bookBtn=hb(2,'icRecipes','btnN','recipes',()=>this.openRecipes());
     {const a=-w/2+u(9),z=w/2-u(9)-S*3-g*3,q=this.bookAll=this.button((a+z)/2,hy,z-a,S,{style:ready||redo?'btnP':'btnD',pitch:1.1,onTap:ready?on('all',()=>this.bookCollect(list.map(s=>s.k),q)):on('redoAll',()=>this.bookRedo())});q.enabled=ready>0||redo;q.tutKey='any';
-      /* Rob, Dec 23: with nothing left to collect it restarts every building that can */if(!ready&&redo)this.payLab(q,'Restart all',null,null,z-a,G2);else this.payLab(q,'Collect all',ready?'x'+ready:null,null,z-a,ready?G2:GR);pc.add(q)}
+      /* Rob, Dec 23: with nothing left to collect it restarts every building that can. The gold it takes shows on it */if(!ready&&redo)this.payLab(q,'Restart all',null,cost||null,z-a,G2);else this.payLab(q,'Collect all',ready?'x'+ready:null,null,z-a,ready?G2:GR);pc.add(q)}
     const y=-h/2+u(HDR_H)+u(10);this.bookLive=[];if(!list.length){this.bookTray=null;pc.add(this.txt(0,y+CH/2,'Nothing built yet',14,'#695643'));return}
     /* all cards are one size: room for the longest name */
     const nw=Math.max(...list.map(s=>{const t=this.txt(0,0,this.bookName(s.k),14,N),v=t.width;t.destroy();return v})),V=x1-x0,min=nw+u(12),fit=(V-g*(list.length-1))/list.length,/* when they don't all fit, the last one in view is cut, so the row clearly goes on */f=[6.6,5.6,4.6,3.6,2.7].find(f=>(V-g*Math.floor(f))/f>=min)||1.7,cw=fit>=min?Math.min(u(130),fit):(V-g*Math.floor(f))/f,tot=list.length*(cw+g)-g,off=Math.max(0,(V-tot)/2),L=this.bookTray=this.rowList(pc,x0,x1,y,CH,tot);
