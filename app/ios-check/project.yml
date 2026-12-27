@@ -6,7 +6,8 @@ targets:
     type: bundle.ui-testing
     platform: iOS
     deploymentTarget: "16.4"
-    sources: [PlayTest]
+    sources: [PlayTest, store]
+    dependencies: [{ sdk: StoreKitTest.framework }]
     settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: NO }
 schemes:
   PlayTest:

@@ -8,6 +8,8 @@ xcodegen --quiet
 xcodebuild build-for-testing -quiet -project PlayTest.xcodeproj -scheme PlayTest -derivedDataPath "$tmp/build" -destination 'generic/platform=iOS Simulator'
 tests=$(ls "$tmp"/build/Build/Products/*.xctestrun)
 phone() { xcrun simctl list devices available | grep -F "    $1 (" | tail -1 | grep -oE "[0-9A-F-]{36}" || true; }
+# what the page keeps under a name, read from WebKit's own file
+stored() { node store.js "$(files)/Library" "$1"; }
 visit() { # name, test
   echo "== $1"
   TEST_RUNNER_SHOTS="$shots" TEST_RUNNER_VISIT="$1" xcodebuild test-without-building -quiet -xctestrun "$tests" -destination "id=$udid" -only-testing "PlayTest/PlayTest/$2"
@@ -15,7 +17,7 @@ visit() { # name, test
 files() { xcrun simctl get_app_container "$udid" $id data; }
 kept() { echo "$(files)/Library/Application Support/farm.json"; }
 # made fresh each time: after a few minutes "Welcome back" would open over the field
-put() { node farm.js make > "$tmp/farm.json"; mkdir -p "$(dirname "$(kept)")"; cp "$tmp/farm.json" "$(kept)"; }
+put() { node farm.js make "$@" > "$tmp/farm.json"; mkdir -p "$(dirname "$(kept)")"; cp "$tmp/farm.json" "$(kept)"; }
 
 udid=$(phone "iPhone 17e")
 xcrun simctl bootstatus "$udid" -b > /dev/null; xcrun simctl install "$udid" "$app"
@@ -32,6 +34,17 @@ cp "$(kept)" "$tmp/played.json"
 rm "$(kept)"
 visit 3-again testVisit
 node farm.js check "$tmp/played.json" "$(kept)"
+
+# buying: only here Apple's test store has to know which app is being tested
+cp "$tests" "${tests%.xctestrun}-shop.xctestrun"; plain="$tests"; tests="${tests%.xctestrun}-shop.xctestrun"
+plutil -insert TestConfigurations.0.TestTargets.0.UITargetAppPath -string "$PWD/$app" "$tests"
+xcrun simctl uninstall "$udid" $id; xcrun simctl install "$udid" "$app"; put shop
+visit 5-shop testBuy
+node farm.js check "$tmp/farm.json" "$(kept)" pouch
+paid=$(stored farmerjack.public.paid); echo "paid $paid"; [ "$paid" = '{"autoFish":1}' ]
+visit 6-refund testRefund
+paid=$(stored farmerjack.public.paid); echo "paid $paid"; [ "$paid" = '{}' ]
+tests="$plain"
 xcrun simctl shutdown "$udid"
 
 # the largest iPhone, for the look

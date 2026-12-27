@@ -1,3 +1,4 @@
+import StoreKitTest
 import XCTest
 
 /// Each test is one visit to the app; run.sh starts them in turn and looks at the saved farm in between.
@@ -36,6 +37,60 @@ final class PlayTest: XCTestCase {
         at(30, 775).tap(); pause(1.5)
         shot("map")
         leave()
+    }
+
+    /// The shop with Apple's test store (store/Everacre.storekit): no account, no money. Apple's own question is answered by itself
+    func testBuy() throws {
+        let store = try testStore()
+        store.resetToDefaultState()
+        store.clearTransactions()
+        store.disableDialogs = true
+        open()
+        shop()
+        shot("shop")
+        at(200, 598).tap(); pause(2)
+        shot("product")
+        at(195, 765).tap(); pause(5)
+        shot("bought")
+        leave()
+        open()
+        // closed and opened again: still owned
+        shop()
+        shot("owned")
+        leave()
+        open()
+        // bag, Nails, Info, Go, price, Buy
+        for (x, y) in [(113, 776), (192, 687), (106, 763), (195, 695), (316, 553)] { at(Double(x), Double(y)).tap(); pause(2) }
+        shot("pouch")
+        at(195, 765).tap(); pause(5)
+        shot("pouch-bought")
+        leave()
+        open()
+        leave()
+        let sold = store.allTransactions()
+        print("SOLD \(sold.map(\.productIdentifier))")
+        XCTAssertEqual(Set(sold.map(\.productIdentifier)), ["com.everacre.game.autofish", "com.everacre.game.nails5"])
+    }
+
+    /// Apple gives the money for auto-fishing back
+    func testRefund() throws {
+        let store = try testStore()
+        let sold = try XCTUnwrap(store.allTransactions().first { $0.productIdentifier == "com.everacre.game.autofish" })
+        try store.refundTransaction(identifier: sold.identifier)
+        open()
+        shop()
+        shot("refunded")
+        leave()
+    }
+
+    private func testStore() throws -> SKTestSession {
+        let file = try XCTUnwrap(Bundle(for: PlayTest.self).url(forResource: "Everacre", withExtension: "storekit"))
+        return try SKTestSession(contentsOf: file)
+    }
+
+    private func shop() {
+        at(360, 776).tap(); pause(2)
+        at(360, 618).tap(); pause(3)
     }
 
     private func open() {

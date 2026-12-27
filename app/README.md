@@ -45,7 +45,7 @@ iPhone only, upright, iOS 16.4 or later. It needs a Mac with Xcode 27, and `.git
 | Command | Makes | For |
 |---|---|---|
 | `app/build_ios.sh sim` | `app/out/Everacre-sim.app` | the iPhone simulator |
-| `app/ios-check/run.sh` | `app/out/shots/*.png` | plays that app: a new farm, a level 24 farm, away and back, closed and opened again |
+| `app/ios-check/run.sh` | `app/out/shots/*.png` | plays that app: a new farm, a level 24 farm, away and back, closed and opened again, buying and a refund with Apple's test store |
 | `app/build_ios.sh archive` | `app/out/Everacre.xcarchive` | checks that it builds for a real iPhone; not signed |
 | `app/build_ios.sh upload` | a new version in TestFlight | needs the Apple developer account; run it as Actions > "iphone app" > Run workflow > upload |
 
@@ -54,5 +54,7 @@ iPhone only, upright, iOS 16.4 or later. It needs a Mac with Xcode 27, and `.git
   file in the app and comes back from there when that storage is empty.
 - **Farms** can be moved with Settings > Move my farm. The iPhone's own iCloud backup includes the app's files.
 - **Pictures** from Vivi's picture mode go through the iPhone's share sheet. "Save Image" there needs the photo text in `Info.plist`.
+- **Purchases** go through `@capgo/native-purchases`, which talks only to Apple; the game's side is `src/js/03c_store.js`. Apple's test store for the simulator is
+  `ios-check/store/Everacre.storekit`. Plugins stay out of the Android app (`includePlugins` in `capacitor.config.json`).
 - **Uploading** reads the App Store Connect key from the repository's secrets (names at the top of `iphone.yml`). Apple keeps the signing certificate. Keys never go into the repository.
 - The id is `com.everacre.game`, the name under the icon Everacre, the App Store name Everacre: Cozy Farming. The id can't change any more after the first upload to App Store Connect.
