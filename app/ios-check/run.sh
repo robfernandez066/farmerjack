@@ -25,7 +25,7 @@ node farm.js check new "$(kept)"
 # iOS cleared the page's storage: the farm has to come back from the app's own copy
 xcrun simctl uninstall "$udid" $id; xcrun simctl install "$udid" "$app"; put
 visit 2-play testPlay
-node farm.js check "$tmp/farm.json" "$(kept)"
+node farm.js check "$tmp/farm.json" "$(kept)" harvested
 cp "$(kept)" "$tmp/played.json"
 
 # the usual case: the farm comes from the page's storage
@@ -41,7 +41,7 @@ node farm.js check "$tmp/farm.json" "$(kept)" ad
 xcrun simctl shutdown "$udid"
 
 # the largest iPhone, for the look
-udid=$(phone "iPhone 18 Pro Max"); [ -n "$udid" ] || udid=$(phone "iPhone 17 Pro Max")
+udid=$(phone "iPhone 18 Pro Max")
 xcrun simctl bootstatus "$udid" -b > /dev/null; xcrun simctl install "$udid" "$app"; put
 visit 5-large testVisit
 node farm.js check "$tmp/farm.json" "$(kept)"

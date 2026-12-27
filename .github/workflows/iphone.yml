@@ -2,6 +2,7 @@
 # - app: when the app's files change, builds it for the simulator and for a real iPhone (unsigned), and plays it in the simulator.
 # - testflight: only when started by hand on main (Actions > "iphone app" > Run workflow > upload). Signs the app and sends it to App Store Connect.
 #   Needs the repository secrets APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_ISSUER_ID and APPLE_KEY (the text of the .p8 file).
+# GitHub is sometimes short of xcode-27 Macs: a job that says "not acquired by Runner" never started, so run it again.
 name: iphone app
 
 on:
@@ -28,11 +29,7 @@ concurrency:
 jobs:
   app:
     if: ${{ !inputs.upload }}
-    strategy:
-      fail-fast: false
-      matrix:
-        mac: [xcode-27, macos-26]
-    runs-on: ${{ matrix.mac }}
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-pictures-${{ matrix.mac }}
+          name: iphone-pictures
           path: app/out/shots/*.png
 
   testflight:
