@@ -2,7 +2,7 @@ const LOST='It got away! Cast again, no stamina used.';
 const autoRunning=()=>!!(G.fw&&G.fw.autoRun&&G.fw.autoRun());
 class FishWorld extends Phaser.Scene{
   constructor(){super('fish')}
-  create(){G.fw=this;if(G.pend)G.pend.bite=null;/* a fresh pond has no line in the water */this.time.addEvent({delay:1000,loop:true,callback:()=>seaApply(this,SEA_TEX.fish)});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.fish));this.state='idle';this.hold=false;this.space=false;this.timers=[];this.sag=5;this.bobOut=false;
+  create(){G.fw=this;if(G.pend)G.pend.bite=null;/* a fresh pond has no line in the water */this.time.addEvent({delay:1000,loop:true,callback:()=>seaApply(this,SEA_TEX.fish)});this.time.delayedCall(0,()=>seaApply(this,SEA_TEX.fish));this.state='idle';this.moving=false;this.hold=false;this.space=false;this.timers=[];this.sag=5;this.bobOut=false;
     this.pondBase=[];this.locObjs=[];this.mapArt=null;this.flowEv=null;this.riverFlow=false;this.lakeW=false;
     this.pondGround=this.add.image(0,0,'pondGround').setOrigin(0).setDepth(-1000);this.pondBase.push(this.pondGround);
     // water: 4-frame Blender loop (~3.5 fps) with a very slow drift
@@ -79,7 +79,7 @@ class FishWorld extends Phaser.Scene{
   tip(){const t=FTIP[FF[this.pose]]||FTIP[0];return{x:this.pl.x+t[0]*.5,y:this.pl.y+t[1]*.5}}
   later(ms,fn){const e=this.time.delayedCall(ms,fn);this.timers.push(e);return e}
   clearTimers(){this.timers.forEach(e=>e.remove(false));this.timers=[]}
-  tapMonger(){const fu=G.fui;if(!fu||fu.modal||fu.blocking)return;this.tweens.add({targets:this.mg,scaleY:.43,scaleX:.55,duration:70,yoyo:true});Snd.tap(.9);haptic();if(this.state!=='idle'){fu.toast('Finish this cast first!');return}fu.openMonger()}
+  tapMonger(){const fu=G.fui;if(!fu||fu.modal||fu.blocking)return;this.tweens.add({targets:this.mg,scaleY:.43,scaleX:.55,duration:70,yoyo:true});Snd.tap(.9);haptic();fu.whenIdle(()=>fu.openMonger())}
   tryCast(auto){if(this.state!=='idle')return false;const fu=G.fui,res=actCast();if(!res.ok){Snd.nope();fu.noStamina();return false}if(!auto)this.autoGo=true;
     /* Rob (Dec 16): a fish that got away bites again on the next cast; Rob (Dec 18): the 'Whoa!' moment only the first time (actCast) */this.cur=res.cur;save();fu.refresh();/* the energy of the last cast came back, this one takes it again: the old message would look wrong beside the counter */if(fu.toastC&&fu.toastC.active&&fu.toastC.msg===LOST)fu.toastC.destroy();if(res.tut1){save();fu.hint(null)}
     this.state='cast';Snd.cast();haptic(6);this.setPose('cast1');const tx=PLX+36+Math.random()*62,ty=FEET-38+Math.random()*58;
@@ -115,7 +115,9 @@ class FishWorld extends Phaser.Scene{
     else{this.sag+=(5-this.sag)*Math.min(1,s*3);if(this.state==='wait'&&this.sh.visible){this.sh.x+=(this.bob.x-this.sh.x)*s*.45+Math.sin(t*.002)*.05;this.sh.y+=(this.bob.y+3-this.sh.y)*s*.45}}
     this.drawLine();
     const st=G.st,f=st.fish,fu=G.fui;
-    if(this.autoRun()&&this.state==='idle'&&fu&&!fu.modal&&!fu.blocking){this.autoT=(this.autoT||0)+dt;if(this.autoT>1200){this.autoT=0;if(fishSta()>=STA_COST)this.tryCast(true);else{f.autoOn=false;save();fu.toast('Auto-fishing paused: out of stamina.');fu.refresh()}}}else this.autoT=0}
+    if(!fu)return;const busy=this.state!=='idle'||!!fu.chestNext||!!fu.modal||this.moving;fu.runFree(busy);
+    /* Rob (Dec 27): no pause, it casts the moment a tap would count; a chest on the way opens first */
+    if(!busy&&this.autoRun()&&!fu.modal&&!fu.blocking&&!this.moving){if(fishSta()>=STA_COST)this.tryCast(true);else{f.autoOn=false;save();fu.toast('Auto-fishing paused: out of stamina.');fu.refresh()}}}
   drawLine(){const g=this.g;g.clear();if(!(this.bob.visible&&this.bobOut)||this.pose==='catch')return;const tp=this.tip(),bx=this.bob.x,by=this.bob.y-2;g.lineStyle(.5,0xfffaf0,.85);
     new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(tp.x,tp.y),new Phaser.Math.Vector2((tp.x+bx)/2,Math.max(tp.y,by)+this.sag),new Phaser.Math.Vector2(bx,by)).draw(g,18)}
 }
@@ -141,10 +143,10 @@ class FishUI extends BaseUI{
     this.baitC=this.add.container(u(74),u(84));this.baitC.add(this.slice(u(24),0,u(48),u(30),'chip'));this.baitC.add(this.img(u(13),0,'bait',.55));this.baitTxt=this.txt(u(26),-u(1),'0',13,'#ffffff',{ox:0,stroke:'#3d2b2e',bold:true});this.baitC.add(this.baitTxt);
     this.adBtn=this.button(Math.max(u(176),bx+bw-u(44)),u(84),u(88),u(30),{label:'+30',icon:'tv',iconScale:.5,size:13,style:'btnSel',onTap:()=>this.adRefill()});
     /*@dev*/if(DEV_BUILD)this.devBtn=this.button(W-u(114),u(80),u(44),u(44),{label:'DEV',style:'btnR',size:11,onTap:()=>this.devPanel()});/*@/dev*/
-    this.colBtn=this.button(this.W-u(76),u(124),u(132),u(34),{label:' ',icon:'icBook',iconScale:.5,size:15,onTap:()=>{if(G.fw.state!=='idle'){this.toast('Finish this cast first!');return}this.logLoc=fishLoc();this.openMonger('log')}});this.colDot=this.add.circle(this.W-u(16),u(110),u(6),0xe8524a).setStrokeStyle(u(1.5),0xffffff).setDepth(5).setVisible(false);this.locBtn=this.button(this.W-u(76),u(162),u(132),u(30),{label:' ',size:12,onTap:()=>this.travel()});
+    this.colBtn=this.button(this.W-u(76),u(124),u(132),u(34),{label:' ',icon:'icBook',iconScale:.5,size:15,onTap:()=>this.whenIdle(()=>{this.logLoc=fishLoc();this.openMonger('log')})});this.colDot=this.add.circle(this.W-u(16),u(110),u(6),0xe8524a).setStrokeStyle(u(1.5),0xffffff).setDepth(5).setVisible(false);this.locBtn=this.button(this.W-u(76),u(162),u(132),u(30),{label:' ',size:12,onTap:()=>this.whenIdle(()=>this.travel())});
     // bottom bar
     this.castBtn=this.button(...this.mainBox(),{label:'Cast',style:'btnG',size:20,color:'#24401a',pitch:1.1,onTap:()=>G.fw.tryCast()});
-    this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'token',iconScale:.6,size:15,style:'btnT',color:'#173c3a',onTap:()=>{if(G.fw.state!=='idle'){this.toast('Finish this cast first!');return}this.openMonger()}});
+    this.shopBtn=this.button(u(52),H-u(52),u(88),u(56),{label:'Shop',icon:'token',iconScale:.6,size:15,style:'btnT',color:'#173c3a',onTap:()=>this.whenIdle(()=>this.openMonger())});
     this.autoBtn=this.autoButton('autoFish',autoRunning,()=>this.fishAuto());
     // reel minigame
     const bh=this.bh=Math.max(u(140),Math.min(u(230),H-u(270))),rx=Math.min(W/2+u(118),W-u(46)),ry=H/2-u(6);
@@ -184,7 +186,10 @@ class FishUI extends BaseUI{
   noStamina(){const f=G.st.fish;this.tweens.add({targets:[this.staBg,this.staFill],x:'+='+this.u(4),duration:40,yoyo:true,repeat:2});
     this.toast('Not enough stamina.');/* Rob (Dec 18): no refill hint */
     if(this.adBtn.visible)this.tweens.add({targets:this.adBtn,scale:1.15,duration:150,yoyo:true,repeat:2})}
+  /* Shop, Journal, Gus and the other waters need the line in. Auto-fishing casts again at once, so then the tap waits for this fish */
+  whenIdle(f){if(G.fw.state==='idle'){f();return}if(autoRunning()){this.toast('After this fish!');this.whenFree=f}else this.toast('Finish this cast first!')}
   leave(){const fw=G.fw;if(this.leaving||this.blocking)return;if(!(fw.state==='idle'||fw.state==='wait')){this.toast('Finish reeling first!');return}
+    fw.autoGo=false;this.whenFree=null;/* no new cast on the way out */
     if(fw.state==='wait'){fw.cancel();this.toast('Line reeled in. Stamina refunded.')}
     this.closeModal(true);this.hint(null);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);fw.cameras.main.fadeOut(220,30,20,20);
     this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;Snd.stopAmb();Snd.setTrack('farm');sm.sleep('fish');sm.sleep('fishui');sm.wake('farm');sm.wake('ui')})}
@@ -257,8 +262,8 @@ class FishUI extends BaseUI{
   flyTokens(n,sx,sy){const tx=this.tokIc.x,ty=this.tokIc.y,count=Math.min(12,Math.max(1,n));let arrived=0;const per=n/count;
     for(let i=0;i<count;i++){const c=this.img(sx,sy,'token',.55).setDepth(95);const ox=(Math.random()-.5)*this.u(90),oy=(Math.random()-.5)*this.u(60);
       this.tweens.chain({targets:c,tweens:[{x:sx+ox,y:sy+oy,duration:220,ease:'Quad.Out'},{x:tx,y:ty,duration:450,delay:i*45,ease:'Quad.In',onComplete:()=>{c.destroy();arrived++;const f=G.st.fish;this.tokShown=arrived===count?f.tok:Math.min(f.tok,Math.round(this.tokShown+per));this.tokTxt.setText(String(this.tokShown));Snd.token(i);{const ti=this.tokIc;this.tweens.killTweensOf(ti);ti.setScale(ti.base);this.tweens.add({targets:ti,scale:ti.base*1.3,duration:60,yoyo:true,onComplete:()=>ti.setScale(ti.base)})}}}]})}}
-  travel(){const f=G.st.fish,fw=G.fw;if(fw.state!=='idle'){this.toast('Finish this cast first!');return}f.again=null;if(!riverOpen()){this.toast('Catch every Lily Pond fish to open Willow River.');this.openMonger('log');return}
-    f.loc=nextLoc(fishLoc());save();Snd.whoosh(true);fw.cameras.main.fadeOut(220,30,20,20);fw.time.delayedCall(240,()=>{fw.applyLoc();fw.cameras.main.fadeIn(320,30,20,20);this.refresh();
+  travel(){const f=G.st.fish,fw=G.fw;f.again=null;if(!riverOpen()){this.toast('Catch every Lily Pond fish to open Willow River.');this.openMonger('log');return}
+    fw.moving=true;f.loc=nextLoc(fishLoc());save();Snd.whoosh(true);fw.cameras.main.fadeOut(220,30,20,20);fw.time.delayedCall(240,()=>{fw.moving=false;fw.applyLoc();fw.cameras.main.fadeIn(320,30,20,20);this.refresh();
       if(f.loc==='lake'){this.toast('Misty Lake')}if(f.loc==='river'){this.toast('Willow River')}})}
   // ---------- rewarded ads (only ever opened by the player's own tap) ----------
   adRefill(){const st=G.st,f=st.fish;fishDaily();if(f.adUsed){this.toast('Back at midnight ET.');return}
