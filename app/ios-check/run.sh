@@ -38,14 +38,25 @@ node farm.js check "$tmp/played.json" "$(kept)" "$left"
 
 # buying: only here Apple's test store has to know which app is being tested
 cp "$tests" "${tests%.xctestrun}-shop.xctestrun"; plain="$tests"; tests="${tests%.xctestrun}-shop.xctestrun"
-plutil -insert TestConfigurations.0.TestTargets.0.UITargetAppPath -string "$PWD/$app" "$tests"
+python3 - "$tests" "$PWD/$app" <<'END'
+import plistlib, sys
+file, app = sys.argv[1:]
+run = plistlib.load(open(file, 'rb'))
+# Xcode writes one of two layouts: test plans, or simply one entry per tester
+found = [t for c in run.get('TestConfigurations', []) for t in c['TestTargets']] or [t for k, t in run.items() if isinstance(t, dict) and 'TestBundlePath' in t]
+assert len(found) == 1, run
+found[0]['UITargetAppPath'] = app
+plistlib.dump(run, open(file, 'wb'))
+END
 xcrun simctl uninstall "$udid" $id; xcrun simctl install "$udid" "$app"; put shop
+# what Apple's store said, for a reader of the log
+trap 'xcrun simctl spawn "$udid" log show --last 6m --style compact --predicate "(process == \"App\" OR process CONTAINS \"storekit\") AND (subsystem CONTAINS[c] \"storekit\" OR eventMessage CONTAINS \"NativePurchases\")" | cut -c1-400 | tail -80 || true' EXIT
 visit 5-shop testBuy
 node farm.js check "$tmp/farm.json" "$(kept)" "$left" pouch
 paid=$(stored farmerjack.public.paid); echo "paid $paid"; [ "$paid" = '{"autoFish":1}' ]
 visit 6-refund testRefund
 paid=$(stored farmerjack.public.paid); echo "paid $paid"; [ "$paid" = '{}' ]
-tests="$plain"
+trap - EXIT; tests="$plain"
 xcrun simctl shutdown "$udid"
 
 # the largest iPhone, for the look
