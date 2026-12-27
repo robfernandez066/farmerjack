@@ -2,21 +2,24 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>FarmerJack</title>
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="FarmerJack"><meta name="theme-color" content="#2e4a2c">
-<link rel="apple-touch-icon" href="sprites/app/icon180.png?v=2"><link rel="icon" sizes="32x32" href="sprites/app/icon32.png?v=2"><link rel="icon" sizes="192x192" href="sprites/app/icon192.png?v=2"><link rel="manifest" href="sprites/app/manifest.json?v=2">
-<meta name="claude:search" content="FarmerJack is a cozy pixel-art farming game for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
-<link rel="preload" as="image" href="sprites/v45/welcome.webp" fetchpriority="high">
-<link rel="preload" as="font" type="font/woff2" href="sprites/fonts/tiny5.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="sprites/fonts/vt323.woff2" crossorigin>
+<title>Everacre: Cozy Farming</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Everacre"><meta name="theme-color" content="#2e4a2c">
+<link rel="apple-touch-icon" href="sprites/app/icon180.png?v=2"><link rel="icon" sizes="32x32" href="sprites/app/icon32.png?v=2"><link rel="icon" sizes="192x192" href="sprites/app/icon192.png?v=2"><link rel="manifest" href="sprites/app/manifest.json?v=3">
+<meta name="claude:search" content="Everacre: Cozy Farming is a cozy pixel-art farming game for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
+<link rel="preload" as="image" href="sprites/v63/welcome.webp" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="sprites/fonts/fraunces-bold.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="sprites/fonts/dmsans-bold.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="sprites/fonts/tiny5.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="sprites/fonts/vt323.woff2" crossorigin>
 <style>
 /* our own copies (licenses.txt), so the game starts without asking another server and the text is right offline */
 @font-face{font-family:'Tiny5';font-display:swap;src:url(sprites/fonts/tiny5.woff2) format('woff2')}
 @font-face{font-family:'VT323';font-display:swap;src:url(sprites/fonts/vt323.woff2) format('woff2')}
+/* the welcome screen's title only (Rob's design, Dec 27) */
+@font-face{font-family:'Fraunces';font-weight:700;font-display:swap;src:url(sprites/fonts/fraunces-bold.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-weight:700;font-display:swap;src:url(sprites/fonts/dmsans-bold.woff2) format('woff2')}
 #g,#g canvas{touch-action:none;-webkit-touch-callout:none;-ms-touch-action:none}html,body{margin:0;height:100%;background:#2e4a2c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #g{position:fixed;inset:0}
 #g canvas{display:block}
 /* Welcome screen (Rob's art, Dec 23). z-index 50: the update card (98) and the error note (99) stay on top. --lq is the picture at 18x32, seen until the real one arrives and beside it on wide screens */
-#load{--lq:url(data:image/webp;base64,UklGRgIBAABXRUJQVlA4IPYAAAAwBwCdASoSACAAPrVMn0mnJKKhMAgA4BaJbACdMoR+J+g3I+qvT0HgAIWyejJ4PvVgJH26ibjBHW2IdjGXkJOnNAAA/udWa/vQbEuyLmrYqs/criNkbDWLK5kZfxbSWSBnqcgzGf/P9JT9xpBaO++87+SEM9om6P3YxVe56kXa4rNOS/3yhSJyCGME/hcB3nljCMMZJ3wK1S4+Wd4KYy0JPXx6814ym8qhBK9FDckIaGcgFbjxkdytLi+kEzUXUNpHzMnXSAFLpJ4AdgVtfTeOJ3i8RFAid6OYwqzu5BdY0I1OGNrYH7KkHUcaFtQ1/Vmys8gwAAA=);position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#233c2d;transition:opacity .42s;font-family:'Tiny5',monospace}
+#load{--lq:url(data:image/webp;base64,UklGRtwAAABXRUJQVlA4INAAAABQBgCdASoSACAAPrVMoEsnJCMhsBgIAOAWiWwAsR7evierYaIFsEwS9q1v91aFK5lzkmVgF85x9xmU6AD+7aj51ph/S+gryEJ2FK+qtJUgcZrMOV6GxErV3+bBzHthS6lL9H2LM/pySevi7md07bRISPYIo4g0oRp8uSF75usbwL+tgfoLilQ6glQ+xt6B/4r+oNKgMvszOCWTkJ10gBnKpubdJD7cNPju/Wu3CbyFiHxqMIBq3HroGJvXuskejZ9cHhwr+WGwb92hZDmQAAAA);position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#233c2d;transition:opacity .42s;font-family:'Tiny5',monospace}
 #load::before{content:"";position:absolute;inset:-40px;background:var(--lq) center/cover;filter:blur(20px) brightness(.55)}
 #load.ready{cursor:pointer}#load.bye{opacity:0}/* still takes taps while it fades, so a double tap can't reach the farm */
 #wStage{position:relative;overflow:hidden;width:100%;height:100%;max-width:56.25vh;background:var(--lq) center/cover}
@@ -24,7 +27,10 @@
 #wScene img,#wScene canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 #wScene img{opacity:0;transition:opacity .25s}#wScene.art img{opacity:1}#wScene canvas{image-rendering:pixelated}
 #wStage::after{content:"";position:absolute;inset:54% 0 0;background:linear-gradient(180deg,transparent 20%,rgba(22,34,19,.05) 35%,rgba(22,34,19,.72));pointer-events:none}
-#wName{position:absolute;top:12%;left:0;right:0;text-align:center;font-size:44px;color:#ffe3a0;text-shadow:2px 3px 0 #63351f}
+/* the title is text over the picture, so it is there before the picture and stands still while the scene breathes. cqw = share of the stage's width; the vw line is for older browsers */
+#wStage{container-type:inline-size}
+#wName{position:absolute;z-index:2;top:9.6%;left:5%;right:5%;margin:0;text-align:center;pointer-events:none;white-space:nowrap;color:#413b2b;font:700 clamp(32px,15.6vw,88px)/1 'Fraunces',Georgia,serif;font-size:clamp(32px,15.6cqw,112px);letter-spacing:-.046em}
+#wName span{display:block;margin-top:11px;padding-left:.28em;color:#58402d;font:700 clamp(10px,3.25vw,18px)/1 'DM Sans',system-ui,sans-serif;font-size:clamp(10px,3.25cqw,24px);letter-spacing:.28em;text-transform:uppercase}
 #wFoot{position:absolute;z-index:2;left:0;right:0;bottom:5.5%;height:44px;display:grid;place-items:center}
 #wBar{box-sizing:border-box;width:73%;max-width:335px;height:18px;padding:2px;border:2px solid #3b2b19;border-radius:5px;background:#263d2b;box-shadow:0 2px 0 #19251a,0 0 0 2px #b18451;overflow:hidden}
 #wFill{height:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#ffe09a 26%,#e4b25b 26% 74%,#b87937 74%);transition:transform .24s ease-out}
@@ -38,7 +44,7 @@
 @media (prefers-reduced-motion:reduce){#load,#wFill,#wScene img{transition:none}#wScene,#wTap{animation:none}#wBar.wait #wFill{animation:none;transform:translateX(80%)}}
 </style></head><body>
 <div id="g"></div>
-<div id="load"><div id="wStage"><div id="wScene"><img src="sprites/v45/welcome.webp" alt="Farmer Jack" fetchpriority="high" decoding="async"><canvas></canvas></div><div id="wFoot"><div id="wBar" class="wait" role="progressbar" aria-label="Loading"><div id="wFill"></div></div><button id="wTap">Tap to start</button></div></div></div>
+<div id="load"><div id="wStage"><div id="wScene"><img src="sprites/v63/welcome.webp" alt="" fetchpriority="high" decoding="async"><canvas></canvas></div><h1 id="wName">Everacre<span>Cozy Farming</span></h1><div id="wFoot"><div id="wBar" class="wait" role="progressbar" aria-label="Loading"><div id="wFill"></div></div><button id="wTap">Tap to start</button></div></div></div>
 <script>
 /* The welcome screen: Rob's picture with moving smoke, birds, petals, pollen and butterflies over it, the loading bar, then "Tap to start".
    It runs before Phaser is downloaded. The game calls progress(0..1) with the share of pictures loaded and ready(fn) once the farm stands. */
@@ -78,11 +84,10 @@ const Welcome=(()=>{
   const run=()=>{cancelAnimationFrame(raf);if(gone)return;if(still.matches||document.hidden)draw(0);else tick()};
   const size=()=>{const r=$('wStage').getBoundingClientRect();cv.width=Math.max(1,Math.round(Math.min(360,r.width)));cv.height=Math.max(1,Math.round(r.height*cv.width/Math.max(1,r.width)));run()};
   const ro=new ResizeObserver(size);ro.observe($('wStage'));still.addEventListener('change',run);document.addEventListener('visibilitychange',run);
-  const shown=()=>{scene.classList.add('art');const n=$('wName');if(n)n.remove()};
+  const shown=()=>scene.classList.add('art');
   img.onload=shown;if(img.complete&&img.naturalWidth)shown();
-  /* a weak signal: ask for the picture again up to 3 times; until it comes the name is written out, and the game loads all the same */
-  img.onerror=()=>{if(!$('wName')){const n=document.createElement('div');n.id='wName';n.textContent='Farmer Jack';$('wStage').append(n)}
-    if(++tries<=3)setTimeout(()=>{if(!gone)img.src='sprites/v45/welcome.webp?r='+tries},700*tries)};
+  /* a weak signal: ask for the picture again up to 3 times; the title stands without it and the game loads all the same */
+  img.onerror=()=>{if(++tries<=3)setTimeout(()=>{if(!gone)img.src='sprites/v63/welcome.webp?r='+tries},700*tries)};
   el.addEventListener('click',()=>{if(!onStart||gone)return;const go=onStart;gone=true;cancelAnimationFrame(raf);ro.disconnect();still.removeEventListener('change',run);document.removeEventListener('visibilitychange',run);document.removeEventListener('keydown',key);
     el.classList.add('bye');setTimeout(()=>el.remove(),450);go()});
   /* Enter and Space start it too, wherever the keyboard focus is */
@@ -1302,7 +1307,7 @@ const canVibrate=()=>typeof navigator.vibrate==='function',vibOn=()=>!(G.st&&G.s
 const KEY=/*@dev*/'farmerjack.v2'||/*@/dev*/'farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261227172640';
+const FJ_BUILD='20261227180851';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -3981,7 +3986,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     add('"Chopping Logs" by PapercutterJohn (Freesound) via Pixabay, Pixabay Content License. Cut into short clips and processed.',12,N);
     add('CC0 sounds from freesound.org by BenjaminNelan, OwlStorm, HenKonen, Valenspire, ilyaShevelev, el_boss, SpliceSound, Melon11, BranndyBottle, mwchristian95, paulprit, Nox_Sound, TRP, soundrecorder7, peterkotrha, L.i.Z.e.L.l.E_+, vibe_crc, Ali_6868, wobesound, qubodup, michorvath, alexanderdanner, waterboy920, Naïma, TheKingOfGeeks360, melle_teich, skymary, iccleste, Angellu16, schreibsel, oggraphics, Qvantor and OverlookHotelRecords.',12,N);
     add('Fonts',16,N,1);
-    add('Tiny5, copyright 2022-2024 The Tiny5 Project Authors (github.com/Gissio/font_tiny5). VT323, copyright 2011 The VT323 Project Authors. Both under the SIL Open Font License 1.1 (openfontlicense.org).',12,N);
+    add('Tiny5, copyright 2022-2024 The Tiny5 Project Authors (github.com/Gissio/font_tiny5). VT323, copyright 2011 The VT323 Project Authors. Fraunces, copyright 2018 The Fraunces Project Authors (github.com/undercasetype/Fraunces). DM Sans, copyright 2014 The DM Sans Project Authors (github.com/googlefonts/dm-fonts). All under the SIL Open Font License 1.1 (openfontlicense.org).',12,N);
     add('Game engine',16,N,1);
     add('Phaser 3.90.0, copyright 2024 Richard Davey, Phaser Studio Inc., MIT License (phaser.io).',12,N);
     this.openPanel({title:'Credits',icon:'icBook',bodyH:H+u(20),onClose:()=>this.openSettings(),body:(c,b)=>{const P=this.panelList(c,b,b.y0+u(10),b.y1-u(8),H);P.add(L);P.refresh()}})}
@@ -4018,7 +4023,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
       const bt=(label,style,color,onTap)=>{c.add(this.button(0,y,W,GH,{label,style,size:16,color,onTap}));y+=GH+G_};
       bt('Copy my farm code','btnP','#193d21',async()=>{const code=await this.farmCode();let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
         if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else this.codeCard(code)});
-      if(sh)bt('Send it to myself','btnN',N,async()=>{const code=await this.farmCode();try{await navigator.share({title:'FarmerJack farm code',text:code})}catch(e){}});
+      if(sh)bt('Send it to myself','btnN',N,async()=>{const code=await this.farmCode();try{await navigator.share({title:'Everacre farm code',text:code})}catch(e){}});
       bt('Paste a farm code','btnN',N,()=>this.codeCard());bt('Earlier copies','btnN',N,()=>FarmSave.browse())}})}
 }
 /* eggs are counted in the Coop; other goods keep their one name */const countName=(k,n)=>k==='egg'&&n!==1?'Eggs':itemName(k);
@@ -5890,7 +5895,7 @@ function picFrame(img,w,h,k){const W=Math.ceil(w/k)+PIC_B*2,H=Math.ceil(h/k)+PIC
   dab(2,2,'#c8553f','#ef9079');dab(9,3,'#e8a63a','#fbd98a');dot(4,10,'#c8553f');dab(W-8,2,'#4f8fb0','#9fd0e2');dab(W-15,3,'#7aa84a','#b9d98a');dot(W-6,10,'#4f8fb0');
   dab(2,H-8,'#8a62a8','#c8a6de');dot(10,H-5,'#8a62a8');dab(W-8,H-8,'#d9779a','#f6b6c9');dot(W-12,H-5,'#d9779a');
   /* the name on a little plate */const fs=10,pw=62,ph=13,px=Math.round((W-pw)/2),py=H-PIC_F+5;R(px,py,pw,ph,'#5c3b2b');R(px+1,py+1,pw-2,ph-2,'#f3dfb4');R(px+1,py+1,pw-2,1,'#fff4d6');
-  x.fillStyle='#4a2f22';x.font=fs*k+'px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText('FarmerJack',(px+pw/2)*k,(py+ph/2+.5)*k);return cv}
+  x.fillStyle='#4a2f22';x.font=fs*k+'px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText('Everacre',(px+pw/2)*k,(py+ph/2+.5)*k);return cv}
 /* how this device keeps a picture: 'share' = the phone's own sheet, 'file' = a download, '' = neither (the Android app has no way to pass a file on) */
 function picWay(f){const app=!!(/; wv\)/.test(navigator.userAgent)||window.androidBridge||(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())),touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);let can=false;try{can=!!(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]}))}catch(e){}
   return can&&(touch||app)?'share':app?'':'file'}
@@ -5917,7 +5922,7 @@ Object.assign(UI.prototype,{
   picSnap(){const P=this.pic;if(!P||P.busy||P.photo)return;P.busy=true;P.on.clear();this.tweens.killTweensOf(P.snap);P.snap.setScale(1);Snd.shutter();haptic(12);this.picTick();
     this.game.renderer.snapshot(im=>{if(this.pic!==P)return;const u=v=>this.u(v),k=this.q2(),cv=picFrame(im,this.W,this.H,k),fl=P.flash=this.add.rectangle(0,0,this.W,this.H,0xffffff,calm()?.25:.9).setOrigin(0).setDepth(92);
       this.tweens.add({targets:fl,alpha:0,duration:320,ease:'Quad.Out',onComplete:()=>{fl.destroy();P.flash=null}});
-      cv.toBlob(b=>{if(this.pic===P&&b)this.picPhoto(cv,new File([b],'FarmerJack-'+new Date().toISOString().slice(0,10)+'.png',{type:'image/png'}));P.busy=false},'image/png')})},
+      cv.toBlob(b=>{if(this.pic===P&&b)this.picPhoto(cv,new File([b],'Everacre-'+new Date().toISOString().slice(0,10)+'.png',{type:'image/png'}));P.busy=false},'image/png')})},
   /* the framed picture on show, with Save where the device can keep it; the X goes back to framing. In the Android app (Rob, Dec 24: no new app for this) the picture has the
      whole screen to itself for a screenshot: the X fades out, and a tap anywhere goes back. Only a short tap of one finger, so a screenshot swipe doesn't count */
   picPhoto(cv,file){const P=this.pic,u=v=>this.u(v),way=picWay(file),k='vivipic',T_=this.textures;if(T_.exists(k))T_.remove(k);T_.addCanvas(k,cv).setFilter(Phaser.Textures.FilterMode.LINEAR);
