@@ -20,7 +20,7 @@ function makeAppStore(P){
   /* receipts are handled one after another */
   const queue=f=>{const r=chain.then(f);chain=r.catch(()=>{});return r};
   /* what Apple says is owned. Something remembered here goes only when Apple shows it as refunded: an answer that is empty (signed out, no connection) takes nothing away */
-  const sync=()=>queue(async()=>{const L=(await P.getPurchases({})).purchases||[],good={},bad={};L.forEach(t=>{const id=bySku[t.productIdentifier];if(id&&id!=='nails')(t.revocationDate?bad:good)[id]=1});
+  const sync=()=>queue(async()=>{const L=(await P.getPurchases({})).purchases||[],good={},bad={};L.forEach(t=>{const id=bySku[t.productIdentifier];if(id&&id!=='nails'&&!t.verificationError)(t.revocationDate?bad:good)[id]=1});
     Object.keys(bad).forEach(k=>delete own[k]);Object.assign(own,good);keep();return Object.keys(good).length});
   const open=()=>queue(async()=>{for(const t of(await P.getUnfinishedTransactions({})).transactions||[])await deliver(t)});
   const redraw=()=>{const u=G.ui;if(u&&G.started&&u.sys.isActive())u.refreshHud()};

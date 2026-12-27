@@ -162,7 +162,7 @@ const adPlug=()=>{const c=typeof window==='undefined'?null:window.Capacitor;retu
 const ownSkip=()=>owns('adSkip')||!!devSt().adSkip,ownAuto=id=>owns(id)||!!devSt().packs;/* id: autoFish | autoChop | autoMine */
 /* Rob (Dec 23): every cast is reeled in by hand; only with auto-fishing bought does a species already caught land by itself */
 const fishLands=sp=>{const f=G.st.fish;return ownAuto('autoFish')&&f.tut>=2&&f.log[sp]>0};
-/* a decor piece of a paid cosmetic set can be placed once the set is owned */const setOwned=d=>!d.set||owns(d.set)||!!(G.st.shop.own[d.set]||devSt().packs);
+/* a decor piece of a paid cosmetic set can be placed once the set is owned; where Apple sells it, what a farm code says about it counts for nothing */const setOwned=d=>!d.set||owns(d.set)||!!(!appStore&&G.st.shop.own[d.set]||devSt().packs);
 /* a pack (own: what it holds) is offered only while the player has none of it, so nobody pays twice */const packOpen=id=>!PRODUCTS[id].own.some(owns);
 function shopDaily(){const s=G.st.shop,k=dayKey();if(s.day===k)return false;s.day=k;s.ads=0;s.spd=0;if(G.st.smith)G.st.smith.bought=0;save();return true}
 /* Rob (Dec 17): rewarded speed-up finishes the item in the oven; the rest of the queue moves up by the same time [5/day is a guess] */

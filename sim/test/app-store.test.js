@@ -86,6 +86,25 @@ test('restore: a new phone gets everything back; nothing to restore and no conne
   ph.online = true; assert.strictEqual(await s.restore(), 'ok'); assert.ok(s.has('autoMine') && s.has('adSkip'));
 });
 
+test('a receipt Apple could not verify gives nothing and takes nothing, at the start and on restore', async () => {
+  const ph = phone(); await (await ph.boot()).buy('adSkip');
+  const bad = { verificationError: 'invalid signature' };
+  Object.assign(ph.paid('moonlitgarden'), bad); ph.bought.push({ transactionId: '1', productIdentifier: ID + 'adskip', revocationDate: '2027-01-01T00:00:00Z', ...bad });
+  const s = await ph.boot(); assert.ok(!s.has('cottage') && s.has('adSkip'));
+  await s.restore(); assert.ok(!s.has('cottage') && s.has('adSkip'));
+  assert.strictEqual(ph.open.length, 1); // not finished either
+});
+
+test('a farm code that says a paid set is owned counts in the browser, not where Apple sells it', async () => {
+  const state = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'js', '03_state.js'), 'utf8');
+  const line = (name) => { const l = state.split('\n').find((x) => x.includes(name)); assert.ok(l, name); return l; };
+  const setOwned = (appStore, own) => new Function('TEST_STORE', 'G', 'devSt', 'real', `${line('let appStore=null')}\n${line('const setOwned=')}\nappStore=real;return setOwned`)(false, { st: { shop: { own } } }, () => ({}), appStore);
+  const ph = phone(), s = await ph.boot(), arch = { set: 'cottage' }, code = { cottage: true };
+  assert.strictEqual(setOwned(null, code)(arch), true); assert.strictEqual(setOwned(null, {})(arch), false);
+  assert.strictEqual(setOwned(s, code)(arch), false); assert.strictEqual(setOwned(s, code)({}), true);
+  await s.buy('cottage'); assert.strictEqual(setOwned(s, {})(arch), true);
+});
+
 test('no connection: no price, so nothing can be bought until there is one', async () => {
   const ph = phone(); ph.online = false; const s = await ph.boot();
   assert.strictEqual(s.price('adSkip'), null);
