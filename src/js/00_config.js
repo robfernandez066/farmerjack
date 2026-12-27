@@ -25,7 +25,7 @@ const UNLOCKS={2:['Pan and zoom the camera','Farm expansion','Carrot seeds','Vil
    old app's save moves over (only Rob had the old app), or by tapping the Settings title 7 times. Desktop/claude.ai copies keep it on. *//*@/dev*/
 const DEV_BUILD=/*@dev*/(()=>{try{if(!/github\.io$/.test(location.hostname))return true;if((location.hash||'').startsWith('#fjimport='))localStorage.setItem('fj.dev','1');return localStorage.getItem('fj.dev')==='1'}catch(e){return false}})()||/*@/dev*/false;
 /* The public build (python3 build.py --public) is this same source with every stretch between two dev marks cut out, so none of it can be switched back on.
-   TEST_STORE: the stand-in ads and purchases, which give things away. Off in the public build: every ad and paid button is hidden and nothing is granted. */
+   TEST_STORE: the stand-in ads and purchases, which give things away. Off in the public build, where nothing is ever granted by a stand-in. Ad buttons ask adsOn() (03_state.js): on here, and in the iPhone app with its real ads. */
 const TEST_STORE=/*@dev*/true||/*@/dev*/false;
 /* what the Dev menus set on a farm (hour, weather, season, free packs...); a farm that carries it into the public build keeps it unread */
 const devSt=()=>/*@dev*/G.st&&G.st.dev||/*@/dev*/({});

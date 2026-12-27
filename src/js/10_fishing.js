@@ -172,7 +172,7 @@ class FishUI extends BaseUI{
     this.setSub(this.staSub,sta>=mx?'Stamina full!':sta<STA_COST?'Next in '+fmtT((STA_COST-sta)*staMs()):'Full in '+fmtT((mx-sta)*staMs()),this.tokChip);
     if(this.tokShown==null||this.tokShown>f.tok)this.tokShown=f.tok;this.tokTxt.setText(String(this.tokShown));
     this.bagTxt.setText(String(Object.values(f.bag).reduce((a,b)=>a+b,0)));this.baitC.setVisible(f.bait>0);this.baitTxt.setText(String(f.bait));
-    this.adBtn.setVisible(TEST_STORE&&sta<STA_COST&&!f.adUsed);
+    this.adBtn.setVisible(adsOn()&&sta<STA_COST&&!f.adUsed);
     const s=G.fw?G.fw.state:'idle';this.castBtn.setVisible(s==='idle'||s==='cast'||s==='wait');this.castBtn.label.setText(s==='idle'?'Cast':'Waiting...');this.castBtn.setAlpha(s==='idle'&&sta>=STA_COST?1:.55);
     this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}
@@ -260,7 +260,7 @@ class FishUI extends BaseUI{
   travel(){const f=G.st.fish,fw=G.fw;if(fw.state!=='idle'){this.toast('Finish this cast first!');return}f.again=null;if(!riverOpen()){this.toast('Catch every Lily Pond fish to open Willow River.');this.openMonger('log');return}
     f.loc=nextLoc(fishLoc());save();Snd.whoosh(true);fw.cameras.main.fadeOut(220,30,20,20);fw.time.delayedCall(240,()=>{fw.applyLoc();fw.cameras.main.fadeIn(320,30,20,20);this.refresh();
       if(f.loc==='lake'){this.toast('Misty Lake')}if(f.loc==='river'){this.toast('Willow River')}})}
-  // ---------- monetization stubs (only ever opened by the player's own tap) ----------
+  // ---------- rewarded ads (only ever opened by the player's own tap) ----------
   adRefill(){const st=G.st,f=st.fish;fishDaily();if(f.adUsed){this.toast('Back at midnight ET.');return}
     const give=()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 stamina!');this.refresh()};
     this.watchAd(give)}

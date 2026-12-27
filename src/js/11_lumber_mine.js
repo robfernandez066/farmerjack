@@ -153,7 +153,7 @@ class MineUI extends BaseUI{
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/mx));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${mx}`);
     this.setSub(this.enSub,en>=mx?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((mx-en)*MEN_MS),this.gmChip);
     this.oreTxt.setText(String(['ore_copper','ore_iron','ore_gold'].reduce((a,k)=>a+(st.items[k]||0),0)));this.gmTxt.setText(String(['gem_amethyst','gem_emerald','gem_ruby'].reduce((a,k)=>a+(st.items[k]||0),0)));
-    this.adBtn.setVisible(TEST_STORE&&en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55);this.autoBtn.look()}
+    this.adBtn.setVisible(adsOn()&&en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55);this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}}
   noEnergy(){const m=mineSt();this.tweens.add({targets:[this.enBg,this.enFill],x:'+='+this.u(4),duration:40,yoyo:true,repeat:2});this.toast('Not enough energy.')}
   adRefill(){const m=mineSt();mineDaily();if(m.adUsed){this.toast('Back at midnight ET.');return}this.watchAd(()=>{if(!actMineRefill().ok)return;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()})}
@@ -204,7 +204,7 @@ class LumUI extends BaseUI{
     this.setSub(this.enSub,en>=EN_MAX?'Energy full!':(en<EN_COST&&l.hits===0)?'Next in '+fmtT((EN_COST-en)*enMs()):'Full in '+fmtT((EN_MAX-en)*enMs()),this.plChip);
     if(this.logShown==null||this.logShown>l.logs)this.logShown=l.logs;if(this.plShown==null||this.plShown>l.planks)this.plShown=l.planks;
     this.logTxt.setText(String(this.logShown));this.plTxt.setText(String(this.plShown));
-    this.adBtn.setVisible(TEST_STORE&&en<EN_COST&&l.hits===0&&!l.adUsed);
+    this.adBtn.setVisible(adsOn()&&en<EN_COST&&l.hits===0&&!l.adUsed);
     const fel=lw&&lw.felling,gro=lw&&lw.growing;this.chopBtn.label.setText(fel?'Timber!':gro?'Growing...':l.hits>0?`Chop ${l.hits}/${HITS}`:'Chop');
     this.chopBtn.setAlpha(!fel&&!gro&&(l.hits>0||en>=EN_COST)?1:.55);this.autoBtn.look();
     if(l.tut===1&&!this.hintC&&!this.modal&&l.logs>=AXES[l.axe].rate)this.hint('Enough logs for a plank!',()=>this.ptOf(this.shopBtn))}
@@ -236,7 +236,7 @@ class LumUI extends BaseUI{
   leave(){const lw=G.lw;if(this.leaving||this.blocking)return;lw.auto=false;if(lw.felling){this.toast('Timber! One second...');this.whenFree=()=>this.leave();return}
     this.closeModal(true);this.hint(null);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);lw.cameras.main.fadeOut(220,30,20,20);
     this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;Snd.stopAmb();Snd.setTrack('farm');sm.sleep('lum');sm.sleep('lumui');sm.wake('farm');sm.wake('ui')})}
-  // ---------- monetization stub (only ever opened by the player's own tap) ----------
+  // ---------- rewarded ad (only ever opened by the player's own tap) ----------
   adRefill(){const st=G.st,l=st.lum;lumDaily();if(l.adUsed){this.toast('Back at midnight ET.');return}
     const give=()=>{lumEn();l.en=Math.min(EN_MAX,l.en+AD_EN);l.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()};
     this.watchAd(give)}

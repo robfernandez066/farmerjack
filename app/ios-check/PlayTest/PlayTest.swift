@@ -38,6 +38,25 @@ final class PlayTest: XCTestCase {
         leave()
     }
 
+    /// Google's own test ad, for +30 stamina at the pond. Needs the internet
+    func testAd() {
+        open()
+        at(30, 775).tap(); pause(1.5)
+        at(30, 617).tap(); pause(4)
+        shot("pond")
+        at(192, 131).tap(); pause(15)
+        shot("ad")
+        // the ad can be closed for its reward after up to 30 seconds
+        pause(30)
+        shot("ad-over")
+        let close = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'close'")).allElementsBoundByIndex.filter { $0.isHittable }
+        print("CLOSE", close.map { "\($0.label) \($0.frame)" })
+        if let x = close.first { x.tap() } else { at(362, 72).tap() }
+        pause(4)
+        shot("reward")
+        leave()
+    }
+
     private func open() {
         app.launch()
         shot("start")

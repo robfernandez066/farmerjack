@@ -13,6 +13,7 @@
 | 02_sound.js | `Snd`: recorded samples, synth SFX, music, ambience |
 | 03_state.js | Save state, character look, mill, Pete, shop, Blacksmith, kitchen, town, barn/coop, mine, lumber, fishing helpers |
 | 03b_save.js | `FarmSave`: verified saves, copies of the farm, recovery from a damaged save, farm codes, the "not being saved" card |
+| 03d_ads.js | `Ads`: what the player sees around a real rewarded ad in the iPhone app (loading, the game standing still and silent, the reward or a line why not); `adsOn()` in 03_state.js says whether ads can be watched here |
 | 04_systems.js | Seasons, weather, day/night, festivals, decorations, farmhouse, daily gift, greenhouse, quests, achievements, compost, wagon, loom, `G`, `save()` |
 | 04b_rules.js | Gameplay rules shared with the headless simulator (`sim/`): the state-changing half of planting, watering, harvesting, level-ups, villager orders, shipping bin, land, building placement, Mill bread, Hazel, fishing and woods actions (`act*()` functions). No drawing or sound; gameplay rolls use `grand()` |
 | 04c_goals.js | What the Goals panel and Welcome back show, and what a grey Book button is short of: reads the house, Hall, quests, land and so on, and never changes anything itself. Not loaded by the simulator |
@@ -42,8 +43,8 @@
 - **Development build:** `index.html` at the site root. Rob's playtest address: Dev menus (where they were always reached), the test store and stand-in ads.
 - **Public build:** `python3 build.py --public` writes `play/` (a preview on this site), `python3 build.py --export DIR` a complete folder for any other host or an app.
   It is the same source with everything between `/*@dev*/` and `/*@/dev*/` cut out, so no address, tap, stored value or loaded farm can bring it back.
-- Put new Dev menu rows, test globals and stand-in store code between those marks. Read Dev menu settings through `devSt()`, never `st.dev`. Gate ads and paid
-  buttons with `TEST_STORE`. `build.py --verify` (part of `npm test` in `sim/`) fails when a banned word is left (`BANNED` in `build.py`).
+- Put new Dev menu rows, test globals and stand-in store code between those marks. Read Dev menu settings through `devSt()`, never `st.dev`. Gate paid
+  buttons with `TEST_STORE` and ad buttons with `adsOn()`. `build.py --verify` (part of `npm test` in `sim/`) fails when a banned word is left (`BANNED` in `build.py`).
 - The public build keeps its farm under its own name (`KEY`), so it can't touch a farm of the development build on the same site.
 - `play/` is written by the deploy, like `index.html`: never commit it from a work branch.
 

@@ -13,6 +13,10 @@ on:
         description: Send this version to TestFlight
         type: boolean
         default: false
+      real_ads:
+        description: With real ads (only for the version that goes to the App Store; never tap your own ads)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -69,8 +73,12 @@ jobs:
           FJ_APPLE_ISSUER: ${{ secrets.APPLE_ISSUER_ID }}
           FJ_APPLE_KEY: ${{ secrets.APPLE_KEY }}
           FJ_APPLE_KEY_FILE: ${{ runner.temp }}/appstore.p8
+          REAL_ADS: ${{ inputs.real_ads }}
+          FJ_ADMOB_APP: ${{ inputs.real_ads && vars.ADMOB_APP_ID || '' }}
+          FJ_AD_UNIT: ${{ inputs.real_ads && vars.ADMOB_AD_UNIT || '' }}
         run: |
           [ -n "$FJ_APPLE_KEY" ] || { echo "The Apple secrets are missing: see the top of this file"; exit 1; }
+          if [ "$REAL_ADS" = true ] && { [ -z "$FJ_ADMOB_APP" ] || [ -z "$FJ_AD_UNIT" ]; }; then echo "The repository variables ADMOB_APP_ID and ADMOB_AD_UNIT are missing"; exit 1; fi
           (umask 077; printf '%s\n' "$FJ_APPLE_KEY" > "$FJ_APPLE_KEY_FILE")
           trap 'rm -f "$FJ_APPLE_KEY_FILE"' EXIT
           app/build_ios.sh upload

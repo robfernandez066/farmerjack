@@ -32,11 +32,17 @@ cp "$(kept)" "$tmp/played.json"
 rm "$(kept)"
 visit 3-again testVisit
 node farm.js check "$tmp/played.json" "$(kept)"
+
+# a real test ad from Google, closed, and its reward
+node farm.js make tired > "$tmp/farm.json"
+xcrun simctl uninstall "$udid" $id; xcrun simctl install "$udid" "$app"; put
+visit 4-ad testAd
+node farm.js check "$tmp/farm.json" "$(kept)" ad
 xcrun simctl shutdown "$udid"
 
 # the largest iPhone, for the look
 udid=$(phone "iPhone 18 Pro Max")
 xcrun simctl bootstatus "$udid" -b > /dev/null; xcrun simctl install "$udid" "$app"; put
-visit 4-large testVisit
+visit 5-large testVisit
 node farm.js check "$tmp/farm.json" "$(kept)"
 echo "PASS"

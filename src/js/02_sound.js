@@ -1,11 +1,13 @@
 /* ================= SOUND (soft synthesized SFX + generative cozy music) ================= */
 /* Android WebView / mobile Chrome: touchstart is not a user gesture, so an AudioContext made there stays suspended (no sound in the APK).
    Resume it on the next real gesture (touchend / pointerup / click / key), and again after the app comes back from the background. */
-['touchend','pointerup','click','keydown'].forEach(e=>document.addEventListener(e,()=>{const c=Snd.ctx;if(!c||document.hidden)return;if(Snd.stale){Snd.revive();return}if(c.state!=='running')c.resume().catch(()=>{})},true));
+['touchend','pointerup','click','keydown'].forEach(e=>document.addEventListener(e,()=>{const c=Snd.ctx;if(!c||document.hidden||Snd.held)return;if(Snd.stale){Snd.revive();return}if(c.state!=='running')c.resume().catch(()=>{})},true));
 /* Rob (Dec 15): after the app came back from the background the sound was gone for good (Android can leave the old context dead). On return, the next tap builds a fresh audio context and restarts the music. */
-document.addEventListener('visibilitychange',()=>{if(!Snd.ctx)return;if(document.hidden){Snd.stale=false;Snd.ctx.suspend().catch(()=>{})}else{Snd.stale=true;Snd.ctx.resume().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(!Snd.ctx)return;if(document.hidden){Snd.stale=false;Snd.ctx.suspend().catch(()=>{})}else{Snd.stale=true;if(!Snd.held)Snd.ctx.resume().catch(()=>{})}});
 const Snd={ctx:null,
-  init(){if(this.ctx){if(this.ctx.state!=='running')this.ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  /* the game is silent while an ad has the screen. The next tap after it builds the sound afresh, as after the background: iOS can leave the old one dead */
+  hold(on){this.held=on;const c=this.ctx;if(!c)return;if(on){c.suspend().catch(()=>{})}else{this.stale=true;c.resume().catch(()=>{})}},
+  init(){if(this.ctx){if(this.ctx.state!=='running'&&!this.held)this.ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     const c=this.ctx=new AC();this.master=c.createGain();this.master.gain.value=.9*this.vol().m;
     const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;this.master.connect(comp);comp.connect(c.destination);
     this.sfx=c.createGain();this.sfx.gain.value=(G.st&&G.st.sfx===false)?0:.6;const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=5200;this.sfx.connect(soft);soft.connect(this.master);
