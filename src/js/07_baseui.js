@@ -275,7 +275,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     add('"Chopping Logs" by PapercutterJohn (Freesound) via Pixabay, Pixabay Content License. Cut into short clips and processed.',12,N);
     add('CC0 sounds from freesound.org by BenjaminNelan, OwlStorm, HenKonen, Valenspire, ilyaShevelev, el_boss, SpliceSound, Melon11, BranndyBottle, mwchristian95, paulprit, Nox_Sound, TRP, soundrecorder7, peterkotrha, L.i.Z.e.L.l.E_+, vibe_crc, Ali_6868, wobesound, qubodup, michorvath, alexanderdanner, waterboy920, Naïma, TheKingOfGeeks360, melle_teich, skymary, iccleste, Angellu16, schreibsel, oggraphics, Qvantor and OverlookHotelRecords.',12,N);
     add('Fonts',16,N,1);
-    add('Tiny5, copyright 2022-2024 The Tiny5 Project Authors (github.com/Gissio/font_tiny5). VT323, copyright 2011 The VT323 Project Authors. Both under the SIL Open Font License 1.1 (openfontlicense.org).',12,N);
+    add('Tiny5, copyright 2022-2024 The Tiny5 Project Authors (github.com/Gissio/font_tiny5). VT323, copyright 2011 The VT323 Project Authors. Fraunces, copyright 2018 The Fraunces Project Authors (github.com/undercasetype/Fraunces). DM Sans, copyright 2014 The DM Sans Project Authors (github.com/googlefonts/dm-fonts). All under the SIL Open Font License 1.1 (openfontlicense.org).',12,N);
     add('Game engine',16,N,1);
     add('Phaser 3.90.0, copyright 2024 Richard Davey, Phaser Studio Inc., MIT License (phaser.io).',12,N);
     this.openPanel({title:'Credits',icon:'icBook',bodyH:H+u(20),onClose:()=>this.openSettings(),body:(c,b)=>{const P=this.panelList(c,b,b.y0+u(10),b.y1-u(8),H);P.add(L);P.refresh()}})}
