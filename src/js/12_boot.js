@@ -11,7 +11,7 @@ function fjErr(e){try{const m=(e&&(e.message||e.reason&&e.reason.message||String
 window.addEventListener('error',e=>fjErr(e.error||e));window.addEventListener('unhandledrejection',e=>fjErr(e));
 function start(){if(!FarmSave.open(start))return;/* the player has to pick a farm first */const host=document.getElementById('g');G.dpr=Math.min(window.devicePixelRatio||1,3);
   const size=()=>{const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;G.S=G.dpr*Math.min(w/360,h/640,1.6);G.P=Math.max(2,Math.round(3*G.S));G.S=G.P/3;G.z0=3*G.S;return[Math.floor(w*G.dpr),Math.floor(h*G.dpr)]};
-  const [w,h]=size();G.st=loadState();clockFix();G.recapSeen=G.st.seen||0;G.recapPre={fs:G.st.fish.sta,ft:G.st.fish.t,le:G.st.lum.en,lt:G.st.lum.t};
+  const [w,h]=size();G.st=loadState();clockFix();if(appStore)appStore.begin();G.recapSeen=G.st.seen||0;G.recapPre={fs:G.st.fish.sta,ft:G.st.fish.t,le:G.st.lum.en,lt:G.st.lum.t};
   // remember when the player was last here, for the welcome-back summary
   setInterval(()=>{if(G.st&&!document.hidden){clockFix();G.st.seen=now();save()}},5000);
   document.addEventListener('visibilitychange',()=>{if(!G.st)return;if(document.hidden){G.st.seen=now();save();return}clockFix();const r=recapView(G.st.seen);G.st.seen=now();save();const ui=G.ui;if(r&&ui&&G.started&&ui.sys.isActive())ui.time.delayedCall(400,()=>ui.showRecap(r))});if(G.st.seed&&CROPS[G.st.seed])G.seed=G.st.seed;G.ev=new Phaser.Events.EventEmitter();

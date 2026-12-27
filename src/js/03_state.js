@@ -153,14 +153,17 @@ function lineTake(l){const st=G.st;if(l.k==='item')st.items[l.id]-=l.n;else if(l
 const lineName=l=>l.k==='item'?ITEM(l.id).name:l.k==='logs'?'Logs':(l.r?'Rare+ fish':'Any fish');
 const lineIcon=l=>l.k==='item'?'item_'+l.id:l.k==='logs'?'ilog':(l.r?'fish_trout':'fish_minnow');
 // ---- shop + ads helpers ----
-/* rewarded ads can be watched here: the development build's stand-in, or the iPhone app, whose own part (app/plugins/fj-ads) shows real ones. Never on the website */
+/* Can things be bought? In the development build from the test store, in the iPhone app from Apple (03c_store.js sets appStore), nowhere else. owns(k): the test store keeps
+   what was bought in the farm, Apple's store knows it by itself */
+let appStore=null;const storeOn=()=>TEST_STORE||!!appStore,owns=k=>TEST_STORE?!!G.st.shop.own[k]:!!appStore&&appStore.has(k);
+/* the price to show; null = it can't be bought right now */const storePrice=id=>TEST_STORE?PRODUCTS[id].price:appStore&&appStore.price(id);
+/* are there rewarded ads? In the development build a stand-in, in the iPhone app real ones shown by its own part (app/plugins/fj-ads), never on the website */
 const adPlug=()=>{const c=typeof window==='undefined'?null:window.Capacitor;return(c&&c.Plugins&&c.Plugins.FjAds)||null},adsOn=()=>TEST_STORE||!!adPlug();
-const AUTO_MS=800;/* the helpers' pause between swings */
-const ownSkip=()=>TEST_STORE&&!!(G.st.shop.own.adSkip||devSt().adSkip),ownAuto=id=>TEST_STORE&&!!(G.st.shop.own[id]||devSt().packs);/* id: autoFish | autoChop | autoMine */
+const ownSkip=()=>owns('adSkip')||!!devSt().adSkip,ownAuto=id=>owns(id)||!!devSt().packs;/* id: autoFish | autoChop | autoMine */
 /* Rob (Dec 23): every cast is reeled in by hand; only with auto-fishing bought does a species already caught land by itself */
 const fishLands=sp=>{const f=G.st.fish;return ownAuto('autoFish')&&f.tut>=2&&f.log[sp]>0};
-/* a decor piece of a paid cosmetic set can be placed once the set is owned */const setOwned=d=>!d.set||!!(G.st.shop.own[d.set]||devSt().packs);
-/* a pack (own: what it holds) is offered only while the player has none of it, so nobody pays twice */const packOpen=id=>!PRODUCTS[id].own.some(k=>G.st.shop.own[k]);
+/* a decor piece of a paid cosmetic set can be placed once the set is owned */const setOwned=d=>!d.set||owns(d.set)||!!(G.st.shop.own[d.set]||devSt().packs);
+/* a pack (own: what it holds) is offered only while the player has none of it, so nobody pays twice */const packOpen=id=>!PRODUCTS[id].own.some(owns);
 function shopDaily(){const s=G.st.shop,k=dayKey();if(s.day===k)return false;s.day=k;s.ads=0;s.spd=0;if(G.st.smith)G.st.smith.bought=0;save();return true}
 /* Rob (Dec 17): rewarded speed-up finishes the item in the oven; the rest of the queue moves up by the same time [5/day is a guess] */
 const SPD_MAX=5,spdLeft=()=>{if(!adsOn())return 0;shopDaily();return Math.max(0,SPD_MAX-(G.st.shop.spd||0))};
@@ -175,7 +178,7 @@ const adsLeft=()=>{if(!adsOn())return 0;shopDaily();return Math.max(0,AD_ORDER_M
 /* false = refused (the pouch, when the day or week turned over while the store was open): nothing was given */
 function grantProduct(id){/*@dev*/if(id==='nails'){if(!actBuyPouch().ok)return false}else(PRODUCTS[id].own||[id]).forEach(k=>G.st.shop.own[k]=true);save();return true;/*@/dev*/return false}
 /* pouches left this week (shop.pw = {wk, n bought}); the week starts Monday midnight ET (day 0 = a Thursday) */
-const weekKey=()=>Math.floor((dayIdx()+3)/7),pouchesLeft=()=>{if(!TEST_STORE)return 0;const p=G.st.shop.pw;return POUCH_WEEK-(p&&p.wk===weekKey()?p.n:0)},nailAdLeft=()=>adsOn()&&G.st.shop.nailAd!==dayKey();
+const weekKey=()=>Math.floor((dayIdx()+3)/7),pouchesLeft=()=>{if(!storeOn())return 0;const p=G.st.shop.pw;return POUCH_WEEK-(p&&p.wk===weekKey()?p.n:0)},nailAdLeft=()=>adsOn()&&G.st.shop.nailAd!==dayKey();
 // ---- Blacksmith + Jam Kitchen helpers ----
 function freshSmith(){return{tools:{can:0,scythe:0,dibber:0},bought:0,intro:false}}
 const toolLv=k=>(G.st&&G.st.smith&&G.st.smith.tools[k])||0,toolV=k=>{const l=toolLv(k);return l?TOOLS_UP[k].v[l-1]:0};
