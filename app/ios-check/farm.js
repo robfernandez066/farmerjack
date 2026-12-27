@@ -1,6 +1,6 @@
 'use strict';
 /* node farm.js make            a level 24 farm, made by the simulator with the rules of this checkout
-   node farm.js check MADE NOW  is NOW (the app's own copy) the farm MADE, played on since? MADE "new" = a farm that has just begun */
+   node farm.js check MADE NOW [harvested]  is NOW (the app's own copy) the farm MADE, played on since? MADE "new" = a farm that has just begun */
 const fs = require('fs'), path = require('path');
 const [what, made, kept] = process.argv.slice(2), read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 if (what === 'make') {
@@ -16,6 +16,7 @@ if (what === 'make') {
 } else {
   const now = read(kept), was = made === 'new' ? { level: 1, gold: 0, plots: now.plots } : read(made), wrong = [];
   if (now.v !== 2 || now.level !== was.level || now.gold < was.gold || now.plots.length < was.plots.length) wrong.push('another farm');
+  if (process.argv[5] === 'harvested' && !(now.items.wheat >= was.items.wheat + 5)) wrong.push('no wheat from the harvest');
   if (Date.now() - now.seen > 120000) wrong.push('saved ' + Math.round((Date.now() - now.seen) / 1000) + ' s ago');
   console.log(`farm in the app: level ${now.level}, ${now.gold} gold, ${now.plots.length} plots, step ${now.tut}`);
   if (wrong.length) { console.error('WRONG: ' + wrong.join(', ')); process.exit(1); }

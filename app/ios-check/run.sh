@@ -14,7 +14,6 @@ visit() { # name, test
 }
 files() { xcrun simctl get_app_container "$udid" $id data; }
 kept() { echo "$(files)/Library/Application Support/farm.json"; }
-trap 'echo "exit"; for l in ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Data/Application/*/Library/Application\ Support/log.txt; do echo "LOG $l"; cat "$l"; done || true' EXIT
 put() { mkdir -p "$(dirname "$(kept)")"; cp "$tmp/farm.json" "$(kept)"; }
 node farm.js make > "$tmp/farm.json"
 
@@ -26,7 +25,7 @@ node farm.js check new "$(kept)"
 # iOS cleared the page's storage: the farm has to come back from the app's own copy
 xcrun simctl uninstall "$udid" $id; xcrun simctl install "$udid" "$app"; put
 visit 2-play testPlay
-node farm.js check "$tmp/farm.json" "$(kept)"
+node farm.js check "$tmp/farm.json" "$(kept)" harvested
 cp "$(kept)" "$tmp/played.json"
 
 # the usual case: the farm comes from the page's storage
@@ -36,7 +35,7 @@ node farm.js check "$tmp/played.json" "$(kept)"
 xcrun simctl shutdown "$udid"
 
 # the largest iPhone, for the look
-udid=$(phone "iPhone 18 Pro Max"); [ -n "$udid" ] || udid=$(phone "iPhone 17 Pro Max")
+udid=$(phone "iPhone 18 Pro Max")
 xcrun simctl bootstatus "$udid" -b > /dev/null; xcrun simctl install "$udid" "$app"; put
 visit 4-large testVisit
 node farm.js check "$tmp/farm.json" "$(kept)"

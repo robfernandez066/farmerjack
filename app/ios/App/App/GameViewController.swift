@@ -10,15 +10,15 @@ final class GameViewController: CAPBridgeViewController {
         guard let page = webView?.configuration.userContentController else { return }
         page.add(phone, name: "fjPhone")
         page.addUserScript(WKUserScript(source: phone.script(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        // the app may be stopped any moment after this
+        // The page hears that it is hidden only seconds after the app is left, and iOS may stop the app before that: ask for the farm right away
         NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
-            self.phone.log("resign")
-            let more = UIApplication.shared.beginBackgroundTask()
-            self.webView?.evaluateJavaScript("localStorage.getItem('\(Phone.key)')") { farm, error in
-                self.phone.log("asked: \((farm as? String)?.count ?? -1) \(String(describing: error))")
+            var more = UIBackgroundTaskIdentifier.invalid
+            let done = { UIApplication.shared.endBackgroundTask(more); more = .invalid }
+            more = UIApplication.shared.beginBackgroundTask(expirationHandler: done)
+            self.webView?.evaluateJavaScript("localStorage.getItem('\(Phone.key)')") { farm, _ in
                 if let farm = farm as? String { self.phone.keep(farm) }
-                UIApplication.shared.endBackgroundTask(more)
+                done()
             }
         }
     }
@@ -27,7 +27,7 @@ final class GameViewController: CAPBridgeViewController {
 /// - Vibration: WebKit has no navigator.vibrate, so the page gets one that uses the iPhone's own taps. Settings > Vibration then shows up by itself.
 /// - The farm: iOS may clear a page's storage when the iPhone is full. The farm is also kept as a file, and put back only when that storage is completely empty.
 final class Phone: NSObject, WKScriptMessageHandler {
-    /// the public build's KEY (src/js/00_config.js)
+    /// the public build's KEY (src/js/03_state.js)
     static let key = "farmerjack.public"
 
     private let light = UIImpactFeedbackGenerator(style: .light)
@@ -54,8 +54,8 @@ final class Phone: NSObject, WKScriptMessageHandler {
           let last = null;
           try { if (kept && !Object.keys(localStorage).some((k) => k.startsWith(KEY))) localStorage.setItem(KEY, kept); } catch (e) {}
           const keep = () => { try { const farm = localStorage.getItem(KEY); if (farm && farm !== last) { last = farm; phone.postMessage({ farm }); } } catch (e) {} };
-          phone.postMessage({ log: 'page starts, keys ' + Object.keys(localStorage) });
-          document.addEventListener('visibilitychange', () => { phone.postMessage({ log: 'hidden ' + document.hidden }); if (document.hidden) setTimeout(keep); });
+          // after the game's own listener, which saves
+          document.addEventListener('visibilitychange', () => { if (document.hidden) setTimeout(keep); });
           setInterval(keep, 20000);
         })();
         """
@@ -66,20 +66,13 @@ final class Phone: NSObject, WKScriptMessageHandler {
         if let ms = body["tap"] as? Double, ms > 0 {
             (ms < 10 ? light : ms < 25 ? medium : heavy).impactOccurred()
         }
-        if let farm = body["farm"] as? String { log("farm \(farm.count)"); keep(farm) }
-        if let text = body["log"] as? String { log(text) }
-    }
-
-    func log(_ text: String) {
-        guard let file else { return }
-        let to = file.deletingLastPathComponent().appendingPathComponent("log.txt"), old = (try? String(contentsOf: to, encoding: .utf8)) ?? ""
-        try? (old + "\(Date()) \(text)\n").write(to: to, atomically: true, encoding: .utf8)
+        if let farm = body["farm"] as? String { keep(farm) }
     }
 
     /// a damaged farm never replaces the good copy
     func keep(_ farm: String) {
-        guard Phone.isFarm(farm), let file else { return log("not a farm") }
-        do { try Data(farm.utf8).write(to: file, options: .atomic) } catch { log("write: \(error)") }
+        guard Phone.isFarm(farm), let file else { return }
+        try? Data(farm.utf8).write(to: file, options: .atomic)
     }
 
     static func isFarm(_ text: String) -> Bool {

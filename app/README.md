@@ -49,6 +49,7 @@ iPhone only, upright, iOS 16.4 or later. It needs a Mac with Xcode 27, and `.git
 | `app/build_ios.sh archive` | `app/out/Everacre.xcarchive` | checks that it builds for a real iPhone; not signed |
 | `app/build_ios.sh upload` | a new version in TestFlight | needs the Apple developer account; run it as Actions > "iphone app" > Run workflow > upload |
 
+- **Clear of the clock**: the page stands between the clock and the home bar (`ios/App/App/App.swift`).
 - **Vibration** and **a second copy of the farm** are in `ios/App/App/GameViewController.swift`. iOS may clear a page's storage when the iPhone is full; the farm is also kept as a
   file in the app and comes back from there when that storage is empty.
 - **Farms** can be moved with Settings > Move my farm. The iPhone's own iCloud backup includes the app's files.
