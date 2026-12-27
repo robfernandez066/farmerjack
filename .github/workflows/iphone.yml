@@ -24,7 +24,11 @@ concurrency:
 jobs:
   app:
     if: ${{ !inputs.upload }}
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [xcode-27, macos-26]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +54,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-pictures
+          name: iphone-pictures-${{ matrix.mac }}
           path: app/out/shots/*.png
 
   testflight:
