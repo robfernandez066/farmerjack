@@ -311,6 +311,6 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
       const bt=(label,style,color,onTap)=>{c.add(this.button(0,y,W,GH,{label,style,size:16,color,onTap}));y+=GH+G_};
       bt('Copy my farm code','btnP','#193d21',async()=>{const code=await this.farmCode();let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
         if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else this.codeCard(code)});
-      if(sh)bt('Send it to myself','btnN',N,async()=>{const code=await this.farmCode();try{await navigator.share({title:'FarmerJack farm code',text:code})}catch(e){}});
+      if(sh)bt('Send it to myself','btnN',N,async()=>{const code=await this.farmCode();try{await navigator.share({title:'Everacre farm code',text:code})}catch(e){}});
       bt('Paste a farm code','btnN',N,()=>this.codeCard());bt('Earlier copies','btnN',N,()=>FarmSave.browse())}})}
 }

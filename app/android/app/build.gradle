@@ -18,7 +18,7 @@ android {
         targetSdk = rootProject.ext.targetSdkVersion
         versionCode = ver('fjCode', '1') as int
         versionName = ver('fjName', '0-dev')
-        manifestPlaceholders = [appLabel: 'FarmerJack']
+        manifestPlaceholders = [appLabel: 'Everacre']
     }
     signingConfigs {
         keys.each { name, k ->
@@ -42,13 +42,13 @@ android {
             initWith release
             matchingFallbacks = ['release']
             applicationIdSuffix = ".test"
-            manifestPlaceholders = [appLabel: 'FarmerJack Test']
+            manifestPlaceholders = [appLabel: 'Everacre Test']
             signingConfig = keys.trial ? signingConfigs.trial : signingConfigs.debug
         }
         // only for a developer who needs to look inside the running page (chrome://inspect)
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders = [appLabel: 'FarmerJack Debug']
+            manifestPlaceholders = [appLabel: 'Everacre Debug']
         }
     }
 }

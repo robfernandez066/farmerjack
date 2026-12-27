@@ -1,4 +1,4 @@
-Third-party software and fonts used by FarmerJack
+Third-party software and fonts used by Everacre: Cozy Farming
 Sound credits are in the game: Settings > Credits.
 
 ================ Phaser 3.90.0 (phaser.min.js) ================
