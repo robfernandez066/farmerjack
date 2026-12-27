@@ -10,8 +10,8 @@ import UserMessagingPlatform
 ///
 ///   prepare({quiet}) -> { ready, why }   privacy question where the law asks for one, then one ad is loaded and kept. quiet: never show the question
 ///   show({muted}) -> { shown, earned }   answers once the ad is closed
-///   status()   -> { choices }         must Settings offer the privacy choices again
-///   choices()                         opens them
+///   status()   -> { choices, known }  must Settings offer the privacy choices again; known: false when Google has not said
+///   choices()  -> { ok }              opens them
 @objc(FjAdsPlugin)
 public class FjAdsPlugin: CAPPlugin, CAPBridgedPlugin, FullScreenContentDelegate {
     public let identifier = "FjAdsPlugin"
@@ -75,15 +75,21 @@ public class FjAdsPlugin: CAPPlugin, CAPBridgedPlugin, FullScreenContentDelegate
 
     @objc func status(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            call.resolve(["choices": ConsentInformation.shared.privacyOptionsRequirementStatus == .required])
+            let need = ConsentInformation.shared.privacyOptionsRequirementStatus
+            call.resolve(["choices": need == .required, "known": need != .unknown])
         }
     }
 
     @objc func choices(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            ConsentForm.presentPrivacyOptionsForm(from: self.bridge?.viewController) { _ in
-                self.ad = nil // it was asked for under the old choice
-                call.resolve()
+            // Google's form needs a check in this same visit
+            ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { _ in
+                DispatchQueue.main.async {
+                    ConsentForm.presentPrivacyOptionsForm(from: self.bridge?.viewController) { error in
+                        self.ad = nil // it was asked for under the old choice
+                        call.resolve(["ok": error == nil])
+                    }
+                }
             }
         }
     }
