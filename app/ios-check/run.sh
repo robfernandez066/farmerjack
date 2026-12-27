@@ -14,9 +14,8 @@ visit() { # name, test
 }
 files() { xcrun simctl get_app_container "$udid" $id data; }
 kept() { echo "$(files)/Library/Application Support/farm.json"; }
-put() { # a farm made just now: after a few minutes away the game opens with Welcome back over the farm
-  node farm.js make "$@" > "$tmp/farm.json"; mkdir -p "$(dirname "$(kept)")"; cp "$tmp/farm.json" "$(kept)"
-}
+# made fresh each time: after a few minutes "Welcome back" would open over the field
+put() { node farm.js make "$@" > "$tmp/farm.json"; mkdir -p "$(dirname "$(kept)")"; cp "$tmp/farm.json" "$(kept)"; }
 
 udid=$(phone "iPhone 17e")
 xcrun simctl bootstatus "$udid" -b > /dev/null; xcrun simctl install "$udid" "$app"
