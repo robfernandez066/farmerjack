@@ -1302,7 +1302,7 @@ const canVibrate=()=>typeof navigator.vibrate==='function',vibOn=()=>!(G.st&&G.s
 const KEY='farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261226152808';
+const FJ_BUILD='20261227172640';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1452,7 +1452,6 @@ function lineTake(l){const st=G.st;if(l.k==='item')st.items[l.id]-=l.n;else if(l
 const lineName=l=>l.k==='item'?ITEM(l.id).name:l.k==='logs'?'Logs':(l.r?'Rare+ fish':'Any fish');
 const lineIcon=l=>l.k==='item'?'item_'+l.id:l.k==='logs'?'ilog':(l.r?'fish_trout':'fish_minnow');
 // ---- shop + ads helpers ----
-const AUTO_MS=800;/* the helpers' pause between swings */
 const ownSkip=()=>TEST_STORE&&!!(G.st.shop.own.adSkip||devSt().adSkip),ownAuto=id=>TEST_STORE&&!!(G.st.shop.own[id]||devSt().packs);/* id: autoFish | autoChop | autoMine */
 /* Rob (Dec 23): every cast is reeled in by hand; only with auto-fishing bought does a species already caught land by itself */
 const fishLands=sp=>{const f=G.st.fish;return ownAuto('autoFish')&&f.tut>=2&&f.log[sp]>0};
@@ -1749,6 +1748,7 @@ const FarmSave=(()=>{
   const off=id=>{const d=document.getElementById(id);if(d)d.remove()};
   const BTN='font:inherit;color:#24401a;border:3px solid #3d2b2e;border-radius:8px;padding:9px 10px;cursor:pointer;',TAN=BTN+'background:#e2c48f;color:#4a2f22;',GREEN=BTN+'background:#8fdc5f;';
   function el(tag,css,text,tap){const e=document.createElement(tag);e.style.cssText=css;if(text)e.textContent=text;if(tap)e.onclick=tap;return e}
+  /* the button Android's Back presses (11c_back.js) */const backs=b=>{b.dataset.back='';return b};
   /* a small card at the bottom; the game goes on behind it */
   function bar(id,text,btns,x){off(id);const d=el('div','position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:98;box-sizing:border-box;width:calc(100% - 24px);max-width:340px;background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:12px;font:20px Tiny5,VT323,monospace;color:#4a2f22;box-shadow:0 4px 0 #3d2b2e;text-align:center');
     d.id=id;d.setAttribute('role','alert');d.append(el('div','padding:0 26px 10px',text));if(x)d.append(el('div','position:absolute;right:2px;top:0;padding:8px 12px;cursor:pointer','x',x));
@@ -1768,9 +1768,9 @@ const FarmSave=(()=>{
     b.append(el('button',TAN+'flex:none;','Paste a farm code',()=>BaseUI.prototype.codeCard()));
     let sure=false;const n=el('button',BTN+'flex:none;background:#e8836a;color:#3d1a14;','Start a new farm',()=>{if(!sure){sure=true;n.textContent='Tap again to start a new farm';return}done(fresh())});b.append(n)}
   /* Settings > Move my farm > Earlier copies */
-  function browse(){const b=big(),L=list(),close=()=>{Snd.tap(.9);off('fjcopy')},pick=()=>{b.replaceChildren(el('div','','Earlier copies'));if(!L.length)b.append(el('div','font-size:16px;color:#6a4a3a','None yet.'));L.forEach(c=>b.append(row(c,()=>{Snd.tap(1.1);ask(c)})));b.append(el('button',TAN+'flex:none;','Close',close))},
+  function browse(){const b=big(),L=list(),close=()=>{Snd.tap(.9);off('fjcopy')},pick=()=>{b.replaceChildren(el('div','','Earlier copies'));if(!L.length)b.append(el('div','font-size:16px;color:#6a4a3a','None yet.'));L.forEach(c=>b.append(row(c,()=>{Snd.tap(1.1);ask(c)})));b.append(backs(el('button',TAN+'flex:none;','Close',close)))},
       ask=c=>{const say=el('div','font-size:16px;color:#6a4a3a','The farm you have now is kept as a copy.'),r=el('div','display:flex;gap:10px');
-        r.append(el('button',TAN+'flex:1;','Back',()=>{Snd.tap(.9);pick()}),el('button',GREEN+'flex:1;','Load it',()=>{const w=replace(c.farm);if(w){Snd.nope();if(w==='moved'){off('fjcopy');return}say.style.color='#a83a2a';say.textContent='This device is full. Nothing was changed.';return}again()}));
+        r.append(backs(el('button',TAN+'flex:1;','Back',()=>{Snd.tap(.9);pick()})),el('button',GREEN+'flex:1;','Load it',()=>{const w=replace(c.farm);if(w){Snd.nope();if(w==='moved'){off('fjcopy');return}say.style.color='#a83a2a';say.textContent='This device is full. Nothing was changed.';return}again()}));
         b.replaceChildren(el('div','','Go back to this farm?'),el('div','',what(c.farm)),el('div','font-size:16px;color:#6a4a3a',when(c.at)),say,r)};pick()}
   return{write,load,open,replace,parse,list,tick,encode,decode,browse,warn,again,failing:()=>failed}})();
 /* the phone app's first launch hands over the farm from the old app */
@@ -3936,8 +3936,9 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
   autoTap(id,world){const n=PRODUCTS[id].name,set=(v,msg)=>{world.auto=v;this.toast(msg);this.refresh()};if(!ownAuto(id)){this.buyStub(id,()=>set(true,n+' is yours!'));return}set(!world.auto,n+(world.auto?' off.':' on.'))}
   /* a tap that had to wait for the falling tree or breaking rock (leave, shop) runs once it is done */
   runFree(busy){if(busy||!this.whenFree)return;const f=this.whenFree;this.whenFree=null;if(!this.modal&&!this.blocking)f()}
-  /* one calm swing every AUTO_MS through the same call a tap makes; ready = the tree or rock can be hit, energy = there is enough for it */
-  autoStep(id,world,dt,ready,energy,swing){if(!world.auto||!ownAuto(id)||!ready||this.modal||this.blocking||this.leaving){world.autoT=0;return}world.autoT=(world.autoT||0)+dt;if(world.autoT<AUTO_MS)return;world.autoT=0;
+  /* Rob (Dec 27): a bought helper is never slower than tapping: it swings the moment a tap would count (world.nextSwing), through the same call a tap makes;
+     ready = the tree or rock can be hit, energy = there is enough for it */
+  autoStep(id,world,ready,energy,swing){if(!world.auto||!ownAuto(id)||!ready||this.modal||this.blocking||this.leaving||world.time.now<world.nextSwing)return;
     if(energy())swing();else{world.auto=false;this.toast(PRODUCTS[id].name+' paused: out of energy.');this.refresh()}}
   // stands in for the App Store / Google Play sheet. Test purchases only: nothing is charged
   /* back: where closing it without buying goes (the Shop) */
@@ -3983,7 +3984,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
   codeCard(copy){const old=document.getElementById('fjcode');if(old)old.remove();
     const vv=window.visualViewport,d=document.createElement('div');d.id='fjcode';d.style.cssText='position:fixed;left:0;right:0;top:0;height:100%;z-index:97;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom));background:rgba(30,20,20,.55);font:20px Tiny5,VT323,monospace;color:#4a2f22';
     const btn='font:inherit;flex:1;color:#24401a;border:3px solid #3d2b2e;border-radius:8px;padding:9px 6px;';
-    d.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:100%;max-width:340px;max-height:100%;background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:12px;box-shadow:0 4px 0 #3d2b2e;text-align:center"><div data-t></div><textarea rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:0 1 auto;min-height:40px;box-sizing:border-box;width:100%;resize:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-user-select:text;user-select:text;word-break:break-all;font:16px monospace;color:#3d2b2e;background:#fffaf0;border:2px solid #3d2b2e;border-radius:6px;padding:6px"></textarea>${copy?'':`<div data-r style="display:flex;gap:10px"><button data-p style="${btn}background:#e2c48f;color:#4a2f22">Paste</button><button data-c style="${btn}background:#e2c48f;color:#4a2f22">Clear</button></div>`}<div data-m style="display:none;font-size:16px;color:#6a4a3a"></div><div style="display:flex;gap:10px"><button data-n style="${btn}background:#e2c48f;color:#4a2f22">${copy?'Close':'Cancel'}</button><button data-y style="${btn}background:#8fdc5f">${copy?'Copy':'Load'}</button></div></div>`;
+    d.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:100%;max-width:340px;max-height:100%;background:#f6e7c8;border:3px solid #3d2b2e;border-radius:10px;padding:12px;box-shadow:0 4px 0 #3d2b2e;text-align:center"><div data-t></div><textarea rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:0 1 auto;min-height:40px;box-sizing:border-box;width:100%;resize:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-user-select:text;user-select:text;word-break:break-all;font:16px monospace;color:#3d2b2e;background:#fffaf0;border:2px solid #3d2b2e;border-radius:6px;padding:6px"></textarea>${copy?'':`<div data-r style="display:flex;gap:10px"><button data-p style="${btn}background:#e2c48f;color:#4a2f22">Paste</button><button data-c style="${btn}background:#e2c48f;color:#4a2f22">Clear</button></div>`}<div data-m style="display:none;font-size:16px;color:#6a4a3a"></div><div style="display:flex;gap:10px"><button data-n data-back style="${btn}background:#e2c48f;color:#4a2f22">${copy?'Close':'Cancel'}</button><button data-y style="${btn}background:#8fdc5f">${copy?'Copy':'Load'}</button></div></div>`;
     const q=k=>d.querySelector(k),ta=q('textarea'),msg=q('[data-m]'),yes=q('[data-y]'),say=(t,bad)=>{msg.style.display=t?'':'none';msg.style.color=bad?'#a83a2a':'#6a4a3a';msg.textContent=t};
     const fit=()=>{if(vv){d.style.top=vv.offsetTop+'px';d.style.height=vv.height+'px'}};if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
     const close=()=>{if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit)}d.remove()};
@@ -6334,7 +6335,7 @@ class LumWorld extends Phaser.Scene{
     this.time.delayedCall(650,()=>{t.setFrame(TF.sap2).setScale(.5,.35);Snd.grow();this.tweens.add({targets:t,scaleY:.5,duration:260,ease:'Back.Out'})});
     this.time.delayedCall(1300,()=>{t.setFrame(TF.idle).setScale(.4,.3);this.tintTree();Snd.sprout();this.tweens.add({targets:t,scaleX:.5,scaleY:.5,duration:550,ease:'Back.Out',onComplete:()=>{this.growing=false;this.glowFx.emitting=!!l.glow;
       if(l.glow){Snd.chime();this.emSpark.explode(14,TRX,TRY-24);G.lui.toast('A Glowbirch sprouted!')}G.lui.refresh()}})})}
-  update(t,dt){const l=G.st.lum,lu=G.lui;if(!lu)return;lu.runFree(this.felling);lu.autoStep('autoChop',this,dt,!this.felling&&!this.growing,()=>l.hits>0||lumEn()>=EN_COST,()=>this.chop())}
+  update(t,dt){const l=G.st.lum,lu=G.lui;if(!lu)return;lu.runFree(this.felling);lu.autoStep('autoChop',this,!this.felling&&!this.growing,()=>l.hits>0||lumEn()>=EN_COST,()=>this.chop())}
 }
 
 /* ================= LUMBERJACKING: HUD + OAKLEY'S SHOP ================= */
@@ -6370,7 +6371,7 @@ class MineWorld extends Phaser.Scene{
   breakRock(){const d=actMineBreak();if(!d.ok){this.busy=false;return}const k=d.rock,R=MROCKS.find(r=>r.k===k)||MROCKS[0];this.rock.setFrame(R.f*4+3);haptic(18);this.emChip.explode(18,MRX,MRY-10);if(k==='gem'||k==='gold')this.emSpark.explode(16,MRX,MRY-16);
     save();
     const s=this.toScreen(MRX,MRY-20);G.mui.afterBreak(d,s);this.time.delayedCall(650,()=>{this.tweens.add({targets:this.rock,alpha:0,duration:150,onComplete:()=>{this.setRock();this.rock.setAlpha(0).setScale(.4);this.tweens.add({targets:this.rock,alpha:1,scale:.5,duration:220,ease:'Back.Out',onComplete:()=>{this.busy=false;G.mui.refresh()}})}})})}
-  update(t,dt){const mu=G.mui;if(!mu)return;mu.runFree(this.busy);mu.autoStep('autoMine',this,dt,!this.busy,()=>mineSt().hits>0||mineEn()>=MEN_COST,()=>this.hit())}
+  update(t,dt){const mu=G.mui;if(!mu)return;mu.runFree(this.busy);mu.autoStep('autoMine',this,!this.busy,()=>mineSt().hits>0||mineEn()>=MEN_COST,()=>this.hit())}
 }
 class MineUI extends BaseUI{
   constructor(){super('mineui')}
@@ -6514,6 +6515,23 @@ class LumUI extends BaseUI{
 }
 
 
+
+/* ================= BACK (the Android app) =================
+   The app (app/, MainActivity.java) calls this for Android's Back button or gesture. true = something was closed or left; false = nothing left to close, and the app goes
+   to the background. Back only does what an X, a Cancel or the Farm button on screen does. A window without one (level up, a question, Welcome back) waits for its own button */
+window.fjBack=()=>{
+  /* page cards that cover the game. No button marked data-back = the player has to choose first */
+  const card=document.getElementById('fjcode')||document.getElementById('fjcopy');if(card){const b=card.querySelector('[data-back]');if(b)b.click();return !!b}
+  const ui=G.started&&G.game?G.game.scene.getScenes(true).filter(s=>s instanceof BaseUI).pop():null;if(!ui)return false;
+  if(ui.leaving||ui.blocking)return true;
+  const m=ui.modal;if(m){if(m.pop)m.pop.shut();else if(m.xBtn)m.xBtn.onTap();return true}
+  if(ui.backBtn){ui.leave();return true}/* pond, woods, mine: to the farm */
+  if(ui.pic){if(ui.pic.photo)ui.picDrop(true);else ui.picShut();return true}
+  if(ui.songs||ui.pop){ui.popClose();return true}
+  if(ui.bagOpen){ui.bagOpen=false;ui.refreshTools();return true}
+  if(ui.book){ui.exitBook();return true}
+  if(G.deco){ui.exitDeco();return true}
+  return false};
 
 /* ================= BOOT ================= */
 function fjErr(e){try{const m=(e&&(e.message||e.reason&&e.reason.message||String(e.reason||e)))||'error',st=((e&&(e.stack||e.reason&&e.reason.stack))||'').split('\n').slice(0,3).join(' | ');const k=m+st;fjErr.n=(fjErr.n||0)+1;if(fjErr.last===k&&fjErr.n>1)return;fjErr.last=k;console.error('[FJ]',m,st);

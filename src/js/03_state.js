@@ -153,7 +153,6 @@ function lineTake(l){const st=G.st;if(l.k==='item')st.items[l.id]-=l.n;else if(l
 const lineName=l=>l.k==='item'?ITEM(l.id).name:l.k==='logs'?'Logs':(l.r?'Rare+ fish':'Any fish');
 const lineIcon=l=>l.k==='item'?'item_'+l.id:l.k==='logs'?'ilog':(l.r?'fish_trout':'fish_minnow');
 // ---- shop + ads helpers ----
-const AUTO_MS=800;/* the helpers' pause between swings */
 /* Can things be bought? In the development build from the test store, in the iPhone app from Apple (03c_store.js sets appStore), nowhere else. owns(k): the test store keeps
    what was bought in the farm, Apple's store knows it by itself */
 let appStore=null;const storeOn=()=>TEST_STORE||!!appStore,owns=k=>TEST_STORE?!!G.st.shop.own[k]:!!appStore&&appStore.has(k);

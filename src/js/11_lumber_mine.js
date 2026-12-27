@@ -92,7 +92,7 @@ class LumWorld extends Phaser.Scene{
     this.time.delayedCall(650,()=>{t.setFrame(TF.sap2).setScale(.5,.35);Snd.grow();this.tweens.add({targets:t,scaleY:.5,duration:260,ease:'Back.Out'})});
     this.time.delayedCall(1300,()=>{t.setFrame(TF.idle).setScale(.4,.3);this.tintTree();Snd.sprout();this.tweens.add({targets:t,scaleX:.5,scaleY:.5,duration:550,ease:'Back.Out',onComplete:()=>{this.growing=false;this.glowFx.emitting=!!l.glow;
       if(l.glow){Snd.chime();this.emSpark.explode(14,TRX,TRY-24);G.lui.toast('A Glowbirch sprouted!')}G.lui.refresh()}})})}
-  update(t,dt){const l=G.st.lum,lu=G.lui;if(!lu)return;lu.runFree(this.felling);lu.autoStep('autoChop',this,dt,!this.felling&&!this.growing,()=>l.hits>0||lumEn()>=EN_COST,()=>this.chop())}
+  update(t,dt){const l=G.st.lum,lu=G.lui;if(!lu)return;lu.runFree(this.felling);lu.autoStep('autoChop',this,!this.felling&&!this.growing,()=>l.hits>0||lumEn()>=EN_COST,()=>this.chop())}
 }
 
 /* ================= LUMBERJACKING: HUD + OAKLEY'S SHOP ================= */
@@ -128,7 +128,7 @@ class MineWorld extends Phaser.Scene{
   breakRock(){const d=actMineBreak();if(!d.ok){this.busy=false;return}const k=d.rock,R=MROCKS.find(r=>r.k===k)||MROCKS[0];this.rock.setFrame(R.f*4+3);haptic(18);this.emChip.explode(18,MRX,MRY-10);if(k==='gem'||k==='gold')this.emSpark.explode(16,MRX,MRY-16);
     save();
     const s=this.toScreen(MRX,MRY-20);G.mui.afterBreak(d,s);this.time.delayedCall(650,()=>{this.tweens.add({targets:this.rock,alpha:0,duration:150,onComplete:()=>{this.setRock();this.rock.setAlpha(0).setScale(.4);this.tweens.add({targets:this.rock,alpha:1,scale:.5,duration:220,ease:'Back.Out',onComplete:()=>{this.busy=false;G.mui.refresh()}})}})})}
-  update(t,dt){const mu=G.mui;if(!mu)return;mu.runFree(this.busy);mu.autoStep('autoMine',this,dt,!this.busy,()=>mineSt().hits>0||mineEn()>=MEN_COST,()=>this.hit())}
+  update(t,dt){const mu=G.mui;if(!mu)return;mu.runFree(this.busy);mu.autoStep('autoMine',this,!this.busy,()=>mineSt().hits>0||mineEn()>=MEN_COST,()=>this.hit())}
 }
 class MineUI extends BaseUI{
   constructor(){super('mineui')}
