@@ -1,9 +1,9 @@
-# FarmerJack for Android
+# FarmerJack for Android and iPhone
 
-The whole public game inside an Android app (Capacitor 9). It starts and plays without a connection and asks no server for anything.
+The whole public game inside an app (Capacitor 9). It starts and plays without a connection and asks no server for anything.
 The website build is not touched by anything in this folder.
 
-## Build
+## Build for Android
 
 Needs Node 24, Java 21, Python 3 and the Android SDK (`ANDROID_HOME`, platform 37 and build tools 36 or later).
 
@@ -29,7 +29,7 @@ Never in the repository. The script reads them from the environment:
 
 The id `com.farmerjack.game` can't change any more after the first upload to Google Play.
 
-## What the app does besides showing the game
+## What the Android app does besides showing the game
 
 - **Back** closes the open window, then goes from the pond, woods or mine to the farm, and on the farm puts the app in the background. The rules are in `src/js/11c_back.js`.
 - **Background**: the page is hidden, so the game saves and goes silent by itself (`12_boot.js`, `02_sound.js`).
@@ -37,3 +37,22 @@ The id `com.farmerjack.game` can't change any more after the first upload to Goo
 - **Farms** are kept in the app's own storage. A farm from the website comes over with Settings > Move my farm. Android's own backup copies the farm, and only the farm,
   to the player's Google account when the player has backup on (`res/xml/backup.xml`).
 - **Updates** come as a new version of the app, never from the website.
+
+## iPhone
+
+iPhone only, upright, iOS 16.4 or later. It needs a Mac with Xcode 27, and `.github/workflows/iphone.yml` runs everything on GitHub's Macs, so nobody here has to own one.
+
+| Command | Makes | For |
+|---|---|---|
+| `app/build_ios.sh sim` | `app/out/Everacre-sim.app` | the iPhone simulator |
+| `app/ios-check/run.sh` | `app/out/shots/*.png` | plays that app: a new farm, a level 24 farm, away and back, closed and opened again |
+| `app/build_ios.sh archive` | `app/out/Everacre.xcarchive` | checks that it builds for a real iPhone; not signed |
+| `app/build_ios.sh upload` | a new version in TestFlight | needs the Apple developer account; run it as Actions > "iphone app" > Run workflow > upload |
+
+- **Clear of the clock**: the page stands between the clock and the home bar (`ios/App/App/App.swift`).
+- **Vibration** and **a second copy of the farm** are in `ios/App/App/GameViewController.swift`. iOS may clear a page's storage when the iPhone is full; the farm is also kept as a
+  file in the app and comes back from there when that storage is empty.
+- **Farms** can be moved with Settings > Move my farm. The iPhone's own iCloud backup includes the app's files.
+- **Pictures** from Vivi's picture mode go through the iPhone's share sheet. "Save Image" there needs the photo text in `Info.plist`.
+- **Uploading** reads the App Store Connect key from the repository's secrets (names at the top of `iphone.yml`). Apple keeps the signing certificate. Keys never go into the repository.
+- The id is `com.everacre.game`, the name under the icon Everacre, the App Store name Everacre: Cozy Farming. The id can't change any more after the first upload to App Store Connect.

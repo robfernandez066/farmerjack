@@ -1,5 +1,5 @@
 
-================ Capacitor 9 (the Android app only) ================
+================ Capacitor 9 (the Android and iPhone apps) ================
 
 MIT License
 

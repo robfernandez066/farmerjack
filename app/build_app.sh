@@ -18,12 +18,7 @@ stamp=$(date -u +%Y%m%d%H%M%S)
 code=$(( ($(date -u +%s) - 1767225600) / 60 ))
 version=$(node -p "require('./package.json').version")
 
-rm -rf www
-python3 ../build.py --verify
-python3 ../build.py --export www --stamp "$stamp"
-cat licenses-app.txt >> www/licenses.txt
-[ -d node_modules ] || npm ci --no-audit --no-fund
-npx cap sync android
+./sync.sh android "$stamp"
 mkdir -p out
 (cd android && ./gradlew --console=plain -q "$task" -PfjCode="$code" -PfjName="$version")
 cp "android/app/build/outputs/$made" "out/$name"
