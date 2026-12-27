@@ -44,8 +44,13 @@ final class PlayTest: XCTestCase {
         at(30, 775).tap(); pause(1.5)
         at(30, 617).tap(); pause(4)
         shot("pond")
-        at(192, 131).tap(); pause(15)
+        // on a slow Mac the first ad can take longer than the game waits. It is kept for the next tap
+        for _ in 1...3 where gameOnTop() {
+            at(192, 131).tap()
+            for _ in 1...10 where gameOnTop() { pause(2) }
+        }
         shot("ad")
+        XCTAssertFalse(gameOnTop(), "no ad opened")
         // the ad can be closed for its reward after up to 30 seconds
         pause(30)
         shot("ad-over")
@@ -68,6 +73,18 @@ final class PlayTest: XCTestCase {
         pause(5)
         XCTAssertFalse(start.exists, "the game did not start")
         XCTAssertFalse(app.webViews.staticTexts["Something went wrong. If the game looks stuck, close it and open it again."].exists, "the game shows an error")
+    }
+
+    /// the green strip behind the clock is the game's. An ad covers it
+    private func gameOnTop() -> Bool {
+        guard let screen = XCUIScreen.main.screenshot().image.cgImage, let corner = screen.cropping(to: CGRect(x: 6, y: 6, width: 1, height: 1)) else { return true }
+        var rgba = [UInt8](repeating: 0, count: 4)
+        let space = CGColorSpaceCreateDeviceRGB(), alpha = CGImageAlphaInfo.premultipliedLast.rawValue
+        rgba.withUnsafeMutableBytes {
+            CGContext(data: $0.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space, bitmapInfo: alpha)?
+                .draw(corner, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        return rgba[1] > rgba[0] + 15 && rgba[1] > rgba[2] + 15
     }
 
     private func leave() {

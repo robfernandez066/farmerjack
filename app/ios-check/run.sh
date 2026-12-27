@@ -35,7 +35,9 @@ node farm.js check "$tmp/played.json" "$(kept)"
 
 # a real test ad from Google, closed, and its reward
 xcrun simctl uninstall "$udid" $id; xcrun simctl install "$udid" "$app"; put tired
-visit 4-ad testAd
+visit 4-ad testAd || failed=1
+xcrun simctl spawn "$udid" log show --last 6m --style compact --predicate 'eventMessage CONTAINS "FjAds:" OR eventMessage CONTAINS "<Google>"' | cut -c1-400 | tail -20 || true
+[ -z "${failed:-}" ]
 node farm.js check "$tmp/farm.json" "$(kept)" ad
 xcrun simctl shutdown "$udid"
 

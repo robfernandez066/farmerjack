@@ -52,7 +52,10 @@ public class FjAdsPlugin: CAPPlugin, CAPBridgedPlugin, FullScreenContentDelegate
             self.consent(quiet: call.getBool("quiet") ?? false) { allowed in
                 guard allowed else { return call.resolve(["ready": false, "why": "consent"]) }
                 self.start()
-                self.loadAd { ready, why in call.resolve(["ready": ready, "why": why]) }
+                self.loadAd { ready, why in
+                    NSLog("FjAds: %@", ready ? "ad ready" : "no ad, \(why)")
+                    call.resolve(["ready": ready, "why": why])
+                }
             }
         }
     }
