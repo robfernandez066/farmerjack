@@ -958,7 +958,7 @@ class UI extends BaseUI{
       this.tabRow(c,b,yt+GH/2,[['nails','Nails'],['tools','Tools']]/* Rob: Nails first */,tab,k=>this.smithTab(k));
       const row=(cy,h,ic,name,s)=>{L.add([this.slice((x0+r1)/2,cy,r1-x0,h,'card2'),ic,this.fitW(this.ntxt(tx,cy-(s?u(12):0),name,16,N,{ox:0}),bx-bw/2-u(6)-tx)]);if(s)L.add(this.ntxt(tx,cy+u(12),s,14,B,{ox:0}))};
       if(tab==='nails'){const left=nailsLeft(),price=nailPrice(),on=left>0&&st.gold>=price;row(RN/2,RN,this.img(x0+u(30),RN/2,'inails',1),'Forged nail',`${left} of ${NAIL_DAY} left today`);
-        const q=this.button(bx,RN/2,bw,GH,{style:on?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===c)this.buyNailGold()}});if(left)this.payLab(q,'',null,price,bw,on?G2:'#807765');else q.add(this.txt(0,-u(1),'Sold out',14,'#807765'));q.enabled=on;L.add(q);
+        const q=this.button(bx,RN/2,bw,GH,{style:on?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===c)this.nailAsk()}});if(left)this.payLab(q,'',null,price,bw,on?G2:'#807765');else q.add(this.txt(0,-u(1),'Sold out',14,'#807765'));q.enabled=on;L.add(q);
         /* the paid pouch and the daily ad nail live only here */const two=(i,ic,name,s,on,lb,o,tap)=>{const y=RN*(i+.5)+G_*i,q=this.button(bx,y,bw,GH,{label:o.num?null:lb,size:14,style:on?o.sty:'btnD',color:on?o.col:'#807765',pitch:1.15,onTap:()=>{if(this.modal===c&&this.sameSpot('nail:'+i))tap()}});row(y,RN,this.img(x0+u(30),y,ic,1),name,s);if(o.num)q.add(this.txt(0,-u(1),lb,16,on?o.col:'#807765',{num:true}));q.enabled=on;L.add(q)};
         const P=PRODUCTS.nails,pl=pouchesLeft(),got=n=>{save();this.refreshHud();this.closeModal(true);this.openSmith('nails');this.toast(`+${n} ${n===1?'nail':'nails'}!`)};
         const pp=storePrice('nails');if(storeOn())two(1,'nails_bundle',`Pouch of ${P.n} nails`,pl>0&&left?`${left} forged ${left===1?'nail':'nails'} left`:`${pl} of ${POUCH_WEEK} left this week`,pl>0&&!left&&!!pp,pl>0?pp||'...':'Sold out',{sty:'btnA',col:'#4a3324',num:pl>0},()=>this.openProduct('nails',()=>got(P.n),()=>{this.closeModal(true);this.openSmith('nails')}));
@@ -972,8 +972,12 @@ class UI extends BaseUI{
       L.refresh();if(this.smithAt&&tab==='tools')L.to(this.smithAt);this.smithL=tab==='tools'?L:null}});this.smithAt=0}
   /* redraws the forge in place, keeping the scroll position */
   smithTab(tab){this.smithAt=tab==='tools'&&this.smithL&&this.smithL.scene?this.smithL.pos():0;this.closeModal(true);this.still(()=>this.openSmith(tab))}
-  buyNailGold(){const st=G.st;if(!actBuyNail().ok)return;this.goldShown=st.gold;save();Snd.buy();Snd.anvil();haptic(10);this.refreshHud();
-    this.bump(this.mats.nail,1.3,120);G.farm.clink();this.smithTab('nails')}
+  /* "Forge a nail?" with its price (Rob, Dec 27): quick taps on the row must not spend gold. As in cancelAsk, no answer counts for a moment */
+  nailAsk(){const u=v=>this.u(v),RH=u(56),back=()=>this.smithTab('nails');
+    this.askBox({title:'Forge a nail?',icon:'inails',wait:700,bodyH:u(24)+RH,body:(c,b)=>{const y=b.y0+u(12)+RH/2,p=this.img(0,y,'coin',1),t=this.ntxt(0,y,String(nailPrice()),18,'#493126',{ox:0}),w=p.displayWidth+u(6)+t.width;
+      p.x=(p.displayWidth-w)/2;t.x=w/2-t.width;c.add([this.slice(0,y,b.w-u(24),RH,'card2'),p,t])},no:['Keep gold',back],yes:['Forge',()=>{if(!this.buyNailGold()){Snd.nope();back()}}]})}
+  buyNailGold(){const st=G.st;if(!actBuyNail().ok)return false;this.goldShown=st.gold;save();Snd.buy();Snd.anvil();haptic(10);this.refreshHud();
+    this.bump(this.mats.nail,1.3,120);G.farm.clink();this.smithTab('nails');return true}
   upgradeTool(k){const st=G.st,lv=toolLv(k);if(!actUpgradeTool(k).ok)return;this.goldShown=st.gold;save();
     Snd.buy();Snd.level();haptic(15);this.refreshHud();G.farm.clink();G.farm.emSpark.explode(10,FORGE_X,FORGE_Y-30);const T_=TOOLS_UP[k];this.toast(`${toolName(k)}! ${T_.eff(T_.v[lv])[0].toUpperCase()+T_.eff(T_.v[lv]).slice(1)}.`);this.smithTab('tools');this.refreshTools()}
   // ---------- Jam Kitchen ----------
