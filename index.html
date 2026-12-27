@@ -127,7 +127,8 @@ const UNLOCKS={2:['Pan and zoom the camera','Farm expansion','Carrot seeds','Vil
    old app's save moves over (only Rob had the old app), or by tapping the Settings title 7 times. Desktop/claude.ai copies keep it on. *//*@/dev*/
 const DEV_BUILD=/*@dev*/(()=>{try{if(!/github\.io$/.test(location.hostname))return true;if((location.hash||'').startsWith('#fjimport='))localStorage.setItem('fj.dev','1');return localStorage.getItem('fj.dev')==='1'}catch(e){return false}})()||/*@/dev*/false;
 /* The public build (python3 build.py --public) is this same source with every stretch between two dev marks cut out, so none of it can be switched back on.
-   TEST_STORE: the stand-in ads and purchases, which give things away. Off in the public build: every ad and paid button is hidden and nothing is granted. */
+   TEST_STORE: the stand-in ads and purchases, which give things away. Off in the public build. Ask storeOn() or adsOn() (03_state.js), not this:
+   the iPhone app has real ones. */
 const TEST_STORE=/*@dev*/true||/*@/dev*/false;
 /* what the Dev menus set on a farm (hour, weather, season, free packs...); a farm that carries it into the public build keeps it unread */
 const devSt=()=>/*@dev*/G.st&&G.st.dev||/*@/dev*/({});
@@ -351,7 +352,7 @@ const PRODUCTS={
   autoChop:{name:'Auto-chopping',price:'$3.99',ico:'icAuto',desc:'Your farmer chops on their own while you are in the woods. Same energy, same logs and planks.'},
   autoMine:{name:'Auto-mining',price:'$3.99',ico:'icAuto',desc:'Your farmer mines on their own while you are in the mine. Same energy, same ore and gems.'},
   nails:{name:'Pouch of nails',price:'$0.99',ico:'nails_bundle',desc:'5 nails for buildings and tool upgrades.',n:5},
-  /* cosmetic sets: every DECO piece with set:<this id>, for good, free to place, no function. Offered in the Build list only, always whole: no piece is ever
+  /* cosmetic sets: every DECO piece with set:<this id>, for good, free to place, no function. Offered in the Shop and the Build list, always whole: no piece is ever
      sold by itself (Rob, Dec 23). set = its pieces as the store shows them, row by row. The id stays 'cottage': farms that own the set have it saved */
   cottage:{name:'Moonlit Garden',price:'$4.99',set:[['wisteria_arch','koi_pond','moonlit_bench'],['lantern_pillar','flower_bowl','moonstone_path','miniature_tree']]}};
 const POUCH_WEEK=2,NAIL_AD=1;/* Greta sells at most this many pouches a week (from Monday midnight ET); one ad a day gives NAIL_AD nails. Both from her unlock */
@@ -1307,7 +1308,7 @@ const canVibrate=()=>typeof navigator.vibrate==='function',vibOn=()=>!(G.st&&G.s
 const KEY=/*@dev*/'farmerjack.v2'||/*@/dev*/'farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261227180851';
+const FJ_BUILD='20261227182733';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1457,14 +1458,19 @@ function lineTake(l){const st=G.st;if(l.k==='item')st.items[l.id]-=l.n;else if(l
 const lineName=l=>l.k==='item'?ITEM(l.id).name:l.k==='logs'?'Logs':(l.r?'Rare+ fish':'Any fish');
 const lineIcon=l=>l.k==='item'?'item_'+l.id:l.k==='logs'?'ilog':(l.r?'fish_trout':'fish_minnow');
 // ---- shop + ads helpers ----
-const ownSkip=()=>TEST_STORE&&!!(G.st.shop.own.adSkip||devSt().adSkip),ownAuto=id=>TEST_STORE&&!!(G.st.shop.own[id]||devSt().packs);/* id: autoFish | autoChop | autoMine */
+/* Can things be bought? In the development build from the test store, in the iPhone app from Apple (03c_store.js sets appStore), nowhere else. owns(k): the test store keeps
+   what was bought in the farm, Apple's store knows it by itself */
+let appStore=null;const storeOn=()=>TEST_STORE||!!appStore,owns=k=>TEST_STORE?!!G.st.shop.own[k]:!!appStore&&appStore.has(k);
+/* the price to show; null = it can't be bought right now */const storePrice=id=>TEST_STORE?PRODUCTS[id].price:appStore&&appStore.price(id);
+/* are there rewarded ads? */const adsOn=()=>TEST_STORE;
+const ownSkip=()=>owns('adSkip')||!!devSt().adSkip,ownAuto=id=>owns(id)||!!devSt().packs;/* id: autoFish | autoChop | autoMine */
 /* Rob (Dec 23): every cast is reeled in by hand; only with auto-fishing bought does a species already caught land by itself */
 const fishLands=sp=>{const f=G.st.fish;return ownAuto('autoFish')&&f.tut>=2&&f.log[sp]>0};
-/* a decor piece of a paid cosmetic set can be placed once the set is owned */const setOwned=d=>!d.set||!!(G.st.shop.own[d.set]||devSt().packs);
-/* a pack (own: what it holds) is offered only while the player has none of it, so nobody pays twice */const packOpen=id=>!PRODUCTS[id].own.some(k=>G.st.shop.own[k]);
+/* a decor piece of a paid cosmetic set can be placed once the set is owned; where Apple sells it, what a farm code says about it counts for nothing */const setOwned=d=>!d.set||owns(d.set)||!!(!appStore&&G.st.shop.own[d.set]||devSt().packs);
+/* a pack (own: what it holds) is offered only while the player has none of it, so nobody pays twice */const packOpen=id=>!PRODUCTS[id].own.some(owns);
 function shopDaily(){const s=G.st.shop,k=dayKey();if(s.day===k)return false;s.day=k;s.ads=0;s.spd=0;if(G.st.smith)G.st.smith.bought=0;save();return true}
 /* Rob (Dec 17): rewarded speed-up finishes the item in the oven; the rest of the queue moves up by the same time [5/day is a guess] */
-const SPD_MAX=5,spdLeft=()=>{if(!TEST_STORE)return 0;shopDaily();return Math.max(0,SPD_MAX-(G.st.shop.spd||0))};
+const SPD_MAX=5,spdLeft=()=>{if(!adsOn())return 0;shopDaily();return Math.max(0,SPD_MAX-(G.st.shop.spd||0))};
 function prodSkip(b){const st=G.st;if(spdLeft()<=0)return false;if(b==='mill'){const m=st.mill;millSync();if(!m.q.length)return false;const rem=m.q[0]-now();m.q=m.q.map(e=>e-rem);millSync()}else{const k=st.kitch;kitchSync();if(!k.q.length)return false;const rem=k.q[0].e-now();k.q.forEach(x=>x.e-=rem);kitchSync()}st.shop.spd=(st.shop.spd||0)+1;save();return true}
 /* Bake Max (Rob): as many as wheat and free slots allow */
 function millMax(){const st=G.st,m=st.mill;millSync();return Math.max(0,Math.min(Math.floor((st.items.wheat||0)/FLOUR_WHEAT),millSlots()-m.q.length))}
@@ -1472,11 +1478,11 @@ function millMax(){const st=G.st,m=st.mill;millSync();return Math.max(0,Math.min
 const stamps=()=>G.st.shop.stamps||0,stampNext=()=>STAMP_DECO[G.st.shop.stampGot||0]||null;
 /* gold in the top bar: from a million on three digits, 1.49M, 14.9M, 149M, 1.49B (rounded down), as the full number does not fit */
 const goldStr=n=>{const f=(d,s)=>{const k=n<d*10?2:n<d*100?1:0,m=10**k;return(Math.floor(n/d*m)/m).toFixed(k)+s};return n<1e6?String(n):n<1e9?f(1e6,'M'):f(1e9,'B')};
-const adsLeft=()=>{if(!TEST_STORE)return 0;shopDaily();return Math.max(0,AD_ORDER_MAX-G.st.shop.ads)};
+const adsLeft=()=>{if(!adsOn())return 0;shopDaily();return Math.max(0,AD_ORDER_MAX-G.st.shop.ads)};
 /* false = refused (the pouch, when the day or week turned over while the store was open): nothing was given */
 function grantProduct(id){/*@dev*/if(id==='nails'){if(!actBuyPouch().ok)return false}else(PRODUCTS[id].own||[id]).forEach(k=>G.st.shop.own[k]=true);save();return true;/*@/dev*/return false}
 /* pouches left this week (shop.pw = {wk, n bought}); the week starts Monday midnight ET (day 0 = a Thursday) */
-const weekKey=()=>Math.floor((dayIdx()+3)/7),pouchesLeft=()=>{if(!TEST_STORE)return 0;const p=G.st.shop.pw;return POUCH_WEEK-(p&&p.wk===weekKey()?p.n:0)},nailAdLeft=()=>TEST_STORE&&G.st.shop.nailAd!==dayKey();
+const weekKey=()=>Math.floor((dayIdx()+3)/7),pouchesLeft=()=>{if(!storeOn())return 0;const p=G.st.shop.pw;return POUCH_WEEK-(p&&p.wk===weekKey()?p.n:0)},nailAdLeft=()=>adsOn()&&G.st.shop.nailAd!==dayKey();
 // ---- Blacksmith + Jam Kitchen helpers ----
 function freshSmith(){return{tools:{can:0,scythe:0,dibber:0},bought:0,intro:false}}
 const toolLv=k=>(G.st&&G.st.smith&&G.st.smith.tools[k])||0,toolV=k=>{const l=toolLv(k);return l?TOOLS_UP[k].v[l-1]:0};
@@ -1780,6 +1786,47 @@ const FarmSave=(()=>{
   return{write,load,open,replace,parse,list,tick,encode,decode,browse,warn,again,failing:()=>failed}})();
 /* the phone app's first launch hands over the farm from the old app */
 (()=>{try{const h=location.hash||'';if(!h.startsWith('#fjimport='))return;let raw='';try{raw=decodeURIComponent(h.slice(10))}catch(e){}history.replaceState(null,'',location.pathname+location.search);if(localStorage.getItem(KEY)===null&&FarmSave.parse(raw).farm)localStorage.setItem(KEY,raw)}catch(e){}})();
+
+/* ================= REAL PURCHASES (the iPhone app) =================
+   Only the app has Apple's store: the plugin @capgo/native-purchases (app/) talks to Apple and to nobody else. Without it appStore stays null: the website sells nothing,
+   and the development build sells from its test store (08d_store.js).
+   What the player owns comes from Apple and is remembered on the phone under PAID_KEY, not in the farm: Start over, another farm or somebody else's farm code neither
+   takes it away nor hands it out. The nail pouch is used up: it goes into the farm, once per receipt (actPaidPouch), and only then is Apple told that it was delivered.
+   Until then Apple hands the receipt over again at every start, so a closed app or a full phone loses nobody's money. */
+const PAID_KEY=KEY+'.paid',PAID_ID='com.everacre.game.';
+/* our names -> Apple's. Never change one after its first sale */
+const PAID_SKU={supporter:'supporter',adSkip:'adskip',helpers3:'helpers3',autoFish:'autofish',autoChop:'autochop',autoMine:'automine',cottage:'moonlitgarden',nails:'nails5'};
+function makeAppStore(P){
+  const bySku=Object.fromEntries(Object.entries(PAID_SKU).map(([k,s])=>[PAID_ID+s,k])),price={};let own={},loading=null,chain=Promise.resolve();
+  try{own=JSON.parse(localStorage.getItem(PAID_KEY))||{}}catch(e){}
+  const keep=()=>{try{const s=JSON.stringify(own);localStorage.setItem(PAID_KEY,s);return localStorage.getItem(PAID_KEY)===s}catch(e){return false}};
+  /* one receipt: give what was bought, make sure it is stored, then tell Apple. false = it stays open and comes back */
+  async function deliver(t){const id=t&&bySku[t.productIdentifier];if(!id||t.verificationError)return false;
+    if(t.revocationDate){if(id!=='nails'){delete own[id];keep()}}/* refunded */
+    else if(id==='nails'){if(!G.st)return false;actPaidPouch(String(t.transactionId));if(!save())return false}
+    else{own[id]=1;if(!keep())return false}
+    await P.finishTransaction({transactionId:String(t.transactionId)}).catch(()=>{});return true}
+  /* receipts are handled one after another */
+  const queue=f=>{const r=chain.then(f);chain=r.catch(()=>{});return r};
+  /* what Apple says is owned. Something remembered here goes only when Apple shows it as refunded: an answer that is empty (signed out, no connection) takes nothing away */
+  const sync=()=>queue(async()=>{const L=(await P.getPurchases({})).purchases||[],good={},bad={};L.forEach(t=>{const id=bySku[t.productIdentifier];if(id&&id!=='nails'&&!t.verificationError)(t.revocationDate?bad:good)[id]=1});
+    Object.keys(bad).forEach(k=>delete own[k]);Object.assign(own,good);keep();return Object.keys(good).length});
+  const open=()=>queue(async()=>{for(const t of(await P.getUnfinishedTransactions({})).transactions||[])await deliver(t)});
+  const redraw=()=>{const u=G.ui;if(u&&G.started&&u.sys.isActive())u.refreshHud()};
+  return{
+    /* own[k], or a pack that holds it */has:k=>!!own[k]||Object.keys(own).some(p=>PRODUCTS[p]&&(PRODUCTS[p].own||[]).includes(k)),
+    /* Apple's own price text, in the player's money; null = not known (yet), so it can't be bought */price:id=>price[id]||null,
+    /* prices; true = there is something new to show */
+    load(){if(loading)return loading;const ids=Object.keys(bySku);if(ids.every(s=>price[bySku[s]]))return Promise.resolve(false);
+      return loading=P.getProducts({productIdentifiers:ids,productType:'inapp'}).then(r=>{let n=0;(r.products||[]).forEach(p=>{const id=bySku[p.identifier];if(id&&p.priceString&&!price[id]){price[id]=p.priceString;n++}});return n>0},()=>false).finally(()=>{loading=null})},
+    /* 'ok', 'cancel' (closed Apple's sheet), 'wait' (a parent has to approve: it arrives by itself later) or 'fail' */
+    buy:id=>P.purchaseProduct({productIdentifier:PAID_ID+PAID_SKU[id],productType:'inapp',quantity:1,autoAcknowledgePurchases:false}).then(t=>queue(()=>deliver(t)).then(ok=>ok?'ok':'wait'),
+      e=>{const m=String(e&&e.message||e);return/cancel/i.test(m)?'cancel':/pending/i.test(m)?'wait':'fail'}),
+    /* 'ok' = something is owned, 'none', or 'fail' */
+    restore:()=>P.restorePurchases().then(open).then(sync).then(n=>{redraw();return n?'ok':'none'},()=>'fail'),
+    /* once the farm is loaded: receipts left open, what is owned, prices, and purchases that arrive while playing */
+    begin(){P.addListener('transactionUpdated',t=>queue(()=>deliver(t)).then(redraw,()=>{}));open().catch(()=>{}).then(sync).then(redraw,()=>{});this.load()}}}
+{const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.NativePurchases;if(!TEST_STORE&&P&&C.getPlatform&&C.getPlatform()==='ios')appStore=makeAppStore(P)}
 
 // ---- seasons + weather (round 3): shared by every player, seasons rotate every SEASON_DAYS ET days; rain waters crops [lengths/odds are guesses] ----
 const SEASONS=['spring','summer','fall','winter'],SEASON_NAMES=['Spring','Summer','Fall','Winter'],SEASON_DAYS=7,SEASON_FAST=.8,SEASON_UNLOCK=5;
@@ -2557,8 +2604,12 @@ function actUpgradeHome(){const st=G.st,nx=homeNext();if(!nx)return{ok:false,why
 function actBuyNail(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const n=st.shop.day!==dayKey()?0:st.smith.bought;if(n>=NAIL_DAY)return{ok:false,why:'today'};const cost=NAIL_PRICES[n];if(st.gold<cost)return{ok:false,why:'gold'};shopDaily();
   st.gold-=cost;st.nails++;st.smith.bought++;return{ok:true,gold:cost}}
 /* A paid pouch of nails, at most POUCH_WEEK a week, and only once the day's forged nails (gold) are all bought: paying never comes before playing. */
-function actBuyPouch(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};const left=pouchesLeft();if(left<=0)return{ok:false,why:'week'};if(st.shop.day!==dayKey()||st.smith.bought<NAIL_DAY)return{ok:false,why:'forged'};
+const pouchNo=()=>{const st=G.st;return st.level<SMITH_UNLOCK?'level':pouchesLeft()<=0?'week':st.shop.day!==dayKey()||st.smith.bought<NAIL_DAY?'forged':null};/* why no pouch can be bought now; null = it can */
+function actBuyPouch(){const st=G.st,why=pouchNo();if(why)return{ok:false,why};const left=pouchesLeft();
   st.shop.pw={wk:weekKey(),n:POUCH_WEEK-left+1};st.nails+=PRODUCTS.nails.n;return{ok:true,n:PRODUCTS.nails.n}}
+/* A pouch Apple has already taken the money for (receipt tx): always given, even when the week turned over meanwhile, and once per receipt. pouchNo() is asked before paying. */
+function actPaidPouch(tx){const st=G.st,s=st.shop,had=s.tx||[],wk=weekKey();if(!tx||had.includes(tx))return{ok:false,why:'had'};
+  s.tx=had.concat(tx).slice(-20);s.pw={wk,n:Math.min(POUCH_WEEK,(s.pw&&s.pw.wk===wk?s.pw.n:0)+1)};st.nails+=PRODUCTS.nails.n;return{ok:true,n:PRODUCTS.nails.n}}
 /* The nail for watching an ad, once a day. */
 function actNailAd(){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};if(!nailAdLeft())return{ok:false,why:'today'};st.shop.nailAd=dayKey();st.nails+=NAIL_AD;return{ok:true,n:NAIL_AD}}
 function actUpgradeTool(k){const st=G.st;if(st.level<SMITH_UNLOCK)return{ok:false,why:'level'};if(!TOOLS_UP[k])return{ok:false,why:'unknown'};const lv=toolLv(k),nx=TOOL_COST[lv];if(!nx)return{ok:false,why:'max'};
@@ -3935,29 +3986,19 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     const u=v=>this.u(v),W=this.W,H=this.H;this.blocking=true;const dim=this.add.rectangle(0,0,W,H,0x141010,.88).setOrigin(0).setDepth(200).setInteractive();dim.on('pointerdown',p=>p.__ui=p.downTime);
     const t=this.txt(W/2,H/2-u(24),'A short rewarded ad would play here.\n(Stub: no real ads in this prototype)',15,'#ffffff',{wrap:W-u(60)}).setDepth(201);const cd=this.txt(W/2,H/2+u(36),'3',26,'#f5c542',{num:true}).setDepth(201);
     let n=3;this.time.addEvent({delay:700,repeat:2,callback:()=>{n--;cd.setText(String(n));if(n===0){[dim,t,cd].forEach(o=>o.destroy());this.blocking=false;give()}}})/*@/dev*/}
-  /* Cast, Chop and Mine: x, y, w, h. Where there is no Auto button (the public build) a phone's row has no gap: the button reaches the edge */
-  mainBox(){const u=v=>this.u(v),W=this.W,l=W/2-u(75),r=TEST_STORE||W>u(480)?W/2+u(75):W-u(8);return[(l+r)/2,this.H-u(52),r-l,u(60)]}
+  /* Cast, Chop and Mine: x, y, w, h. Where there is no Auto button (nothing is sold) a phone's row has no gap: the button reaches the edge */
+  mainBox(){const u=v=>this.u(v),W=this.W,l=W/2-u(75),r=storeOn()||W>u(480)?W/2+u(75):W-u(8);return[(l+r)/2,this.H-u(52),r-l,u(60)]}
   /* the Auto button (bottom right) of the pond, woods and mine; on(): is it running now */
   autoButton(id,on,tap){const u=v=>this.u(v),b=this.button(this.W-u(52),this.H-u(52),u(88),u(56),{label:'Auto',size:15,onTap:tap}),k=this.img(u(32),-u(18),'lock',.45);b.add(k);
-    b.look=()=>{const r=on();k.setVisible(!ownAuto(id));b.bg.setTexture(r?'btnSel':'btn');b.label.setText(r?'Auto on':'Auto')};b.look();return b.setVisible(TEST_STORE)}
+    b.look=()=>{const r=on();k.setVisible(!ownAuto(id));b.bg.setTexture(r?'btnSel':'btn');b.label.setText(r?'Auto on':'Auto')};b.look();return b.setVisible(storeOn())}
   /* woods and mine: world.auto = helping now. It stops on leaving the screen, so coming back never starts it (Rob, Dec 21) */
-  autoTap(id,world){const n=PRODUCTS[id].name,set=(v,msg)=>{world.auto=v;this.toast(msg);this.refresh()};if(!ownAuto(id)){this.buyStub(id,()=>set(true,n+' is yours!'));return}set(!world.auto,n+(world.auto?' off.':' on.'))}
+  autoTap(id,world){const n=PRODUCTS[id].name,set=(v,msg)=>{world.auto=v;this.toast(msg);this.refresh()};if(!ownAuto(id)){this.openProduct(id,()=>set(true,n+' is yours!'));return}set(!world.auto,n+(world.auto?' off.':' on.'))}
   /* a tap that had to wait for the falling tree or breaking rock (leave, shop) runs once it is done */
   runFree(busy){if(busy||!this.whenFree)return;const f=this.whenFree;this.whenFree=null;if(!this.modal&&!this.blocking)f()}
   /* Rob (Dec 27): a bought helper is never slower than tapping: it swings the moment a tap would count (world.nextSwing), through the same call a tap makes;
      ready = the tree or rock can be hit, energy = there is enough for it */
   autoStep(id,world,ready,energy,swing){if(!world.auto||!ownAuto(id)||!ready||this.modal||this.blocking||this.leaving||world.time.now<world.nextSwing)return;
     if(energy())swing();else{world.auto=false;this.toast(PRODUCTS[id].name+' paused: out of energy.');this.refresh()}}
-  // stands in for the App Store / Google Play sheet. Test purchases only: nothing is charged
-  /* back: where closing it without buying goes (the Shop) */
-  buyStub(id,done,back){/*@dev*/const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc||'',12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),set=P.set,ph=set?u(184):u(58),h=ph+u(84)+(set?u(62):ds.height+u(84));/* as tall as its text needs */
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Test store',13,'#8a6a5a',{bold:true}));
-      if(set){/* a set shows its own pieces */const G8=8,rows=set.map(r=>r.map(k=>{const d=decoOf(k),t=this.textures.getFrame(d.sh,d.f);return{d,w:t.width,h:t.height}})),rw=r=>r.reduce((a,p)=>a+p.w+G8,-G8),rh=r=>Math.max(...r.map(p=>p.h)),H=rows.reduce((a,r)=>a+rh(r)+G8,-G8),s=Math.floor(Math.min(ph/H,(w-u(20))/Math.max(...rows.map(rw)))*2)/2||.5;
-        let y=-h/2+u(40)+(ph-H*s)/2;rows.forEach(r=>{let x=-rw(r)*s/2;y+=rh(r)*s;r.forEach(p=>{const X=x+p.w*s/2;c.add((p.d.an?setAnim(this,p.d,X,y):this.add.image(X,y,p.d.sh,p.d.f)).setOrigin(.5,1).setScale(s));x+=(p.w+G8)*s});y+=G8*s})}
-      else{c.add(this.slice(0,-h/2+u(74),u(64),u(58),'chip'));c.add(this.img(0,-h/2+u(74),P.ico,.9))}
-      c.add(this.txt(0,-h/2+u(66)+ph,P.name,19,'#4a2f22',{bold:true}));
-      ds.y=-h/2+u(84)+ph;c.add(ds);
-      const bb=this.button(0,h/2-u(36),u(150),u(44),{style:'btnG',pitch:1.2,onTap:()=>{this.closeModal(true);if(!grantProduct(id)){Snd.nope();back&&back();return}Snd.buy();Snd.chime();haptic(15);done&&done()}});this.payLab(bb,'Buy',P.price,null,u(150),'#24401a');c.add(bb)},{onClose:back,guard:true})/*@/dev*/}
   openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',N='#493126',SH=u(46),GH=u(44),G_=u(8),bh=u(10)+SH*4+G_+GH+(farm?G_*2+GH*2:0)+u(10);
     this.openPanel({title:'Settings',icon:'gear',bodyH:bh,footH:u(48),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),W=x1-x0;
       /*@dev*/{const z=this.add.zone(x0,b.y0-u(HDR_H/2),u(180),u(44)).setOrigin(0,.5).setInteractive();c.add(z);z.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}/*@/dev*/
@@ -4137,7 +4178,7 @@ class UI extends BaseUI{
     const nv=Object.values(this.basket).filter(c=>c.visible).length,bs=Math.min(this.u(60),(this.W-this.u(112))/Math.max(1,nv));let bx=this.u(10);Object.values(this.basket).forEach(c=>{if(c.visible){c.base=bs/this.u(60);if(!this.tweens.isTweening(c))c.setScale(c.base);c.x=bx;bx+=bs}});
     const kl=r=>(st.kitch.built&&learned(r))||st.items[r]>0;const hh=(st.deco||[]).some(o=>o.k==='beehive');const mv={wool:[!!(st.barn.sheep)||st.items.wool>0,st.items.wool||0],cloth:[st.items.cloth>0||(st.deco||[]).some(o=>o.k==='loom'),st.items.cloth||0],rug:[st.items.rug>0,st.items.rug||0],sweater:[st.items.sweater>0,st.items.sweater||0],truffle:[st.items.truffle>0||!!(st.lum.pig&&st.lum.pig.met),st.items.truffle||0],apple:[(st.deco||[]).some(o=>o.k==='tree_apple')||st.items.apple>0,st.items.apple||0],peach:[(st.deco||[]).some(o=>o.k==='tree_peach')||st.items.peach>0,st.items.peach||0],honey:[hh||st.items.honey>0,st.items.honey||0],honeycake:[(hh&&st.kitch.built)||st.items.honeycake>0,st.items.honeycake||0],milk:[st.barn.built||st.items.milk>0,st.items.milk||0],cheese:[(st.barn.built&&st.kitch.built)||st.items.cheese>0,st.items.cheese||0],butter:[(st.barn.built&&st.kitch.built)||st.items.butter>0,st.items.butter||0],stew:[kl('stew'),st.items.stew||0],pie:[kl('pie'),st.items.pie||0],egg:[st.coop.built||st.items.egg>0,st.items.egg||0],custard:[(st.kitch.built&&st.coop.built)||st.items.custard>0,st.items.custard||0],jam:[st.kitch.built||st.items.jam>0,st.items.jam],preserve:[st.kitch.built||st.items.preserve>0,st.items.preserve],bread:[st.mill.built||st.items.bread>0,st.items.bread],plank:[st.level>=CARP_UNLOCK||st.lum.planks>0,st.lum.planks],nail:[st.level>=CARP_UNLOCK||st.nails>0,st.nails]};
     bx=this.u(10);let my=this.u(112);const mx=this.W-this.u(60);Object.entries(this.mats).forEach(([k,c])=>{const [vis,n]=mv[k];c.setVisible(vis);c.mvVis=vis;if(!GOODS[k]||instant||c.shown==null||c.shown>n)c.shown=n;c.t.setText(String(GOODS[k]?c.shown:n));if(vis){c.base=1;if(!this.tweens.isTweening(c))c.setScale(1);if(bx+this.u(56)>mx){bx=this.u(10);my+=this.u(34)}c.x=bx;c.y=my;bx+=this.u(60)}}); /* wrap chips onto another row on narrow phones */
-    this.fishLock.setVisible(st.level<FISH_UNLOCK);this.lumLock.setVisible(!lumOpen());this.mineLock.setVisible(!mineOpen());/* can = unlocked: layoutBar shows it when its button is tapped */this.fishBtn.can=this.lumBtn.can=this.mineBtn.can=true;this.shopBtn.can=TEST_STORE;this.frBtn.can=st.level>=FR_UNLOCK;if(this.achDot)this.achDot.setVisible(st.tut>=99&&(achClaimable()>0||ribReady().length>0));if(this.seaChip){const vis=st.tut>=99&&st.level>=SEASON_UNLOCK,wx=weather(),[ik,isc]=this.seaKey(wx);this.seaChip.setVisible(vis);const I=ICON[ik];if(I)this.seaIc.setTexture(I[0],I[1]).setScale(this.crispSc(G.P*ICON_PX/64));else this.seaIc.setTexture(ik).setScale(G.P*isc);this.seaTxt.setText(festOn()?'Festival!':SEASON_NAMES[seasonIdx()]);if(festOn())this.seaIc.setTexture('fui9',0).setScale(this.crispSc(G.P*ICON_PX/64))}this.topLay();this.garland();/* Rob (Dec 18): Build mode arrives with the Mill and is taught by the Mill tutorial; it opens from the Book */this.bookLock.setVisible(!(st.level>=MILL_UNLOCK||(st.deco||[]).length>0||bBuilt('mill')||bBuilt('kitch')));this.calBtn.can=st.level>=LOGIN_UNLOCK;this.calDot.setVisible(loginReady());
+    this.fishLock.setVisible(st.level<FISH_UNLOCK);this.lumLock.setVisible(!lumOpen());this.mineLock.setVisible(!mineOpen());/* can = unlocked: layoutBar shows it when its button is tapped */this.fishBtn.can=this.lumBtn.can=this.mineBtn.can=true;this.shopBtn.can=storeOn()||adsOn();this.frBtn.can=st.level>=FR_UNLOCK;if(this.achDot)this.achDot.setVisible(st.tut>=99&&(achClaimable()>0||ribReady().length>0));if(this.seaChip){const vis=st.tut>=99&&st.level>=SEASON_UNLOCK,wx=weather(),[ik,isc]=this.seaKey(wx);this.seaChip.setVisible(vis);const I=ICON[ik];if(I)this.seaIc.setTexture(I[0],I[1]).setScale(this.crispSc(G.P*ICON_PX/64));else this.seaIc.setTexture(ik).setScale(G.P*isc);this.seaTxt.setText(festOn()?'Festival!':SEASON_NAMES[seasonIdx()]);if(festOn())this.seaIc.setTexture('fui9',0).setScale(this.crispSc(G.P*ICON_PX/64))}this.topLay();this.garland();/* Rob (Dec 18): Build mode arrives with the Mill and is taught by the Mill tutorial; it opens from the Book */this.bookLock.setVisible(!(st.level>=MILL_UNLOCK||(st.deco||[]).length>0||bBuilt('mill')||bBuilt('kitch')));this.calBtn.can=st.level>=LOGIN_UNLOCK;this.calDot.setVisible(loginReady());
     this.layoutBar()}
   updateBag(){const st=G.st;if(!this.bagBtn)return;const I=ICON['seed_'+G.seed];if(I)this.bagSeed.setTexture(I[0],I[1]).setScale(G.P*.32/2);else this.bagSeed.setTexture('seed_'+G.seed).setScale(G.P*.32);this.bagBtn.bg.setTexture(this.bagOpen||(st.tut<99&&G.tool==='dibber')?'btnSel':'btn');this.bagBtn.setVisible(!G.deco&&!this.book)}
   /* ---- the top bar: level, XP, season, gold, settings, side by side with one gap between them. The gold box is as wide as its number, the XP box takes what is left, and the season's name shows only
@@ -4482,7 +4523,7 @@ class UI extends BaseUI{
   /* FJ-005: remember the view so leaving Build mode puts the farm back where it was */
   camKeep(){const fc=G.farm&&G.farm.cameras.main;this.camSave=fc?{x:fc.midPoint.x,y:fc.midPoint.y,z:fc.zoom}:null}
   /* everything the Build list can show, by tab. Built buildings are left out (Rob); chain buildings stay hidden until their item is made */
-  catKeys(){const st=G.st,own=st.festOwn||{};return BLDS.map(x=>x.k).concat(/* the farmhouse, bin, town pieces: only while they wait to be placed again */Object.keys(st.away||{}).filter(k=>!BLDS.some(b=>b.k===k)),DECO.filter(d=>d.lm?/* landmarks start at the Mayor's: here only one in hand or in storage */storedN(d.k)>0||!!G.deco&&G.deco.k===d.k:setOwned(d)?!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k):/* a set not owned yet is one card, its first piece, while there is a store to buy it in */TEST_STORE&&DECO.find(x=>x.set===d.set)===d).map(d=>d.k),waitN('plot')>0?['plot']:[]).filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))})}
+  catKeys(){const st=G.st,own=st.festOwn||{};return BLDS.map(x=>x.k).concat(/* the farmhouse, bin, town pieces: only while they wait to be placed again */Object.keys(st.away||{}).filter(k=>!BLDS.some(b=>b.k===k)),DECO.filter(d=>d.lm?/* landmarks start at the Mayor's: here only one in hand or in storage */storedN(d.k)>0||!!G.deco&&G.deco.k===d.k:setOwned(d)?!d.fest||own[d.k]>0||st.deco.some(o=>o.k===d.k):/* a set not owned yet is one card, its first piece, while there is a store to buy it in */storeOn()&&DECO.find(x=>x.set===d.set)===d).map(d=>d.k),waitN('plot')>0?['plot']:[]).filter(k=>{const it=bItem(k);return chainOpen(k)&&(!bOwned(it)||(it.d&&it.d.fest))})}
   bNew(k){const it=bItem(k);/* paid pieces never ask for attention */return !it.svc&&!it.own&&!(it.d&&(it.d.set||it.d.lm))&&it.lv<=G.st.level&&!G.st.seenB[k]&&!bOwned(it)}
   /* price of a Build item in one line: FREE, how many are left, or gold (and planks). A cost that can't be paid is red. Read .width; left end at x */
   bPrice(it,x,y,col,bad){const st=G.st,u=v=>this.u(v),d=it.d,c=this.add.container(x,y),n=it.own||(d&&(d.fest||d.plot))?waitN(it.k):null;let w=0;const add=(o,g)=>{const q=o.__nt?o.width:o.displayWidth;o.x=w+(o.__nt?0:q/2);w+=q+g;c.add(o)};
@@ -4507,11 +4548,11 @@ class UI extends BaseUI{
     /* everything that must be placed goes back to where it stood, in one tap */if(pb){const b=this.putB=this.button(pw/2,h/2,pw,h,{style:'btnP',pitch:1.2,onTap:()=>{if(!this.modal&&G.deco&&this.sameSpot('putback'))this.putBack()}});b.add([this.img(0,-u(14),'icPutBack',1),this.txt(0,u(18),'Put back',14,'#193d21',{bold:true})]);b.span=[0,pw];L.add(b);x=pw+g}
     list.forEach((k,i)=>{const it=bItem(k),w=ws[i],lk=it.lv>st.level,none=it.d&&it.d.fest&&!((st.festOwn||{})[k]>0),set=it.d&&!setOwned(it.d),N='#493126',b=this.button(x+w/2,h/2,w,h,{style:D.k===k?'card2Sel':'card2',pitch:1.15,onTap:()=>{if(this.modal||!G.deco||!this.sameSpot('card'+k))return;
           if(lk){/* the card already shows the lock and the level: shake it */Snd.nope();if(!b.shake){b.shake=1;this.tweens.add({targets:b.lockC,x:u(4),duration:50,yoyo:true,repeat:2,onComplete:()=>{b.shake=0;b.lockC.x=0}})}return}if(D.k===k){this.decoIdle();return}
-          if(set){const P=PRODUCTS[it.d.set];this.buyStub(it.d.set,()=>{this.closeModal(true);this.refreshHud();this.decoIdle();this.toast(P.name+' is yours!')},()=>{this.closeModal(true);this.decoIdle()});return}
+          if(set){const P=PRODUCTS[it.d.set];this.openProduct(it.d.set,()=>{this.closeModal(true);this.refreshHud();this.decoIdle();this.toast(P.name+' is yours!')},()=>{this.closeModal(true);this.decoIdle()});return}
           if(none){Snd.nope();this.toast('None left.');return}if(st.gold<it.cost){Snd.nope();this.toast('Not enough gold.');return}this.decoPick(k)}}),ic=this.bIcon(k,0,-u(19));
       b.itemKey=k;b.tutKey='any';b.span=[x,x+w];b.ok=!lk&&!set&&!none&&st.gold>=it.cost;b.add(ic);/* a planted plot shows what grows on the next one */if(k==='plot'){const p=bagOrder()[0];if(p&&p.crop)b.add(this.img(u(15),-u(12),'item_'+p.crop,.4))}b.add(this.txt(0,u(6),cardName(k),14,lk?'#695643':N));if(lk)ic.setAlpha(.45);
       if(lk){const t=this.ntxt(0,u(24),'Lv '+it.lv,14,'#644b32',{ox:0}),li=this.img(0,u(24),'lock',.3),tw=li.displayWidth+u(5)+t.width;li.x=-tw/2+li.displayWidth/2;t.x=tw/2-t.width;b.lockC=this.add.container(0,0,[li,t]);b.add(b.lockC)}
-      else if(set)b.add(this.txt(0,u(24),PRODUCTS[it.d.set].price,14,N,{num:true}));else{const p=this.bPrice(it,0,u(24),'#4a3725','#9b432f');p.x=-p.width/2;b.add(p)}
+      else if(set)b.add(this.txt(0,u(24),storePrice(it.d.set)||'...',14,N,{num:true}));else{const p=this.bPrice(it,0,u(24),'#4a3725','#9b432f');p.x=-p.width/2;b.add(p)}
       if(this.bNew(k))b.add(this.add.circle(w/2-u(10),-h/2+u(10),u(5),0xe8524a).setStrokeStyle(u(1.5),0xffffff));
       L.add(b);this.decoCells[k]=b;x+=w+g});
     L.to(at[D.tab]||0);const gk=st.gd&&st.gd.id.slice(0,2)==='b_'?st.gd.id.slice(2):null,f=this.decoCells[D.k]||(this.trayG!==gk+D.tab?this.decoCells[gk]:null);this.trayG=gk+D.tab;if(f)L.show(...f.span);
@@ -4981,16 +5022,16 @@ class UI extends BaseUI{
     this.showTutText('Greta\'s forge: nails and better tools!');this.iconsAt(FORGE_X,FORGE_Y-62,['inails','can','scythe','dibber']);this.pointerTarget=()=>this.modal?null:G.farm.toScreen(FORGE_X,FORGE_Y-34)}
   openSmith(tab='nails'){gEv('smith',this);const st=G.st,u=v=>this.u(v);if(st.level<SMITH_UNLOCK)return;shopDaily();if(this.guideShown==='smith'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     const N='#493126',B='#695643',G2='#193d21',GR='#38642e',RD='#9b432f',GH=u(44),G_=u(6),RN=u(66),RT=u(108),ks=Object.keys(TOOLS_UP),H=ks.length*(RT+G_)-G_;
-    this.openPanel({title:SMITH_NAME,icon:'inails',bodyH:u(12)+u(WHO_H)+G_+GH+u(8)+H+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_,y0=yt+GH+u(8),fits=tab==='nails'||y0+H<=b.y1-u(7),r1=fits?x1:x1-u(8),bw=u(92),bx=r1-u(8)-bw/2,tx=x0+u(56),L=this.panelList(c,b,y0,b.y1-u(8),tab==='nails'?TEST_STORE?RN*3+G_*2:RN:H);
+    this.openPanel({title:SMITH_NAME,icon:'inails',bodyH:u(12)+u(WHO_H)+G_+GH+u(8)+H+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),yt=b.y0+u(12)+u(WHO_H)+G_,y0=yt+GH+u(8),fits=tab==='nails'||y0+H<=b.y1-u(7),r1=fits?x1:x1-u(8),bw=u(92),bx=r1-u(8)-bw/2,tx=x0+u(56),L=this.panelList(c,b,y0,b.y1-u(8),tab==='nails'?(RN+G_)*(1+storeOn()+adsOn())-G_:H);
       /* what you have to spend */let hx=this.whoStrip(c,x0,x1,b.y0+u(12),'greta');[['iplank',st.lum.planks],['inails',st.nails]].forEach(([k,n])=>{const i=this.img(0,b.y0+u(12)+u(WHO_H/2),k,1),t=this.txt(0,i.y,String(n),16,N,{ox:0,num:true});i.x=hx+i.displayWidth/2;t.x=i.x+i.displayWidth/2+u(6);hx=t.x+t.width+u(20);c.add([i,t])});
       this.tabRow(c,b,yt+GH/2,[['nails','Nails'],['tools','Tools']]/* Rob: Nails first */,tab,k=>this.smithTab(k));
       const row=(cy,h,ic,name,s)=>{L.add([this.slice((x0+r1)/2,cy,r1-x0,h,'card2'),ic,this.fitW(this.ntxt(tx,cy-(s?u(12):0),name,16,N,{ox:0}),bx-bw/2-u(6)-tx)]);if(s)L.add(this.ntxt(tx,cy+u(12),s,14,B,{ox:0}))};
       if(tab==='nails'){const left=nailsLeft(),price=nailPrice(),on=left>0&&st.gold>=price;row(RN/2,RN,this.img(x0+u(30),RN/2,'inails',1),'Forged nail',`${left} of ${NAIL_DAY} left today`);
         const q=this.button(bx,RN/2,bw,GH,{style:on?'btnP':'btnD',pitch:1.15,onTap:()=>{if(this.modal===c)this.buyNailGold()}});if(left)this.payLab(q,'',null,price,bw,on?G2:'#807765');else q.add(this.txt(0,-u(1),'Sold out',14,'#807765'));q.enabled=on;L.add(q);
-        if(!TEST_STORE)return;/* the pouch (test store) and the daily ad nail live only here */const two=(i,ic,name,s,on,lb,o,tap)=>{const y=RN*(i+.5)+G_*i,q=this.button(bx,y,bw,GH,{label:o.num?null:lb,size:14,style:on?o.sty:'btnD',color:on?o.col:'#807765',pitch:1.15,onTap:()=>{if(this.modal===c&&this.sameSpot('nail:'+i))tap()}});row(y,RN,this.img(x0+u(30),y,ic,1),name,s);if(o.num)q.add(this.txt(0,-u(1),lb,16,on?o.col:'#807765',{num:true}));q.enabled=on;L.add(q)};
+        /* the paid pouch and the daily ad nail live only here */const two=(i,ic,name,s,on,lb,o,tap)=>{const y=RN*(i+.5)+G_*i,q=this.button(bx,y,bw,GH,{label:o.num?null:lb,size:14,style:on?o.sty:'btnD',color:on?o.col:'#807765',pitch:1.15,onTap:()=>{if(this.modal===c&&this.sameSpot('nail:'+i))tap()}});row(y,RN,this.img(x0+u(30),y,ic,1),name,s);if(o.num)q.add(this.txt(0,-u(1),lb,16,on?o.col:'#807765',{num:true}));q.enabled=on;L.add(q)};
         const P=PRODUCTS.nails,pl=pouchesLeft(),got=n=>{save();this.refreshHud();this.closeModal(true);this.openSmith('nails');this.toast(`+${n} ${n===1?'nail':'nails'}!`)};
-        two(1,'nails_bundle',`Pouch of ${P.n} nails`,pl>0&&left?`${left} forged ${left===1?'nail':'nails'} left`:`${pl} of ${POUCH_WEEK} left this week`,pl>0&&!left,pl>0?P.price:'Sold out',{sty:'btnA',col:'#4a3324',num:pl>0},()=>this.buyStub('nails',()=>got(P.n),()=>{this.closeModal(true);this.openSmith('nails')}));
-        const ad=nailAdLeft();two(2,'inails','Free nail',ad?'1 left today':'Come back tomorrow',ad,ad?(ownSkip()?'Claim':'Watch ad'):'Used',{sty:'btnAd',col:'#214b48'},()=>this.watchAd(()=>{const z=actNailAd();if(!z.ok)return;Snd.chime();haptic(10);got(z.n)}))}
+        const pp=storePrice('nails');if(storeOn())two(1,'nails_bundle',`Pouch of ${P.n} nails`,pl>0&&left?`${left} forged ${left===1?'nail':'nails'} left`:`${pl} of ${POUCH_WEEK} left this week`,pl>0&&!left&&!!pp,pl>0?pp||'...':'Sold out',{sty:'btnA',col:'#4a3324',num:pl>0},()=>this.openProduct('nails',()=>got(P.n),()=>{this.closeModal(true);this.openSmith('nails')}));
+        const ad=nailAdLeft();if(adsOn())two(1+storeOn(),'inails','Free nail',ad?'1 left today':'Come back tomorrow',ad,ad?(ownSkip()?'Claim':'Watch ad'):'Used',{sty:'btnAd',col:'#214b48'},()=>this.watchAd(()=>{const z=actNailAd();if(!z.ok)return;Snd.chime();haptic(10);got(z.n)}))}
       else ks.forEach((k,i)=>{const cy=i*(RT+G_)+RT/2,T_=TOOLS_UP[k],lv=toolLv(k),nx=TOOL_COST[lv],ic=lv?this.add.image(x0+u(30),cy,'tools6',toolFrame(k)).setScale(this.crispSc(G.P*ICON_PX/64)):this.img(x0+u(30),cy,T_.icon,1);
           L.add([this.slice((x0+r1)/2,cy,r1-x0,RT,'card2'),ic,this.txt(tx,cy-u(nx?37:28),toolName(k),16,N,{ox:0})]);if(!nx){L.add([...this.twoLine(tx,cy+u(8),T_.eff(T_.v[lv-1]),14,GR,bx-bw/2-u(6)-tx),this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Max',14,GR)]);return}
           L.add(this.fitW(this.ntxt(tx,cy-u(14),`${TOOL_TIERS[lv+1]}: ${T_.eff(T_.v[lv])}`,14,B,{ox:0}),r1-u(8)-tx));const cs=[['coin',nx.gold,st.gold],['iplank',nx.planks,st.lum.planks],['inails',nx.nails,st.nails]].filter(x=>x[1]>0);let cx=tx;
@@ -5030,24 +5071,6 @@ class UI extends BaseUI{
           const q=this.button(x1-u(8)-bw/2,y,bw,u(44),{label:I.full?'Full':'Cook',style:I.can?'btnP':'btnD',size:16,color:I.can?'#193d21':'#807765',pitch:1.2,onTap:()=>{if(this.modal!==c)return;const ok=e.b==='mill'?millAdd():e.b==='cream'?(creamObj()&&actWsMake(creamObj(),e.r).ok):e.b==='bake'?(bakeryObj()&&actWsMake(bakeryObj(),e.r).ok):actCook(e.r).ok;if(ok&&(e.b==='cream'||e.b==='bake'))G.farm.refreshHives();if(ok&&e.b==='bake'&&e.r==='bread')gEv('bakeStart',this);if(!ok){Snd.nope();return}Snd.plant(1);if(e.b==='mill')this.guideEvent('baked');this.refreshHud();if(G.farm.kitchFx)G.farm.kitchFx();this.toast(`${I.name} is cooking in the ${I.bld}!`);draw()}});q.enabled=I.can;L.add(q)});L.refresh()};
       draw();if(at)L.to(at*(RH+G_))}});
     /* recipes known, in the title bar */if(c0)c0.add(this.ntxt(c0.mw/2-u(62),-c0.mh/2+u(HDR_H/2)-u(1),`${BOOK.filter(e=>bookInfo(e).known).length}/${n}`,16,'#ffecc4',{ox:1}))}
-  // ---------- shop: every ad and purchase lives here or on a small opt-in button ----------
-  /* Shop (menu redesign): Daily boosts (opt-in ads) and Upgrades (test store). sw: redrawn in place. The tab lasts until the game is closed */
-  openShop(sw){/*@dev*/const st=G.st,u=v=>this.u(v);if(st.tut<99){this.toast('The shop opens after the tutorial.');return}shopDaily();fishDaily();lumDaily();const tab=this.shopTab||'day',own=st.shop.own,N='#493126';let c0=null;
-    const re=()=>{this.refreshHud();this.closeModal(true);this.still(()=>this.openShop(true))},back=()=>{this.closeModal(true);this.openShop()},adS=ownSkip()?'Claim':'Watch ad',day=[],up=[];
-    {const v=G.farm&&G.farm.vil,go=adsLeft()>0&&st.order&&v&&v.ready;day.push({ico:'ui_bonus_gold',t:'Double order gold',s:`${adsLeft()} of ${AD_ORDER_MAX} left today`,b:go?'Order':null,sty:'btnN',on:true,fn:()=>{this.closeModal(true);this.onVillagerTap()}})}
-    const boost=(ico,t,cur,max,used,give,msg)=>day.push({ico,t,s:`${Math.floor(cur)}/${max} now`,b:used?'Used':cur>=max?'Full':adS,sty:'btnAd',on:!used&&cur<max,fn:()=>this.watchAd(()=>{give();save();Snd.chime();Snd.coin();this.toast(msg);if(this.modal===c0)re();else this.refreshHud()})});
-    if(st.level>=FISH_UNLOCK){const f=st.fish;boost('ui_refill_fish',`Fishing stamina +${AD_STA}`,fishSta(),fishMax(),f.adUsed,()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true},`+${AD_STA} fishing stamina!`)}
-    if(st.level>=LUM_UNLOCK){const l=st.lum;boost('ui_refill_lumber',`Chopping energy +${AD_EN}`,lumEn(),EN_MAX,l.adUsed,()=>{lumEn();l.en=Math.min(EN_MAX,l.en+AD_EN);l.adUsed=true},`+${AD_EN} chopping energy!`)}
-    const sell=(id,s,msg)=>up.push({ico:PRODUCTS[id].ico,t:PRODUCTS[id].name,s,own:!!own[id],b:PRODUCTS[id].price,num:true,sty:'btnA',on:true,fn:()=>this.buyStub(id,()=>{this.refreshHud();this.openShop();this.toast(msg)},back)});
-    if(packOpen('supporter'))sell('supporter','Ad-skip and all helpers','Thank you! Ad-skip and all helpers are yours.');sell('adSkip','No more ads','Ad-skip is yours! No more ads.');
-    if(packOpen('helpers3'))sell('helpers3','Fish, chop and mine','All three helpers are yours!');
-    [['autoFish',FISH_UNLOCK,'At the pond'],['autoChop',LUM_UNLOCK,'In the woods'],['autoMine',MINE_UNLOCK,'In the mine']].forEach(([id,l,s])=>{if(st.level>=l)sell(id,s,PRODUCTS[id].name+' is yours!')});
-    const rows=tab==='day'?day:up,RH=u(66),RG=u(6),listH=n=>n*(RH+RG)-RG;
-    c0=this.openPanel({title:'Shop',icon:'icShop',bodyH:u(66)+listH(Math.max(day.length,up.length))+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),y0=b.y0+u(66),bw=u(92),L=this.panelList(c,b,y0,b.y1-u(8),listH(rows.length));
-      this.tabRow(c,b,b.y0+u(34),[['day','Daily boosts'],['up','Upgrades']],tab,k=>{this.shopTab=k;this.closeModal(true);this.still(()=>this.openShop(true))});
-      rows.forEach((r,i)=>{const cy=i*(RH+RG)+RH/2,tx=x0+u(56),row=this.add.container(0,cy),mw=x1-u(8)-bw-u(6)-tx;row.add([this.slice(0,0,x1-x0,RH,'card2'),this.img(x0+u(30),0,r.ico,1),this.fitW(this.ntxt(tx,r.s?-u(12):0,r.t,16,N,{ox:0}),mw)]);if(r.s)row.add(this.fitW(this.ntxt(tx,u(12),r.s,14,'#695643',{ox:0}),mw));L.add(row);const bx=x1-u(8)-bw/2;
-        if(r.own){row.add([this.img(bx,-u(8),'recOk',.4),this.txt(bx,u(15),'Owned',14,'#38642e')]);return}if(!r.b)return;
-        const q=this.button(bx,cy,bw,u(44),{label:r.num?null:r.b,size:14,style:r.on?r.sty:'btnD',color:!r.on?'#807765':r.sty==='btnAd'?'#214b48':N,pitch:1.15,onTap:()=>{if(r.on&&this.modal===c&&this.sameSpot('shop:'+r.t))r.fn()}});if(r.num)q.add(this.txt(0,-u(1),r.b,16,'#4a3324',{num:true}));q.enabled=r.on;L.add(q)});L.refresh()}})/*@/dev*/}
 /*@dev*/  devShop(){const st=G.st,u=v=>this.u(v),w=Math.min(this.W-u(16),u(340));const lab=(n,v)=>`${n}: ${v?'ON':'OFF'}`;
     const items=[[()=>lab('Own Ad-skip',st.shop.own.adSkip),b=>{st.shop.own.adSkip=!st.shop.own.adSkip;save();b.label.setText(lab('Own Ad-skip',st.shop.own.adSkip))}],
       ...['autoFish','autoChop','autoMine'].map(k=>[()=>lab('Own '+PRODUCTS[k].name,st.shop.own[k]),b=>{st.shop.own[k]=!st.shop.own[k];save();b.label.setText(lab('Own '+PRODUCTS[k].name,st.shop.own[k]))}]),
@@ -5354,6 +5377,106 @@ Object.assign(UI.prototype,{
     /* the villager may still be on the way in */if(o.id==='order')return()=>{let n=0;const f=()=>{if(this.modal||!st.order)return;if(F.vil&&F.vil.ready)this.onVillagerTap();else if(n++<30)this.time.delayedCall(300,f)};f()};
     if(o.id==='next'){const g=goalNext();return g&&this.goalGo(g)||(()=>{})}return go(o.id)}
 });
+
+/* ================= THE SHOP =================
+   Every ad and every purchase lives here or on a small button the player taps; nothing ever opens by itself. Two tabs: Daily boosts (ads) and Packs (real money); a tab without
+   anything behind it is left out. A card opens the product's own page: pictures of everything that is in it, what it does, the price. Only the Buy button there pays.
+   What is sold: PRODUCTS (00_config.js). Real purchases: 03c_store.js. */
+/* pictures of the products, drawn from the game's own art into one texture per size. The helpers show the player's own farmer. W x H in art pixels; f = which of the two frames */
+const SHOP_PIC={
+  autoFish(d,W,H,f){const x=W>150?-62:-84,y=H-58;d.fill(0,0,W,H,'#50accd');for(let i=0;i<Math.ceil(W/64)+1;i++)for(let j=0;j<H/40;j++)d.rect(i*64+(j%2)*30+f*3-10,j*38+10,14,2,'#8fd0e4');
+    if(W>150)d.art('flily',2,W-36,H-30);for(let i=0;i<4;i++)d.art('fdock',i<3?1:2,x+i*32,y+6);d.art('ffarmer',0,x+60,y-16);
+    const bx=Math.min(x+190,W-16),by=y+38+f;d.line(x+144,y+19,(x+144+bx)/2,y+42,bx,by-4,'#fffaf0');d.art('fbob',f,bx-8,by-8);d.art('fish_koi',null,W-40,y+(f?5:7))},
+  autoChop(d,W,H,f){const nr=W<100,x=W>150?W/2-88:nr?-28:W/2-72,g=H-10;d.tile('forestGround',W,H,20,250);if(W>150){d.art('lbg',0,2,g-118);d.art('lbg',1,W-66,g-116)}d.shade(x+(nr?84:92),g,24,6);d.shade(x+50,g,11,4);
+    d.art('ltree',f?4:0,x+(nr?52:60),g-80);d.art('lfarmer',f?3:1,x,g-78);if(f)d.art('lchips',0,x+88,g-30)},
+  autoMine(d,W,H,f){const nr=W<100,x=W>150?W/2-88:nr?-28:W/2-72,g=H-10,b=Math.round(H*.45);for(let i=0;i<W;i+=32){for(let y=b-32;y>-32;y-=32)d.art('minebg22',3,i,y,2);for(let y=b;y<H;y+=32)d.art('minebg22',(i/32+y)%5===0?1:0,i,y,2)}d.fill(0,b,W,3,'#241a24');
+    if(W>150)d.art('orerock22',11,W-52,g-66);d.shade(x+(nr?102:112),g,26,6);d.shade(x+50,g,11,4);d.art('orerock22',f?17:16,x+(nr?70:82)+f,g-58);d.art('fmine22',f?3:1,x,g-78)},
+  /* the set as it could stand on a farm */
+  cottage(d,W,H,f){const c=W/2,g=H-8,e=Math.min(160,c-22)/* the outer two stay inside a narrow picture */;d.tile('grass',W,H,0,120);[[-34,-3],[-61,4],[60,3],[88,-3]].forEach(([x,y])=>d.art('moonstone_stepping_path',0,c+x-16,g-26+y));
+    d.shade(c-112,g-30,28,6);d.art('wisteria_arch',0,c-144,g-108);d.shade(c+112,g-34,27,6);d.art('moonlit_bench',0,c+80,g-80);d.art('koi35',f*4,c-56,g-118);
+    d.shade(c-e,g-2,13,5);d.art('flowering_miniature_tree',0,c-e-24,g-56);d.shade(c+e,g-2,13,4);d.art('lantern_pillar',0,c+e-16,g-48);d.shade(c-86,g+1,13,4);d.art('wisteria_flower_bowl',0,c-102,g-38);d.shade(c+112,g+1,13,4);d.art('wisteria_flower_bowl',0,c+96,g-38)},
+  adSkip(d,W,H){d.fill(0,0,W,H,'#e3c48d');for(let i=-H;i<W;i+=24)d.slant(i,H,12,'#dbb87c');d.art('shopui',1,W/2-32,H/2-32,2)}};
+/* painted again each time, as the farmer's clothes or the season's grass may have changed; never removed, as a closing panel still shows it */
+function shopPic(sc,id,W,H){const T=sc.textures,key='shopPic_'+id+W+'x'+H,had=T.exists(key),t=had?T.get(key):T.createCanvas(key,W*2+2,H),x=t.getContext();x.imageSmoothingEnabled=false;
+  [0,1].forEach(f=>{x.save();x.translate(f*(W+2),0);x.beginPath();x.rect(0,0,W,H);x.clip();
+    const src=(k,n)=>{const F=T.exists(k)&&T.getFrame(k,n==null?undefined:n);return F?[F.source.image,F.cutX,F.cutY,F.cutWidth,F.cutHeight,F.x,F.y]:null};
+    SHOP_PIC[id]({fill(a,b,w,h,c){x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),w,h)},rect(...a){this.fill(...a)},
+      art(k,n,a,b,s=1){const F=src(k,n);if(F)x.drawImage(F[0],F[1],F[2],F[3],F[4],Math.round(a)+F[5]*s,Math.round(b)+F[6]*s,F[3]*s,F[4]*s)},
+      /* a ground drawn at the farm's size: two art pixels each */tile(k,w,h,sx,sy){const F=src(k);if(F)x.drawImage(F[0],sx,sy,Math.ceil(w/2),Math.ceil(h/2),0,0,Math.ceil(w/2)*2,Math.ceil(h/2)*2)},
+      shade(a,b,rx,ry){x.fillStyle='rgba(20,16,20,.24)';x.beginPath();x.ellipse(a,b,rx,ry,0,0,7);x.fill()},line(a,b,c,e,g,h,col){x.strokeStyle=col;x.lineWidth=1;x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(c,e,g,h);x.stroke()},
+      slant(a,h,w,col){x.fillStyle=col;x.beginPath();x.moveTo(a,h);x.lineTo(a+h,0);x.lineTo(a+h+w,0);x.lineTo(a+w,h);x.fill()}},W,H,f);x.restore();if(!had)t.add(f,0,f*(W+2),0,W,H)});
+  t.refresh();return key}
+/* what a product's page lists under its picture: [icon, words, small words on the right] */
+const HELPER_AT={autoFish:()=>FISH_UNLOCK,autoChop:()=>LUM_UNLOCK,autoMine:()=>MINE_UNLOCK};
+const SHOP_FACTS={
+  adSkip:()=>[['ui_bonus_gold','Double order gold',AD_ORDER_MAX+' a day'],['ui_refill_fish','Energy refills','1 a day each'],['icPlay','Finish a batch now',SPD_MAX+' a day'],['inails','Free nail',NAIL_AD+' a day']],
+  autoFish:()=>[['fish_perch','Lands common and rare fish'],['fish_sun_koi','Epic and legendary need you'],['ui_refill_fish','Same stamina as by hand']],
+  autoChop:()=>[['ilog','Chops while you are in the woods'],['ui_refill_lumber','Same energy, logs and planks']],
+  autoMine:()=>[['ore_iron','Mines while you are in the mine'],['hudPick','Same energy, ore and gems']],
+  nails:()=>[['icBuild','For buildings and tools'],['icCal',`At most ${POUCH_WEEK} pouches a week`]]};
+const SHOP_SUB={supporter:'Ad-skip and all helpers',adSkip:'No more ads',helpers3:'Fish, chop and mine',autoFish:'At the pond',autoChop:'In the woods',autoMine:'In the mine',cottage:'7 garden pieces'};
+Object.assign(BaseUI.prototype,{
+  /* a product's picture in a frame, x..x+w and y..y+h of the panel. big: larger pixels. move: the two frames take turns */
+  shopImg(id,x,y,w,h,big,move){const z=Math.max(1,big?Math.round(G.P/2):Math.round(G.P/3)),W=Math.ceil(w/z),H=Math.ceil(h/z),k=shopPic(this,id,W,H),q=Math.max(1,this.u(2)),c=this.add.container(x+w/2,y+h/2),i=this.add.image(0,0,k,0).setScale(z);i.setScale(w/W,h/H);
+    c.add([i,this.add.rectangle(0,0,w,h).setStrokeStyle(q,0x4a2f22)]);if(move&&!calm()){let f=0;const e=this.time.addEvent({delay:620,loop:true,callback:()=>{f^=1;i.setFrame(f)}});i.once('destroy',()=>e.remove(false))}return c},
+  /* the pictures of a product side by side: a pack shows each thing in it */
+  shopArt(L,id,x,y,w,h,big,move){const own=PRODUCTS[id].own,g=this.u(4),n=own?own.length:1,pw=(w-g*(n-1))/n;(own||[id]).forEach((k,i)=>L.add(this.shopImg(k,x+i*(pw+g),y,pw,h,big&&!own,move)))},
+  /* one page per product: everything that is in it, then Buy. done: after it was bought. back: where closing it goes */
+  openProduct(id,done,back){if(!storeOn())return;const P=PRODUCTS[id],u=v=>this.u(v),N='#493126',B='#695643',GR='#38642e',GH=u(44),G_=u(6),FH=u(38),set=P.set&&P.set.flat().map(decoOf),own=P.own,got=id!=='nails'&&(own||[id]).every(owns),price=storePrice(id);
+    const facts=own?[]:SHOP_FACTS[id]?SHOP_FACTS[id]():[];if(id!=='nails')facts.push(['recOk','One payment, yours for good']);/*@dev*/if(TEST_STORE)facts.push(['icShop','Test store: nothing is charged']);/*@/dev*/
+    const PH=u(set?140:own?96:id==='nails'?92:124),CW=4,CH=u(110),rows=set?Math.ceil(set.length/CW):0,OH=u(52),AH=id==='adSkip'?u(24):0,H=PH+u(8)+(set?rows*(CH+G_):0)+(own?own.length*(OH+G_):0)+AH+facts.length*(FH+G_)-G_;let busy=false,c0=null;
+    const shut=()=>{if(busy)return;if(back)back();else this.closeModal()};
+    c0=this.openPanel({title:P.name,icon:P.ico||'icBuild',bodyH:u(12)+H+u(12),footH:got&&!set?0:u(20)+GH,onClose:shut,body:(c,b)=>{const x0=-b.w/2+u(12),top=b.y0+u(12),fits=top+H<=b.y1-u(7),L=fits?this.add.container(0,top):this.panelList(c,b,top,b.y1-u(8),H),x1=b.w/2-u(fits?12:20),W=x1-x0,mx=(x0+x1)/2;if(fits)c.add(L);
+        if(id==='nails'){L.add([this.slice(mx,PH/2,W,PH,'strip2'),this.img(mx-u(34),PH/2,P.ico,1).setScale(this.crispSc(this.img32()*2)),this.txt(mx+u(34),PH/2,'x'+P.n,26,N,{num:true})])}else this.shopArt(L,id,x0,0,W,PH,!set,true);let y=PH+u(8);
+        /* a set: every piece by itself, and how many can stand on the farm */
+        if(set){const cw=(W-G_*(CW-1))/CW;set.forEach((d,i)=>{const r=Math.floor(i/CW),inRow=Math.min(CW,set.length-r*CW),x=mx+((i%CW)-(inRow-1)/2)*(cw+G_),cy=y+r*(CH+G_),f=this.textures.getFrame(d.sh,d.f),s=Math.min((cw-u(10))/f.width,u(44)/f.height),im=(d.an&&!calm()?setAnim(this,d,x,cy+u(28)):this.add.image(x,cy+u(28),d.sh,d.f)).setScale(s>=1?Math.floor(s*2)/2:s);
+          L.add([this.slice(x,cy+CH/2,cw,CH,'card2'),im,this.fitW(this.txt(x,cy+u(71),d.name.replace(' ','\n'),14,N),cw-u(8)),this.ntxt(x,cy+u(98),d.max?'x'+d.max:'No limit',14,GR)])});y+=rows*(CH+G_)}
+        /* a pack: every product in it */
+        if(own)own.forEach(k=>{const lv=HELPER_AT[k]&&HELPER_AT[k](),lk=lv>G.st.level,t=lk?this.ntxt(x1-u(10),y+OH/2,'From level '+lv,14,B,{ox:1}):null,mw=W-u(56)-(t?t.width+u(16):u(8));L.add([this.slice(mx,y+OH/2,W,OH,'card2'),this.img(x0+u(28),y+OH/2,{autoFish:'fish_perch',autoChop:'ilog',autoMine:'ore_iron'}[k]||PRODUCTS[k].ico,1),
+          this.fitW(this.txt(x0+u(54),y+OH/2-u(10),PRODUCTS[k].name,16,N,{ox:0}),mw),this.fitW(this.txt(x0+u(54),y+OH/2+u(11),SHOP_SUB[k],14,B,{ox:0}),mw)]);if(t)L.add(t);y+=OH+G_});
+        if(AH){L.add(this.txt(x0,y+u(9),'Claim these without an ad:',14,B,{ox:0}));y+=AH}
+        facts.forEach(([ic,s,n])=>{const t=n?this.ntxt(x1-u(10),y+FH/2,n,14,GR,{ox:1}):null;L.add([this.slice(mx,y+FH/2,W,FH,'strip2'),ICON[ic]?this.img(x0+u(22),y+FH/2,ic,.4):this.add.image(x0+u(22),y+FH/2,ic).setScale(this.img32()),this.fitW(this.ntxt(x0+u(42),y+FH/2,s,14,N,{ox:0}),W-u(50)-(t?t.width+u(12):0))]);if(t)L.add(t);y+=FH+G_});if(L.refresh)L.refresh()},
+      foot:(c,b)=>{const y=b.y0+u(10)+GH/2,w=b.w-u(24);
+        if(got){if(set){const q=this.button(0,y,w,GH,{label:'Place',size:16,style:'btnP',color:'#193d21',pitch:1.2,onTap:()=>{if(this.modal!==c0)return;this.tapGuard();this.closeModal(true);G.ui.goBuild(P.set.flat()[0])}});c.add(q)}return}
+        const q=this.button(0,y,w,GH,{style:price?'btnP':'btnD',pitch:1.2,onTap:()=>{/* the double tap that opened the page can't buy: openModal keeps that spot quiet (fresh) */if(busy||this.modal!==c0)return;
+          /* the day or week can have turned over while the page was open */if(id==='nails'&&pouchNo()){Snd.nope();shut();return}
+          const end=r=>{busy=false;this.blocking=false;if(!this.sys.isActive()||this.modal!==c0){if(G.ui&&r==='ok')G.ui.refreshHud();return}
+            if(r==='ok'){this.closeModal(true);Snd.buy();Snd.chime();haptic(15);done&&done();return}lab('Buy',price);
+            if(r==='wait'){shut();this.toast('Waiting for approval. It arrives by itself.')}else if(r==='fail'){Snd.nope();this.toast('The purchase did not go through.')}};
+          /*@dev*/if(TEST_STORE){if(grantProduct(id)){testBought(id);end('ok')}else{Snd.nope();shut()}return}/*@/dev*/
+          busy=true;this.blocking=true;lab('One moment...',null);appStore.buy(id).then(end,()=>end('fail'))}}),lab=(a,p)=>this.payLab(q,a,p,null,w,price?'#193d21':'#807765');
+        if(price)lab('Buy',price);else{lab('Not available right now',null);q.enabled=false}c.add(q)}});return c0},
+  restoreBuys(re){if(this.blocking)return;const end=r=>{this.blocking=false;if(!this.sys.isActive())return;this.toast(r==='ok'?'Your purchases are back.':r==='none'?'No purchases to restore.':'Restore did not go through.');if(r==='ok')re()};
+    /*@dev*/if(TEST_STORE){end(testRestore());return}/*@/dev*/this.blocking=true;this.toast('One moment...');appStore.restore().then(end,()=>end('fail'))}});
+/*@dev*//* the test store remembers what was bought outside the farm, as Apple does, so Restore purchases can be tried after Start over */
+const TEST_PAID='farmerjack.testpaid',testPaid=()=>{try{return JSON.parse(localStorage.getItem(TEST_PAID))||{}}catch(e){return{}}};
+function testBought(id){if(id==='nails')return;const o=testPaid();o[id]=1;try{localStorage.setItem(TEST_PAID,JSON.stringify(o))}catch(e){}}
+function testRestore(){const L=Object.keys(testPaid()).filter(k=>PRODUCTS[k]);L.forEach(grantProduct);return L.length?'ok':'none'}/*@/dev*/
+Object.assign(UI.prototype,{
+  /* sw: redrawn in place. The tab lasts until the game is closed; at = scroll position to come back to */
+  openShop(sw,at){const st=G.st,u=v=>this.u(v);if(!storeOn()&&!adsOn())return;if(st.tut<99){this.toast('The shop opens after the tutorial.');return}shopDaily();fishDaily();lumDaily();const both=storeOn()&&adsOn(),tab=both?this.shopTab||'day':storeOn()?'up':'day',N='#493126',B='#695643',G_=u(6);let c0=null,list=null;
+    const pos=()=>list&&list.pos?list.pos():0,re=a=>{this.refreshHud();this.closeModal(true);this.still(()=>this.openShop(true,a))},adS=ownSkip()?'Claim':'Watch ad',day=[];
+    if(adsOn()){const v=G.farm&&G.farm.vil,go=adsLeft()>0&&st.order&&v&&v.ready;day.push({ico:'ui_bonus_gold',t:'Double order gold',s:`${adsLeft()} of ${AD_ORDER_MAX} left today`,b:go?'Order':null,sty:'btnN',on:true,fn:()=>{this.closeModal(true);this.onVillagerTap()}});
+      const boost=(ico,t,cur,max,used,give,msg)=>day.push({ico,t,s:`${Math.floor(cur)}/${max} now`,b:used?'Used':cur>=max?'Full':adS,sty:'btnAd',on:!used&&cur<max,fn:()=>this.watchAd(()=>{give();save();Snd.chime();Snd.coin();this.toast(msg);if(this.modal===c0)re();else this.refreshHud()})});
+      if(st.level>=FISH_UNLOCK){const f=st.fish;boost('ui_refill_fish',`Fishing stamina +${AD_STA}`,fishSta(),fishMax(),f.adUsed,()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true},`+${AD_STA} fishing stamina!`)}
+      if(st.level>=LUM_UNLOCK){const l=st.lum;boost('ui_refill_lumber',`Chopping energy +${AD_EN}`,lumEn(),EN_MAX,l.adUsed,()=>{lumEn();l.en=Math.min(EN_MAX,l.en+AD_EN);l.adUsed=true},`+${AD_EN} chopping energy!`)}}
+    /* what is on sale: a pack only while the player owns nothing in it, a helper from the level its place opens, a set from the level its pieces can be placed */
+    const lvOf=id=>HELPER_AT[id]?HELPER_AT[id]():PRODUCTS[id].set?decoOf(PRODUCTS[id].set[0][0]).lv:0,shelf=['cottage','supporter','helpers3','adSkip','autoFish','autoChop','autoMine'].filter(id=>owns(id)||((adsOn()||!(PRODUCTS[id].own||[id]).includes('adSkip'))/* no ads in this build: nothing to skip */&&st.level>=lvOf(id)&&(!PRODUCTS[id].own||packOpen(id))));
+    const sale=shelf.filter(id=>!PRODUCTS[id].own||packOpen(id)),none=!TEST_STORE&&!sale.some(storePrice),BIG=u(174),ROW=u(80),GH=u(44),RH=u(66),hOf=id=>PRODUCTS[id].set?BIG+u(12):PRODUCTS[id].own?BIG:ROW,listH=tab==='day'?day.length*(RH+G_)-G_:(none?GH+G_:0)+sale.reduce((a,id)=>a+hOf(id)+G_,0)+GH;
+    const head=both?u(66):u(12);c0=this.openPanel({title:'Shop',icon:'icShop',bodyH:both?this.H:head+listH+u(12),body:(c,b)=>{const x0=-b.w/2+u(12),y0=b.y0+head,fits=y0+listH<=b.y1-u(8),x1=b.w/2-u(fits?12:20),W=x1-x0,mx=(x0+x1)/2,bw=u(92),L=list=this.panelList(c,b,y0,b.y1-u(8),listH);
+      if(both)this.tabRow(c,b,b.y0+u(34),[['day','Daily boosts'],['up','Packs']],tab,k=>{this.shopTab=k;this.closeModal(true);this.still(()=>this.openShop(true))});
+      if(tab==='day'){day.forEach((r,i)=>{const cy=i*(RH+G_)+RH/2,tx=x0+u(56),mw=x1-u(8)-bw-u(6)-tx;L.add([this.slice(mx,cy,W,RH,'card2'),this.img(x0+u(30),cy,r.ico,1),this.fitW(this.ntxt(tx,cy-u(12),r.t,16,N,{ox:0}),mw),this.fitW(this.ntxt(tx,cy+u(12),r.s,14,B,{ox:0}),mw)]);if(!r.b)return;
+          const q=this.button(x1-u(8)-bw/2,cy,bw,GH,{label:r.b,size:14,style:r.on?r.sty:'btnD',color:!r.on?'#807765':r.sty==='btnAd'?'#214b48':N,pitch:1.15,onTap:()=>{if(r.on&&this.modal===c&&this.sameSpot('shop:'+r.t))r.fn()}});q.enabled=r.on;L.add(q)});L.refresh();return}
+      let y=0;if(none){L.add(this.txt(mx,GH/2,'The store can not be reached right now.',14,B,{wrap:W}));y=GH+G_}
+      sale.forEach(id=>{const P=PRODUCTS[id],h=hOf(id),big=h>ROW,own=owns(id),cy=y+h/2,p=storePrice(id),top=-h/2,pic=h-u(big?60:12),pw=big?W-u(12):u(88),by=big?h/2-u(30):0,tx=-W/2+(big?u(12):u(102)),rx=W/2-u(8)-u(42),ty=big?by:0,mw=rx-u(42)-u(8)-tx;
+        /* the whole card opens the product's page */const card=this.button(mx,cy,W,h,{style:'card2',pitch:1.1,onTap:()=>{if(this.modal!==c||!this.sameSpot('shop:'+id))return;const a=pos(),back=()=>{this.closeModal(true);this.openShop(false,a)};
+          this.openProduct(id,()=>{this.refreshHud();if(P.set)this.openProduct(id,null,back);else back();/* after openModal has moved an older message out of the way */this.time.delayedCall(1,()=>this.toast(id==='supporter'?'Thank you! Ad-skip and all helpers are yours.':id==='adSkip'?'Ad-skip is yours! No more ads.':id==='helpers3'?'All three helpers are yours!':P.name+' is yours!'))},back)}});
+        this.shopArt(card,id,-W/2+u(6),top+u(6),pw,pic);card.add([this.fitW(this.txt(tx,ty-u(11),P.name,16,N,{ox:0}),mw),this.fitW(this.ntxt(tx,ty+u(11),SHOP_SUB[id],14,B,{ox:0}),mw)]);
+        if(own)card.add([this.img(rx,ty-u(9),'recOk',.4),this.txt(rx,ty+u(14),'Owned',14,'#38642e')]);else{card.add(this.slice(rx,ty,u(84),GH,p?'btnA':'btnD'));card.add(this.fitW(this.txt(rx,ty-u(1),p||'...',16,p?'#4a3324':'#807765',{num:true}),u(74)))}
+        L.add(card);y+=h+G_});
+      L.add(this.button(mx,y+GH/2,W,GH,{label:'Restore purchases',size:14,style:'btnN',color:N,onTap:()=>{if(this.modal===c&&this.sameSpot('restore'))this.restoreBuys(()=>{if(this.modal===c)re(pos())})}}));
+      L.refresh();if(at)L.to(at)}});
+    if(appStore&&!TEST_STORE)appStore.load().then(news=>{if(news&&this.modal===c0)re(pos())})}});
 
 /* ================= THE TOWN PIECES ON THE FARM ================= */
 /* Rob (Dec 22): there is no town to travel to any more. Mayor Maple and her house, Mabel's stall, the wishing well and Opal's
@@ -6178,7 +6301,7 @@ class FishUI extends BaseUI{
     this.setSub(this.staSub,sta>=mx?'Stamina full!':sta<STA_COST?'Next in '+fmtT((STA_COST-sta)*staMs()):'Full in '+fmtT((mx-sta)*staMs()),this.tokChip);
     if(this.tokShown==null||this.tokShown>f.tok)this.tokShown=f.tok;this.tokTxt.setText(String(this.tokShown));
     this.bagTxt.setText(String(Object.values(f.bag).reduce((a,b)=>a+b,0)));this.baitC.setVisible(f.bait>0);this.baitTxt.setText(String(f.bait));
-    this.adBtn.setVisible(TEST_STORE&&sta<STA_COST&&!f.adUsed);
+    this.adBtn.setVisible(adsOn()&&sta<STA_COST&&!f.adUsed);
     const s=G.fw?G.fw.state:'idle';this.castBtn.setVisible(s==='idle'||s==='cast'||s==='wait');this.castBtn.label.setText(s==='idle'?'Cast':'Waiting...');this.castBtn.setAlpha(s==='idle'&&sta>=STA_COST?1:.55);
     this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}
@@ -6271,7 +6394,7 @@ class FishUI extends BaseUI{
     const give=()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 stamina!');this.refresh()};
     this.watchAd(give)}
   fishAuto(){const st=G.st,f=st.fish;
-    if(!ownAuto('autoFish')){this.buyStub('autoFish',()=>{f.autoOn=true;if(G.fw)G.fw.autoGo=true;/* bought by tapping Auto: that tap starts it */save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
+    if(!ownAuto('autoFish')){this.openProduct('autoFish',()=>{f.autoOn=true;if(G.fw)G.fw.autoGo=true;/* bought by tapping Auto: that tap starts it */save();this.toast('Auto-fishing unlocked!');this.refresh()});return}
     f.autoOn=!autoRunning();if(G.fw)G.fw.autoGo=f.autoOn;save();this.toast(f.autoOn?'Auto-fishing on.':'Auto-fishing off.');this.refresh()}
   // ---------- Fish Monger ----------
   /* Gus the Fish Monger (menu redesign): who and tokens on top, then Sell, Rod, Boosts, Journal and, from the first fish caught, Extras (looks only: the farm pond's fish, mounted fish and the Tackle Box). at = scroll position to come back to */
@@ -6526,7 +6649,7 @@ class MineUI extends BaseUI{
     this.enFill.width=Math.max(0,this.enW*Math.min(1,en/mx));this.enHi.width=this.enFill.width;this.enTxt.setText(`${Math.floor(en)}/${mx}`);
     this.setSub(this.enSub,en>=mx?'Energy full!':(en<MEN_COST&&m.hits===0)?'Next in '+fmtT((MEN_COST-en)*MEN_MS):'Full in '+fmtT((mx-en)*MEN_MS),this.gmChip);
     this.oreTxt.setText(String(['ore_copper','ore_iron','ore_gold'].reduce((a,k)=>a+(st.items[k]||0),0)));this.gmTxt.setText(String(['gem_amethyst','gem_emerald','gem_ruby'].reduce((a,k)=>a+(st.items[k]||0),0)));
-    this.adBtn.setVisible(TEST_STORE&&en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55);this.autoBtn.look()}
+    this.adBtn.setVisible(adsOn()&&en<MEN_COST&&m.hits===0&&!m.adUsed);const bz=mw&&mw.busy;this.mineBtn.label.setText(bz?'Nice!':m.hits>0?`Mine ${m.hits}/${PICKS[m.pick].hits}`:'Mine');this.mineBtn.setAlpha(!bz&&(m.hits>0||en>=MEN_COST)?1:.55);this.autoBtn.look()}
   update(t,dt){this.rt=(this.rt||0)+dt;if(this.rt>500){this.rt=0;this.refresh()}}
   noEnergy(){const m=mineSt();this.tweens.add({targets:[this.enBg,this.enFill],x:'+='+this.u(4),duration:40,yoyo:true,repeat:2});this.toast('Not enough energy.')}
   adRefill(){const m=mineSt();mineDaily();if(m.adUsed){this.toast('Back at midnight ET.');return}this.watchAd(()=>{if(!actMineRefill().ok)return;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()})}
@@ -6577,7 +6700,7 @@ class LumUI extends BaseUI{
     this.setSub(this.enSub,en>=EN_MAX?'Energy full!':(en<EN_COST&&l.hits===0)?'Next in '+fmtT((EN_COST-en)*enMs()):'Full in '+fmtT((EN_MAX-en)*enMs()),this.plChip);
     if(this.logShown==null||this.logShown>l.logs)this.logShown=l.logs;if(this.plShown==null||this.plShown>l.planks)this.plShown=l.planks;
     this.logTxt.setText(String(this.logShown));this.plTxt.setText(String(this.plShown));
-    this.adBtn.setVisible(TEST_STORE&&en<EN_COST&&l.hits===0&&!l.adUsed);
+    this.adBtn.setVisible(adsOn()&&en<EN_COST&&l.hits===0&&!l.adUsed);
     const fel=lw&&lw.felling,gro=lw&&lw.growing;this.chopBtn.label.setText(fel?'Timber!':gro?'Growing...':l.hits>0?`Chop ${l.hits}/${HITS}`:'Chop');
     this.chopBtn.setAlpha(!fel&&!gro&&(l.hits>0||en>=EN_COST)?1:.55);this.autoBtn.look();
     if(l.tut===1&&!this.hintC&&!this.modal&&l.logs>=AXES[l.axe].rate)this.hint('Enough logs for a plank!',()=>this.ptOf(this.shopBtn))}
@@ -6737,7 +6860,7 @@ if(PlayLog.on){
   actProdCancel=PlayLog.wrap('actProdCancel',actProdCancel);
   /* the Book's actProdCollect and actRedo are not wrapped: they call the rules below, which log the tap */
   actCollectKitchen=PlayLog.wrap('actCollectKitchen',actCollectKitchen);actPlaceDeco=PlayLog.wrap('actPlaceDeco',actPlaceDeco);actUpgrade=PlayLog.wrap('actUpgrade',actUpgrade);actUpgradeHome=PlayLog.wrap('actUpgradeHome',actUpgradeHome);
-  actBuyNail=PlayLog.wrap('actBuyNail',actBuyNail);actBuyPouch=PlayLog.wrap('actBuyPouch',actBuyPouch);actNailAd=PlayLog.wrap('actNailAd',actNailAd);actUpgradeTool=PlayLog.wrap('actUpgradeTool',actUpgradeTool);actStartStudy=PlayLog.wrap('actStartStudy',actStartStudy);actCollectStudy=PlayLog.wrap('actCollectStudy',actCollectStudy);actHallGive=PlayLog.wrap('actHallGive',actHallGive);actHallOpen=PlayLog.wrap('actHallOpen',actHallOpen);actLandmarkGive=PlayLog.wrap('actLandmarkGive',actLandmarkGive);actLandmarkDone=PlayLog.wrap('actLandmarkDone',actLandmarkDone);actLandmarkTold=PlayLog.wrap('actLandmarkTold',actLandmarkTold);actDriveGive=PlayLog.wrap('actDriveGive',actDriveGive);actDriveExtra=PlayLog.wrap('actDriveExtra',actDriveExtra);actDriveBuy=PlayLog.wrap('actDriveBuy',actDriveBuy);actRibClaim=PlayLog.wrap('actRibClaim',actRibClaim);actWingGive=PlayLog.wrap('actWingGive',actWingGive);actWingClaim=PlayLog.wrap('actWingClaim',actWingClaim);actCafeSell=PlayLog.wrap('actCafeSell',actCafeSell);actClaimQuest=PlayLog.wrap('actClaimQuest',actClaimQuest);actClaimQuestChest=PlayLog.wrap('actClaimQuestChest',actClaimQuestChest);
+  actBuyNail=PlayLog.wrap('actBuyNail',actBuyNail);actBuyPouch=PlayLog.wrap('actBuyPouch',actBuyPouch);actPaidPouch=PlayLog.wrap('actPaidPouch',actPaidPouch);actNailAd=PlayLog.wrap('actNailAd',actNailAd);actUpgradeTool=PlayLog.wrap('actUpgradeTool',actUpgradeTool);actStartStudy=PlayLog.wrap('actStartStudy',actStartStudy);actCollectStudy=PlayLog.wrap('actCollectStudy',actCollectStudy);actHallGive=PlayLog.wrap('actHallGive',actHallGive);actHallOpen=PlayLog.wrap('actHallOpen',actHallOpen);actLandmarkGive=PlayLog.wrap('actLandmarkGive',actLandmarkGive);actLandmarkDone=PlayLog.wrap('actLandmarkDone',actLandmarkDone);actLandmarkTold=PlayLog.wrap('actLandmarkTold',actLandmarkTold);actDriveGive=PlayLog.wrap('actDriveGive',actDriveGive);actDriveExtra=PlayLog.wrap('actDriveExtra',actDriveExtra);actDriveBuy=PlayLog.wrap('actDriveBuy',actDriveBuy);actRibClaim=PlayLog.wrap('actRibClaim',actRibClaim);actWingGive=PlayLog.wrap('actWingGive',actWingGive);actWingClaim=PlayLog.wrap('actWingClaim',actWingClaim);actCafeSell=PlayLog.wrap('actCafeSell',actCafeSell);actClaimQuest=PlayLog.wrap('actClaimQuest',actClaimQuest);actClaimQuestChest=PlayLog.wrap('actClaimQuestChest',actClaimQuestChest);
   actClaimAch=PlayLog.wrap('actClaimAch',actClaimAch);actClaimAllAch=PlayLog.wrap('actClaimAllAch',actClaimAllAch);actClaimLogin=PlayLog.wrap('actClaimLogin',actClaimLogin);
   {const lu=levelUps;levelUps=function(){const ups=lu();ups.forEach(L=>PlayLog.add('level',{to:L}));return ups}}
   {const ot=orderTick;orderTick=function(...a){const o=ot(...a);if(o)PlayLog.add('order',{crop:o.crop,qty:o.qty,who:o.who});return o}}
@@ -6774,7 +6897,7 @@ function fjErr(e){try{const m=(e&&(e.message||e.reason&&e.reason.message||String
 window.addEventListener('error',e=>fjErr(e.error||e));window.addEventListener('unhandledrejection',e=>fjErr(e));
 function start(){if(!FarmSave.open(start))return;/* the player has to pick a farm first */const host=document.getElementById('g');G.dpr=Math.min(window.devicePixelRatio||1,3);
   const size=()=>{const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;G.S=G.dpr*Math.min(w/360,h/640,1.6);G.P=Math.max(2,Math.round(3*G.S));G.S=G.P/3;G.z0=3*G.S;return[Math.floor(w*G.dpr),Math.floor(h*G.dpr)]};
-  const [w,h]=size();G.st=loadState();clockFix();G.recapSeen=G.st.seen||0;G.recapPre={fs:G.st.fish.sta,ft:G.st.fish.t,le:G.st.lum.en,lt:G.st.lum.t};
+  const [w,h]=size();G.st=loadState();clockFix();if(appStore)appStore.begin();G.recapSeen=G.st.seen||0;G.recapPre={fs:G.st.fish.sta,ft:G.st.fish.t,le:G.st.lum.en,lt:G.st.lum.t};
   // remember when the player was last here, for the welcome-back summary
   setInterval(()=>{if(G.st&&!document.hidden){clockFix();G.st.seen=now();save()}},5000);
   document.addEventListener('visibilitychange',()=>{if(!G.st)return;if(document.hidden){G.st.seen=now();save();return}clockFix();const r=recapView(G.st.seen);G.st.seen=now();save();const ui=G.ui;if(r&&ui&&G.started&&ui.sys.isActive())ui.time.delayedCall(400,()=>ui.showRecap(r))});if(G.st.seed&&CROPS[G.st.seed])G.seed=G.st.seed;G.ev=new Phaser.Events.EventEmitter();
