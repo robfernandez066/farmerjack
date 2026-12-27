@@ -58,7 +58,7 @@ Object.assign(BaseUI.prototype,{
         facts.forEach(([ic,s,n])=>{const t=n?this.ntxt(x1-u(10),y+FH/2,n,14,GR,{ox:1}):null;L.add([this.slice(mx,y+FH/2,W,FH,'strip2'),ICON[ic]?this.img(x0+u(22),y+FH/2,ic,.4):this.add.image(x0+u(22),y+FH/2,ic).setScale(this.img32()),this.fitW(this.ntxt(x0+u(42),y+FH/2,s,14,N,{ox:0}),W-u(50)-(t?t.width+u(12):0))]);if(t)L.add(t);y+=FH+G_});if(L.refresh)L.refresh()},
       foot:(c,b)=>{const y=b.y0+u(10)+GH/2,w=b.w-u(24);
         if(got){if(set){const q=this.button(0,y,w,GH,{label:'Place',size:16,style:'btnP',color:'#193d21',pitch:1.2,onTap:()=>{if(this.modal!==c0)return;this.tapGuard();this.closeModal(true);G.ui.goBuild(P.set.flat()[0])}});c.add(q)}return}
-        const q=this.button(0,y,w,GH,{style:price?'btnP':'btnD',pitch:1.2,onTap:()=>{if(busy||this.modal!==c0||!this.sameSpot('buy:'+id))return;
+        const q=this.button(0,y,w,GH,{style:price?'btnP':'btnD',pitch:1.2,onTap:()=>{/* the double tap that opened the page can't buy: openModal keeps that spot quiet (fresh) */if(busy||this.modal!==c0)return;
           /* the day or week can have turned over while the page was open */if(id==='nails'&&pouchNo()){Snd.nope();shut();return}
           const end=r=>{busy=false;this.blocking=false;if(!this.sys.isActive()||this.modal!==c0){if(G.ui&&r==='ok')G.ui.refreshHud();return}
             if(r==='ok'){this.closeModal(true);Snd.buy();Snd.chime();haptic(15);done&&done();return}lab('Buy',price);
