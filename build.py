@@ -40,9 +40,9 @@ def once(t,a,b):
 def preview(t):
     """The public build at play/ on the development site: art from the site root, its own app name, a Preview line on the welcome screen, kept out of search engines."""
     t=once(t,'<head>\n','<head>\n<base href="../"><meta name="robots" content="noindex">\n')
-    t=once(t,'href="sprites/app/manifest.json?v=2"','href="play/manifest.json"')
+    t=once(t,'href="sprites/app/manifest.json?v=3"','href="play/manifest.json"')
     t=once(t,'<div id="wFoot">','<div style="position:absolute;z-index:2;left:0;right:0;bottom:2%;text-align:center;font:18px Tiny5,monospace;color:#fff3d6;text-shadow:0 2px 0 #252b1b">Preview</div><div id="wFoot">')
-    m=json.load(open(os.path.join(SRC,'..','sprites','app','manifest.json')));m.update(name='FarmerJack preview',short_name='FarmerJack',start_url='./',scope='./')
+    m=json.load(open(os.path.join(SRC,'..','sprites','app','manifest.json')));m.update(name='Everacre: Cozy Farming (preview)',short_name='Everacre',start_url='./',scope='./')
     for i in m['icons']:i['src']='../sprites/app/'+i['src']
     return t,json.dumps(m,indent=1)+'\n'
 def stamped(t,v):return once(t,"const FJ_BUILD='__BUILD__'","const FJ_BUILD='%s'"%v) if v else t
