@@ -107,6 +107,9 @@ final class PlayTest: XCTestCase {
     }
 
     private func leave() {
+        if let left = ProcessInfo.processInfo.environment["LEFT"] {
+            try? String(Int(Date().timeIntervalSince1970)).write(toFile: left, atomically: true, encoding: .utf8)
+        }
         XCUIDevice.shared.press(.home)
         pause(3)
         app.terminate()

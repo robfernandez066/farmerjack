@@ -1,8 +1,8 @@
 'use strict';
 /* node farm.js make [shop]     a level 24 farm, made by the simulator with the rules of this checkout; shop = Greta has the nail pouch on offer
-   node farm.js check MADE NOW [harvested]  is NOW (the app's own copy) the farm MADE, played on since? MADE "new" = a farm that has just begun */
+   node farm.js check MADE NOW LEFT [harvested | pouch]  is NOW (the app's own copy) the farm MADE, played on until the app was left (LEFT: a file with that moment)? MADE "new" = a farm that has just begun */
 const fs = require('fs'), path = require('path');
-const [what, made, kept] = process.argv.slice(2), read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+const [what, made, kept, left, extra] = process.argv.slice(2), read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 if (what === 'make') {
   const sim = path.join(__dirname, '..', '..', 'sim'), { runPlayer } = require(sim + '/lib/player'), { loadProfile } = require(sim + '/lib/config'), { systemsFor } = require(sim + '/lib/systems');
   let s = null; runPlayer({ seed: 1, profile: loadProfile('engaged-casual'), days: 1, systems: systemsFor('engaged-casual', 'approved'), onAction: (rule, res, m, now) => { s = now; } });
@@ -20,10 +20,11 @@ if (what === 'make') {
 } else {
   const now = read(kept), was = made === 'new' ? { level: 1, gold: 0, plots: now.plots } : read(made), wrong = [];
   if (now.v !== 2 || now.level !== was.level || now.gold < was.gold || now.plots.length < was.plots.length) wrong.push('another farm');
-  if (process.argv[5] === 'harvested' && !(now.items.wheat >= was.items.wheat + 5)) wrong.push('no wheat from the harvest');
+  if (extra === 'harvested' && !(now.items.wheat >= was.items.wheat + 5)) wrong.push('no wheat from the harvest');
   /* the pouch: five nails, once, also after the app was closed */
-  if (process.argv[5] === 'pouch' && !(now.nails === was.nails + 5 && now.shop.tx.length === 1 && !Object.keys(now.shop.own).length)) wrong.push(`nails ${was.nails} -> ${now.nails}, ` + JSON.stringify(now.shop));
-  if (Date.now() - now.seen > 120000) wrong.push('saved ' + Math.round((Date.now() - now.seen) / 1000) + ' s ago');
+  if (extra === 'pouch' && !(now.nails === was.nails + 5 && now.shop.tx.length === 1 && !Object.keys(now.shop.own).length)) wrong.push(`nails ${was.nails} -> ${now.nails}, ` + JSON.stringify(now.shop));
+  const before = Math.round(read(left) - now.seen / 1000);
+  if (before > 60) wrong.push(`saved ${before} s before the app was left`);
   console.log(`farm in the app: level ${now.level}, ${now.gold} gold, ${now.plots.length} plots, step ${now.tut}`);
   if (wrong.length) { console.error('WRONG: ' + wrong.join(', ')); process.exit(1); }
 }
