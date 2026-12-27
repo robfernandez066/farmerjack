@@ -369,7 +369,7 @@ const RECIPES={bread:{name:'Bread',need:{flour:3},ms:600000,bake:1},honeycake:{n
 /* ---- chicken coop (L9) [numbers are guesses]: feed each hen HEN_FEED wheat, she lays PEN_YIELD eggs. Calmer timers (Rob, Dec 23): eggs, milk, flour and every ordinary recipe take 2.5 times as long as before, and a fed hen or cow eats double and gives double ---- */
 const COOP_UNLOCK=9,COOP_COST={gold:0}/* was 300 */,COOP_UP=[{hens:3,mul:1},{hens:4,mul:1,planks:2,nails:1,gold:300,lvl:10},{hens:5,mul:.8,planks:5,nails:3,gold:800,lvl:13},{hens:6,mul:.65,planks:10,nails:6,gold:1800,lvl:17}],COOP_HENS=3,EGG_MS=600000,HEN_FEED=2,PEN_YIELD=2;let COOP_X=10*T,COOP_Y=26.6*T;
 /* ---- dairy barn (round 5, L11) [numbers are guesses]: feed each cow BARN_FEED wheat, she gives PEN_YIELD milk; cheese + butter cook in the Jam Kitchen ---- */
-const BARN_UNLOCK=11,BARN_COST={gold:0}/* was 600 */,BARN_UP=[{cows:2,mul:1},{cows:3,mul:1,planks:3,nails:2,gold:600,lvl:12},{cows:4,mul:.8,planks:6,nails:4,gold:1400,lvl:15},{cows:4,mul:.6,planks:12,nails:8,gold:2800,lvl:19}],BARN_COWS=2,BARN_FEED=4,MILK_MS=900000,MILK_FIRST_MS=30000;let BARN_X=4.5*T,BARN_Y=26.6*T;
+const BARN_UNLOCK=11,BARN_COST={gold:0}/* was 600 */,BARN_UP=[{cows:2,sheep:2,mul:1},{cows:3,sheep:2,mul:1,planks:3,nails:2,gold:600,lvl:12},{cows:4,sheep:3,mul:.8,planks:6,nails:4,gold:1400,lvl:15},{cows:4,sheep:4,mul:.6,planks:12,nails:8,gold:2800,lvl:19}]/* Rob, Dec 27: 4 cows and 4 sheep at the top. sheep = how many live here once they are bought (actBuySheep); mul is for the milk only */,BARN_COWS=2,BARN_FEED=4,MILK_MS=900000,MILK_FIRST_MS=30000;let BARN_X=4.5*T,BARN_Y=26.6*T;
 /* Rob (Dec 15): in Build mode, press and hold moves buildings too. st.bpos {key:[x,y]} overrides the default spots */
 /* Dec 21 (Rob: everything movable): the farmhouse, shipping bin, quest board, pet bed (with its bowl), order stand and town pieces use the same table. They only move, never get removed. */
 /* The order stand's art and size in one place. To swap the art: replace the file and set its frame size, base (the pixel
@@ -1308,7 +1308,7 @@ const canVibrate=()=>typeof navigator.vibrate==='function',vibOn=()=>!(G.st&&G.s
 const KEY='farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261227192450';
+const FJ_BUILD='20261227224109';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1373,6 +1373,7 @@ function farmMigrate(s){if(!Number.isFinite(s.gold))s.gold=0;if(!s.px){(s.plots|
   /* A hall that was whole before it came with the Golden Weathervane: the gift is waiting in the Build list, once */
   if(s.hall&&s.hall.cur>=HALL.length&&!s.hall.claimed){s.hall.claimed=1;s.festOwn=s.festOwn||{};s.festOwn[HALL_GIFT]=(s.festOwn[HALL_GIFT]||0)+1}
   if(!s.made)s.made=madeSeed(s);if(!s.mill.v2&&!s.mill.built)s.mill.v2=1;/* v2 = the Mill makes flour (Dec 20); built Mills migrate in bakeryMigrate() once the farm is up */
+  /* sheep bought when there were only ever two (Rob, Dec 27): the Barn's level gives the others */if(s.barn.sheep)flockFill(s.barn);
   studyFromRanks(s);plotsTrim(s);return s}
 /* PLAYTEST SAVES ONLY (Rob, Dec 24): delete this function and its call in loadState before the public release. The Monger sold 5 ranks of the boosts that are now
    researched; each rank over his 2 becomes the two studies worth the same. Nothing is refunded and no bonus changes. */
@@ -1625,8 +1626,10 @@ const wsCan=(o,k)=>{const r=wsR(o)[k];return !!r&&(o.q||[]).length<wsUp(o).slots
 function wsAdd(o,k){const st=G.st,r=wsR(o)[k];o.q=o.q||[];if(!wsCan(o,k))return false;madeLast(o.k,k);Object.entries(r.need).forEach(([n,q])=>st.items[n]-=q);const last=o.q.reduce((m,x)=>Math.max(m,x.t),now());{const s0=Math.max(now(),last),fast=o.k==='bakery'&&k==='bread'&&!o.f1;if(o.k==='bakery'&&k==='bread')o.f1=1;o.q.push({k,s:s0,t:s0+(fast?BAKE_FIRST_MS:Math.round(r.ms*wsUp(o).mul*(1-pb('prod'))))})}save();return true}/* the first loaf is quick (forced tutorial step) */
 
 function freshBarn(){return{built:false,cows:Array(BARN_COWS).fill(0),out:0,first:true}}
-/* Sheep (Dec 15, Rob): barn add-on at L21, 2 sheep eat wheat and grow wool for the Loom. Numbers are guesses. */
-const SHEEP_UNLOCK=21,SHEEP_COST={gold:1200,planks:6,nails:2},SHEEP_N=2,SHEEP_FEED=WOOL.sheep.feed,WOOL_MS=WOOL.sheep.ms,WOOL_N=WOOL.sheep.out;
+/* Sheep (Dec 15, Rob): barn add-on at L21, they eat wheat and grow wool for the Loom. Bought once; how many there are follows the Barn's level (BARN_UP). */
+const SHEEP_UNLOCK=21,SHEEP_COST={gold:1200,planks:6,nails:2},SHEEP_FEED=WOOL.sheep.feed,WOOL_MS=WOOL.sheep.ms,WOOL_N=WOOL.sheep.out;
+/* new sheep, hungry, up to what this Barn (b) holds; the ones that live there keep their timers */
+function flockFill(b){const n=BARN_UP[b.lv||0].sheep;while(b.sheep.length<n)b.sheep.push(0)}
 function barnSync(){const b=G.st.barn,tn=now();let n=0,w=0;b.cows=b.cows.map(t=>{if(t>0&&t<=tn){n+=PEN_YIELD;return 0}return t});b.out+=n;if(b.sheep){b.sheep=b.sheep.map(t=>{if(t>0&&t<=tn){w+=WOOL_N;return 0}return t});b.wool=(b.wool||0)+w}if(n||w)save();return n}
 const barnHungry=()=>G.st.barn.cows.filter(t=>t===0).length+(G.st.barn.sheep||[]).filter(t=>t===0).length,barnAll=()=>G.st.barn.cows.length+(G.st.barn.sheep||[]).length,barnReady=()=>G.st.barn.out>0||(G.st.barn.wool||0)>0;
 function barnFeed(){const st=G.st,b=st.barn;barnSync();let n=0;b.cows=b.cows.map(t=>{if(t===0&&(st.items.wheat||0)>=BARN_FEED){st.items.wheat-=BARN_FEED;n++;const ms=Math.round(MILK_MS*barnUp().mul*(1-jb('moonfin')-pb('prod')));b.first=false;return now()+ms}return t});if(b.sheep)b.sheep=b.sheep.map(t=>{if(t===0&&(st.items.wheat||0)>=SHEEP_FEED){st.items.wheat-=SHEEP_FEED;n++;const ms=Math.round(WOOL_MS*(1-pb('prod')));b.sfirst=true;/* Rob (Dec 20): the first wool takes the normal time */return now()+ms}return t});if(n)save();return n}
@@ -2583,14 +2586,14 @@ function actRedo(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)return{ok:
 const redoMax=ks=>{const L=[];for(let n=-1;n<L.length;){n=L.length;ks.forEach(k=>{const r=actRedo(k);if(r.ok)L.push(r)})}return L};
 /* the gold redoMax over every building would spend right now. Only the Greenhouse costs gold: a seed for each free bed, as far as the gold goes */
 function redoGold(){const s=prodState('greenhouse');if(!s||s.away||!s.again||!s.again.ok)return 0;const o=prodObjs('greenhouse')[0],c=EXO[s.again.k].seed;return c*Math.min(o.s?o.s.filter(x=>!x).length:GH_SLOTS,Math.floor(G.st.gold/c))}
-/* Two sheep for the Dairy Barn, once. */
+/* The sheep for the Dairy Barn, once: as many as its level holds. */
 function actBuySheep(){const st=G.st,b=st.barn,cs=SHEEP_COST;if(!b||!b.built)return{ok:false,why:'unbuilt'};if(st.level<SHEEP_UNLOCK)return{ok:false,why:'level'};if(b.sheep)return{ok:false,why:'has'};
-  if(st.lum.planks<cs.planks||st.nails<cs.nails||st.gold<cs.gold)return{ok:false,why:'cost'};st.lum.planks-=cs.planks;st.nails-=cs.nails;st.gold-=cs.gold;b.sheep=Array(SHEEP_N).fill(0);b.wool=0;return{ok:true,n:SHEEP_N}}
+  if(st.lum.planks<cs.planks||st.nails<cs.nails||st.gold<cs.gold)return{ok:false,why:'cost'};st.lum.planks-=cs.planks;st.nails-=cs.nails;st.gold-=cs.gold;b.sheep=[];flockFill(b);b.wool=0;return{ok:true,n:b.sheep.length}}
 
-/* ---- building upgrades (were the openUp callbacks: pay(nx) then lv+1; coop/barn also gain an empty hen/cow spot) ---- */
+/* ---- building upgrades (were the openUp callbacks: pay(nx) then lv+1; coop/barn also gain a hungry hen, cow or sheep) ---- */
 const UPG={mill:{t:MILL_UP,s:()=>G.st.mill},kitch:{t:KITCH_UP,s:()=>G.st.kitch},
   coop:{t:COOP_UP,s:()=>G.st.coop,grow:(x,nx)=>{while(x.hens.length<nx.hens)x.hens.push(0)}},
-  barn:{t:BARN_UP,s:()=>G.st.barn,grow:(x,nx)=>{while(x.cows.length<nx.cows)x.cows.push(0)}}};
+  barn:{t:BARN_UP,s:()=>G.st.barn,grow:(x,nx)=>{while(x.cows.length<nx.cows)x.cows.push(0);if(x.sheep)flockFill(x)}}};
 /* k = mill | coop | barn | kitch, or 'deco' with o = a placed Loom / Creamery / Greenhouse (only those have upgrade tables:
    any other placed decor is refused). */
 function actUpgrade(k,o){const st=G.st;let x,T_;
@@ -3113,7 +3116,7 @@ class Farm extends Phaser.Scene{
     if(!b.built){if(!open)O(this.add.image(BARN_X,BARN_Y-14,'lock').setDepth(BARN_Y+1).setScale(.8));else{const bb=O(this.add.image(BARN_X+12,BARN_Y-24,'millui',0).setScale(.5).setOrigin(.3,1).setDepth(9001));this.tweens.add({targets:bb,y:bb.y-2,duration:700,yoyo:true,repeat:-1,ease:'Sine.InOut'})}}
     else for(let i=0;i<b.cows.length;i++){const c=O(this.add.image(BARN_X-12+(i%2)*26-(i>=2?8:0),BARN_Y+14+(i%2)*5+(i>=2?12:0),i%2?'cowW':'cowB',(i%2?1:2)*5).setOrigin(.5,29/32).setScale(.5).setDepth(BARN_Y+14));c.dir=i%2?1:2;c.sh=O(this.add.ellipse(c.x,c.y,12,3,0x000000,.2).setDepth(-4000));
       c.setInteractive(new Phaser.Geom.Rectangle(4,8,24,22),Phaser.Geom.Rectangle.Contains);c.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.moo();haptic(6);const h=this.add.image(c.x,c.y-14,'hearts8',0).setScale(.5).setDepth(9002);this.tweens.add({targets:h,y:h.y-8,alpha:0,duration:700,onComplete:()=>h.destroy()});if(barnReady())this.collectMilk();else{Snd.bldOpen('dairy_barn');G.ui.openBarn()}});this.cows.push(c)}
-    if(b.built&&b.sheep){this.sheep=[];for(let i=0;i<b.sheep.length;i++){const sh=O(this.add.image(BARN_X+30+i*14,BARN_Y+20-i*6,'sheep22',i?4:8).setOrigin(.5,29/32).setScale(.5).setDepth(BARN_Y+20));O(this.add.ellipse(sh.x,sh.y,11,3,0x000000,.2).setDepth(-4000));sh.setInteractive(new Phaser.Geom.Rectangle(4,8,24,22),Phaser.Geom.Rectangle.Contains);sh.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.tone({f:520,d:.18,v:.05,type:'triangle'});haptic(6);if(barnReady())this.collectMilk();else{Snd.bldOpen('dairy_barn');G.ui.openBarn()}});this.tweens.add({targets:sh,scaleY:.48,duration:900+i*200,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.time.addEvent({delay:2200+i*700,loop:true,callback:()=>{if(!sh.active)return;const w=(G.st.barn.sheep||[])[i]===0;const bs=Math.random()<.5?4:8;sh.setFrame(bs+(w?3:(Math.random()<.5?0:1+((Math.random()*2)|0))))}});this.sheep.push(sh)}}
+    if(b.built&&b.sheep){this.sheep=[];for(let i=0;i<b.sheep.length;i++){const sh=O(this.add.image(BARN_X+30+(i%2)*14+(i>1?4:0),BARN_Y+20-(i%2)*6+(i>1?14:0),'sheep22',i%2?4:8).setOrigin(.5,29/32).setScale(.5).setDepth(BARN_Y+20+(i>1?14:0)));O(this.add.ellipse(sh.x,sh.y,11,3,0x000000,.2).setDepth(-4000));sh.setInteractive(new Phaser.Geom.Rectangle(4,8,24,22),Phaser.Geom.Rectangle.Contains);sh.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;Snd.tone({f:520,d:.18,v:.05,type:'triangle'});haptic(6);if(barnReady())this.collectMilk();else{Snd.bldOpen('dairy_barn');G.ui.openBarn()}});this.tweens.add({targets:sh,scaleY:.48,duration:900+i*200,yoyo:true,repeat:-1,ease:'Sine.InOut'});this.time.addEvent({delay:2200+i*700,loop:true,callback:()=>{if(!sh.active)return;const w=(G.st.barn.sheep||[])[i]===0;const bs=Math.random()<.5?4:8;sh.setFrame(bs+(w?3:(Math.random()<.5?0:1+((Math.random()*2)|0))))}});this.sheep.push(sh)}}
     s.setInteractive(new Phaser.Geom.Rectangle(8,16,80,76),Phaser.Geom.Rectangle.Contains);s.on('pointerdown',p=>{p.__ui=p.downTime;if(G.ui.modal||G.deco)return;this.bldTap('barn',()=>{this.tweens.add({targets:s,scaleY:.46,scaleX:.53,duration:70,yoyo:true});Snd.tap(.8);haptic();if(barnReady())this.collectMilk();else{Snd.bldOpen('dairy_barn');G.ui.openBarn()}})});
     if(!this.barnAnim)this.barnAnim=this.time.addEvent({delay:900,loop:true,callback:()=>this.cowStep()});this.barnFx()}
   cowStep(){(this.cows||[]).forEach(c=>{if(!c.active||c.busy)return;const r=Math.random(),F=k=>c.setFrame(c.dir*5+k);
@@ -4874,18 +4877,21 @@ class UI extends BaseUI{
     this.prodTick(c,F,sig,sig0,live,re)}
   /* Animal panel (menu redesign, Dec 22), shared by the Coop and the Barn; the same look as openProd and the same rules as before.
      F() is read again on every draw: {title, icon, groups:[{head, btn:[label, style, go, count shown after the label], pic(i), list (0 = hungry, else end time), need (wheat each), out, ms}], done:[[item,n]], feed(), collect(), fx()} */
-  openPen(F){const st=G.st,u=v=>this.u(v),D=F(),N='#493126',B='#695643',wheat=st.items.wheat||0,ROW=u(44),RG=u(7),AH=u(44),AG=u(6),ready=D.done.reduce((a,d)=>a+d[1],0),live=[];let c0=null,left=wheat,fed=0,want=0;
+  openPen(F){const st=G.st,u=v=>this.u(v),D=F(),N='#493126',B='#695643',wheat=st.items.wheat||0,ROW=u(44),RG=u(7),ready=D.done.reduce((a,d)=>a+d[1],0),live=[];let c0=null,left=wheat,fed=0,want=0;
     D.groups.forEach(g=>(g.list||[]).forEach(t=>{if(t!==0)return;want+=g.need;if(left>=g.need){left-=g.need;fed++}}));/* the same order the Feed rule uses */
     const sig=X=>JSON.stringify([X.groups.map(g=>[g.head,g.list&&g.list.map(t=>t===0)]),X.done,st.items.wheat||0]),sig0=sig(D),re=()=>{this.closeModal(true);this.still(()=>this.openPen(F))},once=fn=>()=>{if(this.modal===c0)fn()},foot=(act,fn)=>once(()=>{if(this.sameSpot(act))fn()});
-    const gh=g=>u(48)+(g.list?u(56)+Math.ceil(g.list.length/2)*(AH+AG):0),rest=!want&&ready,rows=(ready?1:0)+(rest?0:1);
-    this.openPanel({title:D.title,icon:D.icon,bodyH:u(10)+D.groups.reduce((a,g)=>a+gh(g),0)+(D.groups.length-1)*u(8),footH:u(20)+rows*ROW+(rows-1)*RG,onClose:()=>this.prodClose(),
+    let AH=u(44),AG=u(6),RH=u(56),HH=()=>u(48);const rest=!want&&ready,hOf=()=>u(10)+D.groups.reduce((a,g)=>a+HH(g)+(g.list?RH+Math.ceil(g.list.length/2)*(AH+AG):0),0)+(D.groups.length-1)*u(8),
+      over=n=>u(HDR_H)+hOf()+u(20)+n*ROW+(n-1)*RG+u(5)>this.H-u(80);/* the most openPanel gives */
+    /* a full barn on a short phone (Rob, Dec 27: 4 cows and 4 sheep): first Collect and Feed share one row, then the lines move closer, so that no animal ends up under the buttons */
+    const side=ready&&!rest&&over(2),rows=side?1:(ready?1:0)+(rest?0:1);if(over(rows)){AH=u(38);AG=u(3);RH=u(44);HH=g=>u(g.btn?48:30)}const bodyH=hOf();
+    this.openPanel({title:D.title,icon:D.icon,bodyH,footH:u(20)+rows*ROW+(rows-1)*RG,onClose:()=>this.prodClose(),
       body:(c,b)=>{c0=c;const x0=-b.w/2+u(12),x1=b.w/2-u(12),w=x1-x0,line=v=>c.add(this.add.rectangle(0,v,w,Math.max(1,u(1)),0xcdb48c));let y=b.y0+u(6);
-        D.groups.forEach((g,gi)=>{if(gi){line(y+u(2));y+=u(8)}c.add(this.ntxt(x0,y+u(23),g.head,16,g.list?B:N,{ox:0}));if(g.btn){const[l,s,go,n]=g.btn,q=this.button(x1-u(46),y+u(23),u(92),ROW,{label:l,style:s,size:14,color:s==='btnP'?'#193d21':N,onTap:once(()=>{this.closeModal(true);go()})});if(n){q.label.destroy();this.payLab(q,l,n,null,u(92),'#193d21')}c.add(q)}y+=u(48);if(!g.list)return;
-          line(y);const cy=y+u(27),cells=[this.needCell('wheat',`${g.need} Wheat`,'Have '+wheat,wheat>=g.need?'#38642e':'#9b432f'),this.needCell(g.out,`${g.n||1} ${countName(g.out,g.n||1)}`,fmtT(g.ms),B)],sp=(w-cells[0].w-cells[1].w)/4,ar=this.txt(0,cy-u(1),'>',18,B);cells.forEach(q=>q.y=cy);cells[0].x=x0+sp;ar.x=cells[0].x+cells[0].w+sp;cells[1].x=ar.x+sp;c.add([...cells,ar]);y+=u(56);
+        D.groups.forEach((g,gi)=>{if(gi){line(y+u(2));y+=u(8)}c.add(this.ntxt(x0,y+HH(g)/2-u(1),g.head,16,g.list?B:N,{ox:0}));if(g.btn){const[l,s,go,n]=g.btn,q=this.button(x1-u(46),y+u(23),u(92),ROW,{label:l,style:s,size:14,color:s==='btnP'?'#193d21':N,onTap:once(()=>{this.closeModal(true);go()})});if(n){q.label.destroy();this.payLab(q,l,n,null,u(92),'#193d21')}c.add(q)}y+=HH(g);if(!g.list)return;
+          line(y);const cy=y+RH/2-u(1),cells=[this.needCell('wheat',`${g.need} Wheat`,'Have '+wheat,wheat>=g.need?'#38642e':'#9b432f'),this.needCell(g.out,`${g.n||1} ${countName(g.out,g.n||1)}`,fmtT(g.ms),B)],sp=(w-cells[0].w-cells[1].w)/4,ar=this.txt(0,cy-u(1),'>',18,B);cells.forEach(q=>q.y=cy);cells[0].x=x0+sp;ar.x=cells[0].x+cells[0].w+sp;cells[1].x=ar.x+sp;c.add([...cells,ar]);y+=RH;
           const jw=(w-AG)/2;g.list.forEach((t,i)=>{const at=i,jx=x0+jw/2+(i%2)*(jw+AG),rx=jx+jw/2-(t>now()?u(32):0),jy=y+AH/2+Math.floor(i/2)*(AH+AG),im=this.add.image(jx-jw/2+u(24),jy-u(g.dy||0),g.pic(i),0).setScale(this.crispSc(G.P*.5)),tx=t===0?this.txt(jx+jw/2-u(10),jy,'Hungry',14,'#9b432f',{ox:1}):this.ntxt(rx-u(8),jy,'',14,N,{ox:1});c.add([this.slice(jx,jy,jw,AH,'card2'),im,tx]);if(t>now())c.add(this.cancelX(jx+jw/2,jy,once(()=>this.cancelAsk(g.key,g.out,t,null,at,()=>this.openPen(F)))));
             if(t===0)return;const a=jx-jw/2+u(46),z=rx-u(52),fl=this.add.rectangle(a+u(4),jy,1,u(6),0x74a958).setOrigin(0,.5);c.add([this.slice((a+z)/2,jy,z-a,u(14),'strip2'),fl]);live.push({j:{e:t,ms:g.ms},t:tx,fill:fl,len:z-a-u(8)})});y+=Math.ceil(g.list.length/2)*(AH+AG)})},
-      foot:(c,b)=>{const w=b.w-u(24);let y=b.y0+u(10)+ROW/2;if(ready){this.collectBtn(c,y,w,D,ready,foot,re);y+=ROW+RG}if(rest)return;
-        const bt=(style,on,act,fn)=>{const q=this.button(0,y,w,ROW,{style:on?style:'btnD',pitch:1.2,onTap:foot(act,fn||(()=>{}))});q.enabled=on;c.add(q);return q},G2='#193d21';
+      foot:(c,b)=>{const W=b.w-u(24),w=side?(W-RG)/2:W,x=side?(w+RG)/2:0;let y=b.y0+u(10)+ROW/2;if(ready){this.collectBtn(c,y,w,D,ready,foot,re,-x);if(!side)y+=ROW+RG}if(rest)return;
+        const bt=(style,on,act,fn)=>{const q=this.button(x,y,w,ROW,{style:on?style:'btnD',pitch:1.2,onTap:foot(act,fn||(()=>{}))});q.enabled=on;c.add(q);return q},G2='#193d21';
         if(fed)this.payLab(bt('btnP',true,'feed',()=>{if(!D.feed()){Snd.nope();return}haptic(8);this.refreshHud();if(this.modal===c)re()}),'Feed',fed,null,w,G2);
         else if(want){const go=this.itemSrc('wheat')[1];this.payLab(bt('btnP',!!go,'get',()=>this.goSrc(go)),go?'Get':'Need',want-wheat,null,w,go?G2:'#807765','Wheat')}
         else this.payLab(bt('btnD',false),'All fed',null,null,w,'#807765')}});
@@ -4905,7 +4911,7 @@ class UI extends BaseUI{
   prodTick(c,F,sig,sig0,live,re){const upd=()=>{if(this.modal!==c){ev.remove();return}const X=F();if(X.fx)X.fx();if(sig(X)!==sig0){const p=this.input.activePointer;if(!(p&&p.isDown))re();return}
       live.forEach(o=>{const s=Math.max(0,Math.ceil((o.j.e-now())/1000));o.t.setText(o.j.e<=now()?'Ready':s>=3600?fmtT(s*1000):Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));if(o.fill)o.fill.width=Math.max(1,o.len*Phaser.Math.Clamp(1-(o.j.e-now())/Math.max(1,o.j.ms),0,1))})};const ev=this.time.addEvent({delay:250,loop:true,callback:upd});upd()}
   needCell(i,a,s,col,g=6){const u=v=>this.u(v),q=this.add.container(0,0),ic=this.img(0,0,'item_'+i,1);ic.x=ic.displayWidth/2;const t1=this.ntxt(ic.displayWidth+u(g),-u(9),a,14,'#493126',{ox:0}),t2=this.ntxt(t1.x,u(9),s,14,col,{ox:0});q.add([ic,t1,t2]);q.w=t1.x+Math.max(t1.width,t2.width);return q}
-  collectBtn(c,y,w,D,ready,foot,re){const q=this.button(0,y,w,this.u(44),{style:'btnA',pitch:1.1,onTap:foot('collect',()=>{const p=this.ptOf(q);D.collect();this.refreshHud();this.prodPop(p,D.done);if(this.modal===c)re()})});this.payLab(q,'Collect',ready,null,w,'#4a3324',D.done.length===1?countName(D.done[0][0],ready):null);c.add(q)}
+  collectBtn(c,y,w,D,ready,foot,re,x=0){const q=this.button(x,y,w,this.u(44),{style:'btnA',pitch:1.1,onTap:foot('collect',()=>{const p=this.ptOf(q);D.collect();this.refreshHud();this.prodPop(p,D.done);if(this.modal===c)re()})});this.payLab(q,'Collect',ready,null,w,'#4a3324',D.done.length===1?countName(D.done[0][0],ready):null);c.add(q)}
   /* what was just collected floats up from the Collect button */
   prodPop(p,done){const u=v=>this.u(v),q=this.add.container(p.x,p.y).setDepth(90);let x=0;done.slice(0,4).forEach(([k,n])=>{const ic=this.img(0,0,'item_'+k,1);ic.x=x+ic.displayWidth/2;const t=this.txt(ic.x+ic.displayWidth/2+u(3),0,'+'+n,16,'#b5ec8f',{ox:0,num:true,stroke:'#3d2b2e'});q.add([ic,t]);x=t.x+t.width+u(10)});q.list.forEach(o=>o.x-=(x-u(10))/2);{const h=(x-u(10))/2+u(8);if(h*2<this.W)q.x=Phaser.Math.Clamp(q.x,h,this.W-h)}
     this.tweens.add({targets:q,y:p.y-u(46),duration:700,ease:'Quad.Out'});this.tweens.add({targets:q,alpha:0,delay:650,duration:300,onComplete:()=>q.destroy()})}
@@ -4925,12 +4931,12 @@ class UI extends BaseUI{
     if(!c0)return;const ev=this.time.addEvent({delay:1000,loop:true,callback:()=>{if(this.modal!==c0||!lv.scene){ev.remove();return}if(!pedHere()){this.closeModal(true);return}lv.setText(left())}})}
   // Mill needs planks -> now introduce the woods (Rob: show lumberjacking right when the player needs a plank)
   woodsHint(){gStart('woods')}
-  upPerk(cur,nx,lab){const p=[];Object.entries(lab).forEach(([k,l])=>{if(nx[k]>cur[k])p.push(`${nx[k]} ${l}`)});if(nx.mul<cur.mul)p.push(`${Math.round((1-nx.mul/cur.mul)*100)}% faster`);return p.join(', ')}
+  upPerk(cur,nx,lab){const p=[];Object.entries(lab).forEach(([k,l])=>{if(nx[k]>cur[k])p.push(`${k==='sheep'&&!G.st.barn.sheep?'room for ':''}${nx[k]} ${l}`)});if(nx.mul<cur.mul)p.push(`${Math.round((1-nx.mul/cur.mul)*100)}% faster`);return p.join(', ')}
   /* one upgrade panel for every building: Lv a -> b, what gets better, plank/nail/gold rows */
   openUp(name,lv,cur,nx,lab,done,back,icon){const st=G.st,perk=this.upPerk(cur,nx,lab),rows=this.costList(nx);if(st.level<(nx.lvl||0))rows.unshift({ic:'star',t:`Reach level ${nx.lvl}`,v:st.level,n:nx.lvl});
     this.openCost({title:`Upgrade ${name}`,icon,get:[`Level ${lv+2}`,perk],rows,verb:'Upgrade',fn:()=>{/* done() runs the upgrade rule (actUpgrade) and returns false when it was refused */if(done()===false)return;this.goldShown=st.gold;save();this.tapGuard();this.closeModal(true);Snd.level();haptic(15);this.refreshHud();this.toast(`${name} upgraded! ${perk[0].toUpperCase()+perk.slice(1)}.`);if(back)this.time.delayedCall(500,back)}})}
   openCoopUp(){const c=G.st.coop,lv=c.lv||0,nx=COOP_UP[lv+1];if(!nx)return;this.openUp('Coop',lv,COOP_UP[lv],nx,{hens:'hens'},()=>{if(!actUpgrade('coop').ok)return false;G.farm.buildCoop();G.farm.emSpark.explode(14,COOP_X,COOP_Y-30)},()=>this.openCoop(),'b_coop')}
-  openBarnUp(){const b=G.st.barn,lv=b.lv||0,nx=BARN_UP[lv+1];if(!nx)return;this.openUp('Barn',lv,BARN_UP[lv],nx,{cows:'cows'},()=>{if(!actUpgrade('barn').ok)return false;G.farm.buildBarn();G.farm.emSpark.explode(14,BARN_X,BARN_Y-30)},()=>this.openBarn(),'b_barn')}
+  openBarnUp(){const b=G.st.barn,lv=b.lv||0,nx=BARN_UP[lv+1];if(!nx)return;this.openUp('Barn',lv,BARN_UP[lv],nx,{cows:'cows',sheep:'sheep'},()=>{if(!actUpgrade('barn').ok)return false;G.farm.buildBarn();G.farm.emSpark.explode(14,BARN_X,BARN_Y-30)},()=>this.openBarn(),'b_barn')}
   openWsUp(o){const lv=o.lv||0,gh=o.k==='greenhouse',T_=gh?GH_UP:WS_UP,nx=T_[lv+1];if(!nx)return;const im=(G.farm.decoObjs||[]).find(x=>x.loom===o||x.gh===o);
     this.openUp(decoOf(o.k).name,lv,T_[lv],nx,gh?{y:'per seed'}:{slots:'slots'},()=>{if(!actUpgrade('deco',o).ok)return false;if(im)G.farm.emSpark.explode(14,im.x,im.y-30)},()=>gh?this.openGreenhouse(o):this.openLoom(o),'bld_'+(gh?'greenhouse':o.k))}
   openKitchUp(){const k=G.st.kitch,lv=k.lv||0,nx=KITCH_UP[lv+1];if(!nx)return;this.openUp('Kitchen',lv,KITCH_UP[lv],nx,{slots:'cooking slots'},()=>{if(!actUpgrade('kitch').ok)return false;G.farm.emSpark.explode(14,KITCH_X,KITCH_Y-40)},()=>this.openKitchen(),'b_kitch')}
@@ -4988,10 +4994,10 @@ class UI extends BaseUI{
     Snd.buy();Snd.level();haptic(15);this.refreshHud();G.farm.clink();G.farm.emSpark.explode(10,FORGE_X,FORGE_Y-30);const T_=TOOLS_UP[k];this.toast(`${toolName(k)}! ${T_.eff(T_.v[lv])[0].toUpperCase()+T_.eff(T_.v[lv]).slice(1)}.`);this.smithTab('tools');this.refreshTools()}
   // ---------- Jam Kitchen ----------
   kitchHint(){this.bldIntro('kitch')}
-  openSheepBuy(){const st=G.st;this.openCost({title:`${SHEEP_N} Sheep`,icon:'b_barn',rows:this.costList(SHEEP_COST),verb:'Buy',fn:()=>{if(!actBuySheep().ok)return;save();this.goldShown=st.gold;this.tapGuard();this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.buildBarn();this.toast('Two sheep moved in!')}})}
+  openSheepBuy(){const st=G.st;this.openCost({title:`${barnUp().sheep} Sheep`,icon:'b_barn',rows:this.costList(SHEEP_COST),verb:'Buy',fn:()=>{const z=actBuySheep();if(!z.ok)return;save();this.goldShown=st.gold;this.tapGuard();this.closeModal(true);Snd.buy();haptic(15);this.refreshHud();G.farm.buildBarn();this.toast(`${z.n} sheep moved in!`)}})}
   openBarn(){gEv('barn',this);gEv('open_barn',this);const st=G.st,b=st.barn;if(this.guideShown==='barn'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     this.openPen(()=>{barnSync();const nx=BARN_UP[(b.lv||0)+1],pb1=1-pb('prod'),groups=[{head:`Cows, level ${(b.lv||0)+1}`,btn:nx?[nx.cows>b.cows.length?'Add cow':'Faster','btnN',()=>this.openBarnUp()]:null,key:'barn',pic:i=>i%2?'cowW':'cowB',dy:4,list:b.cows,need:BARN_FEED,n:PEN_YIELD,out:'milk',ms:Math.round(MILK_MS*barnUp().mul*(1-jb('moonfin')-pb('prod')))}];
-      /* Rob (Dec 17): cows and sheep each have their own section and button */if(st.level>=SHEEP_UNLOCK)groups.push(b.sheep?{head:'Sheep',key:'sheep',pic:()=>'sheep22',dy:2,list:b.sheep,need:SHEEP_FEED,n:WOOL_N,out:'wool',ms:Math.round(WOOL_MS*pb1)}:{head:'Sheep',btn:['Buy','btnP',()=>this.openSheepBuy(),SHEEP_N]});
+      /* Rob (Dec 17): cows and sheep each have their own section and button */if(st.level>=SHEEP_UNLOCK)groups.push(b.sheep?{head:'Sheep',btn:nx&&nx.sheep>b.sheep.length?['Add sheep','btnN',()=>this.openBarnUp()]:null,key:'sheep',pic:()=>'sheep22',dy:2,list:b.sheep,need:SHEEP_FEED,n:WOOL_N,out:'wool',ms:Math.round(WOOL_MS*pb1)}:{head:'Sheep',btn:['Buy','btnP',()=>this.openSheepBuy(),barnUp().sheep]});
       return{title:'Dairy Barn',icon:'b_barn',groups,done:[['milk',b.out],['wool',b.wool||0]].filter(d=>d[1]>0),feed:()=>{const n=actFeedBarn().n||0;if(n){Snd.plant(1);Snd.moo()}return n},collect:()=>G.farm.collectMilk(),fx:()=>G.farm.barnFx()}})}
   openCoop(){gEv('open_coop',this);const c=G.st.coop;if(this.guideShown==='coop'){this.hideTut();this.guideShown=null;this.pointerTarget=null}
     this.openPen(()=>{coopSync();return{title:'Chicken Coop',icon:'b_coop',groups:[{head:'Level '+((c.lv||0)+1),btn:COOP_UP[(c.lv||0)+1]?['Upgrade','btnN',()=>this.openCoopUp()]:null,key:'coop',pic:i=>i%2?'henB':'henW',list:c.hens,need:HEN_FEED,n:PEN_YIELD,out:'egg',ms:Math.round(EGG_MS*coopUp().mul*(1-jb('moonfin')-pb('prod')))}],
