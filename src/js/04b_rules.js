@@ -421,14 +421,14 @@ function actRedo(k){const s=PRODS.includes(k)?prodState(k):null;if(!s)return{ok:
 const redoMax=ks=>{const L=[];for(let n=-1;n<L.length;){n=L.length;ks.forEach(k=>{const r=actRedo(k);if(r.ok)L.push(r)})}return L};
 /* the gold redoMax over every building would spend right now. Only the Greenhouse costs gold: a seed for each free bed, as far as the gold goes */
 function redoGold(){const s=prodState('greenhouse');if(!s||s.away||!s.again||!s.again.ok)return 0;const o=prodObjs('greenhouse')[0],c=EXO[s.again.k].seed;return c*Math.min(o.s?o.s.filter(x=>!x).length:GH_SLOTS,Math.floor(G.st.gold/c))}
-/* Two sheep for the Dairy Barn, once. */
+/* The sheep for the Dairy Barn, once: as many as its level holds. */
 function actBuySheep(){const st=G.st,b=st.barn,cs=SHEEP_COST;if(!b||!b.built)return{ok:false,why:'unbuilt'};if(st.level<SHEEP_UNLOCK)return{ok:false,why:'level'};if(b.sheep)return{ok:false,why:'has'};
-  if(st.lum.planks<cs.planks||st.nails<cs.nails||st.gold<cs.gold)return{ok:false,why:'cost'};st.lum.planks-=cs.planks;st.nails-=cs.nails;st.gold-=cs.gold;b.sheep=Array(SHEEP_N).fill(0);b.wool=0;return{ok:true,n:SHEEP_N}}
+  if(st.lum.planks<cs.planks||st.nails<cs.nails||st.gold<cs.gold)return{ok:false,why:'cost'};st.lum.planks-=cs.planks;st.nails-=cs.nails;st.gold-=cs.gold;b.sheep=[];flockFill(b);b.wool=0;return{ok:true,n:b.sheep.length}}
 
-/* ---- building upgrades (were the openUp callbacks: pay(nx) then lv+1; coop/barn also gain an empty hen/cow spot) ---- */
+/* ---- building upgrades (were the openUp callbacks: pay(nx) then lv+1; coop/barn also gain a hungry hen, cow or sheep) ---- */
 const UPG={mill:{t:MILL_UP,s:()=>G.st.mill},kitch:{t:KITCH_UP,s:()=>G.st.kitch},
   coop:{t:COOP_UP,s:()=>G.st.coop,grow:(x,nx)=>{while(x.hens.length<nx.hens)x.hens.push(0)}},
-  barn:{t:BARN_UP,s:()=>G.st.barn,grow:(x,nx)=>{while(x.cows.length<nx.cows)x.cows.push(0)}}};
+  barn:{t:BARN_UP,s:()=>G.st.barn,grow:(x,nx)=>{while(x.cows.length<nx.cows)x.cows.push(0);if(x.sheep)flockFill(x)}}};
 /* k = mill | coop | barn | kitch, or 'deco' with o = a placed Loom / Creamery / Greenhouse (only those have upgrade tables:
    any other placed decor is refused). */
 function actUpgrade(k,o){const st=G.st;let x,T_;
