@@ -66,7 +66,7 @@ public class FjAdsPlugin: CAPPlugin, CAPBridgedPlugin, FullScreenContentDelegate
             self.earned = false
             MobileAds.shared.isApplicationMuted = call.getBool("muted") ?? false
             ad.fullScreenContentDelegate = self
-            ad.present(from: root) { [weak self] in self?.earned = true }
+            ad.present(from: root) { self.earned = true }
         }
     }
 
