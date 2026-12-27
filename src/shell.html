@@ -2,21 +2,24 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>FarmerJack</title>
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="FarmerJack"><meta name="theme-color" content="#2e4a2c">
-<link rel="apple-touch-icon" href="sprites/app/icon180.png?v=2"><link rel="icon" sizes="32x32" href="sprites/app/icon32.png?v=2"><link rel="icon" sizes="192x192" href="sprites/app/icon192.png?v=2"><link rel="manifest" href="sprites/app/manifest.json?v=2">
-<meta name="claude:search" content="FarmerJack is a cozy pixel-art farming game for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
-<link rel="preload" as="image" href="sprites/v45/welcome.webp" fetchpriority="high">
-<link rel="preload" as="font" type="font/woff2" href="sprites/fonts/tiny5.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="sprites/fonts/vt323.woff2" crossorigin>
+<title>Everacre: Cozy Farming</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Everacre"><meta name="theme-color" content="#2e4a2c">
+<link rel="apple-touch-icon" href="sprites/app/icon180.png?v=2"><link rel="icon" sizes="32x32" href="sprites/app/icon32.png?v=2"><link rel="icon" sizes="192x192" href="sprites/app/icon192.png?v=2"><link rel="manifest" href="sprites/app/manifest.json?v=3">
+<meta name="claude:search" content="Everacre: Cozy Farming is a cozy pixel-art farming game for mobile and desktop. You plant seeds with a dibber, water and harvest crops with drags, fill villager orders for gold and XP, level up, and expand your farm. At level 4 you can fish from a dock in a pond, reel in fish of four rarities and trade them to a fish monger for rod upgrades and farm boosts. At level 7, when the Mill needs planks, you can chop trees in the woods for logs and rare planks, and trade logs for planks with a lumberjack. Later you build a Mill and a Jam Kitchen, upgrade tools at a Blacksmith, and get a welcome-back summary. It looks like a hand-made top-down 3/4 farm sim in the style of classic cozy farming games.">
+<link rel="preload" as="image" href="sprites/v63/welcome.webp" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="sprites/fonts/fraunces-bold.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="sprites/fonts/dmsans-bold.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="sprites/fonts/tiny5.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="sprites/fonts/vt323.woff2" crossorigin>
 <style>
 /* our own copies (licenses.txt), so the game starts without asking another server and the text is right offline */
 @font-face{font-family:'Tiny5';font-display:swap;src:url(sprites/fonts/tiny5.woff2) format('woff2')}
 @font-face{font-family:'VT323';font-display:swap;src:url(sprites/fonts/vt323.woff2) format('woff2')}
+/* the welcome screen's title only (Rob's design, Dec 27) */
+@font-face{font-family:'Fraunces';font-weight:700;font-display:swap;src:url(sprites/fonts/fraunces-bold.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-weight:700;font-display:swap;src:url(sprites/fonts/dmsans-bold.woff2) format('woff2')}
 #g,#g canvas{touch-action:none;-webkit-touch-callout:none;-ms-touch-action:none}html,body{margin:0;height:100%;background:#2e4a2c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #g{position:fixed;inset:0}
 #g canvas{display:block}
 /* Welcome screen (Rob's art, Dec 23). z-index 50: the update card (98) and the error note (99) stay on top. --lq is the picture at 18x32, seen until the real one arrives and beside it on wide screens */
-#load{--lq:url(data:image/webp;base64,UklGRgIBAABXRUJQVlA4IPYAAAAwBwCdASoSACAAPrVMn0mnJKKhMAgA4BaJbACdMoR+J+g3I+qvT0HgAIWyejJ4PvVgJH26ibjBHW2IdjGXkJOnNAAA/udWa/vQbEuyLmrYqs/criNkbDWLK5kZfxbSWSBnqcgzGf/P9JT9xpBaO++87+SEM9om6P3YxVe56kXa4rNOS/3yhSJyCGME/hcB3nljCMMZJ3wK1S4+Wd4KYy0JPXx6814ym8qhBK9FDckIaGcgFbjxkdytLi+kEzUXUNpHzMnXSAFLpJ4AdgVtfTeOJ3i8RFAid6OYwqzu5BdY0I1OGNrYH7KkHUcaFtQ1/Vmys8gwAAA=);position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#233c2d;transition:opacity .42s;font-family:'Tiny5',monospace}
+#load{--lq:url(data:image/webp;base64,UklGRtwAAABXRUJQVlA4INAAAABQBgCdASoSACAAPrVMoEsnJCMhsBgIAOAWiWwAsR7evierYaIFsEwS9q1v91aFK5lzkmVgF85x9xmU6AD+7aj51ph/S+gryEJ2FK+qtJUgcZrMOV6GxErV3+bBzHthS6lL9H2LM/pySevi7md07bRISPYIo4g0oRp8uSF75usbwL+tgfoLilQ6glQ+xt6B/4r+oNKgMvszOCWTkJ10gBnKpubdJD7cNPju/Wu3CbyFiHxqMIBq3HroGJvXuskejZ9cHhwr+WGwb92hZDmQAAAA);position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;background:#233c2d;transition:opacity .42s;font-family:'Tiny5',monospace}
 #load::before{content:"";position:absolute;inset:-40px;background:var(--lq) center/cover;filter:blur(20px) brightness(.55)}
 #load.ready{cursor:pointer}#load.bye{opacity:0}/* still takes taps while it fades, so a double tap can't reach the farm */
 #wStage{position:relative;overflow:hidden;width:100%;height:100%;max-width:56.25vh;background:var(--lq) center/cover}
@@ -24,7 +27,10 @@
 #wScene img,#wScene canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 #wScene img{opacity:0;transition:opacity .25s}#wScene.art img{opacity:1}#wScene canvas{image-rendering:pixelated}
 #wStage::after{content:"";position:absolute;inset:54% 0 0;background:linear-gradient(180deg,transparent 20%,rgba(22,34,19,.05) 35%,rgba(22,34,19,.72));pointer-events:none}
-#wName{position:absolute;top:12%;left:0;right:0;text-align:center;font-size:44px;color:#ffe3a0;text-shadow:2px 3px 0 #63351f}
+/* the title is text over the picture, so it is there before the picture and stands still while the scene breathes. cqw = share of the stage's width; the vw line is for older browsers */
+#wStage{container-type:inline-size}
+#wName{position:absolute;z-index:2;top:9.6%;left:5%;right:5%;margin:0;text-align:center;pointer-events:none;white-space:nowrap;color:#413b2b;font:700 clamp(32px,15.6vw,88px)/1 'Fraunces',Georgia,serif;font-size:clamp(32px,15.6cqw,112px);letter-spacing:-.046em}
+#wName span{display:block;margin-top:11px;padding-left:.28em;color:#58402d;font:700 clamp(10px,3.25vw,18px)/1 'DM Sans',system-ui,sans-serif;font-size:clamp(10px,3.25cqw,24px);letter-spacing:.28em;text-transform:uppercase}
 #wFoot{position:absolute;z-index:2;left:0;right:0;bottom:5.5%;height:44px;display:grid;place-items:center}
 #wBar{box-sizing:border-box;width:73%;max-width:335px;height:18px;padding:2px;border:2px solid #3b2b19;border-radius:5px;background:#263d2b;box-shadow:0 2px 0 #19251a,0 0 0 2px #b18451;overflow:hidden}
 #wFill{height:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#ffe09a 26%,#e4b25b 26% 74%,#b87937 74%);transition:transform .24s ease-out}
@@ -38,7 +44,7 @@
 @media (prefers-reduced-motion:reduce){#load,#wFill,#wScene img{transition:none}#wScene,#wTap{animation:none}#wBar.wait #wFill{animation:none;transform:translateX(80%)}}
 </style></head><body>
 <div id="g"></div>
-<div id="load"><div id="wStage"><div id="wScene"><img src="sprites/v45/welcome.webp" alt="Farmer Jack" fetchpriority="high" decoding="async"><canvas></canvas></div><div id="wFoot"><div id="wBar" class="wait" role="progressbar" aria-label="Loading"><div id="wFill"></div></div><button id="wTap">Tap to start</button></div></div></div>
+<div id="load"><div id="wStage"><div id="wScene"><img src="sprites/v63/welcome.webp" alt="" fetchpriority="high" decoding="async"><canvas></canvas></div><h1 id="wName">Everacre<span>Cozy Farming</span></h1><div id="wFoot"><div id="wBar" class="wait" role="progressbar" aria-label="Loading"><div id="wFill"></div></div><button id="wTap">Tap to start</button></div></div></div>
 <script>
 /* The welcome screen: Rob's picture with moving smoke, birds, petals, pollen and butterflies over it, the loading bar, then "Tap to start".
    It runs before Phaser is downloaded. The game calls progress(0..1) with the share of pictures loaded and ready(fn) once the farm stands. */
@@ -78,11 +84,10 @@ const Welcome=(()=>{
   const run=()=>{cancelAnimationFrame(raf);if(gone)return;if(still.matches||document.hidden)draw(0);else tick()};
   const size=()=>{const r=$('wStage').getBoundingClientRect();cv.width=Math.max(1,Math.round(Math.min(360,r.width)));cv.height=Math.max(1,Math.round(r.height*cv.width/Math.max(1,r.width)));run()};
   const ro=new ResizeObserver(size);ro.observe($('wStage'));still.addEventListener('change',run);document.addEventListener('visibilitychange',run);
-  const shown=()=>{scene.classList.add('art');const n=$('wName');if(n)n.remove()};
+  const shown=()=>scene.classList.add('art');
   img.onload=shown;if(img.complete&&img.naturalWidth)shown();
-  /* a weak signal: ask for the picture again up to 3 times; until it comes the name is written out, and the game loads all the same */
-  img.onerror=()=>{if(!$('wName')){const n=document.createElement('div');n.id='wName';n.textContent='Farmer Jack';$('wStage').append(n)}
-    if(++tries<=3)setTimeout(()=>{if(!gone)img.src='sprites/v45/welcome.webp?r='+tries},700*tries)};
+  /* a weak signal: ask for the picture again up to 3 times; the title stands without it and the game loads all the same */
+  img.onerror=()=>{if(++tries<=3)setTimeout(()=>{if(!gone)img.src='sprites/v63/welcome.webp?r='+tries},700*tries)};
   el.addEventListener('click',()=>{if(!onStart||gone)return;const go=onStart;gone=true;cancelAnimationFrame(raf);ro.disconnect();still.removeEventListener('change',run);document.removeEventListener('visibilitychange',run);document.removeEventListener('keydown',key);
     el.classList.add('bye');setTimeout(()=>el.remove(),450);go()});
   /* Enter and Space start it too, wherever the keyboard focus is */

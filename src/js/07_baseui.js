@@ -224,29 +224,19 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     const u=v=>this.u(v),W=this.W,H=this.H;this.blocking=true;const dim=this.add.rectangle(0,0,W,H,0x141010,.88).setOrigin(0).setDepth(200).setInteractive();dim.on('pointerdown',p=>p.__ui=p.downTime);
     const t=this.txt(W/2,H/2-u(24),'A short rewarded ad would play here.\n(Stub: no real ads in this prototype)',15,'#ffffff',{wrap:W-u(60)}).setDepth(201);const cd=this.txt(W/2,H/2+u(36),'3',26,'#f5c542',{num:true}).setDepth(201);
     let n=3;this.time.addEvent({delay:700,repeat:2,callback:()=>{n--;cd.setText(String(n));if(n===0){[dim,t,cd].forEach(o=>o.destroy());this.blocking=false;give()}}})/*@/dev*/}
-  /* Cast, Chop and Mine: x, y, w, h. Where there is no Auto button (the public build) a phone's row has no gap: the button reaches the edge */
-  mainBox(){const u=v=>this.u(v),W=this.W,l=W/2-u(75),r=TEST_STORE||W>u(480)?W/2+u(75):W-u(8);return[(l+r)/2,this.H-u(52),r-l,u(60)]}
+  /* Cast, Chop and Mine: x, y, w, h. Where there is no Auto button (nothing is sold) a phone's row has no gap: the button reaches the edge */
+  mainBox(){const u=v=>this.u(v),W=this.W,l=W/2-u(75),r=storeOn()||W>u(480)?W/2+u(75):W-u(8);return[(l+r)/2,this.H-u(52),r-l,u(60)]}
   /* the Auto button (bottom right) of the pond, woods and mine; on(): is it running now */
   autoButton(id,on,tap){const u=v=>this.u(v),b=this.button(this.W-u(52),this.H-u(52),u(88),u(56),{label:'Auto',size:15,onTap:tap}),k=this.img(u(32),-u(18),'lock',.45);b.add(k);
-    b.look=()=>{const r=on();k.setVisible(!ownAuto(id));b.bg.setTexture(r?'btnSel':'btn');b.label.setText(r?'Auto on':'Auto')};b.look();return b.setVisible(TEST_STORE)}
+    b.look=()=>{const r=on();k.setVisible(!ownAuto(id));b.bg.setTexture(r?'btnSel':'btn');b.label.setText(r?'Auto on':'Auto')};b.look();return b.setVisible(storeOn())}
   /* woods and mine: world.auto = helping now. It stops on leaving the screen, so coming back never starts it (Rob, Dec 21) */
-  autoTap(id,world){const n=PRODUCTS[id].name,set=(v,msg)=>{world.auto=v;this.toast(msg);this.refresh()};if(!ownAuto(id)){this.buyStub(id,()=>set(true,n+' is yours!'));return}set(!world.auto,n+(world.auto?' off.':' on.'))}
+  autoTap(id,world){const n=PRODUCTS[id].name,set=(v,msg)=>{world.auto=v;this.toast(msg);this.refresh()};if(!ownAuto(id)){this.openProduct(id,()=>set(true,n+' is yours!'));return}set(!world.auto,n+(world.auto?' off.':' on.'))}
   /* a tap that had to wait for the falling tree or breaking rock (leave, shop) runs once it is done */
   runFree(busy){if(busy||!this.whenFree)return;const f=this.whenFree;this.whenFree=null;if(!this.modal&&!this.blocking)f()}
   /* Rob (Dec 27): a bought helper is never slower than tapping: it swings the moment a tap would count (world.nextSwing), through the same call a tap makes;
      ready = the tree or rock can be hit, energy = there is enough for it */
   autoStep(id,world,ready,energy,swing){if(!world.auto||!ownAuto(id)||!ready||this.modal||this.blocking||this.leaving||world.time.now<world.nextSwing)return;
     if(energy())swing();else{world.auto=false;this.toast(PRODUCTS[id].name+' paused: out of energy.');this.refresh()}}
-  // stands in for the App Store / Google Play sheet. Test purchases only: nothing is charged
-  /* back: where closing it without buying goes (the Shop) */
-  buyStub(id,done,back){/*@dev*/const P=PRODUCTS[id],u=v=>this.u(v),w=Math.min(this.W-u(24),u(300)),ds=this.txt(0,0,P.desc||'',12,'#6a4a3a',{wrap:w-u(40)}).setOrigin(.5,0),set=P.set,ph=set?u(184):u(58),h=ph+u(84)+(set?u(62):ds.height+u(84));/* as tall as its text needs */
-    this.openModal(w,h,c=>{c.add(this.txt(0,-h/2+u(24),'Test store',13,'#8a6a5a',{bold:true}));
-      if(set){/* a set shows its own pieces */const G8=8,rows=set.map(r=>r.map(k=>{const d=decoOf(k),t=this.textures.getFrame(d.sh,d.f);return{d,w:t.width,h:t.height}})),rw=r=>r.reduce((a,p)=>a+p.w+G8,-G8),rh=r=>Math.max(...r.map(p=>p.h)),H=rows.reduce((a,r)=>a+rh(r)+G8,-G8),s=Math.floor(Math.min(ph/H,(w-u(20))/Math.max(...rows.map(rw)))*2)/2||.5;
-        let y=-h/2+u(40)+(ph-H*s)/2;rows.forEach(r=>{let x=-rw(r)*s/2;y+=rh(r)*s;r.forEach(p=>{const X=x+p.w*s/2;c.add((p.d.an?setAnim(this,p.d,X,y):this.add.image(X,y,p.d.sh,p.d.f)).setOrigin(.5,1).setScale(s));x+=(p.w+G8)*s});y+=G8*s})}
-      else{c.add(this.slice(0,-h/2+u(74),u(64),u(58),'chip'));c.add(this.img(0,-h/2+u(74),P.ico,.9))}
-      c.add(this.txt(0,-h/2+u(66)+ph,P.name,19,'#4a2f22',{bold:true}));
-      ds.y=-h/2+u(84)+ph;c.add(ds);
-      const bb=this.button(0,h/2-u(36),u(150),u(44),{style:'btnG',pitch:1.2,onTap:()=>{this.closeModal(true);if(!grantProduct(id)){Snd.nope();back&&back();return}Snd.buy();Snd.chime();haptic(15);done&&done()}});this.payLab(bb,'Buy',P.price,null,u(150),'#24401a');c.add(bb)},{onClose:back,guard:true})/*@/dev*/}
   openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',N='#493126',SH=u(46),GH=u(44),G_=u(8),bh=u(10)+SH*4+G_+GH+(farm?G_*2+GH*2:0)+u(10);
     this.openPanel({title:'Settings',icon:'gear',bodyH:bh,footH:u(48),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),W=x1-x0;
       /*@dev*/{const z=this.add.zone(x0,b.y0-u(HDR_H/2),u(180),u(44)).setOrigin(0,.5).setInteractive();c.add(z);z.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}/*@/dev*/
@@ -275,7 +265,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
     add('"Chopping Logs" by PapercutterJohn (Freesound) via Pixabay, Pixabay Content License. Cut into short clips and processed.',12,N);
     add('CC0 sounds from freesound.org by BenjaminNelan, OwlStorm, HenKonen, Valenspire, ilyaShevelev, el_boss, SpliceSound, Melon11, BranndyBottle, mwchristian95, paulprit, Nox_Sound, TRP, soundrecorder7, peterkotrha, L.i.Z.e.L.l.E_+, vibe_crc, Ali_6868, wobesound, qubodup, michorvath, alexanderdanner, waterboy920, Naïma, TheKingOfGeeks360, melle_teich, skymary, iccleste, Angellu16, schreibsel, oggraphics, Qvantor and OverlookHotelRecords.',12,N);
     add('Fonts',16,N,1);
-    add('Tiny5, copyright 2022-2024 The Tiny5 Project Authors (github.com/Gissio/font_tiny5). VT323, copyright 2011 The VT323 Project Authors. Both under the SIL Open Font License 1.1 (openfontlicense.org).',12,N);
+    add('Tiny5, copyright 2022-2024 The Tiny5 Project Authors (github.com/Gissio/font_tiny5). VT323, copyright 2011 The VT323 Project Authors. Fraunces, copyright 2018 The Fraunces Project Authors (github.com/undercasetype/Fraunces). DM Sans, copyright 2014 The DM Sans Project Authors (github.com/googlefonts/dm-fonts). All under the SIL Open Font License 1.1 (openfontlicense.org).',12,N);
     add('Game engine',16,N,1);
     add('Phaser 3.90.0, copyright 2024 Richard Davey, Phaser Studio Inc., MIT License (phaser.io).',12,N);
     this.openPanel({title:'Credits',icon:'icBook',bodyH:H+u(20),onClose:()=>this.openSettings(),body:(c,b)=>{const P=this.panelList(c,b,b.y0+u(10),b.y1-u(8),H);P.add(L);P.refresh()}})}
@@ -312,6 +302,6 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
       const bt=(label,style,color,onTap)=>{c.add(this.button(0,y,W,GH,{label,style,size:16,color,onTap}));y+=GH+G_};
       bt('Copy my farm code','btnP','#193d21',async()=>{const code=await this.farmCode();let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
         if(ok){Snd.chime();status.setText(`Copied! (${Math.ceil(code.length/1000)}k characters) Paste it on your other device.`)}else this.codeCard(code)});
-      if(sh)bt('Send it to myself','btnN',N,async()=>{const code=await this.farmCode();try{await navigator.share({title:'FarmerJack farm code',text:code})}catch(e){}});
+      if(sh)bt('Send it to myself','btnN',N,async()=>{const code=await this.farmCode();try{await navigator.share({title:'Everacre farm code',text:code})}catch(e){}});
       bt('Paste a farm code','btnN',N,()=>this.codeCard());bt('Earlier copies','btnN',N,()=>FarmSave.browse())}})}
 }

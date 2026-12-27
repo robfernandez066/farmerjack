@@ -63,7 +63,7 @@ function picFrame(img,w,h,k){const W=Math.ceil(w/k)+PIC_B*2,H=Math.ceil(h/k)+PIC
   dab(2,2,'#c8553f','#ef9079');dab(9,3,'#e8a63a','#fbd98a');dot(4,10,'#c8553f');dab(W-8,2,'#4f8fb0','#9fd0e2');dab(W-15,3,'#7aa84a','#b9d98a');dot(W-6,10,'#4f8fb0');
   dab(2,H-8,'#8a62a8','#c8a6de');dot(10,H-5,'#8a62a8');dab(W-8,H-8,'#d9779a','#f6b6c9');dot(W-12,H-5,'#d9779a');
   /* the name on a little plate */const fs=10,pw=62,ph=13,px=Math.round((W-pw)/2),py=H-PIC_F+5;R(px,py,pw,ph,'#5c3b2b');R(px+1,py+1,pw-2,ph-2,'#f3dfb4');R(px+1,py+1,pw-2,1,'#fff4d6');
-  x.fillStyle='#4a2f22';x.font=fs*k+'px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText('FarmerJack',(px+pw/2)*k,(py+ph/2+.5)*k);return cv}
+  x.fillStyle='#4a2f22';x.font=fs*k+'px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText('Everacre',(px+pw/2)*k,(py+ph/2+.5)*k);return cv}
 /* how this device keeps a picture: 'share' = the phone's own sheet, 'file' = a download, '' = neither (the Android app has no way to pass a file on) */
 function picWay(f){const app=!!(/; wv\)/.test(navigator.userAgent)||window.androidBridge||(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())),touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);let can=false;try{can=!!(navigator.canShare&&navigator.share&&navigator.canShare({files:[f]}))}catch(e){}
   return can&&(touch||app)?'share':app?'':'file'}
@@ -90,7 +90,7 @@ Object.assign(UI.prototype,{
   picSnap(){const P=this.pic;if(!P||P.busy||P.photo)return;P.busy=true;P.on.clear();this.tweens.killTweensOf(P.snap);P.snap.setScale(1);Snd.shutter();haptic(12);this.picTick();
     this.game.renderer.snapshot(im=>{if(this.pic!==P)return;const u=v=>this.u(v),k=this.q2(),cv=picFrame(im,this.W,this.H,k),fl=P.flash=this.add.rectangle(0,0,this.W,this.H,0xffffff,calm()?.25:.9).setOrigin(0).setDepth(92);
       this.tweens.add({targets:fl,alpha:0,duration:320,ease:'Quad.Out',onComplete:()=>{fl.destroy();P.flash=null}});
-      cv.toBlob(b=>{if(this.pic===P&&b)this.picPhoto(cv,new File([b],'FarmerJack-'+new Date().toISOString().slice(0,10)+'.png',{type:'image/png'}));P.busy=false},'image/png')})},
+      cv.toBlob(b=>{if(this.pic===P&&b)this.picPhoto(cv,new File([b],'Everacre-'+new Date().toISOString().slice(0,10)+'.png',{type:'image/png'}));P.busy=false},'image/png')})},
   /* the framed picture on show, with Save where the device can keep it; the X goes back to framing. In the Android app (Rob, Dec 24: no new app for this) the picture has the
      whole screen to itself for a screenshot: the X fades out, and a tap anywhere goes back. Only a short tap of one finger, so a screenshot swipe doesn't count */
   picPhoto(cv,file){const P=this.pic,u=v=>this.u(v),way=picWay(file),k='vivipic',T_=this.textures;if(T_.exists(k))T_.remove(k);T_.addCanvas(k,cv).setFilter(Phaser.Textures.FilterMode.LINEAR);
