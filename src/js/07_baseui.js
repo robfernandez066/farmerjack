@@ -233,8 +233,9 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
   autoTap(id,world){const n=PRODUCTS[id].name,set=(v,msg)=>{world.auto=v;this.toast(msg);this.refresh()};if(!ownAuto(id)){this.buyStub(id,()=>set(true,n+' is yours!'));return}set(!world.auto,n+(world.auto?' off.':' on.'))}
   /* a tap that had to wait for the falling tree or breaking rock (leave, shop) runs once it is done */
   runFree(busy){if(busy||!this.whenFree)return;const f=this.whenFree;this.whenFree=null;if(!this.modal&&!this.blocking)f()}
-  /* one calm swing every AUTO_MS through the same call a tap makes; ready = the tree or rock can be hit, energy = there is enough for it */
-  autoStep(id,world,dt,ready,energy,swing){if(!world.auto||!ownAuto(id)||!ready||this.modal||this.blocking||this.leaving){world.autoT=0;return}world.autoT=(world.autoT||0)+dt;if(world.autoT<AUTO_MS)return;world.autoT=0;
+  /* Rob (Dec 27): a bought helper is never slower than tapping: it swings the moment a tap would count (world.nextSwing), through the same call a tap makes;
+     ready = the tree or rock can be hit, energy = there is enough for it */
+  autoStep(id,world,ready,energy,swing){if(!world.auto||!ownAuto(id)||!ready||this.modal||this.blocking||this.leaving||world.time.now<world.nextSwing)return;
     if(energy())swing();else{world.auto=false;this.toast(PRODUCTS[id].name+' paused: out of energy.');this.refresh()}}
   // stands in for the App Store / Google Play sheet. Test purchases only: nothing is charged
   /* back: where closing it without buying goes (the Shop) */
