@@ -1,13 +1,13 @@
 #!/bin/bash
-# Plays out/FarmerJack-sim.app (build_ios.sh sim) in iPhone simulators. Needs xcodegen. Pictures: app/out/shots
+# Plays out/Everacre-sim.app (build_ios.sh sim) in iPhone simulators. Needs xcodegen. Pictures: app/out/shots
 set -euo pipefail
 cd "$(dirname "$0")"
-id=com.farmerjack.game; app=../out/FarmerJack-sim.app; shots="$PWD/../out/shots"; tmp=$(mktemp -d)
+id=com.everacre.game; app=../out/Everacre-sim.app; shots="$PWD/../out/shots"; tmp=$(mktemp -d)
 rm -rf "$shots"; mkdir -p "$shots"
 xcodegen --quiet
 xcodebuild build-for-testing -quiet -project PlayTest.xcodeproj -scheme PlayTest -derivedDataPath "$tmp/build" -destination 'generic/platform=iOS Simulator'
 tests=$(ls "$tmp"/build/Build/Products/*.xctestrun)
-phone() { xcrun simctl list devices available | grep -F "    $1 (" | tail -1 | grep -oE '[0-9A-F-]{36}'; }
+phone() { xcrun simctl list devices available | grep -F "    $1 (" | tail -1 | grep -oE "[0-9A-F-]{36}" || true; }
 visit() { # name, test
   echo "== $1"
   TEST_RUNNER_SHOTS="$shots" TEST_RUNNER_VISIT="$1" xcodebuild test-without-building -quiet -xctestrun "$tests" -destination "id=$udid" -only-testing "PlayTest/PlayTest/$2"
@@ -41,7 +41,7 @@ node farm.js check "$tmp/farm.json" "$(kept)" ad
 xcrun simctl shutdown "$udid"
 
 # the largest iPhone, for the look
-udid=$(phone "iPhone 18 Pro Max")
+udid=$(phone "iPhone 18 Pro Max"); [ -n "$udid" ] || udid=$(phone "iPhone 17 Pro Max")
 xcrun simctl bootstatus "$udid" -b > /dev/null; xcrun simctl install "$udid" "$app"; put
 visit 5-large testVisit
 node farm.js check "$tmp/farm.json" "$(kept)"

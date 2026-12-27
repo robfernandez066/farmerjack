@@ -1,6 +1,6 @@
 # xcodegen makes PlayTest.xcodeproj from this: a tester that plays the installed app from the outside, like a finger
 name: PlayTest
-options: { bundleIdPrefix: com.farmerjack.check }
+options: { bundleIdPrefix: com.everacre.check }
 targets:
   PlayTest:
     type: bundle.ui-testing

@@ -3,7 +3,7 @@ import XCTest
 /// Each test is one visit to the app; run.sh starts them in turn and looks at the saved farm in between.
 /// The game is one drawn picture, so taps go to places on the screen and the pictures are for a person to look at.
 final class PlayTest: XCTestCase {
-    let app = XCUIApplication(bundleIdentifier: "com.farmerjack.game")
+    let app = XCUIApplication(bundleIdentifier: "com.everacre.game")
     let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     override func setUp() { continueAfterFailure = false }

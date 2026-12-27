@@ -1,7 +1,7 @@
 #!/bin/bash
 # Makes the iPhone app with the whole public game inside. Needs a Mac with Xcode 27, Node 24 and Python 3; .github/workflows/iphone.yml runs it on GitHub's Macs. See README.md
-#   app/build_ios.sh sim      out/FarmerJack-sim.app, for the iPhone simulator
-#   app/build_ios.sh archive  out/FarmerJack.xcarchive, for a real iPhone, not signed yet
+#   app/build_ios.sh sim      out/Everacre-sim.app, for the iPhone simulator
+#   app/build_ios.sh archive  out/Everacre.xcarchive, for a real iPhone, not signed yet
 #   app/build_ios.sh upload   the same, then signs it and sends it to App Store Connect (TestFlight)
 # Ads are Google's public test ads unless FJ_ADMOB_APP and FJ_AD_UNIT hold our own two AdMob ids. The simulator always gets test ads (app/plugins/fj-ads)
 set -euo pipefail
@@ -19,10 +19,10 @@ mkdir -p out
 build=(xcodebuild -project ios/App/App.xcodeproj -scheme App -derivedDataPath ios/build -quiet "CURRENT_PROJECT_VERSION=$code" "MARKETING_VERSION=$version" CODE_SIGNING_ALLOWED=NO "FJ_ADMOB_APP=${FJ_ADMOB_APP:-ca-app-pub-3940256099942544~1458002511}" "FJ_AD_UNIT=${FJ_AD_UNIT:-}")
 if [ "$kind" = sim ]; then
   "${build[@]}" -configuration Release -destination 'generic/platform=iOS Simulator' build
-  rm -rf out/FarmerJack-sim.app; cp -R ios/build/Build/Products/Release-iphonesimulator/App.app out/FarmerJack-sim.app
+  rm -rf out/Everacre-sim.app; cp -R ios/build/Build/Products/Release-iphonesimulator/App.app out/Everacre-sim.app
 else
-  rm -rf out/FarmerJack.xcarchive
-  "${build[@]}" -configuration Release -destination 'generic/platform=iOS' -archivePath out/FarmerJack.xcarchive archive
+  rm -rf out/Everacre.xcarchive
+  "${build[@]}" -configuration Release -destination 'generic/platform=iOS' -archivePath out/Everacre.xcarchive archive
 fi
 if [ "$kind" = upload ]; then
   # Apple makes and keeps the signing certificate; nothing but the App Store Connect key is needed here
@@ -37,7 +37,7 @@ if [ "$kind" = upload ]; then
 <key>manageAppVersionAndBuildNumber</key><false/>
 </dict></plist>
 P
-  xcodebuild -exportArchive -archivePath out/FarmerJack.xcarchive -exportOptionsPlist ios/build/export.plist -exportPath out/upload \
+  xcodebuild -exportArchive -archivePath out/Everacre.xcarchive -exportOptionsPlist ios/build/export.plist -exportPath out/upload \
     -allowProvisioningUpdates -authenticationKeyPath "$FJ_APPLE_KEY_FILE" -authenticationKeyID "$FJ_APPLE_KEY_ID" -authenticationKeyIssuerID "$FJ_APPLE_ISSUER"
 fi
 echo "iPhone app ($kind): version $version ($code), game build $stamp"
