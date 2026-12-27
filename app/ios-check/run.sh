@@ -1,0 +1,42 @@
+#!/bin/bash
+# Plays out/FarmerJack-sim.app (build_ios.sh sim) in iPhone simulators. Needs xcodegen. Pictures: app/out/shots
+set -euo pipefail
+cd "$(dirname "$0")"
+id=com.farmerjack.game; app=../out/FarmerJack-sim.app; shots="$PWD/../out/shots"; tmp=$(mktemp -d)
+rm -rf "$shots"; mkdir -p "$shots"
+xcodegen --quiet
+xcodebuild build-for-testing -quiet -project PlayTest.xcodeproj -scheme PlayTest -derivedDataPath "$tmp/build" -destination 'generic/platform=iOS Simulator'
+tests=$(ls "$tmp"/build/Build/Products/*.xctestrun)
+phone() { xcrun simctl list devices available | grep -F "    $1 (" | tail -1 | grep -oE '[0-9A-F-]{36}'; }
+visit() { # name, test
+  echo "== $1"
+  TEST_RUNNER_SHOTS="$shots" TEST_RUNNER_VISIT="$1" xcodebuild test-without-building -quiet -xctestrun "$tests" -destination "id=$udid" -only-testing "PlayTest/PlayTest/$2"
+}
+files() { xcrun simctl get_app_container "$udid" $id data; }
+kept() { echo "$(files)/Library/Application Support/farm.json"; }
+put() { mkdir -p "$(dirname "$(kept)")"; cp "$tmp/farm.json" "$(kept)"; }
+node farm.js make > "$tmp/farm.json"
+
+udid=$(phone "iPhone 17e")
+xcrun simctl bootstatus "$udid" -b > /dev/null; xcrun simctl install "$udid" "$app"
+visit 1-new testVisit
+node farm.js check new "$(kept)"
+
+# iOS cleared the page's storage: the farm has to come back from the app's own copy
+xcrun simctl uninstall "$udid" $id; xcrun simctl install "$udid" "$app"; put
+visit 2-play testPlay
+node farm.js check "$tmp/farm.json" "$(kept)"
+cp "$(kept)" "$tmp/played.json"
+
+# the usual case: the farm comes from the page's storage
+rm "$(kept)"
+visit 3-again testVisit
+node farm.js check "$tmp/played.json" "$(kept)"
+xcrun simctl shutdown "$udid"
+
+# the largest iPhone, for the look
+udid=$(phone "iPhone 18 Pro Max")
+xcrun simctl bootstatus "$udid" -b > /dev/null; xcrun simctl install "$udid" "$app"; put
+visit 4-large testVisit
+node farm.js check "$tmp/farm.json" "$(kept)"
+echo "PASS"

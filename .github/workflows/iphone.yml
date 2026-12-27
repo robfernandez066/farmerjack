@@ -1,0 +1,76 @@
+# The iPhone app (app/README.md) on GitHub's Macs, which cost nothing for a public repository.
+# - app: when the app's files change, builds it for the simulator and for a real iPhone (unsigned), and plays it in the simulator.
+# - testflight: only when started by hand on main (Actions > "iphone app" > Run workflow > upload). Signs the app and sends it to App Store Connect.
+#   Needs the repository secrets APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_ISSUER_ID and APPLE_KEY (the text of the .p8 file).
+name: iphone app
+
+on:
+  pull_request:
+    paths: ['app/**', '!app/android/**', '!app/build_app.sh', '!app/README.md', '.github/workflows/iphone.yml']
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Send this version to TestFlight
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}-${{ inputs.upload }}
+  cancel-in-progress: ${{ !inputs.upload }}
+
+jobs:
+  app:
+    if: ${{ !inputs.upload }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build for the simulator
+        run: app/build_ios.sh sim
+      - name: Play it in the simulator
+        run: |
+          brew install --quiet xcodegen
+          app/ios-check/run.sh
+      - name: Build for a real iPhone
+        run: app/build_ios.sh archive
+      - name: Pictures in the log, for a reader who can't open the artifact
+        if: always()
+        run: |
+          for f in app/out/shots/*.png; do
+            [ -e "$f" ] || continue
+            sips -Z 1000 -s format jpeg -s formatOptions 60 "$f" --out "${f%.png}.jpg" > /dev/null
+            echo "PICTURE $(basename "${f%.png}")"; base64 -b 4000 -i "${f%.png}.jpg"; echo "END"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-pictures
+          path: app/out/shots/*.png
+
+  testflight:
+    if: ${{ inputs.upload && github.ref == 'refs/heads/main' }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build, sign and send to TestFlight
+        env:
+          FJ_APPLE_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          FJ_APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          FJ_APPLE_ISSUER: ${{ secrets.APPLE_ISSUER_ID }}
+          FJ_APPLE_KEY: ${{ secrets.APPLE_KEY }}
+          FJ_APPLE_KEY_FILE: ${{ runner.temp }}/appstore.p8
+        run: |
+          [ -n "$FJ_APPLE_KEY" ] || { echo "The Apple secrets are missing: see the top of this file"; exit 1; }
+          (umask 077; printf '%s\n' "$FJ_APPLE_KEY" > "$FJ_APPLE_KEY_FILE")
+          trap 'rm -f "$FJ_APPLE_KEY_FILE"' EXIT
+          app/build_ios.sh upload

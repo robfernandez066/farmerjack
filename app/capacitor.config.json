@@ -4,5 +4,6 @@
   "webDir": "www",
   "backgroundColor": "#2e4a2c",
   "android": { "allowMixedContent": false },
+  "ios": { "scrollEnabled": false },
   "plugins": { "SystemBars": { "style": "DARK" } }
 }
