@@ -25,7 +25,7 @@ test('dev marks that do not pair up stop the build', () => {
 test('fonts come from our own files, not from another server', () => {
   const html = py('sys.stdout.write(build.public())');
   assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)\.com/);
-  const urls = [...new Set([...html.matchAll(/sprites\/fonts\/[\w.]+/g)].map((m) => m[0]))];
-  assert.strictEqual(urls.length, 2);
+  const urls = [...new Set([...html.matchAll(/sprites\/fonts\/[\w.-]+/g)].map((m) => m[0]))];
+  assert.deepStrictEqual(urls.map((u) => path.basename(u)).sort(), ['dmsans-bold.woff2', 'fraunces-bold.woff2', 'tiny5.woff2', 'vt323.woff2']);
   for (const u of urls) assert.strictEqual(fs.readFileSync(path.join(REPO, u)).toString('latin1', 0, 4), 'wOF2', u);
 });

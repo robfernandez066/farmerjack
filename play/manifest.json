@@ -1,6 +1,6 @@
 {
- "name": "FarmerJack preview",
- "short_name": "FarmerJack",
+ "name": "Everacre: Cozy Farming (preview)",
+ "short_name": "Everacre",
  "start_url": "./",
  "scope": "./",
  "display": "fullscreen",
