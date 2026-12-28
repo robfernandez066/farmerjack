@@ -5,7 +5,7 @@ const { _android } = require('playwright'), { execFileSync } = require('child_pr
 const APP = 'com.farmerjack.game.test', KEY = 'farmerjack.public', OUT = path.join(__dirname, '../out'), SHOTS = path.join(OUT, 'shots');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), farm = (kind) => execFileSync('node', [path.join(__dirname, '../ios-check/farm.js'), 'make', kind]).toString();
 let phone, page, shift, bad = 0;
-const ok = (yes, what, more) => { if (!yes) bad++; console.log((yes ? 'OK    ' : 'WRONG ') + what + (more === undefined ? '' : ' ' + JSON.stringify(more))); return yes; };
+const ok = (yes, what, more) => { if (!yes) bad++; console.log(new Date().toISOString().slice(11, 19), (yes ? 'OK    ' : 'WRONG ') + what + (more === undefined ? '' : ' ' + JSON.stringify(more))); return yes; };
 const sh = async (c) => (await phone.shell(c)).toString();
 const shot = async (name) => fs.writeFileSync(path.join(SHOTS, name + '.png'), await phone.screenshot());
 const until = async (f, seconds) => { for (let i = 0; i < seconds; i++) { if (await f().catch(() => false)) return true; await wait(1000); } return false; };
@@ -41,7 +41,8 @@ async function tap(button) {
 /* the page takes this farm instead of its own the next time it loads */
 async function put(json) {
   await page.addInitScript(([k, f]) => { if (!sessionStorage.getItem('put' + f.length)) { sessionStorage.setItem('put' + f.length, 1); localStorage.setItem(k, f); } }, [KEY, json]);
-  await page.reload();
+  await page.evaluate(() => { window.OLD = 1; setTimeout(() => location.reload(), 50); });
+  if (!await until(() => page.evaluate(() => !window.OLD), 60)) throw new Error('the page did not load again');
 }
 
 (async () => {

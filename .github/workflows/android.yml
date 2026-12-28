@@ -55,7 +55,7 @@ jobs:
       - name: Pictures in the log, for a reader who can't open the artifact
         if: always()
         run: |
-          tail -5 /tmp/emulator.log
+          tail -5 /tmp/emulator.log; sudo apt-get install -y -qq imagemagick > /dev/null
           for f in app/out/shots/*.png; do
             [ -e "$f" ] || continue
             convert "$f" -resize x1000 -quality 60 "${f%.png}.jpg"
