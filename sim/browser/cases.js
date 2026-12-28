@@ -1047,6 +1047,11 @@ Object.assign(CASES, {
     pre: (s) => { Object.assign(s, { level: 21, xp: 0, gold: 1300, nails: 3 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.lum.planks = 7; },
     steps: [{ eval: `__G.ui.openSheepBuy()` }, { wait: 600 }, { click: 'Buy' }],
   },
+  // a level 3 barn: the last upgrade brings the fourth sheep, the running timers stay
+  'sheep-upgrade-barn': {
+    pre: (s) => { Object.assign(s, { level: 21, xp: 0, gold: 3000, nails: 9 }); Object.assign(s.barn, { built: true, lv: 2, cows: [0, START + 6e5, 0, 0], out: 0, first: false, sheep: [START + 9e5, 0, 0], wool: 1 }); s.lum.planks = 13; },
+    steps: [{ eval: `__G.ui.openBarnUp()` }, { wait: 600 }, { click: 'Upgrade' }],
+  },
   'sheep-buy-refused-nails': {
     pre: (s) => { Object.assign(s, { level: 21, xp: 0, gold: 1300, nails: 1 }); Object.assign(s.barn, { built: true, cows: [0, 0], out: 0, first: false }); s.lum.planks = 7; },
     steps: [{ eval: `__G.ui.openSheepBuy()` }, { wait: 600 }, { click: 'Buy' }],
@@ -1361,6 +1366,7 @@ const NODE = {
   'greenhouse-plant-refused-full': (a, st) => a.actGhPlant(DK(st, 'greenhouse'), 'coffee'),
   'greenhouse-collect': (a, st) => [a.actGhCollect(DK(st, 'greenhouse')), a.levelUps()],
   'sheep-buy': (a) => a.actBuySheep(),
+  'sheep-upgrade-barn': (a) => a.actUpgrade('barn'),
   'sheep-buy-refused-nails': (a) => a.actBuySheep(),
   'barn-feed-sheep': (a) => a.actFeedBarn(),
   'loom-make-cloth': (a, st) => a.actWsMake(DK(st, 'loom'), 'cloth'),
