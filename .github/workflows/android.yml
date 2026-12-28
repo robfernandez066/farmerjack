@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 60
     env:
       IMAGE: system-images;android-36;google_apis;x86_64
+      ANDROID_AVD_HOME: /home/runner/avd # else avdmanager and the emulator look in different places
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,12 +37,14 @@ jobs:
           tools=$ANDROID_HOME/cmdline-tools/latest/bin
           (yes || true) | $tools/sdkmanager --licenses > /dev/null
           $tools/sdkmanager --install platform-tools emulator "platforms;android-37.0" "$IMAGE" | grep -v = || true
+          mkdir -p $ANDROID_AVD_HOME
           echo no | $tools/avdmanager create avd -n phone -k "$IMAGE" -d pixel_6
       - name: Build
         run: app/build_app.sh store && app/build_app.sh check
       - name: Start the emulator
         run: |
           nohup $ANDROID_HOME/emulator/emulator -avd phone -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emulator.log 2>&1 &
+          sleep 10; kill -0 $! || { cat /tmp/emulator.log; exit 1; }
           timeout 600 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           $ANDROID_HOME/platform-tools/adb shell 'input keyevent 82; settings put global window_animation_scale 0; settings put global transition_animation_scale 0'
       - name: Play it
