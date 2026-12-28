@@ -1,0 +1,82 @@
+# The signed Android app for Google Play (app/README.md, Signing keys). Only started by hand, on main (Actions > "android store" > Run workflow):
+# - key: once. Makes the upload key, locked with the repository secret FJ_UPLOAD_PASSWORD. It never replaces a key that is there
+# - build: builds the store app from main and signs it
+# Both put their file into the draft release "android-store". A draft is only seen by people who may write to this repository: never publish it.
+# Artifacts of this public repository can be downloaded by others, so nothing goes there. Google keeps the key that signs what players get; this one only proves to Google that an upload is ours.
+name: android store
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: key (once) or build
+        type: choice
+        options: [build, key]
+        default: build
+
+permissions:
+  contents: write # the draft release
+
+concurrency:
+  group: android-store
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  KEY: everacre-upload-key.p12
+
+jobs:
+  key:
+    if: inputs.what == 'key' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Make the upload key
+        env:
+          PASS: ${{ secrets.FJ_UPLOAD_PASSWORD }}
+        run: |
+          [ ${#PASS} -ge 16 ] || { echo "The secret FJ_UPLOAD_PASSWORD is missing or shorter than 16 characters"; exit 1; }
+          case "$PASS" in *[!A-Za-z0-9]*) echo "FJ_UPLOAD_PASSWORD may only have letters and numbers"; exit 1;; esac
+          drafts=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[]|select(.tag_name=="android-store")|"\(.draft) \(.assets|map(.name)|join(" "))"')
+          case "$drafts" in *"$KEY"*) echo "There is a key already. It is not replaced"; exit 1;; esac
+          keytool -genkeypair -keystore "$KEY" -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 12000 -dname "CN=Everacre" -storepass:env PASS
+          [ -n "$drafts" ] || gh release create android-store --draft --title "Android store files (never publish)" --notes "The upload key and the signed builds for Google Play. This draft is only visible to people who may write to the repository."
+          gh release upload android-store "$KEY"
+
+  build:
+    if: inputs.what == 'build' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build, without the key
+        env:
+          GH_TOKEN: ''
+        run: |
+          set -o pipefail
+          (yes || true) | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "platforms;android-37.0" > /dev/null
+          app/build_app.sh store | tee /tmp/built.txt
+      - name: Sign and hand over
+        env:
+          PASS: ${{ secrets.FJ_UPLOAD_PASSWORD }}
+        run: |
+          code=$(sed -n 's/.*version [^ ]* (\([0-9]*\)).*/\1/p' /tmp/built.txt); out="Everacre-$code.aab"
+          gh release download android-store --pattern "$KEY" --dir /tmp
+          jarsigner -keystore "/tmp/$KEY" -storetype PKCS12 -storepass:env PASS -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$out" app/out/FarmerJack-store.aab upload > /dev/null
+          jarsigner -verify "$out" | grep -q "jar verified" || { echo "the signature is not good"; exit 1; }
+          keytool -printcert -jarfile "$out" | grep -E "Owner|SHA256:"
+          gh release upload android-store "$out"
+          echo "$out is in the draft release android-store, from commit $GITHUB_SHA"
