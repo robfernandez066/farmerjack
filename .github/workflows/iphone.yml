@@ -41,7 +41,7 @@ jobs:
           app/ios-check/run.sh play
       - name: Buy in the simulator, with Apple's test store
         if: ${{ !cancelled() }}
-        timeout-minutes: 20
+        timeout-minutes: 25
         run: app/ios-check/run.sh shop
       - name: Pictures in the log, for a reader who can't open the artifact
         if: always()

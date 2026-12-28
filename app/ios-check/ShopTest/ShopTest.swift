@@ -1,0 +1,157 @@
+import StoreKitTest
+import UIKit
+import WebKit
+import XCTest
+
+/// Buys in the shop with Apple's test store (store/Everacre.storekit): no account, no money.
+/// This test runs inside the app: Apple's test store works for the app it is started from, and a tester from the outside only gets a store of its own.
+@MainActor
+final class ShopTest: XCTestCase {
+    private struct Stored: Decodable, Equatable { var paid: [String], nails: Int, receipts: Int, own: [String] }
+    private var page: WKWebView!
+    // Apple's test store is there as long as this is
+    private var store: SKTestSession!
+
+    override func setUp() async throws { continueAfterFailure = false }
+
+    func testBuyAndRefund() async throws {
+        let file = try XCTUnwrap(Bundle(for: ShopTest.self).url(forResource: "Everacre", withExtension: "storekit"))
+        let store = try SKTestSession(contentsOf: file)
+        self.store = store
+        store.resetToDefaultState()
+        store.clearTransactions()
+        store.disableDialogs = true
+        say("test store for \(Bundle.main.bundleIdentifier ?? "nobody")")
+
+        try await until("the app has its page", 60) { self.page = self.find(); return self.page != nil }
+        // the app was started before the test store was there
+        try await open()
+        let before = try await stored()
+        XCTAssertEqual(before.paid, [])
+
+        // auto-fishing
+        try await shop()
+        try await tap(200, 598)
+        await shot("product")
+        try await tap(195, 765)
+        try await until("auto-fishing is owned", 40) { try await self.stored().paid == ["autoFish"] }
+        await shot("bought")
+        try await open()
+        try await shop()
+        await shot("owned")
+        try await same("auto-fishing after a new start") { $0.paid == ["autoFish"] && $0.nails == before.nails }
+
+        // the pouch of nails: bag, Nails, Info, Go, price, Buy
+        try await open()
+        for (x, y) in [(113, 776), (192, 687), (106, 763), (195, 695), (316, 553)] { try await tap(Double(x), Double(y)) }
+        await shot("pouch")
+        try await tap(195, 765)
+        try await until("the nails are there", 40) { try await self.stored().nails == before.nails + 5 }
+        await shot("pouch-bought")
+        // once: Apple must not hand the same receipt over again
+        try await open()
+        try await pause(5)
+        try await same("the pouch after a new start") { $0.nails == before.nails + 5 && $0.receipts == 1 && $0.own.isEmpty }
+
+        let sold = store.allTransactions()
+        say("sold \(sold.map(\.productIdentifier).sorted())")
+        XCTAssertEqual(sold.map(\.productIdentifier).sorted(), ["com.everacre.game.autofish", "com.everacre.game.nails5"])
+
+        // Apple gives the money for auto-fishing back
+        let fishing = try XCTUnwrap(sold.first { $0.productIdentifier == "com.everacre.game.autofish" })
+        try store.refundTransaction(identifier: fishing.identifier)
+        try await pause(5)
+        let refunded = try await stored()
+        say("after the refund, still playing: \(refunded)")
+        try await open()
+        try await until("auto-fishing is gone", 40) { try await self.stored().paid.isEmpty }
+        try await same("the farm after the refund") { $0.nails == before.nails + 5 && $0.receipts == 1 }
+        try await shop()
+        await shot("refunded")
+        say("PASS")
+    }
+
+    /// loads the page again, as a new start of the app does, and goes past the welcome screen
+    private func open() async throws {
+        try await js("window.old = 1")
+        page.reload()
+        let script = try String(contentsOf: XCTUnwrap(Bundle(for: ShopTest.self).url(forResource: "page", withExtension: "js")), encoding: .utf8)
+        try await until("the welcome screen is ready", 120) {
+            guard try await self.js("String(!window.old && document.readyState === 'complete')") == "true" else { return false }
+            try await self.js(script)
+            return try await self.js("String(check.ready())") == "true"
+        }
+        try await js("check.start()")
+        try await pause(6)
+    }
+
+    private func shop() async throws {
+        try await tap(360, 776)
+        try await tap(360, 618)
+        try await pause(2)
+        await shot("shop")
+    }
+
+    /// Places are points on the screen of an iPhone 17e (390 x 844)
+    private func tap(_ x: Double, _ y: Double) async throws {
+        let at = page.convert(CGPoint(x: x, y: y), from: nil)
+        try await js("check.tap(\(at.x), \(at.y))")
+        try await pause(2)
+    }
+
+    private func stored() async throws -> Stored { try JSONDecoder().decode(Stored.self, from: Data(js("check.stored()").utf8)) }
+
+    private func same(_ what: String, _ good: (Stored) -> Bool) async throws {
+        let now = try await stored()
+        say("\(what): \(now)")
+        XCTAssertTrue(good(now), "\(what): \(now)")
+    }
+
+    @discardableResult
+    private func js(_ code: String) async throws -> String {
+        try await withCheckedThrowingContinuation { done in
+            page.evaluateJavaScript(code + "\n;") { answer, error in
+                if let error { done.resume(throwing: error) } else { done.resume(returning: answer as? String ?? "") }
+            }
+        }
+    }
+
+    private func until(_ what: String, _ seconds: Double, _ good: () async throws -> Bool) async throws {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if (try? await good()) == true { say("ok: \(what)"); return }
+            try await pause(0.5)
+        }
+        await shot("stuck")
+        say("NOT in \(Int(seconds)) s: \(what). Stored: \((try? await js("check.stored()")) ?? "?")")
+        XCTFail("not in \(Int(seconds)) s: \(what)")
+        throw CancellationError()
+    }
+
+    private func pause(_ seconds: Double) async throws { try await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
+
+    private func find() -> WKWebView? {
+        var views: [UIView] = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        while let view = views.popLast() {
+            if let page = view as? WKWebView { return page }
+            views += view.subviews
+        }
+        return nil
+    }
+
+    // a simulator can write straight to the Mac's disk
+    private let out = ProcessInfo.processInfo.environment["OUT"] ?? NSTemporaryDirectory()
+
+    /// run.sh prints this file; xcodebuild itself says little
+    private func say(_ line: String) {
+        let file = URL(fileURLWithPath: out + "/said"), old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        try? (old + "\(Date()) \(line)\n").write(to: file, atomically: true, encoding: .utf8)
+    }
+
+    /// run.sh takes the picture, because only the Mac can see the whole screen, and removes the file with its name when it has it
+    private func shot(_ name: String) async {
+        let file = out + "/want"
+        try? "5-shop-\(name)".write(toFile: file, atomically: true, encoding: .utf8)
+        for _ in 0..<60 where FileManager.default.fileExists(atPath: file) { try? await pause(0.5) }
+    }
+}

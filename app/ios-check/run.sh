@@ -8,11 +8,11 @@ id=com.everacre.game; app=../out/Everacre-sim.app; shots="$PWD/../out/shots"; tm
 left="$tmp/left" # when the test left the app: xcodebuild itself can take minutes to end after that
 what=$1; mkdir -p "$shots"
 xcodegen --quiet
-xcodebuild build-for-testing -quiet -project PlayTest.xcodeproj -scheme PlayTest -derivedDataPath "$tmp/build" -destination 'generic/platform=iOS Simulator'
-tests=$(ls "$tmp"/build/Build/Products/*.xctestrun)
+build() { # scheme, more settings
+  xcodebuild build-for-testing -quiet -project PlayTest.xcodeproj -scheme "$1" -derivedDataPath "$tmp/build" -destination 'generic/platform=iOS Simulator' "${@:2}"
+  tests=$(ls "$tmp"/build/Build/Products/"$1"*.xctestrun)
+}
 phone() { xcrun simctl list devices available | grep -F "    $1 (" | tail -1 | grep -oE "[0-9A-F-]{36}" || true; }
-# what the page keeps under a name, read from WebKit's own file
-stored() { node store.js "$(files)/Library" "$1"; }
 visit() { # name, test; a visit that hangs is stopped after 8 minutes, so the log and the pictures still come
   echo "== $1"; rm -f "$left"
   TEST_RUNNER_LEFT="$left" TEST_RUNNER_SHOTS="$shots" TEST_RUNNER_VISIT="$1" perl -e 'alarm 480; exec @ARGV' xcodebuild test-without-building -quiet -xctestrun "$tests" -destination "id=$udid" -only-testing "PlayTest/PlayTest/$2"
@@ -25,6 +25,7 @@ put() { node farm.js make "$@" > "$tmp/farm.json"; mkdir -p "$(dirname "$(kept)"
 udid=$(phone "iPhone 17e")
 xcrun simctl bootstatus "$udid" -b > /dev/null
 if [ "$what" = play ]; then
+build PlayTest
 { xcrun simctl uninstall "$udid" $id || true; }; xcrun simctl install "$udid" "$app"
 visit 1-new testVisit
 node farm.js check new "$(kept)" "$left"
@@ -49,26 +50,21 @@ visit 4-large testVisit
 node farm.js check "$tmp/farm.json" "$(kept)" "$left"
 
 else
-# buying: only here Apple's test store has to know which app is being tested
-python3 - "$tests" "$PWD/$app" <<'END'
-import plistlib, sys
-file, app = sys.argv[1:]
-run = plistlib.load(open(file, 'rb'))
-# Xcode writes one of two layouts: test plans, or simply one entry per tester
-found = [t for c in run.get('TestConfigurations', []) for t in c['TestTargets']] or [t for k, t in run.items() if isinstance(t, dict) and 'TestBundlePath' in t]
-assert len(found) == 1, run
-found[0]['UITargetAppPath'] = app
-plistlib.dump(run, open(file, 'wb'))
-END
+# buying: the test goes inside a copy of the app
+host="$tmp/App.app"; cp -R "$app" "$host"
+build ShopTest "HOST_APP=$host"
 { xcrun simctl uninstall "$udid" $id || true; }; xcrun simctl install "$udid" "$app"; put shop
 # what Apple's store said, for a reader of the log. Listened to from the start: searching the simulator's old log can take very long
 perl -e 'alarm 1200; exec @ARGV' xcrun simctl spawn "$udid" log stream --style compact --predicate '(process == "App" OR process CONTAINS "storekit") AND (subsystem CONTAINS[c] "storekit" OR eventMessage CONTAINS "NativePurchases")' > "$tmp/store.log" 2>&1 < /dev/null &
 listener=$!
-trap 'kill $listener 2> /dev/null || true; echo "== the store said"; cut -c1-400 "$tmp/store.log" | tail -120' EXIT
-visit 5-shop testBuy
-node farm.js check "$tmp/farm.json" "$(kept)" "$left" pouch
-paid=$(stored farmerjack.public.paid); echo "paid $paid"; [ "$paid" = '{"autoFish":1}' ]
-visit 6-refund testRefund
-paid=$(stored farmerjack.public.paid); echo "paid $paid"; [ "$paid" = '{}' ]
+# the test asks for pictures by name
+while sleep 0.3; do
+  if [ -s "$tmp/want" ]; then xcrun simctl io "$udid" screenshot "$shots/$(cat "$tmp/want").png" || true; rm -f "$tmp/want"; fi
+done > /dev/null 2>&1 < /dev/null &
+camera=$!
+trap 'kill $listener $camera 2> /dev/null || true; echo "== the store said"; cut -c1-300 "$tmp/store.log" | tail -80; echo "== the test said"; cat "$tmp/said" || plutil -p "$tests"' EXIT
+echo "== 5-shop"
+TEST_RUNNER_OUT="$tmp" perl -e 'alarm 900; exec @ARGV' xcodebuild test-without-building -quiet -parallel-testing-enabled NO -xctestrun "$tests" -destination "id=$udid"
+grep -q ' PASS$' "$tmp/said"
 fi
 echo "PASS $what"
