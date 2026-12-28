@@ -38,7 +38,8 @@ async function begin(name) {
 /* a real tap in the middle of a button of the game */
 async function tap(button) {
   const at = await page.evaluate((name) => {
-    const ui = PROBE.game.scene.getScenes(true).filter((s) => s[name]).pop(), m = ui[name].getWorldTransformMatrix(), c = PROBE.game.canvas, r = c.getBoundingClientRect(), cam = ui.cameras.main;
+    /* the name of a button on the screen, or the words on a button of the open window */
+    const ui = PROBE.game.scene.getScenes(true).filter((s) => s[name] || s.modal).pop(), all = (o) => [o].concat(...(o.list || []).map(all)), b = ui[name] || all(ui.modal).find((o) => o.onTap && o.label && o.label.text.replace(/\u200c/g, '') === name), m = b.getWorldTransformMatrix(), c = PROBE.game.canvas, r = c.getBoundingClientRect(), cam = ui.cameras.main;
     return [r.left + (m.tx - cam.scrollX) * cam.zoom * r.width / PROBE.game.scale.width, r.top + (m.ty - cam.scrollY) * cam.zoom * r.height / PROBE.game.scale.height];
   }, button);
   await sh(`input tap ${Math.round(shift.x + at[0] * shift.dpr)} ${Math.round(shift.y + at[1] * shift.dpr)}`); await wait(2000);
@@ -77,6 +78,11 @@ process.on('exit', () => { if (!done) { console.log('STOPPED: the check ended to
   ok(await page.evaluate(() => PROBE.game.scene.getScenes(true).some((s) => s.adBtn)), 'the pond opens');
   await sh('input keyevent BACK'); await wait(3000);
   ok(await page.evaluate(() => !PROBE.game.scene.getScenes(true).some((s) => s.adBtn)) && await inGame(), 'Back leaves the pond');
+  await page.evaluate(() => PROBE.ui.openSettings()); await wait(1500); await shot('2-settings'); await tap('Privacy policy');
+  ok(await until(async () => /chrome|browser/i.test(await front()), 20), "Privacy policy opens the phone's browser", await front()); await wait(3000); await shot('2-policy');
+  let backs = 0; while (backs < 3 && !await inGame()) { await sh('input keyevent BACK'); backs++; await wait(3000); }
+  ok(await inGame() && await page.evaluate(() => !!PROBE.ui.modal && location.hostname === 'localhost'), 'Back returns to the game, Settings still open', { backs });
+  await sh('input keyevent BACK'); await wait(1500);
 
   await sh('input keyevent BACK'); await wait(4000);
   ok(!await inGame(), 'Back on the farm leaves the app', await front());

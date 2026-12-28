@@ -257,8 +257,11 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
       if(farm){let y=b.y0+u(10)+SH*4+G_*2+GH*1.5;const hw=(W-G_)/2,bt=(x,w,label,color,onTap)=>{const q=this.button(x,y,w,GH,{label,style:'btnN',size:16,color,onTap});q.tutKey='any';c.add(q)};
         const move=x=>bt(x,hw,'Move my farm',N,()=>this.openTransfer()),over=(x,w)=>bt(x,w,'Start over...','#9b432f',()=>{this.closeModal(true);this.confirmReset()});
         bt(x0+hw/2,hw,'My farmer',N,()=>{this.closeModal(true);this.openLook(false)});/* Help comes after the tutorial */if(st.tut>=99){bt(x1-hw/2,hw,'Help',N,()=>{this.closeModal(true);this.openGoals('help')});y+=GH+G_;move(x0+hw/2);over(x1-hw/2,hw)}else{move(x1-hw/2);y+=GH+G_;over(0,W)}}},
-      /* Rob (Dec 18): small Credits button at the very bottom, out of the way */foot:(c,b)=>{const y=(b.y0+b.y1)/2,ch=Ads.choices,cb=this.button(ch?-u(56):0,y,u(96),u(28),{label:'Credits',size:12,style:'btnN',color:N,onTap:()=>this.openCredits()});cb.tutKey='any';c.add(cb);
-        /* only where the law wants the ad privacy question to stay open */if(ch){const q=this.button(u(56),y,u(96),u(28),{label:'Ad privacy',size:12,style:'btnN',color:N,onTap:()=>Ads.openChoices(this)});q.tutKey='any';c.add(q)}}})}
+      /* Rob (Dec 18): small Credits button at the very bottom, out of the way. Apple and Google want the privacy policy inside the app too: window.open shows it in the phone's own browser */
+      foot:(c,b)=>{const L=[['Credits',80,()=>this.openCredits()],['Privacy policy',112,()=>window.open(PRIVACY_URL,'_blank')]];
+        /* only where the law wants the ad privacy question to stay open */if(Ads.choices)L.push(['Ad privacy',92,()=>Ads.openChoices(this)]);
+        const all=L.reduce((s,q)=>s+u(q[1]),0),room=b.w-u(24)-G_*(L.length-1),k=Math.min(1,room/all);let x=-(all*k+G_*(L.length-1))/2;
+        L.forEach(([label,n,onTap])=>{const w=u(n)*k,q=this.button(x+w/2,(b.y0+b.y1)/2,w,u(28),{label,size:12,style:'btnN',color:N,onTap});x+=w+G_;q.tutKey='any';c.add(q)})}})}
   /* credits (CC BY 4.0 needs title, author, source, license and changes). The full font and engine licenses are in licenses.txt, which ships with the game */
   openCredits(){const u=v=>this.u(v),N='#4a2f22',tw=Math.min(this.W-u(16),u(380))-u(44),L=[];let H=u(4);
     const add=(t,sz,col,b)=>{const o=this.txt(0,H,t,sz,col,{wrap:tw,bold:!!b}).setOrigin(.5,0);L.push(o);H+=o.height+u(b?6:12)};
