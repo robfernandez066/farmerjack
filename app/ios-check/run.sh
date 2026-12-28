@@ -68,9 +68,17 @@ while sleep 0.3; do
   if [ -s "$tmp/want" ]; then xcrun simctl io "$udid" screenshot "$shots/$(cat "$tmp/want").png" || true; rm -f "$tmp/want"; fi
 done > /dev/null 2>&1 < /dev/null &
 camera=$!
-trap 'kill $listener $camera 2> /dev/null || true; echo "== the store said"; cut -c1-300 "$tmp/store.log" | tail -80; echo "== the test said"; cat "$tmp/said" || true' EXIT
+# also as notes on the job: they can be read while it runs, and stay when GitHub loses the log
+note() { echo "== $1"; cat "$2"; printf '::notice title=%s::' "$1"; tail -c 3000 "$2" | tr -d '\r' | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }'; echo; }
+finish() {
+  kill $listener $camera 2> /dev/null || true; touch "$tmp/said" "$tmp/xcode.log"
+  grep -vE 'warning|IDE[A-Z]' "$tmp/xcode.log" | cut -c1-400 | tail -60 > "$tmp/xcode.txt" || true
+  cut -c1-300 "$tmp/store.log" | tail -120 > "$tmp/store.txt" || true
+  note "The store said" "$tmp/store.txt"; note "Xcode said" "$tmp/xcode.txt"; note "The test said" "$tmp/said"
+}
+trap finish EXIT
 echo "== 6-shop"
-TEST_RUNNER_OUT="$tmp" perl -e 'alarm 900; exec @ARGV' xcodebuild test-without-building -quiet -parallel-testing-enabled NO -xctestrun "$tests" -destination "id=$udid"
+TEST_RUNNER_OUT="$tmp" perl -e 'alarm 900; exec @ARGV' xcodebuild test-without-building -quiet -parallel-testing-enabled NO -xctestrun "$tests" -destination "id=$udid" > "$tmp/xcode.log" 2>&1
 grep -q ' PASS$' "$tmp/said"
 fi
 echo "PASS $what"

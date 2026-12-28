@@ -43,11 +43,9 @@ jobs:
         timeout-minutes: 25
         run: app/ios-check/run.sh shop
       - name: Play it in the simulator
-        if: ${{ !cancelled() }}
         timeout-minutes: 30 # each step has its own limit: a job stopped by the job's limit can lose its whole log
         run: app/ios-check/run.sh play
       - name: Watch Google's test ad in the simulator
-        if: ${{ !cancelled() }}
         timeout-minutes: 20
         run: app/ios-check/run.sh ad
       - name: Pictures in the log, for a reader who can't open the artifact
@@ -59,11 +57,11 @@ jobs:
             echo "PICTURE $(basename "${f%.png}")"; base64 -b 4000 -i "${f%.png}.jpg"; echo "END"
           done
       - name: Build for a real iPhone
-        if: ${{ !cancelled() }}
         timeout-minutes: 15
         run: app/build_ios.sh archive
       - uses: actions/upload-artifact@v4
         if: always()
+        timeout-minutes: 5
         with:
           name: iphone-pictures
           path: app/out/shots/*.png
