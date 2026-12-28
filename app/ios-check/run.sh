@@ -73,7 +73,7 @@ finish() {
 }
 trap finish EXIT
 echo "== 6-shop"
-for test in testPrepare:300 testBuyAndRefund:840 testFailWaitRestore:480; do # seconds; with the build, less than the step's own limit
+for test in testPrepare:300 testBuyAndRefund:840 testFailAndWait:480; do # seconds; with the build, less than the step's own limit
   TEST_RUNNER_OUT="$tmp" TEST_RUNNER_SHOTS="$shots" perl -e 'alarm shift; exec @ARGV' ${test#*:} xcodebuild test-without-building -quiet -parallel-testing-enabled NO -xctestrun "$tests" -destination "id=$udid" -only-testing "ShopTest/ShopTest/${test%:*}" >> "$tmp/xcode.log" 2>&1
 done
 grep -q ' PASS$' "$tmp/said"; grep -q ' PASS 2$' "$tmp/said"

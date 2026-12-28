@@ -51,10 +51,13 @@ final class ShopTest: XCTestCase {
         try await tap(195, 765)
         try await until("auto-fishing is owned", 40) { try await self.stored().paid == ["autoFish"] }
         await shot("bought")
+        // the phone forgets what it remembered: only Apple's answer can bring it back
+        try await js("localStorage.removeItem('farmerjack.public.paid')")
         try await open()
+        try await until("auto-fishing came back from Apple after loading the page again", 40) { try await self.stored().paid == ["autoFish"] }
         try await shop()
         await shot("owned")
-        try await same("auto-fishing after a new start") { $0.paid == ["autoFish"] && $0.nails == before.nails }
+        try await same("auto-fishing after loading the page again") { $0.paid == ["autoFish"] && $0.nails == before.nails }
 
         // the pouch of nails: bag, Nails, Info, Go, price, Buy
         try await open()
@@ -63,10 +66,11 @@ final class ShopTest: XCTestCase {
         try await tap(195, 765)
         try await until("the nails are there", 40) { try await self.stored().nails == before.nails + 5 }
         await shot("pouch-bought")
-        // once: Apple must not hand the same receipt over again
+        // once: Apple was told that both were delivered, so it does not hand them over again
+        try await until("Apple has nothing left to deliver", 20) { await self.unfinished().isEmpty }
         try await open()
         try await pause(5)
-        try await same("the pouch after a new start") { $0.nails == before.nails + 5 && $0.receipts == 1 && $0.own.isEmpty }
+        try await same("the pouch after loading the page again") { $0.nails == before.nails + 5 && $0.receipts == 1 && $0.own.isEmpty }
 
         let sold = store.allTransactions()
         say("sold \(sold.map(\.productIdentifier).sorted())")
@@ -86,8 +90,8 @@ final class ShopTest: XCTestCase {
         say("PASS")
     }
 
-    /// A purchase that fails, one that waits for a parent, and what the player owns coming back from Apple. With auto-chopping, so it doesn't meet the other test
-    func testFailWaitRestore() async throws {
+    /// A purchase that fails, one that waits for a parent. With auto-chopping, so it doesn't meet the other test
+    func testFailAndWait() async throws {
         let store = try testStore(), chopping = "com.everacre.game.autochop"
         store.disableDialogs = true
         try await until("the app has its page", 60) { self.page = self.find(); return self.page != nil }
@@ -116,14 +120,18 @@ final class ShopTest: XCTestCase {
         if !live { try await open() }
         try await until("auto-chopping is there after the approval", 40) { try await self.stored().paid == ["autoChop"] }
 
-        // the phone has lost what it remembered: Apple still knows
-        try await js("localStorage.removeItem('farmerjack.public.paid')")
-        try await open()
-        try await until("auto-chopping came back from Apple", 40) { try await self.stored().paid == ["autoChop"] }
+        try await until("Apple has nothing left to deliver", 20) { await self.unfinished().isEmpty }
         say("PASS 2")
     }
 
-    /// loads the page again, as a new start of the app does, and goes past the welcome screen
+    /// what Apple would hand over again at the next start
+    private func unfinished() async -> [String] {
+        var open: [String] = []
+        for await left in Transaction.unfinished { open.append(left.unsafePayloadValue.productID) }
+        return open
+    }
+
+    /// loads the page again in the same running app, and goes past the welcome screen
     private func open() async throws {
         try await js("window.old = 1")
         page.reload()
