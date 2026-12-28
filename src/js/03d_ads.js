@@ -1,4 +1,4 @@
-/* ================= REWARDED ADS (the iPhone app) =================
+/* ================= REWARDED ADS (the apps) =================
    The app's own part (app/plugins/fj-ads) asks Google for the ad and shows it. This file is what the player sees around it: "Loading ad...", the game standing still
    and silent, then the reward, or a line saying why there is none. Nothing is asked of Google before the first tap on "Watch ad". A farm that has watched one gets the
    next one ready at the start, so it opens at once; a farm with Ad-skip never does */

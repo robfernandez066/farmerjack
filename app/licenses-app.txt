@@ -23,9 +23,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-================ AndroidX, Kotlin and Guava listenablefuture libraries (the Android app only) ================
+================ AndroidX, Android SDK extras, Kotlin, Guava, Gson, Tink, OkHttp and Okio libraries (the Android app only) ================
 
-Copyright The Android Open Source Project, JetBrains s.r.o. and Kotlin contributors, The Guava Authors
+Copyright The Android Open Source Project, JetBrains s.r.o. and Kotlin contributors, The Guava Authors, Google LLC, Square, Inc.
 Licensed under the Apache License, Version 2.0:
 
 

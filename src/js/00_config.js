@@ -26,7 +26,7 @@ const UNLOCKS={2:['Pan and zoom the camera','Farm expansion','Carrot seeds','Vil
 const DEV_BUILD=/*@dev*/(()=>{try{if(!/github\.io$/.test(location.hostname))return true;if((location.hash||'').startsWith('#fjimport='))localStorage.setItem('fj.dev','1');return localStorage.getItem('fj.dev')==='1'}catch(e){return false}})()||/*@/dev*/false;
 /* The public build (python3 build.py --public) is this same source with every stretch between two dev marks cut out, so none of it can be switched back on.
    TEST_STORE: the stand-in ads and purchases, which give things away. Off in the public build. Ask storeOn() or adsOn() (03_state.js), not this:
-   the iPhone app has real ones. */
+   the apps have real ones. */
 const TEST_STORE=/*@dev*/true||/*@/dev*/false;
 /* what the Dev menus set on a farm (hour, weather, season, free packs...); a farm that carries it into the public build keeps it unread */
 const devSt=()=>/*@dev*/G.st&&G.st.dev||/*@/dev*/({});

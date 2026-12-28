@@ -1,6 +1,6 @@
 # Everacre for Android and iPhone
 
-The whole public game inside an app (Capacitor 9). It starts and plays without a connection. The only server it ever asks is Google's, for the ads on iPhone (below).
+The whole public game inside an app (Capacitor 9). It starts and plays without a connection. The only server it ever asks is Google's, for the ads (below).
 The website build is not touched by anything in this folder.
 
 ## Build for Android
@@ -11,9 +11,10 @@ Needs Node 24, Java 21, Python 3 and the Android SDK (`ANDROID_HOME`, platform 3
 |---|---|---|
 | `app/build_app.sh test` | `app/out/FarmerJack-Test.apk` | installing on a phone by hand |
 | `app/build_app.sh store` | `app/out/FarmerJack-store.aab` | Google Play |
+| `app/build_app.sh check` | `app/out/Everacre-check.apk` | `android-check/play.js` only: the test app, opened up for a script |
 | `app/build_app.sh debug` | `app/out/FarmerJack-Debug.apk` | a developer who wants to look inside with chrome://inspect |
 
-Each one runs `build.py --verify` and `build.py --export` first, so the app holds the public build: no Dev menus, no test store, no ads.
+Each one runs `build.py --verify` and `build.py --export` first, so the app holds the public build: no Dev menus, no test store, no stand-in ads.
 The version players see is `version` in `package.json`. The number Android compares is made from the time of the build, so a later build always installs over an earlier one.
 
 The test app is built like the store app (not debuggable, no cleartext, no remote address). It only has another
@@ -39,6 +40,12 @@ The id is `com.everacre.game`, as on iPhone, the name under the icon Everacre, t
   to the player's Google account when the player has backup on (`res/xml/backup.xml`).
 - **Updates** come as a new version of the app, never from the website.
 
+## Check on Android
+
+`.github/workflows/android.yml` builds the app and plays it in an Android emulator on GitHub's machines whenever the app's files change: a new farm in airplane mode, a level 24 farm,
+Back, away and back with the sound and the save, closed and opened again, Google's test ad and its reward. On a computer with a phone or emulator connected:
+`app/build_app.sh check && node app/android-check/play.js` (needs adb and Playwright). It replaces the test app on that phone and its farm.
+
 ## iPhone
 
 iPhone only, upright, iOS 16.4 or later. It needs a Mac with Xcode 27, and `.github/workflows/iphone.yml` runs everything on GitHub's Macs, so nobody here has to own one.
@@ -56,17 +63,19 @@ iPhone only, upright, iOS 16.4 or later. It needs a Mac with Xcode 27, and `.git
 - **Farms** can be moved with Settings > Move my farm. The iPhone's own iCloud backup includes the app's files.
 - **Pictures** from Vivi's picture mode go through the iPhone's share sheet. "Save Image" there needs the photo text in `Info.plist`.
 - **Purchases** go through `@capgo/native-purchases`, which talks only to Apple; the game's side is `src/js/03c_store.js`. Apple's test store for the simulator is
-  `ios-check/store/Everacre.storekit`. Plugins stay out of the Android app (`includePlugins` in `capacitor.config.json`).
+  `ios-check/store/Everacre.storekit`. The plugin stays out of the Android app (`includePlugins` in `capacitor.config.json`).
 - **Uploading** reads the App Store Connect key from the repository's secrets (names at the top of `iphone.yml`). Apple keeps the signing certificate. Keys never go into the repository.
 - The id is `com.everacre.game`, the name under the icon Everacre, the App Store name Everacre: Cozy Farming. The id can't change any more after the first upload to App Store Connect.
 
-### Ads (iPhone only)
+## Ads
 
-`plugins/fj-ads` is our own small part around Google's AdMob: rewarded ads and nothing else, so no banner or ad that opens by itself can ever appear. The game's side is `src/js/03d_ads.js`.
+`plugins/fj-ads` is our own small part around Google's AdMob: rewarded ads and nothing else, so no banner or ad that opens by itself can ever appear. The game's side is `src/js/03d_ads.js`. The iPhone's half is in Swift, Android's in Java, with the same four calls.
 
 - **When**: Google is asked for nothing before a player taps "Watch ad" for the first time. A farm with Ad-skip never asks.
 - **Privacy**: every ad is asked for without personalization, with restricted data processing and a "general audiences" limit. The app does not ask for Apple's tracking permission
   and doesn't use the advertising id. Where the law wants a privacy question (Europe, the UK, Switzerland), Google's form opens after that first tap, and Settings keeps an "Ad privacy" button.
-- **Test ads** are in every build, and always in the simulator. Real ads need the repository variables `ADMOB_APP_ID` and `ADMOB_AD_UNIT` and the "real_ads" box when starting the upload.
-  Those two ids are not secret. Tapping your own real ads can get the AdMob account closed, so testers get builds with test ads.
+- **Test ads** are in every build, and always in the simulator and the Android test app. On iPhone, real ads need the repository variables `ADMOB_APP_ID` and `ADMOB_AD_UNIT` and the "real_ads" box when starting the upload.
+  On Android they need `FJ_ANDROID_ADMOB_APP` and `FJ_ANDROID_AD_UNIT` for `build_app.sh store`: Android has two ids of its own in AdMob.
+  These ids are not secret. Tapping your own real ads can get the AdMob account closed, so testers get builds with test ads.
+- **Android** uses Google's current kit (GMA Next-Gen) and leaves the advertising id permission out (`plugins/fj-ads/android/src/main/AndroidManifest.xml`).
 - `GADApplicationIdentifier` in `Info.plist` must never be empty: the app stops at the start without it.

@@ -8,6 +8,7 @@ android/app/src/main/res/xml/config.xml
 android/.gradle/
 android/build/
 android/app/build/
+plugins/fj-ads/android/build/
 android/local.properties
 ios/build/
 ios/App/CapApp-SPM/symlinks/
