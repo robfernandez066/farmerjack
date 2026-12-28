@@ -2,8 +2,8 @@
   "name": "fj-ads",
   "version": "1.0.0",
   "private": true,
-  "description": "Rewarded ads for FarmerJack on iPhone (Google AdMob). See README.md",
+  "description": "Rewarded ads for Everacre on iPhone and Android (Google AdMob). See README.md",
   "license": "UNLICENSED",
-  "capacitor": { "ios": { "src": "ios" } },
+  "capacitor": { "ios": { "src": "ios" }, "android": { "src": "android" } },
   "peerDependencies": { "@capacitor/core": ">=9.0.0" }
 }

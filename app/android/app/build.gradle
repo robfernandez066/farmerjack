@@ -7,6 +7,9 @@ def key = { String p ->
     def f = System.getenv(p + '_KEYSTORE')
     return f ? [file: f, pass: System.getenv(p + '_KEYSTORE_PASS'), alias: System.getenv(p + '_KEY_ALIAS'), keyPass: System.getenv(p + '_KEY_PASS') ?: System.getenv(p + '_KEYSTORE_PASS')] : null
 }
+// ads: Google's public test ids, unless build_app.sh store got our own two. The test app never has real ads
+def testAds = [admobApp: 'ca-app-pub-3940256099942544~3347511713', adUnit: 'ca-app-pub-3940256099942544/5224354917']
+def ads = [admobApp: ver('fjAdmobApp', testAds.admobApp), adUnit: ver('fjAdUnit', testAds.adUnit)]
 def keys = [trial: key('FJ_TEST'), store: key('FJ_STORE')]
 
 android {
@@ -18,7 +21,7 @@ android {
         targetSdk = rootProject.ext.targetSdkVersion
         versionCode = ver('fjCode', '1') as int
         versionName = ver('fjName', '0-dev')
-        manifestPlaceholders = [appLabel: 'Everacre']
+        manifestPlaceholders = [appLabel: 'Everacre'] + testAds
     }
     signingConfigs {
         keys.each { name, k ->
@@ -36,12 +39,13 @@ android {
             minifyEnabled = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig = keys.store ? signingConfigs.store : null
+            manifestPlaceholders = ads
         }
         // the test app: built exactly like the store build, but with its own id (below) and name, so it installs beside the store app and has its own farm
         trial {
             initWith release
             matchingFallbacks = ['release']
-            manifestPlaceholders = [appLabel: 'Everacre Test']
+            manifestPlaceholders = [appLabel: 'Everacre Test'] + testAds
             signingConfig = keys.trial ? signingConfigs.trial : signingConfigs.debug
         }
         // only for a developer who needs to look inside the running page (chrome://inspect)

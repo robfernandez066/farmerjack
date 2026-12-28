@@ -1,0 +1,41 @@
+import javax.inject.Inject
+
+apply plugin: 'com.android.library'
+
+def adKit = 'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0'
+
+android {
+    namespace = "com.everacre.ads"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        minSdk = rootProject.ext.minSdkVersion
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+// the licenses of what Google built into its kit have to ship with the app: assets/third_party_licenses.txt
+configurations { notices { transitive = false } }
+abstract class AdNotices extends DefaultTask {
+    @InputFiles abstract ConfigurableFileCollection getKit()
+    @OutputDirectory abstract DirectoryProperty getInto()
+    @Inject abstract ArchiveOperations getZip()
+    @Inject abstract FileSystemOperations getFiles()
+
+    @TaskAction void run() {
+        files.sync { from(zip.zipTree(kit.singleFile)) { include 'third_party_licenses.txt' }; into this.into }
+    }
+}
+def adNotices = tasks.register('adNotices', AdNotices) { kit.from configurations.notices }
+androidComponents { onVariants(selector().all()) { it.sources.assets.addGeneratedSourceDirectory(adNotices, { it.into }) } }
+
+dependencies {
+    notices "$adKit@aar"
+    implementation project(':capacitor-android')
+    implementation "androidx.appcompat:appcompat:${rootProject.ext.androidxAppCompatVersion}"
+    // Google's current ad kit, and its privacy question
+    implementation adKit
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+}
