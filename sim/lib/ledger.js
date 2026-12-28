@@ -327,6 +327,8 @@ const LEDGER = {
     const out = [];
     if (k === 'coop' && st.coop.hens.length !== Math.max(prev.coop.hens.length, nx.hens)) out.push(`coop has ${st.coop.hens.length} hen spots, table says ${nx.hens}`);
     if (k === 'barn' && st.barn.cows.length !== Math.max(prev.barn.cows.length, nx.cows)) out.push(`barn has ${st.barn.cows.length} cow spots, table says ${nx.cows}`);
+    if (k === 'barn' && !!st.barn.sheep !== !!prev.barn.sheep) out.push('a barn upgrade gave or took the whole flock');
+    if (k === 'barn' && prev.barn.sheep && (st.barn.sheep.length !== nx.sheep || prev.barn.sheep.some((t, i) => st.barn.sheep[i] !== t))) out.push(`barn has ${st.barn.sheep.length} sheep, table says ${nx.sheep}, or a running one changed`);
     return { delta: [['gold', -(nx.gold || 0)], ['lum.planks', -(nx.planks || 0)], ['nails', -(nx.nails || 0)], [path, 1]], out };
   },
   actUpgradeHome: ({ a, prev }) => {
@@ -541,7 +543,7 @@ const LEDGER = {
   },
   actBuySheep: ({ a, prev, st }) => ({
     delta: [['gold', -a.SHEEP_COST.gold], ['lum.planks', -a.SHEEP_COST.planks], ['nails', -a.SHEEP_COST.nails]],
-    out: !prev.barn.sheep && st.barn.sheep.length === a.SHEEP_N ? [] : ['sheep bought twice, or the wrong number moved in'],
+    out: !prev.barn.sheep && st.barn.sheep.length === a.BARN_UP[prev.barn.lv || 0].sheep ? [] : ['sheep bought twice, or the wrong number moved in'],
   }),
   /* Phase 3D: the Market Wagon, the mine and its picks, the Jeweler, the Museum */
   actWagFill: ({ a, prev, st, args: [i], res }) => {
