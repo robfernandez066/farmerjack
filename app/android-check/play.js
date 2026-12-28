@@ -90,10 +90,10 @@ process.on('exit', () => { if (!done) { console.log('STOPPED: the check ended to
   ok(await inGame() && await page.evaluate(() => !!PROBE.started), 'the game goes on where it was');
 
   /* sound and saving, with nobody looking into the page: Playwright tells a page it looks into that it is always in front */
-  await sh('input keyevent HOME'); await wait(3000); await sh(`am force-stop ${APP}`); await wait(1000);
+  await sh('input keyevent HOME'); await wait(3000); await sh(`am force-stop ${APP}`); await wait(4000); /* a slow phone is still stopping it after 1 s, and the start gets lost */
   const [w, h] = await size(), start = `am start -n ${APP}/com.everacre.game.MainActivity`; await sh(start); await wait(20000);
   /* taps only while the game is in front, and says so when it isn't: a slow phone may show something of its own over it */
-  let away = ''; await sh('logcat -c');
+  let away = '';
   const there = async () => { if (await inGame() && !/Application Not Responding/.test(await sh('dumpsys window windows'))) return true; const f = await front(); if (f !== away) { away = f; console.log(new Date().toISOString().slice(11, 19), 'the game is not in front:', f); await shot('3-away'); console.log((await sh('logcat -d')).split('\n').filter((l) => /ANR|not responding|farmerjack|am_|Force|died|lowmem/i.test(l) && !/chromium|Capacitor/.test(l)).slice(-60).map((l) => l.slice(0, 240)).join('\n')); } return false; };
   ok(await until(async () => { if (await there()) await sh(`input tap ${w >> 1} ${Math.round(h * 0.75)}`); await wait(4000); return sounding(); }, 80), 'opened again, there is sound', await front()); await shot('3-sound');
   const left = Number(await sh('date +%s%3N')); await sh('input keyevent HOME');
