@@ -9,7 +9,7 @@ left="$tmp/left" # when the test left the app: xcodebuild itself can take minute
 what=$1; mkdir -p "$shots"
 xcodegen --quiet
 build() { # scheme, more settings
-  xcodebuild build-for-testing -quiet -project PlayTest.xcodeproj -scheme "$1" -derivedDataPath "$tmp/build" -destination 'generic/platform=iOS Simulator' "${@:2}"
+  xcodebuild build-for-testing -quiet -project PlayTest.xcodeproj -scheme "$1" -derivedDataPath "$tmp/build" -destination 'generic/platform=iOS Simulator' "${@:2}" &&
   tests=$(ls "$tmp"/build/Build/Products/"$1"*.xctestrun)
 }
 phone() { xcrun simctl list devices available | grep -F "    $1 (" | tail -1 | grep -oE "[0-9A-F-]{36}" || true; }
@@ -50,9 +50,27 @@ visit 4-large testVisit
 node farm.js check "$tmp/farm.json" "$(kept)" "$left"
 
 else
-# buying: the test goes inside a copy of the app
-host="$tmp/App.app"; cp -R "$app" "$host"
-build ShopTest "HOST_APP=$host"
+# buying: the test runs inside the app
+if ! build ShopTest -configuration Release CODE_SIGNING_ALLOWED=NO; then
+  echo "== Xcode did not build the test into the app; put it there by hand"
+  build ShopAlone -configuration Release
+  host="$tmp/App.app"; cp -R "$app" "$host"; mkdir -p "$host/PlugIns"
+  cp -R "$tmp"/build/Build/Products/Release-iphonesimulator/ShopAlone.xctest "$host/PlugIns/"
+  python3 - "$tests" "$host" $id <<'END'
+import plistlib, sys
+file, host, id = sys.argv[1:]
+run = plistlib.load(open(file, 'rb'))
+# Xcode writes one of two layouts: test plans, or simply one entry per tester
+found = [t for c in run.get('TestConfigurations', []) for t in c['TestTargets']] or [t for t in run.values() if isinstance(t, dict) and 'TestBundlePath' in t]
+assert len(found) == 1, run
+test = found[0]
+test.update(TestHostPath=host, TestHostBundleIdentifier=id, TestBundlePath='__TESTHOST__/PlugIns/ShopAlone.xctest', IsAppHostedTestBundle=True, DependentProductPaths=[host])
+test.setdefault('TestingEnvironmentVariables', {}).update(
+    DYLD_INSERT_LIBRARIES='__PLATFORMS__/iPhoneSimulator.platform/Developer/usr/lib/libXCTestBundleInject.dylib', XCInjectBundleInto='unused')
+plistlib.dump(run, open(file, 'wb'))
+END
+fi
+plutil -p "$tests"
 { xcrun simctl uninstall "$udid" $id || true; }; xcrun simctl install "$udid" "$app"; put shop
 # what Apple's store said, for a reader of the log. Listened to from the start: searching the simulator's old log can take very long
 perl -e 'alarm 1200; exec @ARGV' xcrun simctl spawn "$udid" log stream --style compact --predicate '(process == "App" OR process CONTAINS "storekit") AND (subsystem CONTAINS[c] "storekit" OR eventMessage CONTAINS "NativePurchases")' > "$tmp/store.log" 2>&1 < /dev/null &
@@ -62,7 +80,7 @@ while sleep 0.3; do
   if [ -s "$tmp/want" ]; then xcrun simctl io "$udid" screenshot "$shots/$(cat "$tmp/want").png" || true; rm -f "$tmp/want"; fi
 done > /dev/null 2>&1 < /dev/null &
 camera=$!
-trap 'kill $listener $camera 2> /dev/null || true; echo "== the store said"; cut -c1-300 "$tmp/store.log" | tail -80; echo "== the test said"; cat "$tmp/said" || plutil -p "$tests"' EXIT
+trap 'kill $listener $camera 2> /dev/null || true; echo "== the store said"; cut -c1-300 "$tmp/store.log" | tail -80; echo "== the test said"; cat "$tmp/said" || true' EXIT
 echo "== 5-shop"
 TEST_RUNNER_OUT="$tmp" perl -e 'alarm 900; exec @ARGV' xcodebuild test-without-building -quiet -parallel-testing-enabled NO -xctestrun "$tests" -destination "id=$udid"
 grep -q ' PASS$' "$tmp/said"

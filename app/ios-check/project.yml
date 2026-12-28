@@ -1,6 +1,7 @@
-# xcodegen makes PlayTest.xcodeproj from this. PlayTest plays the installed app from the outside, like a finger; ShopTest runs inside the app (HOST_APP) and buys
+# xcodegen makes PlayTest.xcodeproj from this. PlayTest plays the installed app from the outside, like a finger; ShopTest runs inside the app and buys
 name: PlayTest
 options: { bundleIdPrefix: com.everacre.check }
+projectReferences: { App: { path: ../ios/App/App.xcodeproj } }
 targets:
   PlayTest:
     type: bundle.ui-testing
@@ -13,8 +14,15 @@ targets:
     platform: iOS
     deploymentTarget: "16.4"
     sources: [ShopTest, store]
+    dependencies: [{ sdk: StoreKitTest.framework }, { target: App/App }]
+    settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: NO, TEST_HOST: "$(BUILT_PRODUCTS_DIR)/App.app/App" }
+  ShopAlone:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "16.4"
+    sources: [ShopTest, store]
     dependencies: [{ sdk: StoreKitTest.framework }]
-    settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: NO, TEST_HOST: "$(HOST_APP)/App" }
+    settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: NO }
 schemes:
   PlayTest:
     build: { targets: { PlayTest: [test] } }
@@ -22,3 +30,6 @@ schemes:
   ShopTest:
     build: { targets: { ShopTest: [test] } }
     test: { targets: [ShopTest] }
+  ShopAlone:
+    build: { targets: { ShopAlone: [test] } }
+    test: { targets: [ShopAlone] }

@@ -34,15 +34,14 @@ jobs:
           node-version: 24
       - name: Build for the simulator
         run: app/build_ios.sh sim
-      - name: Play it in the simulator
-        timeout-minutes: 30 # each step has its own limit: a job stopped by the job's limit can lose its whole log
-        run: |
-          brew install --quiet xcodegen
-          app/ios-check/run.sh play
+      - run: brew install --quiet xcodegen
       - name: Buy in the simulator, with Apple's test store
-        if: ${{ !cancelled() }}
         timeout-minutes: 25
         run: app/ios-check/run.sh shop
+      - name: Play it in the simulator
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30 # each step has its own limit: a job stopped by the job's limit can lose its whole log
+        run: app/ios-check/run.sh play
       - name: Pictures in the log, for a reader who can't open the artifact
         if: always()
         run: |
