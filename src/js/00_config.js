@@ -29,7 +29,7 @@ const DEV_BUILD=/*@dev*/(()=>{try{if(!/github\.io$/.test(location.hostname))retu
    the apps have real ones. */
 const TEST_STORE=/*@dev*/true||/*@/dev*/false;
 /* The web page with the privacy policy, in every version of the game. Both stores get this address too, so it must not change */
-const PRIVACY_URL='https://robfernandez066.github.io/farmerjack/privacy.html';
+const PRIVACY_URL='https://sites.google.com/view/ADDRESS-MISSING';
 /* what the Dev menus set on a farm (hour, weather, season, free packs...); a farm that carries it into the public build keeps it unread */
 const devSt=()=>/*@dev*/G.st&&G.st.dev||/*@/dev*/({});
 /* ---- fishing (numbers from the economy doc; all [guess]) ---- */

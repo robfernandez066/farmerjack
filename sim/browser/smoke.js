@@ -130,9 +130,9 @@ const CHECKS = {
     await p.close(); p.must(await p.farm('s.mill.out') === 0 && await count('!q.crop') === 0 && await gold() > g, 'closing the game lost progress');
     await p.tap(await bar(p, 1)); p.must((await p.ev('__eyes.panel()')).includes('Inventory'), 'the inventory does not open'); await p.close();
     /* the privacy policy opens outside the game, which stays as it is */
-    const ctx = p.page.context(); await ctx.route('**/privacy.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'policy' }));
+    const ctx = p.page.context(); await ctx.route('https://sites.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'policy' }));
     await p.ev('__G.ui.openSettings()'); await p.wait(700); const [web] = await Promise.all([ctx.waitForEvent('page', { timeout: 5000 }), p.press('Privacy policy')]);
-    p.must(web.url().endsWith('/farmerjack/privacy.html'), 'Privacy policy opens', web.url()); await web.close(); p.must((await p.ev('__eyes.panel()')).includes('Settings'), 'Settings closed'); await p.close();
+    p.must(web.url().startsWith('https://sites.google.com/view/'), 'Privacy policy opens', web.url()); await web.close(); p.must((await p.ev('__eyes.panel()')).includes('Settings'), 'Settings closed'); await p.close();
   } },
   'pond, woods and mine': { farm: (st) => { st.level = 24; st.xp = 53000; st.fish.sta = 200; st.lum.en = 200; st.seen = 0; }, async run(p) {
     await p.close();
