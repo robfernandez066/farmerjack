@@ -1,7 +1,7 @@
 'use strict';
 /* Plays out/Everacre-check.apk (build_app.sh check) on a connected Android phone or emulator with real taps and Android's own Back and Home. Needs adb, Playwright and Node.
    node play.js   a new farm without a signal, a level 24 farm, Back, away and back, closed and opened again, then Google's test ad and its reward. Pictures: app/out/shots */
-const { _android } = require('playwright'), { execFileSync } = require('child_process'), fs = require('fs'), path = require('path');
+const { _android } = require('playwright'), { execFile, execFileSync } = require('child_process'), fs = require('fs'), path = require('path');
 const APP = 'com.farmerjack.game.test', KEY = 'farmerjack.public', OUT = path.join(__dirname, '../out'), SHOTS = path.join(OUT, 'shots');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), farm = (kind) => execFileSync('node', [path.join(__dirname, '../ios-check/farm.js'), 'make', kind]).toString();
 let phone, page, shift, bad = 0;
@@ -50,8 +50,14 @@ async function put(json) {
   if (!await until(() => page.evaluate(() => !window.OLD), 60)) throw new Error('the page did not load again');
 }
 
+/* a phone that is gone ends the check at once with code 3; ending in any other way before the last line is a failure too */
+let done = false, missing = 0;
+const gone = () => { console.log(new Date().toISOString().slice(11, 19), 'STOPPED: the phone is gone'); done = true; process.exit(3); };
+setInterval(() => execFile('adb', ['get-state'], { timeout: 20000 }, (e, out) => { missing = !e && String(out).trim() === 'device' ? 0 : missing + 1; if (missing > 2) gone(); }), 5000);
+process.on('exit', () => { if (!done) { console.log('STOPPED: the check ended too early'); process.exitCode = 1; } });
+
 (async () => {
-  fs.mkdirSync(SHOTS, { recursive: true });
+  fs.rmSync(SHOTS, { recursive: true, force: true }); fs.mkdirSync(SHOTS, { recursive: true });
   [phone] = await _android.devices(); phone.setDefaultTimeout(120000);
   console.log(phone.model(), 'Android', (await sh('getprop ro.build.version.release')).trim(), (await sh('dumpsys webviewupdate')).match(/Current WebView package.*/)?.[0]);
   await sh(`pm uninstall ${APP}`).catch(() => {}); await phone.installApk(path.join(OUT, 'Everacre-check.apk'));
@@ -105,5 +111,5 @@ async function put(json) {
   const log = await story();
   const hurt = log.split('\n').filter((l) => /FATAL EXCEPTION|Fatal signal/.test(l)); ok(!hurt.length, 'nothing crashed', hurt.slice(0, 5));
   console.log(log.split('\n').filter((l) => / FjAds/.test(l)).join('\n'));
-})().catch(async (e) => { bad++; console.error('STOPPED', e); try { await shot('stopped'); console.log((await story()).split('\n').filter((l) => /chromium|cr_|Capacitor|lowmemorykiller|DEBUG|AndroidRuntime|FjAds|ActivityManager.*(died|kill|farmerjack)|F libc/i.test(l)).slice(-90).map((l) => l.slice(0, 260)).join('\n')); } catch (x) {} })
-  .finally(() => { console.log(bad ? bad + ' wrong' : 'PASS'); process.exit(bad ? 1 : 0); });
+})().catch(async (e) => { bad++; console.error('STOPPED', e); await wait(20000); /* time to notice that the phone is gone */ try { await shot('stopped'); console.log((await story()).split('\n').filter((l) => /chromium|cr_|Capacitor|lowmemorykiller|DEBUG|AndroidRuntime|FjAds|ActivityManager.*(died|kill|farmerjack)|F libc/i.test(l)).slice(-90).map((l) => l.slice(0, 260)).join('\n')); } catch (x) { console.error('no picture or log:', String(x).slice(0, 300)); } })
+  .finally(() => { done = true; console.log(bad ? bad + ' wrong' : 'PASS'); process.exit(bad ? 1 : 0); });

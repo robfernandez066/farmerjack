@@ -17,7 +17,7 @@ concurrency:
 jobs:
   app:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 70
     env:
       IMAGE: system-images;android-36;google_apis;x86_64
       ANDROID_AVD_HOME: /home/runner/avd # else avdmanager and the emulator look in different places
@@ -41,22 +41,17 @@ jobs:
           echo no | $tools/avdmanager create avd -n phone -k "$IMAGE" -d pixel_6
       - name: Build
         run: app/build_app.sh store && app/build_app.sh check
-      - name: Start the emulator
-        run: |
-          nohup $ANDROID_HOME/emulator/emulator -avd phone -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emulator.log 2>&1 &
-          sleep 10; kill -0 $! || { cat /tmp/emulator.log; exit 1; }
-          timeout 600 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-          $ANDROID_HOME/platform-tools/adb shell 'input keyevent 82; settings put global window_animation_scale 0; settings put global transition_animation_scale 0'
+      - name: Make room for the emulator
+        run: (cd app/android && ./gradlew --stop)
       - name: Play it
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: |
           npm install --prefix /tmp/pw --no-audit --no-fund playwright@1.63.0 sharp@0.34.5
-          NODE_PATH=/tmp/pw/node_modules node app/android-check/play.js
+          NODE_PATH=/tmp/pw/node_modules app/android-check/run.sh
       - name: Pictures in the log, for a reader who can't open the artifact
         if: always()
         timeout-minutes: 3
         run: |
-          tail -5 /tmp/emulator.log
           for f in app/out/shots/*.png; do
             [ -e "$f" ] || continue
             NODE_PATH=/tmp/pw/node_modules node -e 'require("sharp")(process.argv[1]).resize({ height: 1000 }).jpeg({ quality: 60 }).toFile(process.argv[2])' "$f" "${f%.png}.jpg"

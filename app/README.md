@@ -44,7 +44,7 @@ The id is `com.everacre.game`, as on iPhone, the name under the icon Everacre, t
 
 `.github/workflows/android.yml` builds the app and plays it in an Android emulator on GitHub's machines whenever the app's files change: a new farm in airplane mode, a level 24 farm,
 Back, away and back with the sound and the save, closed and opened again, Google's test ad and its reward. On a computer with a phone or emulator connected:
-`app/build_app.sh check && node app/android-check/play.js` (needs adb and Playwright). It replaces the test app on that phone and its farm.
+`app/build_app.sh check && node app/android-check/play.js` (needs adb and Playwright). It replaces the test app on that phone and its farm. On GitHub it runs through `run.sh`, which starts the emulator, and once more if the emulator itself dies (`ROUND 2` in the log).
 
 ## iPhone
 
