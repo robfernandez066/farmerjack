@@ -65,7 +65,7 @@ final class PlayTest: XCTestCase {
         app.launch()
         shot("start")
         let start = app.webViews.buttons["Tap to start"]
-        XCTAssertTrue(start.waitForExistence(timeout: 90), "the welcome screen never got ready")
+        XCTAssertTrue(start.waitForExistence(timeout: 180), "the welcome screen never got ready")
         shot("welcome")
         pause(1)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).tap()

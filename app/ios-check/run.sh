@@ -20,7 +20,8 @@ kept() { echo "$(files)/Library/Application Support/farm.json"; }
 # made fresh each time: after a few minutes "Welcome back" would open over the field
 put() { node farm.js make "$@" > "$tmp/farm.json"; mkdir -p "$(dirname "$(kept)")"; cp "$tmp/farm.json" "$(kept)"; }
 
-udid=$(phone "iPhone 17e")
+# one simulator at a time: two make a small Mac too slow
+xcrun simctl shutdown all; udid=$(phone "iPhone 17e")
 xcrun simctl bootstatus "$udid" -b > /dev/null
 if [ "$what" = play ]; then
 { xcrun simctl uninstall "$udid" $id || true; }; xcrun simctl install "$udid" "$app"
