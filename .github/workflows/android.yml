@@ -50,19 +50,21 @@ jobs:
       - name: Play it
         timeout-minutes: 20
         run: |
-          npm install --prefix /tmp/pw --no-audit --no-fund playwright@1.63.0
+          npm install --prefix /tmp/pw --no-audit --no-fund playwright@1.63.0 sharp@0.34.5
           NODE_PATH=/tmp/pw/node_modules node app/android-check/play.js
       - name: Pictures in the log, for a reader who can't open the artifact
         if: always()
+        timeout-minutes: 3
         run: |
-          tail -5 /tmp/emulator.log; sudo apt-get install -y -qq imagemagick > /dev/null
+          tail -5 /tmp/emulator.log
           for f in app/out/shots/*.png; do
             [ -e "$f" ] || continue
-            convert "$f" -resize x1000 -quality 60 "${f%.png}.jpg"
+            NODE_PATH=/tmp/pw/node_modules node -e 'require("sharp")(process.argv[1]).resize({ height: 1000 }).jpeg({ quality: 60 }).toFile(process.argv[2])' "$f" "${f%.png}.jpg"
             echo "PICTURE $(basename "${f%.png}")"; base64 -w 4000 "${f%.png}.jpg"; echo "END"
           done
       - uses: actions/upload-artifact@v4
         if: always()
+        timeout-minutes: 5
         with:
           name: android-pictures
           path: |
