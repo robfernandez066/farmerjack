@@ -1,3 +1,4 @@
+import StoreKit
 import StoreKitTest
 import UIKit
 import WebKit
@@ -14,17 +15,31 @@ final class ShopTest: XCTestCase {
 
     override func setUp() async throws { continueAfterFailure = false }
 
-    func testBuyAndRefund() async throws {
-        let file = try XCTUnwrap(Bundle(for: ShopTest.self).url(forResource: "Everacre", withExtension: "storekit"))
-        let store = try SKTestSession(contentsOf: file)
-        self.store = store
+    /// Run this first, by itself: Apple's store stays the real one for an app that has already asked it something, and ours asks as it starts.
+    /// The test store stays behind and is there when the app starts the next time.
+    func testPrepare() async throws {
+        let store = try testStore()
         store.resetToDefaultState()
         store.clearTransactions()
         store.disableDialogs = true
         say("test store for \(Bundle.main.bundleIdentifier ?? "nobody")")
+        try await pause(3)
+    }
+
+    private func testStore() throws -> SKTestSession {
+        let store = try SKTestSession(contentsOf: XCTUnwrap(Bundle(for: ShopTest.self).url(forResource: "Everacre", withExtension: "storekit")))
+        self.store = store
+        return store
+    }
+
+    func testBuyAndRefund() async throws {
+        let store = try testStore()
+        store.disableDialogs = true
+        let known = try await Product.products(for: ["com.everacre.game.autofish", "com.everacre.game.nails5"])
+        say("the store knows \(known.map { "\($0.id) \($0.displayPrice)" })")
+        XCTAssertEqual(known.count, 2, "the app does not see the test store")
 
         try await until("the app has its page", 60) { self.page = self.find(); return self.page != nil }
-        // the app was started before the test store was there
         try await open()
         let before = try await stored()
         XCTAssertEqual(before.paid, [])
@@ -154,10 +169,12 @@ final class ShopTest: XCTestCase {
         try? (old + "\(Date()) \(line)\n").write(to: file, atomically: true, encoding: .utf8)
     }
 
-    /// run.sh takes the picture, because only the Mac can see the whole screen, and removes the file with its name when it has it
+    /// the page as it is drawn; the test runs inside the app and can't see the rest of the screen
     private func shot(_ name: String) async {
-        let file = out + "/want"
-        try? "6-shop-\(name)".write(toFile: file, atomically: true, encoding: .utf8)
-        for _ in 0..<60 where FileManager.default.fileExists(atPath: file) { try? await pause(0.5) }
+        guard let dir = ProcessInfo.processInfo.environment["SHOTS"], let page else { return }
+        let picture: UIImage? = await withCheckedContinuation { done in
+            page.takeSnapshot(with: nil) { picture, _ in done.resume(returning: picture) }
+        }
+        try? picture?.pngData()?.write(to: URL(fileURLWithPath: "\(dir)/6-shop-\(name).png"))
     }
 }
