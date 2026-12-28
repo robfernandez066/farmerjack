@@ -2,14 +2,17 @@
 # Plays out/Everacre-sim.app (build_ios.sh sim) in iPhone simulators. Needs xcodegen. Pictures: app/out/shots
 #   run.sh play   new farm, level 24 farm, opened again, largest iPhone
 #   run.sh ad     a real test ad from Google, closed, and its reward
+#   run.sh shop   buying and a refund with Apple's test store
 set -euo pipefail
 cd "$(dirname "$0")"
 id=com.everacre.game; app=../out/Everacre-sim.app; shots="$PWD/../out/shots"; tmp=$(mktemp -d)
 left="$tmp/left" # when the test left the app: xcodebuild itself can take minutes to end after that
 what=$1; mkdir -p "$shots"
 xcodegen --quiet
-xcodebuild build-for-testing -quiet -project PlayTest.xcodeproj -scheme PlayTest -derivedDataPath "$tmp/build" -destination 'generic/platform=iOS Simulator'
-tests=$(ls "$tmp"/build/Build/Products/*.xctestrun)
+build() { # scheme, more settings
+  xcodebuild build-for-testing -quiet -project PlayTest.xcodeproj -scheme "$1" -derivedDataPath "$tmp/build" -destination 'generic/platform=iOS Simulator' "${@:2}" &&
+  tests=$(ls "$tmp"/build/Build/Products/"$1"*.xctestrun)
+}
 phone() { xcrun simctl list devices available | grep -F "    $1 (" | tail -1 | grep -oE "[0-9A-F-]{36}" || true; }
 visit() { # name, test, seconds; a visit that hangs is stopped after 8 minutes or those seconds, so the log and the pictures still come
   echo "== $1"; rm -f "$left"
@@ -23,6 +26,7 @@ put() { node farm.js make "$@" > "$tmp/farm.json"; mkdir -p "$(dirname "$(kept)"
 # one simulator at a time: two make a small Mac too slow
 xcrun simctl shutdown all; udid=$(phone "iPhone 17e")
 xcrun simctl bootstatus "$udid" -b > /dev/null
+if [ "$what" != shop ]; then build PlayTest; fi
 if [ "$what" = play ]; then
 { xcrun simctl uninstall "$udid" $id || true; }; xcrun simctl install "$udid" "$app"
 visit 1-new testVisit
@@ -47,9 +51,31 @@ xcrun simctl bootstatus "$udid" -b > /dev/null; xcrun simctl install "$udid" "$a
 visit 4-large testVisit
 node farm.js check "$tmp/farm.json" "$(kept)" "$left"
 
-else
+elif [ "$what" = ad ]; then
 { xcrun simctl uninstall "$udid" $id || true; }; xcrun simctl install "$udid" "$app"; put tired
 visit 5-ad testAd 780
 node farm.js check "$tmp/farm.json" "$(kept)" "$left" ad
+
+else
+# buying: the test runs inside the app
+build ShopTest -configuration Release CODE_SIGNING_ALLOWED=NO FJ_ADMOB_APP=ca-app-pub-3940256099942544~1458002511 # Google's test ads
+{ xcrun simctl uninstall "$udid" $id || true; }; xcrun simctl install "$udid" "$app"; put shop
+# what Apple's store said, for a reader of the log. Listened to from the start: searching the simulator's old log can take very long
+perl -e 'alarm 1200; exec @ARGV' xcrun simctl spawn "$udid" log stream --style compact --predicate '(process == "App" OR process CONTAINS "storekit") AND (subsystem CONTAINS[c] "storekit" OR eventMessage CONTAINS "NativePurchases")' > "$tmp/store.log" 2>&1 < /dev/null &
+listener=$!
+# also as notes on the job: they can be read while it runs, and stay when GitHub loses the log
+note() { echo "== $1"; cat "$2"; printf '::notice title=%s::' "$1"; tail -c 3000 "$2" | tr -d '\r' | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }'; echo; }
+finish() {
+  kill $listener 2> /dev/null || true; touch "$tmp/said" "$tmp/xcode.log"
+  grep -vE 'warning|IDE[A-Z]' "$tmp/xcode.log" | cut -c1-400 | tail -60 > "$tmp/xcode.txt" || true
+  grep -E ' E |product|urchase' "$tmp/store.log" | cut -c1-300 | tail -120 > "$tmp/store.txt" || true
+  note "The store said" "$tmp/store.txt"; note "Xcode said" "$tmp/xcode.txt"; note "The test said" "$tmp/said"
+}
+trap finish EXIT
+echo "== 6-shop"
+for test in testPrepare:300 testBuyAndRefund:840 testFailAndWait:480; do # seconds; with the build, less than the step's own limit
+  TEST_RUNNER_OUT="$tmp" TEST_RUNNER_SHOTS="$shots" perl -e 'alarm shift; exec @ARGV' ${test#*:} xcodebuild test-without-building -quiet -parallel-testing-enabled NO -xctestrun "$tests" -destination "id=$udid" -only-testing "ShopTest/ShopTest/${test%:*}" >> "$tmp/xcode.log" 2>&1
+done
+grep -q ' PASS$' "$tmp/said"; grep -q ' PASS 2$' "$tmp/said"
 fi
 echo "PASS $what"

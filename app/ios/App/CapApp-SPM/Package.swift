@@ -12,6 +12,7 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "capacitor-ios", path: "symlinks/capacitor-ios"),
+        .package(name: "CapgoNativePurchases", path: "../../../node_modules/@capgo/native-purchases"),
         .package(name: "FjAds", path: "../../../plugins/fj-ads")
     ],
     targets: [
@@ -19,6 +20,7 @@ let package = Package(
             name: "CapApp-SPM",
             dependencies: [
                 .product(name: "Capacitor", package: "capacitor-ios"),
+                .product(name: "CapgoNativePurchases", package: "CapgoNativePurchases"),
                 .product(name: "FjAds", package: "FjAds")
             ]
         )

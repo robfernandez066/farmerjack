@@ -3,7 +3,7 @@
   "appName": "Everacre",
   "webDir": "www",
   "backgroundColor": "#2e4a2c",
-  "android": { "allowMixedContent": false },
+  "android": { "allowMixedContent": false, "includePlugins": [] },
   "ios": { "scrollEnabled": false },
-  "plugins": { "SystemBars": { "style": "DARK" } }
+  "plugins": { "SystemBars": { "style": "DARK" }, "NativePurchases": { "autoFinishTransactions": false } }
 }
