@@ -45,7 +45,7 @@ iPhone only, upright, iOS 16.4 or later. It needs a Mac with Xcode 27, and `.git
 | Command | Makes | For |
 |---|---|---|
 | `app/build_ios.sh sim` | `app/out/Everacre-sim.app` | the iPhone simulator |
-| `app/ios-check/run.sh` | `app/out/shots/*.png` | plays that app: a new farm, a level 24 farm, away and back, closed and opened again, buying and a refund with Apple's test store |
+| `app/ios-check/run.sh play`, `shop` | `app/out/shots/*.png` | plays that app: a new farm, a level 24 farm, away and back, closed and opened again, buying and a refund with Apple's test store |
 | `app/build_ios.sh archive` | `app/out/Everacre.xcarchive` | checks that it builds for a real iPhone; not signed |
 | `app/build_ios.sh upload` | a new version in TestFlight | needs the Apple developer account; run it as Actions > "iphone app" > Run workflow > upload |
 
