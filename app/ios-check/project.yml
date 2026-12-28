@@ -16,13 +16,6 @@ targets:
     sources: [ShopTest, store]
     dependencies: [{ sdk: StoreKitTest.framework }, { target: App/App }]
     settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: NO, TEST_HOST: "$(BUILT_PRODUCTS_DIR)/App.app/App" }
-  ShopAlone:
-    type: bundle.unit-test
-    platform: iOS
-    deploymentTarget: "16.4"
-    sources: [ShopTest, store]
-    dependencies: [{ sdk: StoreKitTest.framework }]
-    settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: NO }
 schemes:
   PlayTest:
     build: { targets: { PlayTest: [test] } }
@@ -30,6 +23,3 @@ schemes:
   ShopTest:
     build: { targets: { ShopTest: [test] } }
     test: { targets: [ShopTest] }
-  ShopAlone:
-    build: { targets: { ShopAlone: [test] } }
-    test: { targets: [ShopAlone] }

@@ -31,7 +31,7 @@ final class ShopTest: XCTestCase {
 
         // auto-fishing
         try await shop()
-        try await tap(200, 598)
+        try await tap(180, 528)
         await shot("product")
         try await tap(195, 765)
         try await until("auto-fishing is owned", 40) { try await self.stored().paid == ["autoFish"] }
@@ -88,7 +88,10 @@ final class ShopTest: XCTestCase {
     private func shop() async throws {
         try await tap(360, 776)
         try await tap(360, 618)
-        try await pause(2)
+        // Packs, down to the end
+        try await tap(280, 210)
+        try await js("check.drag(195, 600, 200)")
+        try await pause(3)
         await shot("shop")
     }
 
@@ -99,7 +102,10 @@ final class ShopTest: XCTestCase {
         try await pause(2)
     }
 
-    private func stored() async throws -> Stored { try JSONDecoder().decode(Stored.self, from: Data(js("check.stored()").utf8)) }
+    private func stored() async throws -> Stored {
+        let text = try await js("check.stored()")
+        return try JSONDecoder().decode(Stored.self, from: Data(text.utf8))
+    }
 
     private func same(_ what: String, _ good: (Stored) -> Bool) async throws {
         let now = try await stored()
@@ -151,7 +157,7 @@ final class ShopTest: XCTestCase {
     /// run.sh takes the picture, because only the Mac can see the whole screen, and removes the file with its name when it has it
     private func shot(_ name: String) async {
         let file = out + "/want"
-        try? "5-shop-\(name)".write(toFile: file, atomically: true, encoding: .utf8)
+        try? "6-shop-\(name)".write(toFile: file, atomically: true, encoding: .utf8)
         for _ in 0..<60 where FileManager.default.fileExists(atPath: file) { try? await pause(0.5) }
     }
 }
