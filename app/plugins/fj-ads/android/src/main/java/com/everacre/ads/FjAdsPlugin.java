@@ -49,13 +49,15 @@ public class FjAdsPlugin extends Plugin {
     private static final String TEST_UNIT = "ca-app-pub-3940256099942544/5224354917";
     /** Google drops a loaded ad after an hour. */
     private static final long AD_LIFE = 55 * 60 * 1000;
-    /** How long the player waits for the privacy check, and then for the ad. */
+    /** How long the player waits for the privacy check, for Google's kit to start, and then for the ad. */
     private static final long PATIENCE = 12000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private String app = "";
     private String unit = TEST_UNIT;
     private boolean started;
+    private boolean starting;
+    private List<Consumer<String>> waitingForStart = new ArrayList<>();
     private RewardedAd ad;
     private long loadedAt;
     private boolean loading;
@@ -86,12 +88,14 @@ public class FjAdsPlugin extends Plugin {
                     ready(call, "consent");
                     return;
                 }
-                start(() ->
-                    loadAd(why -> {
-                        Log.i(TAG, why == null ? "ad ready" : "no ad, " + why);
-                        ready(call, why);
-                    })
-                );
+                Consumer<String> answer = why -> {
+                    Log.i(TAG, why == null ? "ad ready" : "no ad, " + why);
+                    ready(call, why);
+                };
+                start(why -> {
+                    if (why == null) loadAd(answer);
+                    else answer.accept(why);
+                });
             })
         );
     }
@@ -197,12 +201,17 @@ public class FjAdsPlugin extends Plugin {
         );
     }
 
-    /** Google's kit starts away from the main thread, so the game never stutters for it. */
-    private void start(Runnable then) {
+    /** Starts Google's kit once, away from the main thread, so the game never stutters for it. Answers null once it runs, or why it does not. */
+    private void start(Consumer<String> done) {
         if (started) {
-            then.run();
+            done.accept(null);
             return;
         }
+        Consumer<String> answer = once(done);
+        waitingForStart.add(answer);
+        main.postDelayed(() -> answer.accept("slow start"), PATIENCE);
+        if (starting) return;
+        starting = true;
         Context c = getContext().getApplicationContext();
         // restricted data processing (US state privacy laws), for everyone. Google's kit reads it from the app's default settings file
         c.getSharedPreferences(c.getPackageName() + "_preferences", Context.MODE_PRIVATE).edit().putInt("gad_rdp", 1).apply();
@@ -212,11 +221,21 @@ public class FjAdsPlugin extends Plugin {
             .setCoarseLocationCollectionEnabled(false)
             .build();
         new Thread(() -> {
-            MobileAds.initialize(c, new InitializationConfig.Builder(app).setRequestConfiguration(set).build());
-            MobileAds.putPublisherFirstPartyIdEnabled(false);
+            String why = null;
+            try {
+                MobileAds.initialize(c, new InitializationConfig.Builder(app).setRequestConfiguration(set).build());
+                MobileAds.putPublisherFirstPartyIdEnabled(false);
+            } catch (RuntimeException | LinkageError e) {
+                Log.w(TAG, "Google's kit did not start", e);
+                why = "start: " + e;
+            }
+            String result = why;
             main.post(() -> {
-                started = true;
-                then.run();
+                starting = false;
+                started = result == null;
+                List<Consumer<String>> all = waitingForStart;
+                waitingForStart = new ArrayList<>();
+                all.forEach(w -> w.accept(result));
             });
         }).start();
     }
