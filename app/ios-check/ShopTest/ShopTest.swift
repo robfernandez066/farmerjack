@@ -105,8 +105,10 @@ final class ShopTest: XCTestCase {
         try await tap(360, 618)
         // Packs, down to the end
         try await tap(280, 210)
-        try await js("check.drag(195, 600, 200)")
-        try await pause(3)
+        for _ in 0..<2 {
+            try await js("check.drag(195, 600, 200)")
+            try await pause(3)
+        }
         await shot("shop")
     }
 
