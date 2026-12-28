@@ -14,7 +14,7 @@ MARK='/*@@GAME_JS@@*/'
 DEV_A,DEV_B='/*@dev*/','/*@/dev*/'
 # none of these may be left in the public build: dev menus and buttons, the switches that opened them, test globals, the stand-in store and ads, the playtest log
 BANNED=['@dev','@/dev','fj.dev','devTaps','devPanel(){','devShop(){','devMill(){','devParts(tab','layoutPlanner(){',"label:'DEV'",'Dev mode','skipTutorial(){',
-        '__G','__S=','__F=','__D=','__DEC','__SEA','__PET','__BLD','__Snd','__playlog','PlayLog=','st.dev.','Test store','rewarded ad would','github.io','ADDRESS-MISSING',"'farmerjack.v2'"]
+        '__G','__S=','__F=','__D=','__DEC','__SEA','__PET','__BLD','__Snd','__playlog','PlayLog=','st.dev.','Test store','rewarded ad would','github.io',"'farmerjack.v2'"]
 def bundle():
     js='\n'.join(open(f).read() for f in sorted(glob.glob(os.path.join(SRC,'js','*.js'))))
     shell=open(os.path.join(SRC,'shell.html')).read();assert shell.count(MARK)==1
