@@ -10,10 +10,10 @@ def key = { String p ->
 def keys = [trial: key('FJ_TEST'), store: key('FJ_STORE')]
 
 android {
-    namespace = "com.farmerjack.game"
+    namespace = "com.everacre.game"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId = "com.farmerjack.game"
+        applicationId = "com.everacre.game"
         minSdk = rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
         versionCode = ver('fjCode', '1') as int
@@ -37,11 +37,10 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig = keys.store ? signingConfigs.store : null
         }
-        // the test app: built exactly like the store build, but with its own id and name, so it installs beside any other FarmerJack and has its own farm
+        // the test app: built exactly like the store build, but with its own id (below) and name, so it installs beside the store app and has its own farm
         trial {
             initWith release
             matchingFallbacks = ['release']
-            applicationIdSuffix = ".test"
             manifestPlaceholders = [appLabel: 'Everacre Test']
             signingConfig = keys.trial ? signingConfigs.trial : signingConfigs.debug
         }
@@ -51,6 +50,11 @@ android {
             manifestPlaceholders = [appLabel: 'Everacre Debug']
         }
     }
+}
+
+// the test app keeps the id it had before the game was called Everacre: with another one it would not install over the test app on a phone, and the farm in it would stay behind
+androidComponents {
+    onVariants(selector().withBuildType('trial')) { it.applicationId.set('com.farmerjack.game.test') }
 }
 
 dependencies {
