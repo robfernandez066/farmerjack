@@ -1,4 +1,4 @@
-# FarmerJack for Android and iPhone
+# Everacre for Android and iPhone
 
 The whole public game inside an app (Capacitor 9). It starts and plays without a connection. The only server it ever asks is Google's, for the ads on iPhone (below).
 The website build is not touched by anything in this folder.
@@ -16,8 +16,9 @@ Needs Node 24, Java 21, Python 3 and the Android SDK (`ANDROID_HOME`, platform 3
 Each one runs `build.py --verify` and `build.py --export` first, so the app holds the public build: no Dev menus, no test store, no ads.
 The version players see is `version` in `package.json`. The number Android compares is made from the time of the build, so a later build always installs over an earlier one.
 
-The test app is built like the store app (not debuggable, no cleartext, no remote address). It only has another id, `com.farmerjack.game.test`, and another
-name, so it installs beside any other FarmerJack and keeps its own farm.
+The test app is built like the store app (not debuggable, no cleartext, no remote address). It only has another
+name, Everacre Test, and another id, `com.farmerjack.game.test`, so it installs beside the store app and keeps its own farm. That id is from before the game was called
+Everacre and stays: a test app with a new id would not install over the old one.
 
 ## Signing keys
 
@@ -27,7 +28,7 @@ Never in the repository. The script reads them from the environment:
   not install over the first one, so use the same key every time.
 - store: `FJ_STORE_KEYSTORE`, `FJ_STORE_KEYSTORE_PASS`, `FJ_STORE_KEY_ALIAS`, and `FJ_STORE_KEY_PASS` if it differs. Without them the .aab is not signed and Google Play refuses it.
 
-The id `com.farmerjack.game` can't change any more after the first upload to Google Play.
+The id is `com.everacre.game`, as on iPhone, the name under the icon Everacre, the Google Play name Everacre: Cozy Farming. The id can't change any more after the first upload to Google Play.
 
 ## What the Android app does besides showing the game
 

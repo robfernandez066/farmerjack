@@ -1,4 +1,4 @@
-package com.farmerjack.game;
+package com.everacre.game;
 
 import android.os.Bundle;
 import android.os.SystemClock;
