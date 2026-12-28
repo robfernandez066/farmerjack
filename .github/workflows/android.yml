@@ -17,7 +17,7 @@ concurrency:
 jobs:
   app:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 80
     env:
       IMAGE: system-images;android-36;google_apis;x86_64
       ANDROID_AVD_HOME: /home/runner/avd # else avdmanager and the emulator look in different places
@@ -44,7 +44,7 @@ jobs:
       - name: Make room for the emulator
         run: (cd app/android && ./gradlew --stop)
       - name: Play it
-        timeout-minutes: 35
+        timeout-minutes: 45 # drawing without a graphics card is slow, one round takes about 20
         run: |
           npm install --prefix /tmp/pw --no-audit --no-fund playwright@1.63.0 sharp@0.34.5
           NODE_PATH=/tmp/pw/node_modules app/android-check/run.sh

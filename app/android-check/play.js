@@ -86,10 +86,10 @@ process.on('exit', () => { if (!done) { console.log('STOPPED: the check ended to
   /* sound and saving, with nobody looking into the page: Playwright tells a page it looks into that it is always in front */
   await sh('input keyevent HOME'); await wait(3000); await sh(`am force-stop ${APP}`); await wait(1000);
   const [w, h] = await size(), start = `am start -n ${APP}/com.everacre.game.MainActivity`; await sh(start); await wait(20000);
-  ok(await until(async () => { await sh(`input tap ${w >> 1} ${Math.round(h * 0.75)}`); await wait(4000); return sounding(); }, 40), 'opened again, there is sound');
+  ok(await until(async () => { await sh(`input tap ${w >> 1} ${Math.round(h * 0.75)}`); await wait(4000); return sounding(); }, 80), 'opened again, there is sound', await players()); await shot('3-sound');
   const left = Number(await sh('date +%s%3N')); await sh('input keyevent HOME');
   ok(await until(async () => !await sounding(), 25), 'silent in the background', await players());
-  await wait(3000); await sh(start); await wait(4000); ok(await sounding(), 'the sound comes back with the app');
+  await wait(3000); await sh(start); ok(await until(sounding, 25), 'the sound comes back with the app');
   await sh('input keyevent HOME'); await wait(3000); await look(); const seen = (await saved()).seen; ok(seen >= left, 'the farm was saved when the app was left', seen - left);
   await sh(`am force-stop ${APP}`); await wait(1000);
   await open(); await begin('4-again');
