@@ -52,6 +52,8 @@ jobs:
           npx playwright install --with-deps --only-shell chromium
       - name: Play the most important paths
         run: npm run browser:smoke
+      - name: The web test version opens with its password only
+        run: npm run browser:site-lock
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
