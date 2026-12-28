@@ -13,7 +13,7 @@ const until = async (f, seconds) => { for (let i = 0; i < seconds; i++) { if (aw
 const front = async () => ((await sh('dumpsys activity activities')).match(/topResumedActivity=.*? ([\w.]+\/[\w.]+)/) || [])[1] || '';
 const inGame = async () => (await front()).includes('MainActivity');
 /* is a sound of the app running? */
-const players = async () => { const uid = ((await sh(`cmd package list packages -U ${APP}`)).match(/uid:(\d+)/) || [])[1]; return (await sh('dumpsys audio')).split('\n').filter((l) => l.includes('AudioPlaybackConfiguration') && new RegExp(`/${uid}/|u/pid:${uid}/`).test(l) ); };
+const players = async () => { const uid = ((await sh(`cmd package list packages -U ${APP}`)).match(/uid:(\d+)/) || [])[1]; return (await sh('dumpsys audio')).split('\n').filter((l) => l.includes('AudioPlaybackConfiguration') && new RegExp(`/${uid}/|u/pid:${uid}/`).test(l)); };
 const sounding = async () => (await players()).some((l) => l.includes('state:started'));
 const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
 
@@ -22,11 +22,12 @@ const story = async () => { const log = await sh('logcat -d'); fs.writeFileSync(
 
 async function look() { page = await (await phone.webView({ pkg: APP }, { timeout: 120000 })).page(); page.on('pageerror', (e) => ok(false, 'an error in the game', String(e))); }
 async function open() { await sh(`am start -n ${APP}/com.everacre.game.MainActivity`); await look(); }
+const size = async () => (await sh('wm size')).match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
 /* the page stands below the status bar: one tap on the welcome screen shows how far */
 async function begin(name) {
   if (!ok(await until(() => page.evaluate(() => !!document.querySelector('#load.ready')), 180), name + ': the welcome screen is ready')) throw new Error('no welcome screen');
   await shot(name + '-welcome');
-  const [w, h] = (await sh('wm size')).match(/(\d+)x(\d+)\s*$/).slice(1).map(Number), x = Math.round(w / 2), y = Math.round(h * 0.75);
+  const [w, h] = await size(), x = Math.round(w / 2), y = Math.round(h * 0.75);
   await page.evaluate(() => addEventListener('pointerdown', (e) => { window.TAPPED = [e.clientX, e.clientY, devicePixelRatio]; }, { capture: true, once: true }));
   await sh(`input tap ${x} ${y}`); await wait(500);
   const [cx, cy, dpr] = await page.evaluate(() => window.TAPPED);
@@ -71,17 +72,20 @@ async function put(json) {
   await sh('input keyevent BACK'); await wait(3000);
   ok(await page.evaluate(() => !PROBE.game.scene.getScenes(true).some((s) => s.adBtn)) && await inGame(), 'Back leaves the pond');
 
-  ok(await sounding(), 'there is sound');
-  const left = await page.evaluate(() => Date.now());
   await sh('input keyevent BACK'); await wait(4000);
   ok(!await inGame(), 'Back on the farm leaves the app', await front());
-  const quiet = Date.now(); ok(await until(async () => !await sounding(), 25), 'silent in the background', await players()); console.log(`         after ${Math.round((Date.now() - quiet) / 1000) + 4} s`);
-  const now = await saved(); ok(now.seen >= left - 1000, 'the farm was saved when the app was left', now.seen - left);
   await sh(`am start -n ${APP}/com.everacre.game.MainActivity`); await wait(4000); await shot('3-back');
   ok(await inGame() && await page.evaluate(() => !!PROBE.started), 'the game goes on where it was');
-  ok(await sounding(), 'the sound is back');
 
+  /* sound and saving, with nobody looking into the page: Playwright tells a page it looks into that it is always in front */
   await sh('input keyevent HOME'); await wait(3000); await sh(`am force-stop ${APP}`); await wait(1000);
+  const [w, h] = await size(), start = `am start -n ${APP}/com.everacre.game.MainActivity`; await sh(start); await wait(20000);
+  ok(await until(async () => { await sh(`input tap ${w >> 1} ${Math.round(h * 0.75)}`); await wait(4000); return sounding(); }, 40), 'opened again, there is sound');
+  const left = Number(await sh('date +%s%3N')); await sh('input keyevent HOME');
+  ok(await until(async () => !await sounding(), 25), 'silent in the background', await players());
+  await wait(3000); await sh(start); await wait(4000); ok(await sounding(), 'the sound comes back with the app');
+  await sh('input keyevent HOME'); await wait(3000); await look(); const seen = (await saved()).seen; ok(seen >= left, 'the farm was saved when the app was left', seen - left);
+  await sh(`am force-stop ${APP}`); await wait(1000);
   await open(); await begin('4-again');
   const kept = await saved(); ok(kept.level === 24 && kept.gold === was.gold && kept.plots.length === was.plots.length, 'closed and opened again: the same farm');
 
@@ -93,7 +97,7 @@ async function put(json) {
   await wait(4000); await shot('5-ad');
   if (ok(ad, "Google's test ad opens", await front())) {
     await wait(32000); await shot('5-ad-over');
-    const [w] = (await sh('wm size')).match(/(\d+)x(\d+)\s*$/).slice(1).map(Number), d = shift.dpr;
+    const d = shift.dpr;
     for (let i = 0; i < 6 && !await inGame(); i++) { if (i % 2) await sh('input keyevent BACK'); else await sh(`input tap ${Math.round(w - 28 * d)} ${Math.round(shift.y + 28 * d)}`); await wait(4000); }
     ok(await inGame(), 'the ad closes'); await wait(2000); await shot('5-reward');
     const f = (await saved()).fish; ok(f.adUsed && f.sta >= 30, 'and brings its stamina', { used: f.adUsed, stamina: f.sta });
