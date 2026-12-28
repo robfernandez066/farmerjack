@@ -141,8 +141,8 @@ final class ShopTest: XCTestCase {
             try await self.js(script)
             return try await self.js("String(check.ready())") == "true"
         }
-        try await js("check.start()")
-        try await pause(6)
+        try await js("window.drawn = 0; (function count() { window.drawn++; requestAnimationFrame(count) })(); check.start()")
+        try await settle(6, 150)
     }
 
     private func shop() async throws {
@@ -152,7 +152,7 @@ final class ShopTest: XCTestCase {
         try await tap(280, 210)
         for _ in 0..<2 {
             try await js("check.drag(195, 600, 200)")
-            try await pause(3)
+            try await settle(3, 60)
         }
         await shot("shop")
     }
@@ -161,7 +161,14 @@ final class ShopTest: XCTestCase {
     private func tap(_ x: Double, _ y: Double) async throws {
         let at = page.convert(CGPoint(x: x, y: y), from: nil)
         try await js("check.tap(\(at.x), \(at.y))")
-        try await pause(2)
+        try await settle(2, 60)
+    }
+
+    /// Time for the game to answer: at least these seconds, and on a slow Mac until it has drawn so many pictures. A window takes no taps while it opens
+    private func settle(_ seconds: Double, _ pictures: Int) async throws {
+        let from = Int(try await js("String(window.drawn)")) ?? 0
+        try await pause(seconds)
+        for _ in 0..<60 where (Int(try await js("String(window.drawn)")) ?? 0) < from + pictures { try await pause(0.5) }
     }
 
     private func stored() async throws -> Stored {
