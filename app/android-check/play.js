@@ -16,6 +16,9 @@ const inGame = async () => (await front()).includes('MainActivity');
 const sounding = async () => { const uid = ((await sh(`cmd package list packages -U ${APP}`)).match(/uid:(\d+)/) || [])[1]; return (await sh('dumpsys audio')).split('\n').some((l) => l.includes('AudioPlaybackConfiguration') && new RegExp(`/${uid}/|u/pid:${uid}/`).test(l) && l.includes('state:started')); };
 const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
 
+/* Android's own log, kept beside the pictures */
+const story = async () => { const log = await sh('logcat -d'); fs.writeFileSync(path.join(OUT, 'logcat.txt'), log); return log; };
+
 async function look() { page = await (await phone.webView({ pkg: APP }, { timeout: 120000 })).page(); page.on('pageerror', (e) => ok(false, 'an error in the game', String(e))); }
 async function open() { await sh(`am start -n ${APP}/com.everacre.game.MainActivity`); await look(); }
 /* the page stands below the status bar: one tap on the welcome screen shows how far */
@@ -94,8 +97,8 @@ async function put(json) {
     ok(await inGame(), 'the ad closes'); await wait(2000); await shot('5-reward');
     const f = (await saved()).fish; ok(f.adUsed && f.sta >= 30, 'and brings its stamina', { used: f.adUsed, stamina: f.sta });
   }
-  const log = await sh('logcat -d'); fs.writeFileSync(path.join(OUT, 'logcat.txt'), log);
+  const log = await story();
   const hurt = log.split('\n').filter((l) => /FATAL EXCEPTION|Fatal signal/.test(l)); ok(!hurt.length, 'nothing crashed', hurt.slice(0, 5));
   console.log(log.split('\n').filter((l) => / FjAds/.test(l)).join('\n'));
-})().catch(async (e) => { bad++; console.error('STOPPED', e); try { await shot('stopped'); fs.writeFileSync(path.join(OUT, 'logcat.txt'), await sh('logcat -d')); } catch (x) {} })
+})().catch(async (e) => { bad++; console.error('STOPPED', e); try { await shot('stopped'); console.log((await story()).split('\n').filter((l) => /chromium|cr_|Capacitor|lowmemorykiller|DEBUG|AndroidRuntime|FjAds|ActivityManager.*(died|kill|farmerjack)|F libc/i.test(l)).slice(-90).map((l) => l.slice(0, 260)).join('\n')); } catch (x) {} })
   .finally(() => { console.log(bad ? bad + ' wrong' : 'PASS'); process.exit(bad ? 1 : 0); });
