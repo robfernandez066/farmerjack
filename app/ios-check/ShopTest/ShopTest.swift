@@ -86,6 +86,43 @@ final class ShopTest: XCTestCase {
         say("PASS")
     }
 
+    /// A purchase that fails, one that waits for a parent, and what the player owns coming back from Apple. With auto-chopping, so it doesn't meet the other test
+    func testFailWaitRestore() async throws {
+        let store = try testStore(), chopping = "com.everacre.game.autochop"
+        store.disableDialogs = true
+        try await until("the app has its page", 60) { self.page = self.find(); return self.page != nil }
+        try await open()
+        try await shop()
+        try await tap(180, 614)
+
+        store.failTransactionsEnabled = true
+        try await tap(195, 765)
+        try await pause(2)
+        await shot("failed")
+        try await same("after a failed purchase") { $0.paid.isEmpty }
+        store.failTransactionsEnabled = false
+
+        store.askToBuyEnabled = true
+        try await tap(195, 765)
+        try await pause(2)
+        await shot("waiting")
+        try await same("while a parent has not answered") { $0.paid.isEmpty }
+        let asked = try XCTUnwrap(store.allTransactions().last { $0.productIdentifier == chopping && $0.pendingAskToBuyConfirmation }, "nothing waits for a parent")
+        try store.approveAskToBuyTransaction(identifier: asked.identifier)
+        store.askToBuyEnabled = false
+        var live = false
+        for _ in 0..<20 where !live { try await pause(1); live = try await stored().paid == ["autoChop"] }
+        say("approved while the game is open: \(live ? "arrived by itself" : "NOT there after 20 s")")
+        if !live { try await open() }
+        try await until("auto-chopping is there after the approval", 40) { try await self.stored().paid == ["autoChop"] }
+
+        // the phone has lost what it remembered: Apple still knows
+        try await js("localStorage.removeItem('farmerjack.public.paid')")
+        try await open()
+        try await until("auto-chopping came back from Apple", 40) { try await self.stored().paid == ["autoChop"] }
+        say("PASS 2")
+    }
+
     /// loads the page again, as a new start of the app does, and goes past the welcome screen
     private func open() async throws {
         try await js("window.old = 1")

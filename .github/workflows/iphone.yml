@@ -30,7 +30,7 @@ jobs:
   app:
     if: ${{ !inputs.upload }}
     runs-on: xcode-27
-    timeout-minutes: 100
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,7 +40,7 @@ jobs:
         run: app/build_ios.sh sim
       - run: brew install --quiet xcodegen
       - name: Buy in the simulator, with Apple's test store
-        timeout-minutes: 35
+        timeout-minutes: 45
         run: app/ios-check/run.sh shop
       - name: Play it in the simulator
         timeout-minutes: 30 # each step has its own limit: a job stopped by the job's limit can lose its whole log
