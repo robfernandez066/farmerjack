@@ -58,7 +58,7 @@ final class ShopTest: XCTestCase {
 
         // the pouch of nails: bag, Nails, Info, Go, price, Buy
         try await open()
-        for (x, y) in [(113, 776), (192, 687), (106, 763), (195, 695), (316, 553)] { try await tap(Double(x), Double(y)) }
+        for (x, y) in [(113, 776), (192, 687), (106, 763), (195, 695), (310, 541)] { try await tap(Double(x), Double(y)) }
         await shot("pouch")
         try await tap(195, 765)
         try await until("the nails are there", 40) { try await self.stored().nails == before.nails + 5 }
