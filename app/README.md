@@ -27,6 +27,8 @@ Never in the repository. The script reads them from the environment:
 - test app: `FJ_TEST_KEYSTORE`, `FJ_TEST_KEYSTORE_PASS`, `FJ_TEST_KEY_ALIAS`. Without them it uses this computer's debug key. An app signed with another key does
   not install over the first one, so use the same key every time.
 - store: `FJ_STORE_KEYSTORE`, `FJ_STORE_KEYSTORE_PASS`, `FJ_STORE_KEY_ALIAS`, and `FJ_STORE_KEY_PASS` if it differs. Without them the .aab is not signed and Google Play refuses it.
+- on GitHub (`.github/workflows/android-store.yml`, started by hand): the upload key and the signed .aab are in the draft release `android-store`, which only people with write
+  access see. The key is locked with the repository secret `FJ_UPLOAD_PASSWORD`; Rob has a copy of both. Google Play holds the key that signs what players get, and can replace a lost upload key.
 
 The id is `com.everacre.game`, as on iPhone, the name under the icon Everacre, the Google Play name Everacre: Cozy Farming. The id can't change any more after the first upload to Google Play.
 
