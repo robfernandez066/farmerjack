@@ -1,6 +1,6 @@
 # FarmerJack for Android and iPhone
 
-The whole public game inside an app (Capacitor 9). It starts and plays without a connection and asks no server for anything.
+The whole public game inside an app (Capacitor 9). It starts and plays without a connection. The only server it ever asks is Google's, for the ads on iPhone (below).
 The website build is not touched by anything in this folder.
 
 ## Build for Android
@@ -45,7 +45,7 @@ iPhone only, upright, iOS 16.4 or later. It needs a Mac with Xcode 27, and `.git
 | Command | Makes | For |
 |---|---|---|
 | `app/build_ios.sh sim` | `app/out/Everacre-sim.app` | the iPhone simulator |
-| `app/ios-check/run.sh` | `app/out/shots/*.png` | plays that app: a new farm, a level 24 farm, away and back, closed and opened again |
+| `app/ios-check/run.sh play` or `ad` | `app/out/shots/*.png` | plays that app: a new farm, a level 24 farm, away and back, closed and opened again; or Google's test ad and its reward |
 | `app/build_ios.sh archive` | `app/out/Everacre.xcarchive` | checks that it builds for a real iPhone; not signed |
 | `app/build_ios.sh upload` | a new version in TestFlight | needs the Apple developer account; run it as Actions > "iphone app" > Run workflow > upload |
 
@@ -56,3 +56,14 @@ iPhone only, upright, iOS 16.4 or later. It needs a Mac with Xcode 27, and `.git
 - **Pictures** from Vivi's picture mode go through the iPhone's share sheet. "Save Image" there needs the photo text in `Info.plist`.
 - **Uploading** reads the App Store Connect key from the repository's secrets (names at the top of `iphone.yml`). Apple keeps the signing certificate. Keys never go into the repository.
 - The id is `com.everacre.game`, the name under the icon Everacre, the App Store name Everacre: Cozy Farming. The id can't change any more after the first upload to App Store Connect.
+
+### Ads (iPhone only)
+
+`plugins/fj-ads` is our own small part around Google's AdMob: rewarded ads and nothing else, so no banner or ad that opens by itself can ever appear. The game's side is `src/js/03d_ads.js`.
+
+- **When**: Google is asked for nothing before a player taps "Watch ad" for the first time. A farm with Ad-skip never asks.
+- **Privacy**: every ad is asked for without personalization, with restricted data processing and a "general audiences" limit. The app does not ask for Apple's tracking permission
+  and doesn't use the advertising id. Where the law wants a privacy question (Europe, the UK, Switzerland), Google's form opens after that first tap, and Settings keeps an "Ad privacy" button.
+- **Test ads** are in every build, and always in the simulator. Real ads need the repository variables `ADMOB_APP_ID` and `ADMOB_AD_UNIT` and the "real_ads" box when starting the upload.
+  Those two ids are not secret. Tapping your own real ads can get the AdMob account closed, so testers get builds with test ads.
+- `GADApplicationIdentifier` in `Info.plist` must never be empty: the app stops at the start without it.

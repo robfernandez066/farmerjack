@@ -3,6 +3,7 @@
 #   app/build_ios.sh sim      out/Everacre-sim.app, for the iPhone simulator
 #   app/build_ios.sh archive  out/Everacre.xcarchive, for a real iPhone, not signed yet
 #   app/build_ios.sh upload   the same, then signs it and sends it to App Store Connect (TestFlight)
+# Ads are Google's public test ads unless FJ_ADMOB_APP and FJ_AD_UNIT hold our own two AdMob ids. The simulator always gets test ads (app/plugins/fj-ads)
 set -euo pipefail
 cd "$(dirname "$0")"
 kind="${1:-sim}"
@@ -12,9 +13,10 @@ if [ "$kind" = upload ]; then : "${FJ_APPLE_TEAM:?}" "${FJ_APPLE_KEY_ID:?}" "${F
 stamp=$(date -u +%Y%m%d%H%M%S)
 code=$(( ($(date -u +%s) - 1767225600) / 60 ))
 version=$(node -p "require('./package.json').version")
+case "${FJ_ADMOB_APP:+app}${FJ_AD_UNIT:+unit}" in ""|appunit) ;; *) echo "build_ios.sh: set both FJ_ADMOB_APP and FJ_AD_UNIT, or neither" >&2; exit 1;; esac
 ./sync.sh ios "$stamp"
 mkdir -p out
-build=(xcodebuild -project ios/App/App.xcodeproj -scheme App -derivedDataPath ios/build -quiet "CURRENT_PROJECT_VERSION=$code" "MARKETING_VERSION=$version" CODE_SIGNING_ALLOWED=NO)
+build=(xcodebuild -project ios/App/App.xcodeproj -scheme App -derivedDataPath ios/build -quiet "CURRENT_PROJECT_VERSION=$code" "MARKETING_VERSION=$version" CODE_SIGNING_ALLOWED=NO "FJ_ADMOB_APP=${FJ_ADMOB_APP:-ca-app-pub-3940256099942544~1458002511}" "FJ_AD_UNIT=${FJ_AD_UNIT:-}")
 if [ "$kind" = sim ]; then
   "${build[@]}" -configuration Release -destination 'generic/platform=iOS Simulator' build
   rm -rf out/Everacre-sim.app; cp -R ios/build/Build/Products/Release-iphonesimulator/App.app out/Everacre-sim.app

@@ -236,7 +236,7 @@ class LumUI extends BaseUI{
   leave(){const lw=G.lw;if(this.leaving||this.blocking)return;lw.auto=false;if(lw.felling){this.toast('Timber! One second...');this.whenFree=()=>this.leave();return}
     this.closeModal(true);this.hint(null);this.leaving=true;Snd.whoosh(false);this.cameras.main.fadeOut(220,30,20,20);lw.cameras.main.fadeOut(220,30,20,20);
     this.time.delayedCall(240,()=>{this.leaving=false;const sm=this.scene;Snd.stopAmb();Snd.setTrack('farm');sm.sleep('lum');sm.sleep('lumui');sm.wake('farm');sm.wake('ui')})}
-  // ---------- monetization stub (only ever opened by the player's own tap) ----------
+  // ---------- rewarded ad (only ever opened by the player's own tap) ----------
   adRefill(){const st=G.st,l=st.lum;lumDaily();if(l.adUsed){this.toast('Back at midnight ET.');return}
     const give=()=>{lumEn();l.en=Math.min(EN_MAX,l.en+AD_EN);l.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 energy!');this.refresh()};
     this.watchAd(give)}

@@ -1,0 +1,9 @@
+{
+  "name": "fj-ads",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rewarded ads for FarmerJack on iPhone (Google AdMob). See README.md",
+  "license": "UNLICENSED",
+  "capacitor": { "ios": { "src": "ios" } },
+  "peerDependencies": { "@capacitor/core": ">=9.0.0" }
+}

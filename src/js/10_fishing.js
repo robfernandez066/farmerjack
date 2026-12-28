@@ -265,7 +265,7 @@ class FishUI extends BaseUI{
   travel(){const f=G.st.fish,fw=G.fw;f.again=null;if(!riverOpen()){this.toast('Catch every Lily Pond fish to open Willow River.');this.openMonger('log');return}
     fw.moving=true;f.loc=nextLoc(fishLoc());save();Snd.whoosh(true);fw.cameras.main.fadeOut(220,30,20,20);fw.time.delayedCall(240,()=>{fw.moving=false;fw.applyLoc();fw.cameras.main.fadeIn(320,30,20,20);this.refresh();
       if(f.loc==='lake'){this.toast('Misty Lake')}if(f.loc==='river'){this.toast('Willow River')}})}
-  // ---------- monetization stubs (only ever opened by the player's own tap) ----------
+  // ---------- rewarded ads (only ever opened by the player's own tap) ----------
   adRefill(){const st=G.st,f=st.fish;fishDaily();if(f.adUsed){this.toast('Back at midnight ET.');return}
     const give=()=>{fishSta();f.sta=Math.min(fishMax(),f.sta+AD_STA);f.adUsed=true;save();Snd.chime();Snd.coin();this.toast('+30 stamina!');this.refresh()};
     this.watchAd(give)}

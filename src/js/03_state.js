@@ -158,7 +158,8 @@ const lineIcon=l=>l.k==='item'?'item_'+l.id:l.k==='logs'?'ilog':(l.r?'fish_trout
    what was bought in the farm, Apple's store knows it by itself */
 let appStore=null;const storeOn=()=>TEST_STORE||!!appStore,owns=k=>TEST_STORE?!!G.st.shop.own[k]:!!appStore&&appStore.has(k);
 /* the price to show; null = it can't be bought right now */const storePrice=id=>TEST_STORE?PRODUCTS[id].price:appStore&&appStore.price(id);
-/* are there rewarded ads? */const adsOn=()=>TEST_STORE;
+/* are there rewarded ads? In the development build a stand-in, in the iPhone app real ones shown by its own part (app/plugins/fj-ads), never on the website */
+const adPlug=()=>{const c=typeof window==='undefined'?null:window.Capacitor;return(c&&c.Plugins&&c.Plugins.FjAds)||null},adsOn=()=>TEST_STORE||!!adPlug();
 const ownSkip=()=>owns('adSkip')||!!devSt().adSkip,ownAuto=id=>owns(id)||!!devSt().packs;/* id: autoFish | autoChop | autoMine */
 /* Rob (Dec 23): every cast is reeled in by hand; only with auto-fishing bought does a species already caught land by itself */
 const fishLands=sp=>{const f=G.st.fish;return ownAuto('autoFish')&&f.tut>=2&&f.log[sp]>0};

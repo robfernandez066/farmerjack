@@ -38,11 +38,34 @@ final class PlayTest: XCTestCase {
         leave()
     }
 
+    /// Google's own test ad, for +30 stamina at the pond. Needs the internet
+    func testAd() {
+        open()
+        at(30, 775).tap(); pause(1.5)
+        at(30, 617).tap(); pause(4)
+        shot("pond")
+        // on a slow Mac the first ad can take longer than the game waits. It is kept for the next tap
+        for _ in 1...3 where gameOnTop() {
+            at(192, 131).tap()
+            for _ in 1...10 where gameOnTop() { pause(2) }
+        }
+        shot("ad")
+        XCTAssertFalse(gameOnTop(), "no ad opened")
+        // the ad can be closed for its reward after up to 30 seconds
+        pause(30)
+        shot("ad-over")
+        // the X of "Reward granted". It can take a moment before a tap on it counts
+        for _ in 1...6 where !gameOnTop() { at(365, 71).tap(); pause(5) }
+        XCTAssertTrue(gameOnTop(), "the ad did not close")
+        shot("reward")
+        leave()
+    }
+
     private func open() {
         app.launch()
         shot("start")
         let start = app.webViews.buttons["Tap to start"]
-        XCTAssertTrue(start.waitForExistence(timeout: 90), "the welcome screen never got ready")
+        XCTAssertTrue(start.waitForExistence(timeout: 180), "the welcome screen never got ready")
         shot("welcome")
         pause(1)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).tap()
@@ -51,7 +74,22 @@ final class PlayTest: XCTestCase {
         XCTAssertFalse(app.webViews.staticTexts["Something went wrong. If the game looks stuck, close it and open it again."].exists, "the game shows an error")
     }
 
+    /// the green strip behind the clock is the game's. An ad covers it
+    private func gameOnTop() -> Bool {
+        guard let screen = XCUIScreen.main.screenshot().image.cgImage, let corner = screen.cropping(to: CGRect(x: 6, y: 6, width: 1, height: 1)) else { return true }
+        var rgba = [UInt8](repeating: 0, count: 4)
+        let space = CGColorSpaceCreateDeviceRGB(), alpha = CGImageAlphaInfo.premultipliedLast.rawValue
+        rgba.withUnsafeMutableBytes {
+            CGContext(data: $0.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space, bitmapInfo: alpha)?
+                .draw(corner, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        return rgba[1] > rgba[0] + 15 && rgba[1] > rgba[2] + 15
+    }
+
     private func leave() {
+        if let left = ProcessInfo.processInfo.environment["LEFT"] {
+            try? String(Int(Date().timeIntervalSince1970)).write(toFile: left, atomically: true, encoding: .utf8)
+        }
         XCUIDevice.shared.press(.home)
         pause(3)
         app.terminate()
