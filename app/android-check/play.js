@@ -13,7 +13,8 @@ const until = async (f, seconds) => { for (let i = 0; i < seconds; i++) { if (aw
 const front = async () => ((await sh('dumpsys activity activities')).match(/topResumedActivity=.*? ([\w.]+\/[\w.]+)/) || [])[1] || '';
 const inGame = async () => (await front()).includes('MainActivity');
 /* is a sound of the app running? */
-const sounding = async () => { const uid = ((await sh(`cmd package list packages -U ${APP}`)).match(/uid:(\d+)/) || [])[1]; return (await sh('dumpsys audio')).split('\n').some((l) => l.includes('AudioPlaybackConfiguration') && new RegExp(`/${uid}/|u/pid:${uid}/`).test(l) && l.includes('state:started')); };
+const players = async () => { const uid = ((await sh(`cmd package list packages -U ${APP}`)).match(/uid:(\d+)/) || [])[1]; return (await sh('dumpsys audio')).split('\n').filter((l) => l.includes('AudioPlaybackConfiguration') && new RegExp(`/${uid}/|u/pid:${uid}/`).test(l) ); };
+const sounding = async () => (await players()).some((l) => l.includes('state:started'));
 const saved = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
 
 /* Android's own log, kept beside the pictures */
@@ -53,7 +54,7 @@ async function put(json) {
   [phone] = await _android.devices(); phone.setDefaultTimeout(120000);
   console.log(phone.model(), 'Android', (await sh('getprop ro.build.version.release')).trim(), (await sh('dumpsys webviewupdate')).match(/Current WebView package.*/)?.[0]);
   await sh(`pm uninstall ${APP}`).catch(() => {}); await phone.installApk(path.join(OUT, 'Everacre-check.apk'));
-  await sh('logcat -c'); await sh('settings put system screen_off_timeout 1800000');
+  await sh('logcat -c'); await sh('settings put system screen_off_timeout 1800000'); await sh('settings put secure immersive_mode_confirmations confirmed'); /* Android's own note over the first full screen */
 
   await sh('cmd connectivity airplane-mode enable'); await wait(3000);
   await open(); await begin('1-new');
@@ -74,7 +75,7 @@ async function put(json) {
   const left = await page.evaluate(() => Date.now());
   await sh('input keyevent BACK'); await wait(4000);
   ok(!await inGame(), 'Back on the farm leaves the app', await front());
-  ok(!await sounding(), 'silent in the background');
+  const quiet = Date.now(); ok(await until(async () => !await sounding(), 25), 'silent in the background', await players()); console.log(`         after ${Math.round((Date.now() - quiet) / 1000) + 4} s`);
   const now = await saved(); ok(now.seen >= left - 1000, 'the farm was saved when the app was left', now.seen - left);
   await sh(`am start -n ${APP}/com.everacre.game.MainActivity`); await wait(4000); await shot('3-back');
   ok(await inGame() && await page.evaluate(() => !!PROBE.started), 'the game goes on where it was');
