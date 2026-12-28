@@ -62,7 +62,7 @@ Object.assign(BaseUI.prototype,{
           /* the day or week can have turned over while the page was open */if(id==='nails'&&pouchNo()){Snd.nope();shut();return}
           const end=r=>{busy=false;this.blocking=false;if(!this.sys.isActive()||this.modal!==c0){if(G.ui&&r==='ok')G.ui.refreshHud();return}
             if(r==='ok'){this.closeModal(true);Snd.buy();Snd.chime();haptic(15);done&&done();return}lab('Buy',price);
-            if(r==='wait'){shut();this.toast('Waiting for approval. It arrives by itself.')}else if(r==='fail'){Snd.nope();this.toast('The purchase did not go through.')}};
+            if(r==='wait'){shut();/* after openModal has moved an older message out of the way */this.time.delayedCall(1,()=>this.toast('Waiting for approval. It arrives by itself.'))}else if(r==='fail'){Snd.nope();this.toast('The purchase did not go through.')}};
           /*@dev*/if(TEST_STORE){if(grantProduct(id)){testBought(id);end('ok')}else{Snd.nope();shut()}return}/*@/dev*/
           busy=true;this.blocking=true;lab('One moment...',null);appStore.buy(id).then(end,()=>end('fail'))}}),lab=(a,p)=>this.payLab(q,a,p,null,w,price?'#193d21':'#807765');
         if(price)lab('Buy',price);else{lab('Not available right now',null);q.enabled=false}c.add(q)}});return c0},
