@@ -16,9 +16,14 @@ concurrency:
 
 jobs:
   app:
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: [software, swangle] # being compared: which one draws fast enough and doesn't crash the emulator
     runs-on: ubuntu-latest
     timeout-minutes: 80
     env:
+      FJ_GPU: ${{ matrix.gpu }}
       IMAGE: system-images;android-36;google_apis;x86_64
       ANDROID_AVD_HOME: /home/runner/avd # else avdmanager and the emulator look in different places
     steps:
@@ -61,7 +66,7 @@ jobs:
         if: always()
         timeout-minutes: 5
         with:
-          name: android-pictures
+          name: android-pictures-${{ matrix.gpu }}
           path: |
             app/out/shots/*.png
             app/out/logcat.txt

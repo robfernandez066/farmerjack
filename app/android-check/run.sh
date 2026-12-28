@@ -13,7 +13,7 @@ start() { # $1 = who draws, without a graphics card. swiftshader_indirect crashe
 }
 
 for round in 1 2; do
-  [ $round = 1 ] && gpu=software || gpu=swangle
+  gpu=${FJ_GPU:-software}
   echo "ROUND $round, -gpu $gpu"; free -m | sed -n 1,2p; start $gpu; node play.js; code=$?
   [ $code = 3 ] || exit $code
   sleep 5; echo "THE EMULATOR DIED in round $round: $(cat $LOG.ended 2>/dev/null || echo 'its program still runs')"
