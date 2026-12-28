@@ -1,0 +1,135 @@
+{
+  "identifier": "FJ0A1B2C",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "11.99",
+      "familyShareable": false,
+      "internalID": "6700000001",
+      "localizations": [
+        {
+          "description": "Ad-skip and all three helpers.",
+          "displayName": "Supporter",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.everacre.game.supporter",
+      "referenceName": "Supporter",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "8.99",
+      "familyShareable": false,
+      "internalID": "6700000002",
+      "localizations": [
+        {
+          "description": "Auto-fishing, chopping and mining.",
+          "displayName": "All three helpers",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.everacre.game.helpers3",
+      "referenceName": "All three helpers",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "6700000003",
+      "localizations": [
+        {
+          "description": "Claim ad rewards without watching ads.",
+          "displayName": "Ad-skip",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.everacre.game.adskip",
+      "referenceName": "Ad-skip",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "3.99",
+      "familyShareable": false,
+      "internalID": "6700000004",
+      "localizations": [
+        {
+          "description": "Your farmer fishes by themselves.",
+          "displayName": "Auto-fishing",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.everacre.game.autofish",
+      "referenceName": "Auto-fishing",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "3.99",
+      "familyShareable": false,
+      "internalID": "6700000005",
+      "localizations": [
+        {
+          "description": "Your farmer chops by themselves.",
+          "displayName": "Auto-chopping",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.everacre.game.autochop",
+      "referenceName": "Auto-chopping",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "3.99",
+      "familyShareable": false,
+      "internalID": "6700000006",
+      "localizations": [
+        {
+          "description": "Your farmer mines by themselves.",
+          "displayName": "Auto-mining",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.everacre.game.automine",
+      "referenceName": "Auto-mining",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "6700000007",
+      "localizations": [
+        {
+          "description": "7 garden pieces with a koi pond.",
+          "displayName": "Moonlit Garden",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.everacre.game.moonlitgarden",
+      "referenceName": "Moonlit Garden",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "6700000008",
+      "localizations": [
+        {
+          "description": "5 nails for buildings and tools.",
+          "displayName": "Pouch of nails",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.everacre.game.nails5",
+      "referenceName": "Pouch of nails",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

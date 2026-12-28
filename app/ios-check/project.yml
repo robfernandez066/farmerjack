@@ -1,6 +1,7 @@
-# xcodegen makes PlayTest.xcodeproj from this: a tester that plays the installed app from the outside, like a finger
+# xcodegen makes PlayTest.xcodeproj from this. PlayTest plays the installed app from the outside, like a finger; ShopTest runs inside the app and buys
 name: PlayTest
 options: { bundleIdPrefix: com.everacre.check }
+projectReferences: { App: { path: ../ios/App/App.xcodeproj } }
 targets:
   PlayTest:
     type: bundle.ui-testing
@@ -8,7 +9,17 @@ targets:
     deploymentTarget: "16.4"
     sources: [PlayTest]
     settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: NO }
+  ShopTest:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "16.4"
+    sources: [ShopTest, store]
+    dependencies: [{ sdk: StoreKitTest.framework }, { target: App/App }]
+    settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: NO, TEST_HOST: "$(BUILT_PRODUCTS_DIR)/App.app/App" }
 schemes:
   PlayTest:
     build: { targets: { PlayTest: [test] } }
     test: { targets: [PlayTest] }
+  ShopTest:
+    build: { targets: { ShopTest: [test] } }
+    test: { targets: [ShopTest] }
