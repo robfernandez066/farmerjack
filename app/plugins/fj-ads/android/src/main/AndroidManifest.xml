@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- no ad here is chosen by who the player is, so Google's kit doesn't get the phone's advertising id -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+
+    <!-- app/build.gradle fills these in: our own ids, or Google's public test ids -->
+    <application>
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobApp}" />
+        <meta-data android:name="com.everacre.AD_UNIT" android:value="${adUnit}" />
+    </application>
+</manifest>

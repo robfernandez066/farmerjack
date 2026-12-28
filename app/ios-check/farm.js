@@ -14,7 +14,9 @@ if (what === 'make') {
   Object.assign(st, { level: 24, xp: 53000, gold: 4321, seen: at, gd: null, gq: [], tatIn: 1, larkIn: 1, viviIn: 1, giftV: 1, mail: [], order: null, nextOrder: at + 9e8 });
   st.gdone = Object.fromEntries(guides.concat(['b_bakery', 'b_compost', 'b_kitch', 'b_sprinkler', 'b_beehive', 'b_barn']).map((k) => [k, 1]));
   st.mayor = { ...st.mayor, met: 1 }; st.fish.tut = 99; st.lum.tut = 99; st.lum.woodsHint = 1; st.mill.tut = 99; st.carp = { ...st.carp, intro: true };
-  st.plots.forEach((q, i) => Object.assign(q, { crop: 'wheat', w: true, f: false, t: at - (i % 2 ? 9e6 : 0) }));
+  /* the whole first row is ripe: a harvest that starts on a green plot moves the view instead */
+  const first = Math.min(...st.plots.map((q) => q.r));
+  st.plots.forEach((q, i) => Object.assign(q, { crop: 'wheat', w: true, f: false, t: at - (i % 2 || q.r === first ? 9e6 : 0) }));
   if (made === 'tired') Object.assign(st.fish, { sta: 0, t: at });
   if (made === 'shop') {
     Object.assign(st.smith, { bought: 6, intro: true });
