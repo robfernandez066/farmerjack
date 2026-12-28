@@ -231,7 +231,7 @@ Licensed under the Apache License, Version 2.0:
    See the License for the specific language governing permissions and
    limitations under the License.
 
-================ @capgo/native-purchases 9.0.1 (the iPhone app only) ================
+================ @capgo/native-purchases 9.0.1 (the Android and iPhone apps) ================
 
 Used unchanged under the Mozilla Public License 2.0, https://mozilla.org/MPL/2.0/
 Source: https://github.com/Cap-go/capacitor-native-purchases

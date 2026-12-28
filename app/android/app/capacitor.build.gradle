@@ -9,6 +9,7 @@ android {
 
 dependencies {
     implementation project(':fj-ads')
+    implementation project(':capgo-native-purchases')
 
 }
 

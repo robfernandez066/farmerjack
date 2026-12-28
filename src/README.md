@@ -13,7 +13,7 @@
 | 02_sound.js | `Snd`: recorded samples, synth SFX, music, ambience |
 | 03_state.js | Save state, character look, mill, Pete, shop, Blacksmith, kitchen, town, barn/coop, mine, lumber, fishing helpers |
 | 03b_save.js | `FarmSave`: verified saves, copies of the farm, recovery from a damaged save, farm codes, the "not being saved" card |
-| 03c_store.js | Real purchases in the iPhone app: Apple's store through the plugin `NativePurchases`, what the player owns, receipts, restore. Not loaded by the simulator |
+| 03c_store.js | Real purchases in the apps: Apple's or Google's store through the plugin `NativePurchases`, what the player owns, receipts, restore. Not loaded by the simulator |
 | 03d_ads.js | `Ads`: what the player sees around a real rewarded ad in the apps (loading, the game standing still and silent, the reward or a line why not); `adsOn()` in 03_state.js says whether ads can be watched here |
 | 04_systems.js | Seasons, weather, day/night, festivals, decorations, farmhouse, daily gift, greenhouse, quests, achievements, compost, wagon, loom, `G`, `save()` |
 | 04b_rules.js | Gameplay rules shared with the headless simulator (`sim/`): the state-changing half of planting, watering, harvesting, level-ups, villager orders, shipping bin, land, building placement, Mill bread, Hazel, fishing and woods actions (`act*()` functions). No drawing or sound; gameplay rolls use `grand()` |
