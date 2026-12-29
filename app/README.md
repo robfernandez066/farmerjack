@@ -40,6 +40,9 @@ The id on Google Play is `com.everacres`, because the app in our Play Console wa
 - **Page stopped by Android** to free memory: the game opens again from the saved farm (`MainActivity.java`).
 - **Farms** are kept in the app's own storage. A farm from the website comes over with Settings > Move my farm. Android's own backup copies the farm, and only the farm,
   to the player's Google account when the player has backup on (`res/xml/backup.xml`).
+- **Purchases** go through `@capgo/native-purchases` to Google Play, with the same eight product ids as on iPhone. The nail pouch is a consumable, the rest are not. Google's own rules
+  (a purchase still to be paid, a refund, buying the pouch again) are at the top of `src/js/03c_store.js` and tested against a pretend Google in `sim/test/app-store.test.js`.
+  An app that did not come from Google Play, such as the test app, gets no prices, so nothing can be bought in it.
 - **Updates** come as a new version of the app, never from the website.
 
 ## Check on Android
@@ -65,7 +68,7 @@ iPhone only, upright, iOS 16.4 or later. It needs a Mac with Xcode 27, and `.git
 - **Farms** can be moved with Settings > Move my farm. The iPhone's own iCloud backup includes the app's files.
 - **Pictures** from Vivi's picture mode go through the iPhone's share sheet. "Save Image" there needs the photo text in `Info.plist`.
 - **Purchases** go through `@capgo/native-purchases`, which talks only to Apple; the game's side is `src/js/03c_store.js`. Apple's test store for the simulator is
-  `ios-check/store/Everacre.storekit`. The plugin stays out of the Android app (`includePlugins` in `capacitor.config.json`).
+  `ios-check/store/Everacre.storekit`. Android uses the same plugin (below).
 - **Uploading** reads the App Store Connect key from the repository's secrets (names at the top of `iphone.yml`). Apple keeps the signing certificate. Keys never go into the repository.
 - The id is `com.everacre.game`, the name under the icon Everacre, the App Store name Everacre: Cozy Farming. The id can't change any more after the first upload to App Store Connect.
 

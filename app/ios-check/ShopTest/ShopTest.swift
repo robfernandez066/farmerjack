@@ -40,6 +40,7 @@ final class ShopTest: XCTestCase {
         XCTAssertEqual(known.count, 2, "the app does not see the test store")
 
         try await until("the app has its page", 60) { self.page = self.find(); return self.page != nil }
+        await hurry()
         try await open()
         let before = try await stored()
         XCTAssertEqual(before.paid, [])
@@ -95,6 +96,7 @@ final class ShopTest: XCTestCase {
         let store = try testStore(), chopping = "com.everacre.game.autochop"
         store.disableDialogs = true
         try await until("the app has its page", 60) { self.page = self.find(); return self.page != nil }
+        try await until("the first welcome screen", 60, stop: false) { try await self.js("String(!!document.querySelector('#load.ready'))") == "true" }
         try await open()
         try await shop()
         try await tap(180, 614)
@@ -131,6 +133,24 @@ final class ShopTest: XCTestCase {
         return open
     }
 
+    /// what went wrong inside the game so far
+    private func errors() async {
+        say("errors the game kept: \((try? await js("String(localStorage.getItem('farmerjack.public.errs'))")) ?? "?")")
+    }
+
+    /// loads the page again and again while it is still starting, and tells what the game says about it. No player can do that, so it fails nothing;
+    /// what comes after starts from a page at rest
+    private func hurry() async {
+        try? await until("the first welcome screen", 60, stop: false) { try await self.js("String(!!document.querySelector('#load.ready'))") == "true" }
+        await errors()
+        for wait in [0.3, 1, 2, 4] {
+            page.reload()
+            try? await pause(wait)
+        }
+        try? await until("the welcome screen after four hurried loads", 60, stop: false) { try await self.js("String(!!document.querySelector('#load.ready'))") == "true" }
+        await errors()
+    }
+
     /// loads the page again in the same running app, and goes past the welcome screen
     private func open() async throws {
         try await js("window.old = 1")
@@ -141,8 +161,8 @@ final class ShopTest: XCTestCase {
             try await self.js(script)
             return try await self.js("String(check.ready())") == "true"
         }
-        try await js("check.start()")
-        try await pause(6)
+        try await js("window.drawn = 0; (function count() { window.drawn++; requestAnimationFrame(count) })(); check.start()")
+        try await settle(6, 150)
     }
 
     private func shop() async throws {
@@ -152,7 +172,7 @@ final class ShopTest: XCTestCase {
         try await tap(280, 210)
         for _ in 0..<2 {
             try await js("check.drag(195, 600, 200)")
-            try await pause(3)
+            try await settle(3, 60)
         }
         await shot("shop")
     }
@@ -161,7 +181,14 @@ final class ShopTest: XCTestCase {
     private func tap(_ x: Double, _ y: Double) async throws {
         let at = page.convert(CGPoint(x: x, y: y), from: nil)
         try await js("check.tap(\(at.x), \(at.y))")
-        try await pause(2)
+        try await settle(2, 60)
+    }
+
+    /// Time for the game to answer: at least these seconds, and on a slow Mac until it has drawn so many pictures. A window takes no taps while it opens
+    private func settle(_ seconds: Double, _ pictures: Int) async throws {
+        let from = Int(try await js("String(window.drawn)")) ?? 0
+        try await pause(seconds)
+        for _ in 0..<60 where (Int(try await js("String(window.drawn)")) ?? 0) < from + pictures { try await pause(0.5) }
     }
 
     private func stored() async throws -> Stored {
@@ -184,14 +211,16 @@ final class ShopTest: XCTestCase {
         }
     }
 
-    private func until(_ what: String, _ seconds: Double, _ good: () async throws -> Bool) async throws {
+    private func until(_ what: String, _ seconds: Double, stop: Bool = true, _ good: () async throws -> Bool) async throws {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
             if (try? await good()) == true { say("ok: \(what)"); return }
             try await pause(0.5)
         }
-        await shot("stuck")
+        await shot(stop ? "stuck" : "hurried")
         say("NOT in \(Int(seconds)) s: \(what). Stored: \((try? await js("check.stored()")) ?? "?")")
+        await errors()
+        if !stop { return }
         XCTFail("not in \(Int(seconds)) s: \(what)")
         throw CancellationError()
     }

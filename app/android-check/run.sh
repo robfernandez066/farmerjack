@@ -5,7 +5,7 @@ set -u
 cd "$(dirname "$0")"; export PATH=$ANDROID_HOME/platform-tools:$PATH
 LOG=/tmp/emulator.log
 
-start() { # $1 = who draws, without a graphics card. swiftshader_indirect crashed the emulator (37.3.10) again and again
+start() { # $1 = who draws, without a graphics card. swiftshader_indirect crashed the emulator (37.3.10) again and again, swangle and software didn't
   rm -f $LOG.ended
   (nohup $ANDROID_HOME/emulator/emulator -avd phone -no-window -no-snapshot -no-boot-anim -gpu $1 -memory 4096 -cores 4 > $LOG 2>&1; echo "the emulator ended with code $?, $(date -u +%T)" > $LOG.ended) &
   timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { echo "the emulator did not start"; cat $LOG; exit 1; }
@@ -13,7 +13,7 @@ start() { # $1 = who draws, without a graphics card. swiftshader_indirect crashe
 }
 
 for round in 1 2; do
-  gpu=${FJ_GPU:-software}
+  gpu=swangle
   echo "ROUND $round, -gpu $gpu"; free -m | sed -n 1,2p; start $gpu; node play.js; code=$?
   [ $code = 3 ] || exit $code
   sleep 5; echo "THE EMULATOR DIED in round $round: $(cat $LOG.ended 2>/dev/null || echo 'its program still runs')"

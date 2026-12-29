@@ -3,7 +3,7 @@
   "appName": "Everacre",
   "webDir": "www",
   "backgroundColor": "#2e4a2c",
-  "android": { "allowMixedContent": false, "includePlugins": ["fj-ads"] },
+  "android": { "allowMixedContent": false, "includePlugins": ["fj-ads", "@capgo/native-purchases"] },
   "ios": { "scrollEnabled": false },
   "plugins": { "SystemBars": { "style": "DARK" }, "NativePurchases": { "autoFinishTransactions": false } }
 }
