@@ -39,9 +39,6 @@ jobs:
       - name: Build for the simulator
         run: app/build_ios.sh sim
       - run: brew install --quiet xcodegen
-      - name: TEMPORARY, many starts and nothing else
-        timeout-minutes: 75
-        run: app/ios-check/starts.sh 20; exit 1
       - name: Buy in the simulator, with Apple's test store
         timeout-minutes: 50
         run: app/ios-check/run.sh shop

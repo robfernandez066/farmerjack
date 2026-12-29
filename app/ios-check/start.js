@@ -1,6 +1,7 @@
-/* for starts.sh. probe FILE: the page writes down how its start goes. wait DIR NAME: reads that from the app's storage until the welcome screen is ready (90 s). tell DIR NAME: reads it once */
+/* How a start of the iPhone app went, for run.sh. A start got stuck at the welcome picture twice (Dec 28, 2026) and nothing told why.
+   probe FILE: the page (index.html of the simulator's app) writes down what it sees while it starts: drawing (WebGL), errors, ready.  tell DIR: prints that, and the errors the game kept */
 const fs = require('fs'), path = require('path');
-const [what, where, name] = process.argv.slice(2);
+const [what, where] = process.argv.slice(2);
 if (what === 'probe') {
   const probe = () => {
     const t0 = Date.now(), P = { t0, saw: [] }, say = (s) => { P.saw.push((Date.now() - t0) + ' ' + String(s).slice(0, 300)); put(); }, put = () => { try { P.at = Date.now() - t0; localStorage.setItem('probe', JSON.stringify(P)); } catch (e) {} };
@@ -15,15 +16,6 @@ if (what === 'probe') {
   const html = fs.readFileSync(where, 'utf8'), at = html.indexOf('<head>') + 6; if (at < 6) throw new Error('no <head>');
   fs.writeFileSync(where, html.slice(0, at) + '<script>(' + probe + ')()</script>' + html.slice(at));
 } else {
-  const { DatabaseSync } = require('node:sqlite'), began = Date.now();
-  const find = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? find(path.join(dir, f.name)) : f.name === 'localstorage.sqlite3' ? [path.join(dir, f.name)] : []));
-  const read = () => { let last = {}; try { for (const f of find(path.join(where, 'Library'))) { const db = new DatabaseSync(f, { readOnly: true }); for (const r of db.prepare('select key, value from ItemTable').all()) if (r.key === 'probe' || r.key.endsWith('.errs')) last[r.key] = Buffer.from(r.value).toString('utf16le'); db.close(); } } catch (e) { last.trouble = String(e); } return last; };
-  (async () => {
-    let r = {}, p = {};
-    if (what === 'tell') { r = read(); try { p = JSON.parse(r.probe || '{}'); } catch (e) {} }
-    while (what === 'wait' && Date.now() - began < 90000) { await new Promise((k) => setTimeout(k, 1000)); r = read(); try { p = JSON.parse(r.probe || '{}'); } catch (e) {} if (p.t0 > began - 15000 && p.ready) break; }
-    const ok = (what === 'tell' || p.t0 > began - 15000) && p.ready;
-    console.log(`${ok ? 'ok   ' : 'STUCK'} ${name}: ${JSON.stringify(p.saw)} errors kept: ${Object.entries(r).filter(([k]) => k !== 'probe').map((e) => e.join('=')).join(' ') || 'none'}`);
-    process.exit(ok ? 0 : 1);
-  })();
+  const { DatabaseSync } = require('node:sqlite'), find = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? find(path.join(dir, f.name)) : f.name === 'localstorage.sqlite3' ? [path.join(dir, f.name)] : []));
+  for (const f of find(path.join(where, 'Library'))) for (const r of new DatabaseSync(f, { readOnly: true }).prepare('select key, value from ItemTable').all()) if (r.key === 'probe' || r.key.endsWith('.errs')) console.log(r.key, Buffer.from(r.value).toString('utf16le'));
 }

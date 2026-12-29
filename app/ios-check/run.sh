@@ -28,6 +28,8 @@ xcrun simctl shutdown all; udid=$(phone "iPhone 17e")
 xcrun simctl bootstatus "$udid" -b > /dev/null
 if [ "$what" != shop ]; then build PlayTest; fi
 if [ "$what" = play ]; then
+cp -R "$app" "$tmp/App.app"; app="$tmp/App.app"; node start.js probe "$app/public/index.html"
+trap '[ $? = 0 ] || { echo "== How the last start went"; node start.js tell "$(files)"; } || true' EXIT
 { xcrun simctl uninstall "$udid" $id || true; }; xcrun simctl install "$udid" "$app"
 visit 1-new testVisit
 node farm.js check new "$(kept)" "$left"
