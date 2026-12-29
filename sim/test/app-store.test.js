@@ -195,6 +195,15 @@ test('Google: a new phone gets everything back', async () => {
   const s = await ph.boot(); assert.ok(s.has('autoMine') && s.has('adSkip')); assert.strictEqual(await s.restore(), 'ok');
 });
 
+test('a store that breaks in any way never stops the game or shows an error', async () => {
+  const lost = []; const note = (e) => lost.push(e); process.on('unhandledRejection', note);
+  for (const google of [false, true]) for (const broken of [() => { throw new Error('at once'); }, async () => { throw new Error('later'); }, async () => undefined, () => new Promise(() => {})]) {
+    const ph = phone(google); for (const k of Object.keys(ph.plugin)) ph.plugin[k] = broken;
+    const s = await ph.boot(); await settle(); assert.ok(!s.has('adSkip')); assert.strictEqual(s.price('adSkip'), null);
+  }
+  process.off('unhandledRejection', note); assert.deepStrictEqual(lost, []);
+});
+
 test('every product that is sold has an Apple id', () => {
   const { Simulation } = require('../lib/sim');
   const sku = new Function(`const KEY='',TEST_STORE=true,window={};let appStore=null;${SRC};return PAID_SKU`)();

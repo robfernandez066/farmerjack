@@ -24,7 +24,7 @@ function makeAppStore(P,google){
     else{own[id]=1;if(!keep())return false}
     await finish(t,id).catch(()=>{});return true}
   /* receipts are handled one after another */
-  const queue=f=>{const r=chain.then(f);chain=r.catch(()=>{});return r},turn=google?queue:f=>f();
+  const queue=f=>{const r=chain.then(f);chain=r.catch(()=>{});return r},/* async: a plugin that breaks at once counts as failed too */turn=google?queue:async f=>f();
   /* what Apple says is owned. Something remembered here goes only when Apple shows it as refunded: an answer that is empty (signed out, no connection) takes nothing away.
      On Android what is missing from Google's answer is gone (refunded, or another account), and it is back as soon as Google lists it again. No answer takes nothing away */
   const sync=()=>queue(async()=>{const L=(await ask(P.getPurchases({}))).purchases||[],good={},bad={};L.forEach(t=>{const id=bySku[t.productIdentifier];if(id&&id!=='nails'&&!t.verificationError&&!unpaid(t))(t.revocationDate?bad:good)[id]=1});
@@ -39,13 +39,13 @@ function makeAppStore(P,google){
     /* Apple's own price text, in the player's money; null = not known (yet), so it can't be bought */price:id=>price[id]||null,
     /* prices; true = there is something new to show */
     load(){if(loading)return loading;const ids=Object.keys(bySku);if(ids.every(s=>price[bySku[s]]))return Promise.resolve(false);
-      return loading=turn(()=>ask(P.getProducts({productIdentifiers:ids,productType:'inapp'}))).then(r=>{let n=0;(r.products||[]).forEach(p=>{const id=bySku[p.identifier];if(id&&p.priceString&&!price[id]){price[id]=p.priceString;n++}});return n>0},()=>false).finally(()=>{loading=null})},
+      return loading=turn(()=>ask(P.getProducts({productIdentifiers:ids,productType:'inapp'}))).then(r=>{let n=0;(r&&r.products||[]).forEach(p=>{const id=bySku[p.identifier];if(id&&p.priceString&&!price[id]){price[id]=p.priceString;n++}});return n>0},()=>false).finally(()=>{loading=null})},
     /* 'ok', 'cancel' (closed Apple's sheet), 'wait' (a parent has to approve: it arrives by itself later) or 'fail' */
     buy:id=>turn(()=>P.purchaseProduct({productIdentifier:PAID_ID+PAID_SKU[id],productType:'inapp',quantity:1,autoAcknowledgePurchases:false})).then(t=>queue(()=>deliver(t)).then(ok=>ok?'ok':'wait'),
       e=>{const m=String(e&&e.message||e)+' '+(e&&e.code||'');if(google&&/ALREADY_OWNED/.test(m))return again(id);return/cancel/i.test(m)?'cancel':/pending/i.test(m)?'wait':'fail'}),
     /* 'ok' = something is owned, 'none', or 'fail' */
-    restore:()=>(google?Promise.resolve():P.restorePurchases()).then(open).then(sync).then(n=>{redraw();return n?'ok':'none'},()=>'fail'),
-    /* once the farm is loaded: receipts left open, what is owned, prices, and purchases that arrive while playing */
-    begin(){P.addListener('transactionUpdated',t=>queue(()=>deliver(t)).then(redraw,()=>{}));const look=()=>open().catch(()=>{}).then(sync).then(redraw,()=>{}),first=look();if(google)first.then(()=>this.load());else this.load();
+    restore:()=>(async()=>google||P.restorePurchases())().then(open).then(sync).then(n=>{redraw();return n?'ok':'none'},()=>'fail'),
+    /* once the farm is loaded (whatever the store does, the game starts): receipts left open, what is owned, prices, and purchases that arrive while playing */
+    begin(){(async()=>P.addListener('transactionUpdated',t=>queue(()=>deliver(t)).then(redraw,()=>{})))().catch(()=>{});const look=()=>open().catch(()=>{}).then(sync).then(redraw,()=>{}),first=look();if(google)first.then(()=>this.load());else this.load();
       /* Google tells of a refund, or a purchase made elsewhere, only when asked */if(google)document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()})}}}
 {const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.NativePurchases;if(!TEST_STORE&&P)appStore=makeAppStore(P,C.getPlatform()==='android')}
