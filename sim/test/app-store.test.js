@@ -4,7 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'js', '03c_store.js'), 'utf8');
+const FILE = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'js', '03c_store.js'), 'utf8'), SRC = FILE.replace('ASK_MS=30000', 'ASK_MS=60'); // a short wait for an answer
+assert.notStrictEqual(SRC, FILE);
 const ID = 'com.everacre.game.';
 
 /* one phone: its storage and its Apple account live on while the game is closed and opened (boot) */
@@ -39,6 +40,9 @@ function phone(google = false) {
       consumePurchase: async ({ purchaseToken }) => { if (ph.noConsume) refuse('NETWORK_ERROR', 'no'); const t = ph.open.find((x) => x.transactionId === purchaseToken); assert.ok(t && t.productIdentifier.endsWith('nails5'), 'only the pouch is used up'); ph.open = ph.open.filter((x) => x !== t); },
       restorePurchases: async () => assert.fail('does nothing useful on Android'),
     });
+    /* the plugin's one connection: a call that starts while another waits ends that other one */
+    let turn = 0; ph.clash = 0;
+    for (const [k, f] of Object.entries(ph.plugin)) if (k !== 'addListener') ph.plugin[k] = async (o) => { const mine = ++turn; await new Promise((r) => setTimeout(r, 1)); if (mine !== turn) { ph.clash++; refuse('BILLING_SETUP_FAILED', 'closed'); } if (ph.hang === k) return new Promise(() => {}); return f(o); };
   }
   ph.boot = async ({ test: testStore = false, plugin = true } = {}) => {
     const localStorage = { getItem: (k) => (k in ph.disk ? ph.disk[k] : null), setItem: (k, v) => { if (!ph.saveOk) throw new Error('full'); ph.disk[k] = v; } };
@@ -51,7 +55,7 @@ function phone(google = false) {
   };
   return ph;
 }
-const settle = () => new Promise((r) => setTimeout(r, 15));
+const settle = () => new Promise((r) => setTimeout(r, 40));
 
 test('only an app with the plugin has the real store', async () => {
   assert.strictEqual(await phone().boot({ plugin: false }), null);
@@ -167,6 +171,23 @@ test('Google: the nail pouch can be bought again, and is given once per payment'
   assert.strictEqual(await s.buy('nails'), 'ok'); assert.strictEqual(ph.farm.nails, 20);
   ph.saveOk = false; assert.strictEqual(await s.buy('nails'), 'wait'); ph.farm = { nails: 20, tx: [] }; ph.saveOk = true; // paid, but the phone was full
   assert.strictEqual(await s.buy('nails'), 'ok'); assert.strictEqual(ph.farm.nails, 25); assert.strictEqual(ph.open.length, 0);
+});
+
+test('Google: one question at a time, also when the player comes back while buying', async () => {
+  const ph = phone(true), s = await ph.boot(); assert.ok(s.price('nails')); s.load();
+  const r = s.buy('cottage'); ph.back(); s.restore(); ph.event({ ...ph.paid('adskip'), purchaseState: '1' });
+  assert.strictEqual(await r, 'ok'); await settle(); await settle();
+  assert.ok(s.has('cottage') && s.has('adSkip')); assert.strictEqual(ph.clash, 0); assert.strictEqual(ph.open.length, 0);
+});
+
+test('Google: a question that is never answered does not hold up a purchase', async () => {
+  const ph = phone(true); ph.hang = 'getUnfinishedTransactions'; const s = await ph.boot();
+  assert.strictEqual(await s.buy('adSkip'), 'ok'); assert.ok(s.has('adSkip'));
+});
+
+test('Google: already owned, and only half of the answers arrive: given and said so', async () => {
+  const ph = phone(true), s = await ph.boot(); ph.paid('moonlitgarden'); ph.hang = 'getPurchases';
+  assert.strictEqual(await s.buy('cottage'), 'ok'); assert.ok(s.has('cottage'));
 });
 
 test('Google: a new phone gets everything back', async () => {

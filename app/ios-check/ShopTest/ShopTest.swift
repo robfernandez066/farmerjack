@@ -199,6 +199,7 @@ final class ShopTest: XCTestCase {
         }
         await shot("stuck")
         say("NOT in \(Int(seconds)) s: \(what). Stored: \((try? await js("check.stored()")) ?? "?")")
+        say("errors the game kept: \((try? await js("localStorage.getItem('farmerjack.public.errs')")) ?? "?")")
         XCTFail("not in \(Int(seconds)) s: \(what)")
         throw CancellationError()
     }

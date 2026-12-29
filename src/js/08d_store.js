@@ -65,7 +65,8 @@ Object.assign(BaseUI.prototype,{
             if(r==='wait'){shut();/* after openModal has moved an older message out of the way */this.time.delayedCall(1,()=>this.toast('Waiting for approval. It arrives by itself.'))}else if(r==='fail'){Snd.nope();this.toast('The purchase did not go through.')}};
           /*@dev*/if(TEST_STORE){if(grantProduct(id)){testBought(id);end('ok')}else{Snd.nope();shut()}return}/*@/dev*/
           busy=true;this.blocking=true;lab('One moment...',null);appStore.buy(id).then(end,()=>end('fail'))}}),lab=(a,p)=>this.payLab(q,a,p,null,w,price?'#193d21':'#807765');
-        if(price)lab('Buy',price);else{lab('Not available right now',null);q.enabled=false}c.add(q)}});return c0},
+        if(price)lab('Buy',price);else{lab('Not available right now',null);q.enabled=false}c.add(q)}});
+    /* no price yet: ask the store once more */if(appStore&&!TEST_STORE&&!price&&!got)appStore.load().then(news=>{if(news&&this.modal===c0){this.closeModal(true);this.still(()=>this.openProduct(id,done,back))}});return c0},
   restoreBuys(re){if(this.blocking)return;const end=r=>{this.blocking=false;if(!this.sys.isActive())return;this.toast(r==='ok'?'Your purchases are back.':r==='none'?'No purchases to restore.':'Restore did not go through.');if(r==='ok')re()};
     /*@dev*/if(TEST_STORE){end(testRestore());return}/*@/dev*/this.blocking=true;this.toast('One moment...');appStore.restore().then(end,()=>end('fail'))}});
 /*@dev*//* the test store remembers what was bought outside the farm, as Apple does, so Restore purchases can be tried after Start over */
