@@ -31,7 +31,7 @@ Never in the repository. The script reads them from the environment:
 - on GitHub (`.github/workflows/android-store.yml`, started by hand): the upload key and the signed .aab are in the draft release `android-store`, which only people with write
   access see. The key is locked with the repository secret `FJ_UPLOAD_PASSWORD`; Rob has a copy of both. Google Play holds the key that signs what players get, and can replace a lost upload key.
 
-The id is `com.everacre.game`, as on iPhone, the name under the icon Everacre, the Google Play name Everacre: Cozy Farming. The id can't change any more after the first upload to Google Play.
+The id on Google Play is `com.everacres`, because the app in our Play Console was made with it (`applicationId` in `android/app/build.gradle`). The code and the iPhone app keep `com.everacre.game`, and so do the ids of the paid products. The name under the icon is Everacre, the Google Play name Everacre: Cozy Farming. The id can't change any more after the first upload to Google Play.
 
 ## What the Android app does besides showing the game
 
