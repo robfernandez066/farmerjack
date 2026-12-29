@@ -16,7 +16,7 @@ android {
     namespace = "com.everacre.game"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId = "com.everacre.game"
+        applicationId = "com.everacres" // the id of the app in our Play Console; the iPhone app and the code keep com.everacre.game
         minSdk = rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
         versionCode = ver('fjCode', '1') as int
