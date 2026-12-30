@@ -1,0 +1,36 @@
+<!-- The password screen of the web test version (Rob, Dec 28). build.py puts it into index.html and play/ only: never into bundle(), --public checks or --export, so the phone apps don't have it.
+     The game's code waits as text (id fjGame) and is started here, so before the right password nothing reads or writes a farm. It keeps visitors out; it does not hide the code. -->
+<style>
+.locked #wFoot{display:none}
+#lock{position:fixed;z-index:60;left:50%;top:27%;transform:translateX(-50%);box-sizing:border-box;width:min(300px,calc(100vw - 32px));padding:14px;background:#fff3d6;border:3px solid #3d2b2e;border-radius:12px;color:#3d2b2e;font:22px 'Tiny5',monospace;text-align:center;touch-action:manipulation}
+#lock label{display:block;margin-bottom:8px}
+#lock input{box-sizing:border-box;width:100%;height:46px;padding:0 10px;font:inherit;color:inherit;background:#fffdf4;border:3px solid #b18451;border-radius:8px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#lock input:focus{outline:0;border-color:#7a4f22}
+#lock button{width:100%;min-height:46px;margin-top:10px;font:inherit;color:#24401a;background:#7cc24a;border:3px solid #3d2b2e;border-radius:8px;cursor:pointer}
+#lock button:disabled{opacity:.6}
+#lockMsg{margin-top:8px;color:#a3322a}#lockMsg:empty{display:none}
+</style>
+<script>
+(()=>{
+  const LOCK=/*@@LOCK@@*/,SEEN='fj.unlock',$=id=>document.getElementById(id);
+  const run=()=>{const a=$('fjGame'),s=document.createElement('script');s.textContent=a.textContent;a.remove();document.body.appendChild(s)};
+  /* only on the web address: a local test server opens the game directly */
+  let seen=null;try{seen=localStorage.getItem(SEEN)}catch(_){}
+  if(!location.hostname.endsWith('.github.io')||seen===LOCK.hash)return run();
+  /* capitals, spaces and punctuation don't count: phones add them on their own. The same line is in lock-hash.js */
+  const plain=v=>v.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const bytes=h=>Uint8Array.from(h.match(/../g),x=>parseInt(x,16));
+  const hash=async v=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(plain(v)),'PBKDF2',false,['deriveBits']);
+    return[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes(LOCK.salt),iterations:LOCK.rounds},k,256))].map(b=>b.toString(16).padStart(2,'0')).join('')};
+  document.body.classList.add('locked');
+  const f=document.createElement('form');f.id='lock';
+  f.innerHTML='<label for="lockIn">Password</label><input id="lockIn" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><button>Open</button><div id="lockMsg" role="alert"></div>';
+  document.body.appendChild(f);
+  const inp=$('lockIn'),btn=f.querySelector('button'),msg=$('lockMsg');
+  f.addEventListener('submit',async e=>{e.preventDefault();if(btn.disabled||!plain(inp.value))return;btn.disabled=true;msg.textContent='';
+    let ok=false,why='Wrong password';try{ok=await hash(inp.value)===LOCK.hash}catch(_){why='Please update this browser'}
+    if(!ok){btn.disabled=false;msg.textContent=why;inp.select();return}
+    try{localStorage.setItem(SEEN,LOCK.hash)}catch(_){}
+    inp.blur();f.remove();document.body.classList.remove('locked');run()});
+})();
+</script>

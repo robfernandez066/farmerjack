@@ -2,7 +2,7 @@
 """FarmerJack build: bundles src/js/*.js (in file-name order) into src/shell.html. Edit the files in src/, never the built pages.
 
   python3 build.py [--force]            index.html, the development build (Dev menus, test store)
-  python3 build.py --check              does index.html match src?
+  python3 build.py --check              does index.html match src (whatever its stamp)?
   python3 build.py --public [--stamp V] play/index.html, the public build as a preview on this site (uses the art of the site root)
   python3 build.py --export DIR [--stamp V]  the public build as a complete folder, to host anywhere or put in an app
   python3 build.py --verify             can the public build be made, and is it free of development tools?
@@ -45,13 +45,25 @@ def preview(t):
     m=json.load(open(os.path.join(SRC,'..','sprites','app','manifest.json')));m.update(name='Everacre: Cozy Farming (preview)',short_name='Everacre',start_url='./',scope='./')
     for i in m['icons']:i['src']='../sprites/app/'+i['src']
     return t,json.dumps(m,indent=1)+'\n'
+def locked(t):
+    """The two pages on the web (index.html and play/) stay out of search engines and open with a password (src/lock.html, its hash in src/lock.json).
+    Never part of bundle(), public() or export(), so the tests and the phone apps have no password screen."""
+    if 'name="robots"' not in t:t=once(t,'<head>\n','<head>\n<meta name="robots" content="noindex">\n')
+    k=json.load(open(os.path.join(SRC,'lock.json')))
+    if not k['hash']:return t
+    if not (re.fullmatch('[0-9a-f]{32}',k['salt']) and re.fullmatch('[0-9a-f]{64}',k['hash']) and k['rounds']>=600000):sys.exit('build.py: src/lock.json is not a line from lock-hash.js')
+    i=t.rindex('<script>');g=i+len('<script>')
+    if not t[g:].startswith('\n{'):sys.exit('build.py: the last script is not the game')
+    t=t[:i]+'<script type="text/plain" id="fjGame">'+t[g:]
+    return once(t,'</body></html>',once(open(os.path.join(SRC,'lock.html')).read(),'/*@@LOCK@@*/',json.dumps(k))+'</body></html>')
+def page():return locked(bundle())
 def stamped(t,v):return once(t,"const FJ_BUILD='__BUILD__'","const FJ_BUILD='%s'"%v) if v else t
 def write(p,t):
     os.makedirs(os.path.dirname(p),exist_ok=True)
     with open(p,'w') as f:f.write(t)
 def build_public(v=None):
     t,m=preview(public());P=os.path.join(D,'play')
-    write(os.path.join(P,'index.html'),stamped(t,v));write(os.path.join(P,'manifest.json'),m);write(os.path.join(P,'version.json'),json.dumps({'v':v or ''})+'\n')
+    write(os.path.join(P,'index.html'),stamped(locked(t),v));write(os.path.join(P,'manifest.json'),m);write(os.path.join(P,'version.json'),json.dumps({'v':v or ''})+'\n')
 def export(dst,v=None):
     if os.path.exists(dst) and os.listdir(dst):sys.exit('build.py: '+dst+' is not empty')
     write(os.path.join(dst,'index.html'),stamped(public(),v));write(os.path.join(dst,'version.json'),json.dumps({'v':v or ''})+'\n')
@@ -59,7 +71,7 @@ def export(dst,v=None):
     shutil.copytree(os.path.join(D,'sprites'),os.path.join(dst,'sprites'))
 def h(t):return hashlib.sha1(t.encode()).hexdigest()
 def build(force=False):
-    out=bundle()
+    out=page()
     if os.path.exists(OUT) and os.path.exists(STAMP) and not force:
         cur=open(OUT).read()
         if h(cur)!=open(STAMP).read().strip() and cur!=out:
@@ -74,7 +86,7 @@ if __name__=='__main__':
     v=arg('--stamp')
     if v and not re.fullmatch(r'\d{14}',v):sys.exit('build.py: --stamp takes 14 digits, YYYYMMDDHHMMSS')
     if '--check' in sys.argv:
-        ok=open(OUT).read()==bundle();print('index.html matches src' if ok else 'index.html DIFFERS from src');sys.exit(0 if ok else 1)
+        ok=re.sub(r"const FJ_BUILD='\d{14}'","const FJ_BUILD='__BUILD__'",open(OUT).read())==page();print('index.html matches src' if ok else 'index.html DIFFERS from src');sys.exit(0 if ok else 1)
     if '--verify' in sys.argv:preview(public());print('public build ok')
     elif '--public' in sys.argv:build_public(v);print('built play/')
     elif arg('--export'):export(arg('--export'),v);print('exported the public build to '+arg('--export'))

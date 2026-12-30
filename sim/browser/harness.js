@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 
 const URL = process.env.FJ_URL || 'http://127.0.0.1:8765/index.html';
 const REPO = path.resolve(__dirname, '..', '..');
@@ -22,14 +22,12 @@ const REPO = path.resolve(__dirname, '..', '..');
    and serves that for the game URL. Sprites, Phaser and everything else still come from the server.
    FJ_USE_DISK_INDEX=1 serves the disk file instead, and then refuses to run unless it matches src/ (ignoring the
    deploy stamp), i.e. what `python3 build.py --check` checks. */
-const STAMP = /const FJ_BUILD='[^']*'/;
 let built = null;
 function freshPage() {
   if (!built) {
     const html = execFileSync('python3', ['-B', '-c', 'import sys;sys.path.insert(0,sys.argv[1]);import build;sys.stdout.write(build.bundle())', REPO], { maxBuffer: 64 << 20 }).toString();
-    const disk = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
-    const norm = (t) => t.replace(STAMP, "const FJ_BUILD='__BUILD__'");
-    built = { html, diskFresh: norm(disk) === norm(html), srcHash: crypto.createHash('sha1').update(html).digest('hex').slice(0, 12) };
+    const diskFresh = spawnSync('python3', ['-B', path.join(REPO, 'build.py'), '--check']).status === 0;
+    built = { html, diskFresh, srcHash: crypto.createHash('sha1').update(html).digest('hex').slice(0, 12) };
   }
   return built;
 }

@@ -50,6 +50,14 @@
 - The public build keeps its farm under its own name (`KEY`), so it can't touch a farm of the development build on the same site.
 - `play/` is written by the deploy, like `index.html`: never commit it from a work branch.
 
+## The password screen on the web
+`lock.html` is the screen, `lock.json` the salted hash of its password (empty = no screen). `build.py` puts both into `index.html` and `play/index.html` only; `bundle()`,
+`--export` and so the phone apps and the tests never have it. It works only on `*.github.io`; a local server opens the game directly. The game's code is held back as text until the
+password is right, so a wrong one can't reach a farm. A device remembers the hash (`fj.unlock`), so a new password asks everyone once more.
+It keeps visitors out. It does not hide the code or the art: both can be read in the repository and in the page's source.
+**New password:** Rob changes the repository secret `FJ_SITE_PASSWORD`, then run the workflow "site password", put the line from its log into `lock.json`, and deploy.
+Never write the password itself into a file, a commit or a chat. Check: `npm run browser:site-lock` in `sim/`.
+
 ## Randomness
 Gameplay rolls (drops, rarities, order picks, chances) call `grand()` (00_config.js), which draws from `G.rng`, the
 game's own gameplay generator. Visual-only randomness (particles, wobble, idle animations) keeps `Math.random()`.
