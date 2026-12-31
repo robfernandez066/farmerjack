@@ -206,7 +206,7 @@
       "saves": true,
       "upgrades": true,
       "cooks": false,
-      "feedAhead": false
+      "feedAhead": true
     },
     "field3": {
       "visitChance": 0.25,
