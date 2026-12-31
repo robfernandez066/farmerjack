@@ -160,6 +160,9 @@ function frGain(id,crop){const st=G.st;if(!st.friend)st.friend={};const h0=heart
   const gift=giftsAt(frPts(id))>g0?friendGift(id):null;if(ups.length)achCheck();return gift?{add,ups,gift}:{add,ups}}
 const GOODS={bread:{name:'Bread',pl:'fresh bread',sell:90,xp:12,seedCost:0},flour:{name:'Flour',pl:'flour',sell:3,xp:1,seedCost:0}/* Dec 21 (Rob, option B): flour sells for 3 in the bin (same as wheat); Bruno pays FLOUR_ORDER_PAY a flour */};
 const ITEM=k=>CROPS[k]||GOODS[k];
+/* After-launch content that is not in the game yet (04d_packs.js). All of this stays empty until packsOn() is called, which only the simulator does.
+   ws = workshop -> {r: recipes, up: its level's row}, can = item -> can the player make it, order = goods villagers may ask for. */
+const PACK={on:{},ws:{},can:{},order:[]},isPack=k=>!!(ITEM(k)||{}).pack,baseCrops=()=>Object.keys(CROPS).filter(k=>!CROPS[k].pack);
 /* ---- fish journal bonuses (Rob's idea, Dec 13): each species unlocks a small permanent bonus; tiers at 1/3/5/10/20 caught [amounts are guesses] ---- */
 const JT=[1,3,5,10,20];
 const JOURNAL={minnow:{per:.005,eff:p=>`Crops grow ${p}% faster`},perch:{per:.02,eff:p=>`Fishing stamina refills ${p}% faster`},carp:{per:.01,eff:p=>`Order gold +${p}%`},
@@ -230,7 +233,7 @@ const EXPANSIONS=[
   {c0:14,c1:18,r0:24,r1:25,cost:600,pl:4,lvl:8},
   {c0:19,c1:20,r0:24,r1:25,cost:1000,pl:8,lvl:10}]; /* late expansions also take planks (plank sink, Dec 14) */
 /* A whole farm: 50 plots, exactly what two sprinklers cover (5x5 each). Rob, Dec 23: the last expansion gave 6 plots before, now 4 */
-const PLOT_MAX=EXPANSIONS.reduce((n,e)=>n+(e.c1-e.c0+1)*(e.r1-e.r0+1),INIT_PLOTS.length);
+const plotMax=()=>EXPANSIONS.reduce((n,e)=>n+(e.c1-e.c0+1)*(e.r1-e.r0+1),INIT_PLOTS.length);let PLOT_MAX=plotMax();
 // mill upgrades (nail sink) [guess]
 /* Rob (Dec 15): unlocking a building is a small gold fee; every upgrade tier costs progressively more planks + nails [numbers are guesses] */
 const MILL_UP=[{slots:3,mul:1},{slots:5,mul:1,planks:2,nails:1,gold:200,lvl:8},{slots:6,mul:1,planks:5,nails:3,gold:500,lvl:10},{slots:7,mul:1,planks:10,nails:6,gold:1200,lvl:14}]/* Rob: Mill levels only add slots (Dec 20; speed-ups .75/.6 removed), 3/5/6/7 (Dec 21) */;

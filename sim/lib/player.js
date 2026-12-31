@@ -40,6 +40,7 @@
 const { Simulation, DAY, HOUR, MIN } = require('./sim');
 const { createStreams } = require('./rng');
 const { startSave, etMidnight } = require('./starts');
+const { PACKS } = require('./systems');
 
 const SEC = 1000;
 const AREAS = ['farm', 'orders', 'production', 'selling', 'building', 'blacksmith', 'claims', 'fishing', 'woods', 'town', 'waiting'];
@@ -81,10 +82,13 @@ const SRC = (rule) => rule.replace(/^act/, '');
  *                                  systemsFor). Empty = none, the historical (Phase 2B / PR 7) player: no extra rolls.
  * @param {string}  [o.build]       'public' = the game as players get it: no ads, no purchases (lib/loader.js)
  * @param {boolean} [o.record]      adds `daily` (the farm at the end of every day) and reloads the save once a week; changes no choice or roll
+ * @param {object}  [o.packs]       after-launch content switched on in the game (lib/loader.js), also when no system uses it; default: what `systems` names
+ * @param {boolean} [o.detail]      adds `detail`: building collections per visit, order waits, goods made, use of the after-launch content; changes no choice or roll
  * @returns {object} plain JSON: metrics, milestones, economy, shortages, upgrades, time, end state, violations, deadlocks
  */
-function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startSave(), onAction = null, systems = {}, build = 'dev', record = false }) {
-  const s = new Simulation({ seed, start: from.start, save: from.save, build });
+function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startSave(), onAction = null, systems = {}, build = 'dev', record = false, packs = null, detail = false }) {
+  const packOn = PACKS.filter((k) => systems && systems[k]); // after-launch content this player uses
+  const s = new Simulation({ seed, start: from.start, save: from.save, build, packs: packs || (packOn.length ? { on: packOn } : null) });
   const a = s.api, cost = P.actionCost, dec = P.decisions, sk = P.skill;
   const st = () => s.st;
   const me = createStreams(`${seed}:player:${P.id}`).gameplay.random;
@@ -142,8 +146,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   /* Finishing something already started (reel, falling tree, level-up): always runs; time past the budget is overrun. */
   function must(rule, secs, ...args) { return run(rule, secs, args); }
   function run(rule, secs, args) {
-    const S0 = st(), g = S0.gold, x = S0.xp, pl = S0.lum.planks, nl = S0.nails, it0 = record ? { ...S0.items } : null;
+    const S0 = st(), g = S0.gold, x = S0.xp, pl = S0.lum.planks, nl = S0.nails, it0 = record || detail ? { ...S0.items } : null;
     const r = s.do(rule, ...args);
+    if (detail && r && r.ok) count(rule, args, r);
     if (it0) { const it = st().items; for (const k of new Set([...Object.keys(it0), ...Object.keys(it)])) { const d = (it[k] || 0) - (it0[k] || 0); add(d > 0 ? goodsIn : goodsOut, k, Math.abs(d)); } }
     spend(secs);
     if (budget < 0) overrun = Math.max(overrun, -budget);
@@ -159,7 +164,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const has = () => budget > 0 && !out;
 
   /* ---------- what the player can make, and what is already on its way ---------- */
-  const unlocked = () => Object.keys(a.CROPS).filter((k) => a.CROPS[k].unlock <= st().level);
+  const PACK_CROP = { tomato: 'cannery', sugarcane: 'sugar' };
+  const unlocked = () => Object.keys(a.CROPS).filter((k) => a.CROPS[k].unlock <= st().level && (!PACK_CROP[k] || sys[PACK_CROP[k]]));
   const growing = (k) => st().plots.filter((p) => p.crop === k).length;
   const ripeAt = (p) => p.t + a.CROPS[p.crop].grow * SEC * a.growMul(p.crop);
   const built = (k) => !!(st()[k] && st()[k].built);
@@ -168,6 +174,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   /* Phase 3C pieces: every placed piece of a kind, for the systems this player uses */
   const pieces = (id, k) => (sys[id] ? (st().deco || []).filter((o) => o.k === k) : []);
   const piece = (id, k) => pieces(id, k)[0];
+  const SHOPS = [['cannery', 'cannery'], ['sugar', 'sweets']]; // system -> its workshop
+  const packRecipe = (k) => { for (const w of Object.values(a.PACK.ws)) if (w.r[k]) return w.r[k]; return null; };
   const sprinklers = () => pieces('sprk', 'sprinkler');
   const inReach = (o, p) => Math.abs(o.c - p.c) <= a.SPRK_R && Math.abs(o.r - p.r) <= a.SPRK_R;
   // the hall asks for jam, cheese and butter: a player who wants it (buildsForGoods) also runs the buildings that make them
@@ -177,7 +185,15 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
      Dec 21 design build: the Mill grinds flour; bread and the other bake recipes come from the Bakery. */
   function maker(k) {
     const S = st();
+    if (PACK_CROP[k] && !sys[PACK_CROP[k]]) return null;
     if (a.CROPS[k]) return a.CROPS[k].unlock <= S.level ? 'crop' : null;
+    if (packOn.length) {
+      if (k === 'truffle') return piece('pigs', 'pigpen') ? 'pigs' : null;
+      if (k === 'sugar') return piece('sugar', 'sugarmill') ? 'sugar' : null;
+      for (const [id, w] of SHOPS) if (piece(id, w) && a.PACK.ws[w].r[k]) return Object.keys(a.PACK.ws[w].r[k].need).every((i) => maker(i)) ? w : null;
+      if (k === 'trufbutter' && !maker('truffle')) return null;
+    }
+    if (a.isPack(k) && k !== 'trufbutter' && k !== 'trufloaf') return null;
     if (k === 'flour') return S.mill.built ? 'mill' : null;
     if (a.RECIPES[k] && a.RECIPES[k].bake) return bakery() && a.bakeKnown(k) && Object.keys(a.RECIPES[k].need).every((i) => maker(i)) ? 'bake' : null;
     if (k === 'egg') return built('coop') && uses.coop ? 'coop' : null;
@@ -195,7 +211,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const canMake = (k) => !!maker(k);
   /* An order's lines: multi-item orders carry o.lines (all-or-nothing); single orders are {crop, qty}. */
   const lines = (o) => a.orderLines(o).map((l) => ({ k: l.crop, n: l.qty }));
-  const recipeOf = (k) => (a.LOOM_R[k] || a.TAILOR_R[k] || (maker(k) === 'cream' ? a.CREAM_R[k] : a.RECIPES[k]));
+  const recipeOf = (k) => (packRecipe(k) || a.LOOM_R[k] || a.TAILOR_R[k] || (maker(k) === 'cream' ? a.CREAM_R[k] : a.RECIPES[k]));
+  const shopOf = (w) => piece(w === 'cannery' ? 'cannery' : 'sugar', w);
   /* Units of k already in production (not yet in the inventory). */
   function coming(k) {
     const S = st();
@@ -209,6 +226,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       case 'hive': return pieces('hive', 'beehive').reduce((n, o) => n + (o.h || 0), 0);
       case 'gh': return (piece('gh', 'greenhouse').s || []).filter((x) => x && x.k === k).length * a.ghUp(piece('gh', 'greenhouse')).y;
       case 'sheep': return (S.barn.wool || 0) + S.barn.sheep.filter((t) => t > 0).length * a.WOOL_N;
+      case 'pigs': return piece('pigs', 'pigpen').pigs.filter((t) => t > 0).length;
+      case 'sugar': return (piece('sugar', 'sugarmill').out || 0) + (piece('sugar', 'sugarmill').q || []).length * a.PACK_SET.sugar.give;
+      case 'cannery': case 'sweets': return (shopOf(maker(k)).q || []).filter((q) => q.k === k).length;
       case 'loom': case 'tailor': return (piece('sheep', maker(k)).q || []).filter((q) => q.k === k).length;
       default: return 0;
     }
@@ -228,6 +248,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       else if (m === 'coop') want('wheat', short, depth + 1);
       else if (m === 'barn') want('wheat', Math.ceil(short / a.PEN_YIELD) * a.BARN_FEED, depth + 1);
       else if (m === 'sheep') want('wheat', Math.ceil(short / a.WOOL_N) * a.SHEEP_FEED, depth + 1);
+      else if (m === 'pigs') want('turnip', short * a.PACK_SET.pigs.feed, depth + 1);
+      else if (m === 'sugar') want('sugarcane', Math.ceil(short / a.PACK_SET.sugar.give) * a.PACK_SET.sugar.take, depth + 1);
       else if (m === 'hive' || m === 'tree' || m === 'gh') return; // nothing to grow on the plots for these
       else for (const [i, q] of Object.entries(recipeOf(k).need)) want(i, short * q, depth + 1);
     };
@@ -252,6 +274,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (maker('egg')) w(a.HEN_FEED * S.coop.hens.filter((t) => t === 0).length);
     if (maker('milk')) w(a.BARN_FEED * S.barn.cows.filter((t) => t === 0).length);
     if (maker('wool')) w(a.SHEEP_FEED * S.barn.sheep.filter((t) => t === 0).length);
+    if (maker('truffle')) { const p = piece('pigs', 'pigpen'); keep.turnip = (keep.turnip || 0) + a.PACK_SET.pigs.feed * (sys.pigs.feedAhead ? p.pigs.length : a.penHungry(p)); }
     if (maker('coffee') && sys.gh.keepStock && !noTargets) for (const k of a.EXO_K) keep[k] = Math.max(keep[k] || 0, sys.gh.keepStock);
     if (dec.stockForOrders && !noTargets) for (const k of unlocked()) keep[k] = Math.max(keep[k] || 0, stockTarget(k));
     return keep;
@@ -272,6 +295,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       const n = need[k] - (st().items[k] || 0) - growing(k);
       if (n > 0) outl.push([k, n]);
     }
+    // the pigs' next feed gets the first free plots (feedAhead), so a long list of other needs cannot starve them
+    if (sys.pigs && sys.pigs.feedAhead && maker('truffle')) outl.sort((x, y) => (y[0] === 'turnip') - (x[0] === 'turnip'));
     if (dec.stockForOrders) {
       const gap = ([k, n]) => (urgent.has(k) ? 2 : n / Math.max(1, need[k]));
       outl.sort((x, y) => gap(y) - gap(x));
@@ -292,6 +317,21 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (!hall) return [];
     const all = needs(false, true), base = needs();
     return Object.keys(all).filter((k) => maker(k) === 'crop').map((k) => [k, all[k] - (st().items[k] || 0) - growing(k), all[k] - (base[k] || 0)]).filter(([, n, h]) => n > 0 && h > 0);
+  }
+  /* After-launch buildings: what the player keeps in stock for them (batchesAhead full queues), and the crops of it still to grow. */
+  function packStock() {
+    const out = {}, up = (k, n) => { out[k] = Math.max(out[k] || 0, n); };
+    const c = sys.cannery && sys.cannery.cooks && piece('cannery', 'cannery'), m = sys.sugar && sys.sugar.cooks && piece('sugar', 'sugarmill'), w = m && piece('sugar', 'sweets');
+    const most = (R, i) => Math.max(0, ...Object.values(R).map((r) => r.need[i] || 0));
+    if (c) for (const i of ['tomato', 'peach']) up(i, a.wsUp(c).slots * most(a.PACK.ws.cannery.r, i) * sys.cannery.batchesAhead);
+    if (m) up('sugarcane', a.PACK_SET.ws[m.lv || 0].slots * a.PACK_SET.sugar.take * sys.sugar.batchesAhead);
+    if (w) for (const i of ['strawberry', 'apple', 'cocoa', 'sugar']) up(i, a.wsUp(w).slots * most(a.PACK.ws.sweets.r, i) * sys.sugar.batchesAhead);
+    return out;
+  }
+  function packCrops() {
+    if (!packOn.length) return [];
+    const base = needs(), want = packStock();
+    return Object.keys(want).filter((k) => maker(k) === 'crop').map((k) => [k, want[k] + (base[k] || 0) - (st().items[k] || 0) - growing(k), sys[k === 'tomato' ? 'cannery' : 'sugar'].plotShare]).filter(([, n]) => n > 0);
   }
   /* Filler crop when nothing is needed: best gold per minute that ripens before the player is likely back. */
   function filler() {
@@ -324,7 +364,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (sys.sprk) { buySprinkler(); if (!has()) return; }
     const spk = sprinklers();
     const want = shortfalls();
-    const touched = new Set(), hallList = hallCrops();
+    const touched = new Set(), hallList = hallCrops(), packList = packCrops();
     for (const p of S.plots) {
       if (!has()) return;
       if (spk.length && a.plotBlocked(p)) continue; // a sprinkler stands here
@@ -332,6 +372,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
         let k;
         if (want.length && !chance(dec.mistakeRate)) { k = want[0][0]; if (--want[0][1] <= 0) want.shift(); }
         else if (hallList.length && chance(sys.hall.plotShare)) { k = hallList[0][0]; const h = hallList.shift(); if (--h[1] > 0) hallList.push(h); } // turn about, so every crop moves
+        else if (packList.length && chance(packList[0][2])) { const h = packList.shift(); k = h[0]; if (--h[1] > 0) packList.push(h); }
         else k = filler();
         if (!go('actPlant', plotSecs(`plant:${k}`), p, k).ok) continue;
       }
@@ -355,6 +396,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (o && (o.q || []).some((q) => q.t <= s.now)) { if (go('actWsCollect', cost.tapSeconds, o).ok) mark('firstDairy'); lvUp(); }
     gatherProducers();
     if (!has()) return;
+    feedPigs();
     // feed: hens and cows eat wheat (kept back in reserve())
     if (maker('egg') && S.coop.hens.some((t) => t === 0) && (S.items.wheat || 0) >= a.HEN_FEED) go('actFeedCoop', menu('coop') + cost.tapSeconds);
     const hungrySheep = maker('wool') && S.barn.sheep.some((t) => t === 0) && (S.items.wheat || 0) >= a.SHEEP_FEED;
@@ -369,6 +411,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       const sp = decoSpot('bakery');
       if (sp && go('actPlaceDeco', BUILD_SECS(), 'bakery', sp[0], sp[1]).ok) mark('bakeryBuilt');
     }
+    grindSugar();
     // cook / make what the order and Hazel need first, then (cooksForSale) the best-selling recipe from surplus
     const need = needs();
     const cookFor = (k, i, keep) => {
@@ -377,12 +420,13 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       if (!ok) return false;
       if (m === 'kitch') return go('actCook', menu('kitch') + cost.menuReadSeconds + cost.tapSeconds, k).ok;
       if (m === 'loom' || m === 'tailor') { const r = go('actWsMake', menu(m) + cost.menuReadSeconds + cost.tapSeconds, piece('sheep', m), k); if (r.ok) add(tally, 'loomGoods', 1); return r.ok; }
+      if (m === 'cannery' || m === 'sweets') return go('actWsMake', menu(m) + cost.menuReadSeconds + cost.tapSeconds, shopOf(m), k).ok;
       if (m === 'bake') return go('actWsMake', menu('bake') + cost.menuReadSeconds + cost.tapSeconds, bakery(), k).ok;
       return go('actWsMake', menu('cream') + cost.menuReadSeconds + cost.tapSeconds, cream(), k).ok;
     };
     for (const k of Object.keys(need)) {
       const m = maker(k);
-      if (m !== 'kitch' && m !== 'cream' && m !== 'bake' && m !== 'loom' && m !== 'tailor') continue;
+      if (m !== 'kitch' && m !== 'cream' && m !== 'bake' && m !== 'loom' && m !== 'tailor' && m !== 'cannery' && m !== 'sweets') continue;
       let short = need[k] - (S.items[k] || 0) - coming(k);
       while (short-- > 0 && has() && cookFor(k, 0, {})) { /* one jar per cook */ }
     }
@@ -395,6 +439,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
         for (const k of order) if (has() && all[k] - (S.items[k] || 0) - coming(k) > 0 && cookFor(k, 0, base)) on = true;
       }
     }
+    if (packOn.length) packCook(cookFor);
     // (bakesBread) keep the Bakery's free slots busy with bread, after what the order and Hazel need
     if (bakery() && maker('bread') && dec.bakesBread) {
       let guard = a.bakeSlots();
@@ -416,6 +461,104 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
         }
       }
     }
+  }
+
+  /* ---------- after-launch content (not in the game, src/js/04d_packs.js) ----------
+     Used only by runs that name the systems pigs, field3, cannery, sugar. Collecting is one tap a building, as everywhere. */
+  function gatherPacks() {
+    const p = piece('pigs', 'pigpen'), m = piece('sugar', 'sugarmill');
+    if (p && a.penReady(p) && go('actPenCollect', cost.tapSeconds, p).ok) { mark('firstTruffle'); lvUp(); }
+    if (m && m.out > 0 && go('actSugarCollect', cost.tapSeconds, m).ok) { mark('firstSugar'); lvUp(); }
+    for (const [id, w] of SHOPS) { const o = piece(id, w); if (o && (o.q || []).some((q) => q.t <= s.now) && go('actWsCollect', cost.tapSeconds, o).ok) { mark(`first_${w}`); lvUp(); } }
+  }
+  /* A visit counts as a feeding try once: the player opens the pen with a hungry pig there; it is short when the turnips do not cover every hungry pig. */
+  function feedPigs() {
+    const p = piece('pigs', 'pigpen'), F = a.PACK_SET.pigs.feed;
+    if (!p || !has()) return;
+    const h = a.penHungry(p), have = st().items.turnip || 0;
+    if (h && !once.has('penTry')) { once.add('penTry'); add(tally, 'feedTries', 1); if (have < h * F) add(tally, 'feedShort', 1); if (have < F) add(tally, 'feedNone', 1); }
+    if (h && have >= F && go('actPenFeed', menu('pen') + cost.tapSeconds, p).ok) mark('firstPigFeed');
+  }
+  const orderHas = (k) => (st().order ? lines(st().order).filter((l) => l.k === k).reduce((n, l) => n + l.n, 0) : 0);
+  function grindSugar() {
+    const m = piece('sugar', 'sugarmill'), S = st();
+    if (!m || !has()) return;
+    const T = a.PACK_SET.sugar, want = () => (sys.sugar.cooks ? packStock().sugar || Infinity : 0) + (needs().sugar || 0) > (S.items.sugar || 0) + coming('sugar');
+    while (has() && (m.q || []).length < a.PACK_SET.ws[m.lv || 0].slots && (S.items.sugarcane || 0) - orderHas('sugarcane') >= T.take && want()) if (!go('actSugarMake', menu('sugarmill') + cost.tapSeconds, m).ok) break;
+  }
+  /* Goods from spare stock (cooks). A truffle goes where it adds the most gold: what the good sells for less its ingredients, less what the slot would have
+     earned with the best other recipe there in the same time; the other building when that one is full. Then the Cannery and the Sweet Shop, best seller first. */
+  const margin = (k) => a.GOODS[k].sell - Object.entries(recipeOf(k).need).reduce((n, [i, q]) => n + q * a.ITEM(i).sell, 0);
+  function packCook(cookFor) {
+    const S = st();
+    if (sys.pigs && sys.pigs.cooks && maker('truffle')) {
+      const gain = (k, m, R) => margin(k) - recipeOf(k).ms * Math.max(0, ...Object.keys(R).filter((x) => x !== k && maker(x) === m).map((x) => margin(x) / recipeOf(x).ms));
+      const L = [['trufbutter', 'cream', a.CREAM_R, cream], ['trufloaf', 'bake', a.RECIPES, bakery]].filter(([k, m]) => maker(k) === m).map(([k, m, R, o]) => [k, o, gain(k, m, R)]).sort((x, y) => y[2] - x[2]);
+      for (const [k, o] of L) while (has() && (S.items.truffle || 0) > 0 && (o().q || []).length < a.wsUp(o()).slots && cookFor(k, 0, reserve(true, true))) { /* one at a time */ }
+    }
+    for (const [id, w] of SHOPS) {
+      const o = piece(id, w);
+      if (!o || !sys[id].cooks || !has()) continue;
+      const keep = reserve(false, false, true), free = () => (o.q || []).length < a.wsUp(o).slots;
+      const ks = Object.keys(a.PACK.ws[w].r).filter((k) => maker(k) === w).sort((x, y) => a.GOODS[y].sell - a.GOODS[x].sell);
+      if (w === 'sweets' && free() && !once.has('sweetTry')) { // would a sweet have started but for the sugar?
+        once.add('sweetTry');
+        const lacks = (k) => Object.entries(recipeOf(k).need).filter(([i, q]) => (S.items[i] || 0) - (keep[i] || 0) < q).map(([i]) => i);
+        add(tally, 'sweetTries', 1); if (ks.length && !ks.some((k) => !lacks(k).length) && ks.some((k) => lacks(k).join() === 'sugar')) add(tally, 'sweetNoSugar', 1);
+      }
+      for (const k of ks) while (has() && free() && cookFor(k, 0, keep)) { /* fill the queue */ }
+    }
+  }
+  /* Placing the free buildings, then the cheapest purchase of the new content still open: pen and building levels, Field 3. Always after today's buildings,
+     tools and farmhouse (never while one of those waits for gold, or for planks or nails this would take). saves: its price is kept back (packSave) from the
+     hall, land, the Harvest Drive and landmarks. Each system at most one purchase a session, on visitChance. Field 3 waits while no whole block fits. */
+  let packSave = 0, f3Plots = null, f3Room = false;
+  function buyPacks() {
+    packSave = 0;
+    if (!packOn.length || st().tut < 99) return;
+    area = 'building';
+    for (const [id, k] of [['pigs', 'pigpen'], ['cannery', 'cannery'], ['sugar', 'sugarmill'], ['sugar', 'sweets']]) {
+      if (!sys[id] || !has() || !openPiece(k) || piece(id, k) || (a.decoOf(k).lock && !a.decoOf(k).lock()) || !tryOnce(`place_${k}`, id)) continue;
+      if (placePiece(k)) mark(`${k}Built`); else if (!out) add(tally, `noRoom_${k}`, 1);
+    }
+    const L = [];
+    for (const [id, k] of [['pigs', 'pigpen'], ['cannery', 'cannery'], ['sugar', 'sugarmill']]) {
+      const o = piece(id, k), nx = o && sys[id].upgrades && a.decoOf(k).up[(o.lv || 0) + 1];
+      if (nx) L.push({ id: `${k}Lv${(o.lv || 0) + 2}`, sys: id, cost: { gold: nx.gold || 0, planks: nx.planks || 0, nails: nx.nails || 0 }, buy: () => go('actUpgrade', UPG_SECS(), 'deco', o) });
+    }
+    const e = a.EXPANSIONS[st().exp];
+    if (sys.field3 && e && e.whole && st().level >= e.lvl) {
+      if (!once.has('f3look')) { once.add('f3look'); f3Room = a.landPlan(1)[0].tiles.length > 0; } // looked at once a visit
+      if (f3Room) L.push({ id: 'field3', sys: 'field3', cost: { gold: e.cost, planks: e.pl || 0, nails: 0 }, buy: () => { const r = go('actBuyExpansion', cost.menuOpenSeconds + cost.menuReadSeconds, st().exp); if (r.ok) f3Plots = r.plots; return r; } });
+      else if (!once.has('f3room')) { once.add('f3room'); add(tally, 'field3NoRoom', 1); }
+    }
+    L.sort((x, y) => x.cost.gold - y.cost.gold || (x.id < y.id ? -1 : 1));
+    for (const t of L) {
+      const c = sys[t.sys], S = st(), u = (upg[t.id] = upg[t.id] || {});
+      if (!u.eligible) u.eligible = stamp();
+      if (S.gold - t.cost.gold < c.goldReserve || goldShort > 0) { if (c.saves) packSave = Math.max(packSave, t.cost.gold); return; }
+      let miss = missing(t.cost);
+      if (matShort && (t.cost.planks || t.cost.nails)) continue;
+      if (once.has(`buy_${t.sys}`)) continue;
+      if (!has() || !tryOnce(`buy_${t.sys}`, t.sys)) continue;
+      if (miss.planks > 0 && S.lum.logs >= a.AXES[S.lum.axe].rate) { go('actTrade', cost.menuOpenSeconds + cost.tapSeconds, miss.planks); miss = missing(t.cost); }
+      while (dec.buysNails && miss.nails > 0 && !miss.planks && a.nailsLeft() > 0 && S.gold - a.nailPrice() - t.cost.gold >= c.goldReserve && has()) { if (!go('actBuyNail', menu('smith') + cost.tapSeconds).ok) break; miss = missing(t.cost); }
+      if (miss.gold || miss.planks || miss.nails) { for (const r of ['planks', 'nails']) if (miss[r]) add(tally, `packShort_${r}`, 1); continue; }
+      if (!u.affordable) u.affordable = stamp();
+      if (t.buy().ok) { u.bought = stamp(); mark(t.id); lvUp(); }
+    }
+  }
+
+  /* detail: what the after-launch tests compare. Counting only. */
+  const COLLECT = new Set(['actCollectFlour', 'actCollectEggs', 'actCollectMilk', 'actCollectKitchen', 'actWsCollect', 'actCollectHoney', 'actPickFruit', 'actGhCollect', 'actPenCollect', 'actSugarCollect']);
+  const det = { visits: [], orders: { waitHours: 0, waitPlayMin: 0, filled: 0, declined: 0, packLines: 0 }, truffle: { trufbutter: 0, trufloaf: 0, sold: 0 }, crafts: {}, packSales: {}, f3: { visits: 0, planted: 0 } };
+  let ordSeen = null, ordT = 0, ordP = 0, visitN = 0;
+  function count(rule, args, r) {
+    if (COLLECT.has(rule)) visitN++;
+    if (rule === 'actFulfilOrder') { const D = det.orders; D.filled++; if (ordSeen === r.order) { D.waitHours += (s.now - ordT) / HOUR; D.waitPlayMin += (played - ordP) / MIN; } if (a.orderLines(r.order).some((l) => a.isPack(l.crop))) D.packLines++; }
+    if (rule === 'actDeclineOrder') det.orders.declined++;
+    if (rule === 'actWsMake' && a.isPack(args[1])) { const c = (det.crafts[args[1]] = det.crafts[args[1]] || { n: 0, days: [] }), d = dayOf(s.now); c.n++; if (c.days[c.days.length - 1] !== d) c.days.push(d); if (args[1] in det.truffle) det.truffle[args[1]]++; }
+    if (rule === 'actSellBin' && (a.isPack(args[0]) || args[0] === 'truffle')) { add(det.packSales, args[0], r.n); if (args[0] === 'truffle') det.truffle.sold += r.n; }
   }
 
   /* decisions.declineOrderWaitSeconds (optional; unset = keep every order it can make, the Phase 2A/2B behaviour):
@@ -474,6 +617,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     area = 'orders';
     const S = st();
     s.do('orderTick');
+    if (detail && S.order && S.order !== ordSeen) { ordSeen = S.order; ordT = s.now; ordP = played; }
     if (S.order) for (const l of lines(S.order)) seenQty[l.k] = Math.max(seenQty[l.k] || 0, l.n);
     if (S.order && lines(S.order).every((l) => (S.items[l.k] || 0) >= l.n)) {
       const ad = P.monetization.watchesBonusAds && a.adsLeft() > 0;
@@ -516,7 +660,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     const made3c = [...(sys.hive ? ['honey'] : []), ...(sys.fruit ? ['apple', 'peach'] : []), ...(sys.gh ? a.EXO_K : []), ...(sys.sheep ? ['wool', ...Object.keys(a.LOOM_R), ...Object.keys(a.TAILOR_R)] : [])];
     // what the next building takes stays for it: all the wool for the Loom, and the cloth of one sweater or rug for the Tailor
     if (maker('cloth') && dec.cooksForSale) { keep.wool = Infinity; if (piece('sheep', 'tailor')) keep.cloth = (keep.cloth || 0) + Math.max(...Object.values(a.TAILOR_R).map((x) => x.need.cloth)); }
-    const goods = ['flour', 'bread', 'egg', 'milk', ...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R), ...made3c].filter((k, i, l) => l.indexOf(k) === i);
+    const goods = ['flour', 'bread', 'egg', 'milk', ...Object.keys(a.RECIPES), ...Object.keys(a.CREAM_R), ...made3c, ...(packOn.length ? ['truffle', 'sugar', ...SHOPS.flatMap(([id, w]) => (sys[id] ? Object.keys(a.PACK.ws[w].r) : []))] : [])].filter((k, i, l) => l.indexOf(k) === i);
+    if (packOn.length) { for (const [k, n] of Object.entries(packStock())) keep[k] = Math.max(keep[k] || 0, n + (needs()[k] || 0)); if (sys.pigs && sys.pigs.cooks && (maker('trufbutter') || maker('trufloaf'))) keep.truffle = Infinity; }
     // decisions.keepForOrders (optional, default 0): crops kept in stock for orders instead of going to the bin
     const spare = (k) => (st().items[k] || 0) - Math.max(keep[k] || 0, a.CROPS[k] ? dec.keepForOrders || 0 : 0);
     const list = [...unlocked(), ...goods];
@@ -556,7 +701,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     for (const kind of forHall ? [...new Set([...dec.spendPriority, 'kitch', 'creamery'])] : dec.spendPriority) {
       if (kind === 'expansion') {
         const e = a.EXPANSIONS[S.exp];
-        if (e) list.push({ id: `expansion${S.exp + 1}`, kind, eligible: S.level >= e.lvl, cost: { gold: e.cost, planks: e.pl || 0, nails: 0 },
+        if (e && !e.whole) list.push({ id: `expansion${S.exp + 1}`, kind, eligible: S.level >= e.lvl, cost: { gold: e.cost, planks: e.pl || 0, nails: 0 },
           buy: () => { const i = S.exp; const r = go('actBuyExpansion', cost.menuOpenSeconds + cost.menuReadSeconds, i); if (r.ok) mark(`expansion${i + 1}`); return r; } });
       } else if (['mill', 'coop', 'barn', 'kitch'].includes(kind)) {
         if (kind !== 'mill' && !uses[kind]) continue;
@@ -931,7 +1076,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   /* Sprinklers: right after harvesting, while plots are empty (a crop under a new sprinkler is lost). */
   function buySprinkler() {
     const c = sys.sprk, own = sprinklers();
-    if (!openPiece('sprinkler') || once.has('sprk') || own.length >= c.max) return;
+    if (!openPiece('sprinkler') || once.has('sprk') || own.length >= c.max + (f3Plots && sys.field3.sprinkler ? 1 : 0)) return;
     const S = st(), dry = S.plots.filter((p) => !own.some((o) => inReach(o, p)));
     if (dry.length < c.minPlots || !canSpend(c, pieceCost('sprinkler')) || !S.plots.some((p) => !p.crop && !a.plotBlocked(p))) return;
     if (!tryOnce('sprk')) return;
@@ -953,6 +1098,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
       const l = piece('sheep', k);
       if (l && (l.q || []).some((q) => q.t <= s.now) && go('actWsCollect', cost.tapSeconds, l).ok) { mark(k === 'loom' ? 'firstCloth' : 'firstSewn'); lvUp(); }
     }
+    if (packOn.length) gatherPacks();
     if (g) plantGreenhouse(g);
     compost();
   }
@@ -1214,7 +1360,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     const room = (hall.rooms[S.hall.cur] = hall.rooms[S.hall.cur] || { id: hallName(R), openedDay: hallDay(hall.opened), lineDays: {} });
     const keep = reserve();
     for (const k of [...Object.keys(R.goods), 'gold']) {
-      const all = a.hallNeed(k), left = all - a.hallGot(k), spare = k !== 'gold' ? (S.items[k] || 0) - (keep[k] || 0) : goldShort > 0 ? 0 : S.gold - H.goldReserve - nextGold - studySave, n = Math.min(left, spare);
+      const all = a.hallNeed(k), left = all - a.hallGot(k), spare = k !== 'gold' ? (S.items[k] || 0) - (keep[k] || 0) : goldShort > 0 ? 0 : S.gold - H.goldReserve - nextGold - studySave - packSave, n = Math.min(left, spare);
       if (n <= 0 || (n < left && n < Math.ceil(all * H.minGiftShare)) || !has()) continue;
       const r = go('actHallGive', menu('hall') + cost.tapSeconds, k, n);
       if (r.ok && n === left) room.lineDays[k] = hallDay(s.now);
@@ -1233,7 +1379,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (drive.opened == null) { drive.opened = hallDay(s.now); drive.wk0 = wk; }
     if (!once.has('drive')) { once.add('drive'); drive.on = chance(D.visitChance); }
     if (!drive.on) return;
-    const spare = () => (goldShort > 0 ? 0 : st().gold - D.goldReserve - nextGold - studySave), secs = () => menu('hall') + cost.tapSeconds, w = wk - drive.wk0;
+    const spare = () => (goldShort > 0 ? 0 : st().gold - D.goldReserve - nextGold - studySave - packSave), secs = () => menu('hall') + cost.tapSeconds, w = wk - drive.wk0;
     for (let i; has() && (i = a.driveSt().n) < a.DRIVE.length && spare() >= a.DRIVE[i].gold;) if (go('actDriveGive', secs(), i).ok) drive.weeks[w] = i + 1; else break;
     while (has() && a.driveSt().n >= a.DRIVE.length && (drive.extra[w] || 0) < D.extraPerWeek && driveMissing().length && spare() >= a.DRIVE_EXTRA) if (go('actDriveExtra', secs()).ok) add(drive.extra, w, 1); else break;
     while (has()) {
@@ -1305,7 +1451,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (!once.has('landmark')) { once.add('landmark'); lm.on = chance(sys.landmark.visitChance); }
     if (!lm.on) return;
     const secs = (n = 1) => menu('landmark') + cost.tapSeconds * n, C = sys.landmark;
-    const spareGold = () => (goldShort > 0 ? 0 : st().gold - C.goldReserve - nextGold - studySave);
+    const spareGold = () => (goldShort > 0 ? 0 : st().gold - C.goldReserve - nextGold - studySave - packSave);
     area = 'landmark';
     if (a.lmStage() === 'ready') { const x = lm.each[a.lmSt().id]; if (go('actLandmarkDone', secs()).ok) { x.done = lmDay(s.now); mark(`landmarkDone${Object.keys(st().landmark.done).length}`); } }
     if (has() && a.lmNews()) { const L = a.lmOffer(); if (go('actLandmarkTold', secs() + cost.menuReadSeconds).ok) (lm.each[L.id] = lm.each[L.id] || { offered: lmDay(s.now) }).told = lmDay(s.now); }
@@ -1339,7 +1485,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     if (!chance(sys.land.visitChance)) return;
     area = 'building';
     for (const p of a.LAND.filter(a.landNext)) {
-      if (goldShort > 0 || st().gold - a.landCost() < sys.land.goldReserve + nextGold + studySave || !has()) return;
+      if (goldShort > 0 || st().gold - a.landCost() < sys.land.goldReserve + nextGold + studySave + packSave || !has()) return;
       const r = go('actBuyLand', menu('land') + cost.tapSeconds, p.id);
       if (r.ok) mark(`land${r.n}`);
     }
@@ -1364,6 +1510,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     ...pieces('hive', 'beehive').filter((o) => !o.h).map((o) => o.t + a.hiveMs(o)),
     ...['tree_apple', 'tree_peach'].flatMap((k) => pieces('fruit', k)).map((o) => Math.max(o.f, o.p + a.FT_FULL) + a.FT_MS),
     ...(maker('wool') ? st().barn.sheep.filter((t) => t > 0) : []), ...['loom', 'tailor'].flatMap((k) => pieces('sheep', k)).flatMap((o) => (o.q || []).map((q) => q.t)),
+    ...(packOn.length ? [...(piece('pigs', 'pigpen') ? piece('pigs', 'pigpen').pigs : []), ...[['sugar', 'sugarmill'], ...SHOPS].flatMap(([id, k]) => (piece(id, k) ? piece(id, k).q || [] : [])).map((q) => q.t)] : []),
   ].filter((t) => t > s.now);
   /* One line per played day, written after its last session (record). Goods, gold and materials are running totals. */
   const recordDay = (d) => {
@@ -1378,13 +1525,14 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   const sessions = [];
   for (const [i, sl] of slots.entries()) {
     if (sl.t > s.now) s.advanceTo(sl.t);
-    budget = sl.min * MIN; overrun = 0; out = false; blockedBy = null; once.clear();
+    budget = sl.min * MIN; overrun = 0; out = false; blockedBy = null; once.clear(); visitN = 0;
+    const farm0 = timeBy.farm;
     const d = dayOf(s.now);
     const S = st(), g0 = S.gold, x0 = S.xp, l0 = S.level, p0 = played;
     while (has()) {
       const before = budget;
       opened.clear();
-      farm(); if (has()) handHazel(); if (has()) letters(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has() && sys.study && sys.study.savesFirst) research(); if (has()) grangeHall(); if (has()) landmarks(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has()) museum(); if (has()) wings(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand(); if (has() && sys.study && !sys.study.savesFirst) research();
+      farm(); if (has()) handHazel(); if (has()) letters(); if (has()) produce(); if (has()) orders(); if (has()) claims(); if (has()) peddler(); if (has()) festival(); if (has()) wagon(); if (has()) town(); if (has() && sys.study && sys.study.savesFirst) research(); if (has()) grangeHall(); if (has()) landmarks(); if (has()) sell(); if (has()) freeNails(); if (has()) spendGold(); if (has()) pouches(); if (has()) buyProducers(); if (has() && packOn.length) buyPacks(); if (has()) museum(); if (has()) wings(); if (has()) pet(); if (has()) fish(); if (has()) woods(); if (has()) mine(); if (has()) jeweler(); if (has()) buyLand(); if (has() && sys.study && !sys.study.savesFirst) research();
       if (out || budget <= 0) break;
       if (budget !== before) continue;
       // nothing to do: wait for the next crop or good if it comes soon enough for this person, else end the session early
@@ -1399,6 +1547,10 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     }
     closeShort();
     const usedMin = (played - p0) / MIN;
+    if (detail) {
+      det.visits.push([dayOf(s.now), +usedMin.toFixed(2), visitN, +((timeBy.farm - farm0) / MIN).toFixed(2)]);
+      if (f3Plots) { det.f3.visits++; det.f3.planted += f3Plots.filter((p) => p.crop).length; }
+    }
     sessions.push({ budgetMin: sl.min, usedMin: +usedMin.toFixed(2), overrunSec: +(overrun / SEC).toFixed(1) });
     if (blockedBy) for (const [res, n] of Object.entries(blockedBy.miss)) if (n > 0) { add(shortSessions, res, 1); add(shortMin, res, usedMin); }
     const D = (daily[d] = daily[d] || { xp: 0, gold: 0, playedMin: 0 });
@@ -1584,6 +1736,7 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     end: { level: S.level, xp: S.xp, gold: S.gold, plots: S.plots.length, mill: !!S.mill.built, coop: built('coop'), barn: built('barn'), kitchen: built('kitch'), creamery: !!cream(), farmhouseTier: homeTier(), nails: S.nails, planks: S.lum.planks, fishCaught: Object.values(S.fish.log).reduce((x, y) => x + y, 0) },
     draws: s.rng.gameplay.draws,
     ...(record ? { daily: dailyRec, reloads } : {}),
+    ...(detail ? { detail: { ...det, tally: { ...tally }, goodsIn: { ...goodsIn }, goodsOut: { ...goodsOut }, packs: Object.keys(a.PACK.on) } } : {}),
     log,
   };
 }

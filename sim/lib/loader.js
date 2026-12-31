@@ -21,7 +21,7 @@ const JS_DIR = path.join(REPO, 'src', 'js');
 
 /* The files that hold tunables, save state and pure rules. Scene/UI files (05+) need Phaser and are not loaded;
    Phase 1 moves their rule halves into a rules file that gets added here. */
-const HEADLESS_FILES = ['00_config.js', '01_art.js', '03_state.js', '03b_save.js', '04_systems.js', '04b_rules.js'];
+const HEADLESS_FILES = ['00_config.js', '01_art.js', '03_state.js', '03b_save.js', '04_systems.js', '04b_rules.js', '04d_packs.js'];
 
 const RESERVED = new Set(('break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static implements interface package private protected public await async of get set undefined NaN Infinity arguments eval').split(' '));
 
@@ -91,6 +91,7 @@ function makeStorage() {
  * @param {Array} o.log            array that receives UI/sound/timer calls
  * @param {string[]} [o.files]     src/js files to load (default HEADLESS_FILES)
  * @param {'dev'|'public'} [o.build] which build's rules: the development build (default) or the public one, without ads and purchases
+ * @param {object} [o.packs]        after-launch content to switch on (src/js/04d_packs.js): {on: ['pigs', 'field3', 'cannery', 'sugar'], tune: {changed settings}}; default none = today's game
  * @param {'sink'|'none'} [o.ui]   what G.ui / G.farm are: recording stand-ins (like the live game, where they exist) or absent
  */
 /* Speed only (profiling: the ET day key, ETFMT.format, ran thousands of times per simulated session). A DateTimeFormat
@@ -118,11 +119,12 @@ function cachedIntl() {
 }
 
 function loadGame(o) {
-  const { clock, rng, log = [], files = HEADLESS_FILES, build = 'dev', ui = 'sink' } = o;
+  const { clock, rng, log = [], files = HEADLESS_FILES, build = 'dev', ui = 'sink', packs = null } = o;
   if (!clock || !rng) throw new Error('loadGame needs {clock, rng}');
   const { code, list, map } = readSource(files, build);
   const cands = exportCandidates(code);
-  const exportCode = `\n;globalThis.__FJ_CANDIDATES=[${cands.map((n) => `[${JSON.stringify(n)},()=>${n}]`).join(',')}];\n}`;
+  const packCode = packs && packs.on && packs.on.length ? `\n;packsOn(${JSON.stringify(Object.fromEntries(packs.on.map((k) => [k, 1])))},${JSON.stringify(packs.tune || null)});` : '';
+  const exportCode = `${packCode}\n;globalThis.__FJ_CANDIDATES=[${cands.map((n) => `[${JSON.stringify(n)},()=>${n}]`).join(',')}];\n}`;
   const storage = makeStorage();
   const timer = (kind) => (fn, ms) => { log.push({ timer: kind, ms }); return 0; };
   const ctx = {

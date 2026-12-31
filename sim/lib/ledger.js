@@ -204,6 +204,20 @@ const LEDGER = {
     return LEDGER[rule]({ ...x, args, res: r || res });
   },
   actCollectEggs: ({ a, prev, st }) => ({ delta: [['items.egg', prev.coop.out], ['xp', a.GOODS.egg.xp * prev.coop.out]], out: st.coop.out ? ['coop tray not emptied (could be collected twice)'] : [] }),
+  // after-launch content (04d_packs.js)
+  actPenFeed: ({ a, prev, st, args: [o], res }) => {
+    const i = at(st, o), n = st.deco[i].pigs.filter((t, j) => t > 0 && !(prev.deco[i].pigs[j] > 0)).length, lost = prev.deco[i].pigs.some((t, j) => t > 0 && st.deco[i].pigs[j] !== t);
+    return { delta: [['items.turnip', -n * a.PACK_SET.pigs.feed], ['gold', 0], ['xp', 0]], out: [...(n === res.n ? [] : [`pen: ${n} pigs started, rule says ${res.n}`]), ...(lost ? ['a feed changed a running pig or lost a truffle'] : [])] };
+  },
+  actPenCollect: ({ a, prev, st, args: [o] }) => {
+    const i = at(st, o), n = prev.deco[i].pigs.filter((t) => t > 0 && t <= a.now()).length;
+    return { delta: [['items.truffle', n], ['xp', n * a.GOODS.truffle.xp], ['gold', 0]], out: a.penReady(st.deco[i]) ? ['pen not emptied (could be collected twice)'] : [] };
+  },
+  actSugarMake: ({ a, st, args: [o] }) => ({ delta: [['items.sugarcane', -a.PACK_SET.sugar.take], [`deco.${at(st, o)}.q.length`, 1]] }),
+  actSugarCollect: ({ a, prev, st, args: [o] }) => {
+    const i = at(st, o), n = prev.deco[i].out || 0;
+    return { delta: [['items.sugar', n], ['xp', n * a.GOODS.sugar.xp]], out: st.deco[i].out ? ['sugar pile not emptied (could be collected twice)'] : [] };
+  },
   actCollectMilk: ({ a, prev, st }) => {
     const m = Math.max(0, prev.barn.out), w = prev.barn.wool || 0;
     return { delta: [['items.milk', m], ['items.wool', w], ['xp', a.GOODS.milk.xp * m + a.GOODS.wool.xp * w]], out: st.barn.out > 0 || st.barn.wool > 0 ? ['barn not emptied (could be collected twice)'] : [] };
@@ -321,10 +335,11 @@ const LEDGER = {
     let path, T, x0;
     if (k === 'deco') {
       const i = st.deco.findIndex((x) => x.k === o.k && x.c === o.c && x.r === o.r);
-      path = `deco.${i}.lv`; x0 = prev.deco[i]; T = o.k === 'greenhouse' ? a.GH_UP : a.WS_UP;
+      path = `deco.${i}.lv`; x0 = prev.deco[i]; T = a.decoOf(o.k).up || (o.k === 'greenhouse' ? a.GH_UP : a.WS_UP);
     } else { path = `${k}.lv`; x0 = prev[k]; T = { mill: a.MILL_UP, coop: a.COOP_UP, barn: a.BARN_UP, kitch: a.KITCH_UP }[k]; }
     const nx = T[(x0.lv || 0) + 1];
     const out = [];
+    if (k === 'deco' && nx.pigs) { const x1 = st.deco.find((x) => x.k === o.k); if (x1.pigs.length !== nx.pigs || x0.pigs.some((t, i) => x1.pigs[i] !== t)) out.push(`pen has ${x1.pigs.length} pigs, table says ${nx.pigs}, or a running one changed`); }
     if (k === 'coop' && st.coop.hens.length !== Math.max(prev.coop.hens.length, nx.hens)) out.push(`coop has ${st.coop.hens.length} hen spots, table says ${nx.hens}`);
     if (k === 'barn' && st.barn.cows.length !== Math.max(prev.barn.cows.length, nx.cows)) out.push(`barn has ${st.barn.cows.length} cow spots, table says ${nx.cows}`);
     if (k === 'barn' && !!st.barn.sheep !== !!prev.barn.sheep) out.push('a barn upgrade gave or took the whole flock');

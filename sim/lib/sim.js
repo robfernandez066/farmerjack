@@ -43,6 +43,7 @@ class Simulation {
    * @param {boolean} [o.strict=false]    throw on the first invariant violation
    * @param {string}  [o.tz]              timezone for local-hour rules (default America/New_York)
    * @param {string[]} [o.files]          override which src/js files load
+   * @param {object}  [o.packs]           after-launch content to switch on (lib/loader.js); default none
    * @param {string}  [o.build]           'dev' (default) or 'public': the game as players get it, without ads and purchases
    */
   constructor(o = {}) {
@@ -56,7 +57,7 @@ class Simulation {
     this.log = [];       // UI/sound/timer calls made by the rules (from the stand-ins)
     this.events = [];    // simulator events: actions, time steps, violations
     this.violations = [];
-    this._loadOpts = { files: o.files, build: o.build };
+    this._loadOpts = { files: o.files, build: o.build, packs: o.packs };
     this.game = loadGame({ clock: this.clock, rng: this.rng, log: this.log, ...this._loadOpts });
     this.api = this.game.api;
     if (o.save) this.game.storage.setItem(this.api.KEY, typeof o.save === 'string' ? o.save : JSON.stringify(o.save));
@@ -101,6 +102,7 @@ class Simulation {
     if (st.kitch && st.kitch.built) a.kitchSync();
     if (st.coop && st.coop.built) a.coopSync();
     if (st.barn && st.barn.built) a.barnSync();
+    if (this._loadOpts.packs) a.sugarSync();
     /* Phase 3C: the farm's tick also fills beehives and starts a new hive's or fruit tree's clock (Farm.update: hiveSync, ftStage).
        Sprinklers are not run here: the player model calls actSprinkle after planting, so the ledger checks it. */
     if (st.deco && st.deco.length) { a.hiveSync(); for (const o of st.deco) { const d = a.decoOf(o.k); if (d && d.fruit) a.ftStage(o); } }

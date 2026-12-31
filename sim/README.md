@@ -419,6 +419,21 @@ Three things that are off by default, so every baseline keeps its numbers:
 
 Covered by `test/release-run.test.js`.
 
+## After-launch content, not in the game (Dec 31, trial)
+
+`src/js/04d_packs.js` holds the rules of pigs, Field 3, the Cannery and the Sugar Mill with the Sweet Shop at the test values of the post-launch plan. They exist
+for price tests only: the game never calls `packsOn()`, and until it is called every table, list and roll is today's (`test/packs.test.js`). No price in it is approved.
+
+- `--systems ...,pigs,field3,cannery,sugar` (each on its own or together) switches a pack on and has the players use it. Never part of `all` or `approved`. Habits: `trial` in `config/systems/<profile>.json`, uncalibrated.
+- `--packs pigs,...` switches content on that the players ignore. Such a farm is exactly today's farm.
+- `--tune '{"pigs":{"feed":2}}'` changes a test value of `PACK_SET` for one run.
+- `--detail` adds building collections and farm minutes per visit, order waits, goods made and the use of the new content. It changes no choice or roll.
+
+Choices the plan left open, made the careful way: a new crop joins villager orders once the player has grown one or owns its building (so a player who ignores it sees no change);
+new crops have no season; new items stay out of Hazel's requests, quests, the Town Board, Mabel, the Market, Pete, the daily gift, friends' gifts, seed prizes, the Ribbon Book and the
+Museum; the pen is 4 by 3 tiles; Field 3's usual spot is columns 16 to 20, rows 26 to 30. Not covered: the woods pig (scene code), stored pieces' timers and the clock repair for the new buildings.
+Players place the free buildings and buy the cheapest open upgrade only after today's buildings, tools and farmhouse, but before the hall, land and landmarks (`saves`).
+
 ## Limitations (after Phase 3D)
 
 - **Still scene-only (not callable headless):** the wishing fountain's build, guides, pet rename. (Phase 3A moved the Fish Monger boosts, journal claims, Town Board, town shop and wishing well into the shared rules; Phase 3B festival giving, the pet, Mabel's commission and the Produce Peddler; Phase 3C and 3D the Build-mode producers, the Market Wagon, the mine, the Jeweler and the Museum; free placement, Dec 21, decor, building and plot moves, removals and the sprinkler tick.)

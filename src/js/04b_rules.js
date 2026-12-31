@@ -32,7 +32,7 @@ const goldenPay=k=>Math.max(30,CROPS[k].sell*12);
 /* Harvest ripe plot p: crop (+1 on a double), XP, quest progress, golden-crop gold. Level-ups are checked separately (levelUps). */
 function actHarvest(p){const st=G.st;if(plotStage(p)!==3)return{ok:false,why:'unripe'};const crop=p.crop,gold=p.g;p.g=0;p.crop=null;p.last=crop;p.w=false;p.t=0;
   const dbl=grand()<.04*fb('lucky')+toolV('scythe')+jb('koi')+pb('dbl'),n=1+(dbl?1:0);st.items[crop]=(st.items[crop]||0)+n;noteMade(crop,n);st.xp+=CROPS[crop].xp;
-  qProg('harvest',{crop,n});let bonus=0;if(gold){bonus=goldenPay(crop);st.gold+=bonus;st.stats=st.stats||{};st.stats.golden=(st.stats.golden||0)+1;/* the Museum's Golden wing */if(wingOpen(wingOf('golden'))&&hasMuseum()){const M=musSt();(M.gold=M.gold||{})[crop]=1}}
+  qProg('harvest',{crop,n});let bonus=0;if(gold){bonus=goldenPay(crop);st.gold+=bonus;st.stats=st.stats||{};st.stats.golden=(st.stats.golden||0)+1;/* the Museum's Golden wing */if(wingOpen(wingOf('golden'))&&hasMuseum()&&!isPack(crop)){const M=musSt();(M.gold=M.gold||{})[crop]=1}}
   return{ok:true,crop,n,dbl,xp:CROPS[crop].xp,bonus}}
 
 /* ---- levels (was UI.checkLevel) ---- */
@@ -42,7 +42,7 @@ function levelUps(){const st=G.st,ups=[];while(st.xp>=xpFor(st.level+1)){st.leve
 /* ---- villager orders (were Farm.tick / makeOrder in 05_farm, UI.fulfil / declineOrder) ---- */
 /* Design review (Rob, Dec 20): a villager may ask for anything the player can make right now (no need to have made it
    before). "Can make" is exact: every ingredient must be makeable too, fruit needs a fully grown tree, flour is Bruno's only. */
-function canMake(k,d=0){const st=G.st,D=st.deco||[];if(d>4)return false;
+function canMake(k,d=0){const st=G.st,D=st.deco||[];if(d>4)return false;if(PACK.can[k])return PACK.can[k]();
   if(CROPS[k])return CROPS[k].unlock<=st.level;if(EXO[k])return hasGH();
   if(k==='egg')return !!(st.coop&&st.coop.built);if(k==='milk')return !!(st.barn&&st.barn.built);if(k==='wool')return !!(st.barn&&st.barn.sheep&&st.barn.sheep.length);
   if(k==='flour')return !!(st.mill&&st.mill.built);if(k==='honey')return D.some(o=>o.k==='beehive');
@@ -67,7 +67,7 @@ function orderLine(k,v,fG,fX,scale=1){const st=G.st,vg=v.gold||1,tap=1-Math.exp(
 function makeOrder(who){const st=G.st;
   const vs=VILLS.filter(v=>vOn(v)&&v.id!==st.lastWho&&!(v.id==='dash'&&mailN()));const v=who?vill(who):vs.length?vs[grand()*vs.length|0]:VILLS[0];st.lastWho=v.id;
   // everything the player can make now; liked items 3x as likely; the shipping bin is the safety net. Flour: Bruno only
-  const all=Object.keys(CROPS).concat(EXO_K,['egg','milk','wool','honey','apple','peach'],Object.keys(RECIPES),Object.keys(CREAM_R),Object.keys(LOOM_R),Object.keys(TAILOR_R)).filter((k,i,l)=>l.indexOf(k)===i);
+  const all=Object.keys(CROPS).concat(EXO_K,['egg','milk','wool','honey','apple','peach'],Object.keys(RECIPES),Object.keys(CREAM_R),Object.keys(LOOM_R),Object.keys(TAILOR_R),PACK.order).filter((k,i,l)=>l.indexOf(k)===i);
   const cands=all.filter(k=>canMake(k));if(v.id==='baker'&&canMake('flour'))cands.push('flour');
   const pool=[];cands.forEach(k=>{const w=(v.likes.includes(k)?3:1)*(inSeason(k)?2:1);for(let n=0;n<w;n++)pool.push(k)});
   let crop=pool[grand()*pool.length|0];if(crop!=='bread'&&canMake('bread')&&v.id!=='baker'&&grand()<BREAD_ORDER_CHANCE*.5)crop='bread';
@@ -90,7 +90,7 @@ function actFulfilOrder(mul=1){const st=G.st,o=st.order;if(!o||orderLines(o).som
 /* Open the oldest letter in the mailbox: the gift of that heart (FR_GIFTS), or the goods a friend sent, are handed over now, once. */
 function actOpenLetter(){const m=(G.st.mail||[]).shift();if(!m)return{ok:false,why:'none'};const g=letterGift(m);giveGift(g);return m.k?{ok:true,who:m.who,k:m.k,n:m.n,g}:{ok:true,who:m.who,h:m.h,g}}
 /* What friends at max hearts send (Rob, Dec 24): finished goods and Greenhouse crops the player can make right now; a crop while there are none. */
-const giftGoods=()=>{const L=[...new Set([RECIPES,CREAM_R,LOOM_R,TAILOR_R,EXO].flatMap(R=>Object.keys(R)))]/* cheese and butter are in two tables */.filter(k=>canMake(k));return L.length?L:Object.keys(CROPS).filter(k=>canMake(k))};
+const giftGoods=()=>{const L=[...new Set([RECIPES,CREAM_R,LOOM_R,TAILOR_R,EXO].flatMap(R=>Object.keys(R)))]/* cheese and butter are in two tables */.filter(k=>canMake(k)&&!isPack(k));return L.length?L:baseCrops().filter(k=>canMake(k))};
 /* A letter with a few of one of them (called by frGain). */
 function friendGift(who){const st=G.st,L=giftGoods(),k=L[grand()*L.length|0],n=ITEM(k).sell>=GIFT_DEAR?GIFT_N_DEAR:GIFT_N;(st.mail=st.mail||[]).push({who,k,n});return{k,n}}
 /* A farm from before these letters may have thousands of points past the last heart. It gets one letter, from its best friend, not one for every GIFT_PTS;
@@ -123,10 +123,10 @@ function landPlan(n=EXPANSIONS.length){return manyTiles(()=>{const mine=G.tix.pl
     /* plots at its corners: none when it makes the field a longer rectangle, not a step */step=(c,r,a,b)=>[[-1,-1],[a,-1],[-1,b],[a,b]].reduce((n,[x,y])=>n+mine.has(key(c+x,r+y)),0),
     block=(c,r,a,b)=>{const L=[];for(let j=0;j<b;j++)for(let i=0;i<a;i++)L.push([c+i,r+j]);return L},
     fits=(c,r,a,b)=>{for(let j=0;j<b;j++)for(let i=0;i<a;i++)if(!ok(c+i,r+j))return false;return true},
-    best=(c0,r0,w,h)=>{let B=null;for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(let r=r0-R;r<=r0+R;r++)for(let c=c0-R;c<=c0+R;c++){if(!fits(c,r,a,b))continue;
-      const t=touch(c,r,a,b),s=step(c,r,a,b),d=Math.hypot(c-c0+(a-w)/2,r-r0+(b-h)/2);if(!t&&d>8)continue;/* apart from the field only while it is still in view */if(!B||t>B.t||(t===B.t&&(s<B.s||(s===B.s&&d<B.d))))B={t,s,d,L:block(c,r,a,b)}}return B&&B.L};
+    best=(c0,r0,w,h,must)=>{let B=null;for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]])for(let r=r0-R;r<=r0+R;r++)for(let c=c0-R;c<=c0+R;c++){if(!fits(c,r,a,b))continue;
+      const t=touch(c,r,a,b),s=step(c,r,a,b),d=Math.hypot(c-c0+(a-w)/2,r-r0+(b-h)/2);if(!t&&(must||d>8))continue;/* apart from the field only while it is still in view */if(!B||t>B.t||(t===B.t&&(s<B.s||(s===B.s&&d<B.d))))B={t,s,d,L:block(c,r,a,b)}}return B&&B.L};
   return EXPANSIONS.slice(G.st.exp,G.st.exp+n).map((e,x)=>{const w=e.c1-e.c0+1,h=e.r1-e.r0+1;let tiles=block(e.c0,e.r0,w,h);const take=L=>L.forEach(t=>mine.add(key(...t)));
-    if(!tiles.every(t=>free(...t))){const L=best(e.c0,e.r0,w,h);if(L)tiles=L;else{const over=tiles.filter(t=>!free(...t));tiles=tiles.filter(t=>free(...t));take(tiles);
+    if(!tiles.every(t=>free(...t))){const L=best(e.c0,e.r0,w,h,e.whole);if(L)tiles=L;else if(e.whole)tiles=[];/* never scattered: the plots wait in Build mode */else{const over=tiles.filter(t=>!free(...t));tiles=tiles.filter(t=>free(...t));take(tiles);
       over.forEach(([c,r])=>{const one=best(c,r,1,1),at=one?one[0]:nearTile(c,r,free);if(at){tiles.push(at);take([at])}})}}
     take(tiles);return{i:G.st.exp+x,tiles}})})}
 /* The next expansion's plots (landPlan), plus starter seeds for each new plot. One with nowhere to go waits in Build mode (plotStock). */
@@ -209,12 +209,12 @@ function actCollectKitchen(){const st=G.st,k=st.kitch;if(!k||!k.built)return{ok:
   RK().forEach(r=>{const m=k.out[r];if(!m)return;k.out[r]=0;qProg('jar',{n:m});st.items[r]+=m;noteMade(r,m);st.xp+=GOODS[r].xp*m;xp+=GOODS[r].xp*m;got.push([r,m])});return{ok:true,got,xp}}
 
 /* ---- Build-mode decor (was the state half of UI.placeDecoAt): Creamery, Loom, sprinklers, hives, trees, decor. ---- */
-function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.k==='bakery'&&!st.mill.built)return{ok:false,why:'locked'};/* it bakes the Mill's flour */if(d.k==='tailor'&&!loomObj())return{ok:false,why:'locked'};/* it sews the Loom's cloth */if(!setOwned(d))return{ok:false,why:'set'};/* a landmark's site: only the one on offer now */const L=d.lm&&!storedN(k)?lmOffer():null;if(d.lm&&!storedN(k)&&(!L||L.k!==k))return{ok:false,why:'locked'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
+function actPlaceDeco(k,c,r){const st=G.st,d=decoOf(k);if(!d)return{ok:false,why:'unknown'};if(st.tut<99)return{ok:false,why:'locked'};if(st.level<(d.lv||0))return{ok:false,why:'level'};if(d.k==='bakery'&&!st.mill.built)return{ok:false,why:'locked'};/* it bakes the Mill's flour */if(d.k==='tailor'&&!loomObj())return{ok:false,why:'locked'};/* it sews the Loom's cloth */if(d.lock&&!d.lock())return{ok:false,why:'locked'};if(!setOwned(d))return{ok:false,why:'set'};/* a landmark's site: only the one on offer now */const L=d.lm&&!storedN(k)?lmOffer():null;if(d.lm&&!storedN(k)&&(!L||L.k!==k))return{ok:false,why:'locked'};if(d.fest&&!((st.festOwn||{})[d.k]>0))return{ok:false,why:'none'};if(!tileFree(c,r,d))return{ok:false,why:'blocked'};
   /* a stored one first (the one put away last), for free; a sprinkler still costs the crop it lands on */
   if(storedN(k)){const L=st.store;let i=L.length-1;while(L[i].k!==k)i--;const o=L.splice(i,1)[0],from=[o.c,o.r];o.c=c;o.r=r;delete o.opt/* it counts again (actPutBack) */;st.deco.push(o);return{ok:true,o,d,cost:0,planks:0,lost:d.sprk?clearPlot(c,r):null,from}}
   const cost=decoCost(d);if(st.gold<cost)return{ok:false,why:'gold'};if(d.pl&&st.lum.planks<d.pl)return{ok:false,why:'planks'};if(d.max&&st.deco.filter(o=>o.k===d.k).length>=d.max)return{ok:false,why:'max'};
   if(d.fest)st.festOwn[d.k]--;else{st.gold-=cost;if(d.pl)st.lum.planks-=d.pl}const o={k:d.k,c,r};if(d.k==='loom')o.v=2;/* nothing to move to a Tailor (tailorMigrate) */st.deco.push(o);const lost=d.sprk?clearPlot(c,r):null;
-  if(L)lmOn(L.id,lmCost(L));return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost,...(L?{start:L.id}:{})}}
+  if(d.grow){o.pigs=[];d.grow(o,d.up[0])}if(L)lmOn(L.id,lmCost(L));return{ok:true,o,d,cost:d.fest?0:cost,planks:d.fest?0:(d.pl||0),lost,...(L?{start:L.id}:{})}}
 /* Undo of a placement: rc is what actPlaceDeco gave. A stored piece goes back into storage, a bought one gives back what it cost. */
 function actUnplaceDeco(rc){return rc&&rc.ok&&!rc.back&&G.st.deco.includes(rc.o)&&(!rc.start||lmFresh(rc.start))?unplace(rc):{ok:false,why:'none'}}
 /* a landmark's site with nothing given yet: only then can the player take it back (Undo, or Remove in Build mode). lmOn starts a landmark at this price, lmOff ends it and returns its price */
@@ -432,10 +432,10 @@ const UPG={mill:{t:MILL_UP,s:()=>G.st.mill},kitch:{t:KITCH_UP,s:()=>G.st.kitch},
 /* k = mill | coop | barn | kitch, or 'deco' with o = a placed Loom / Creamery / Greenhouse (only those have upgrade tables:
    any other placed decor is refused). */
 function actUpgrade(k,o){const st=G.st;let x,T_;
-  if(k==='deco'){if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};const d=decoOf(o.k);if(!d||!(d.loom||d.gh)||o.k==='tailor'/* it follows the Loom */)return{ok:false,why:'unknown'};x=o;T_=d.gh?GH_UP:WS_UP}
+  if(k==='deco'){if(!o||!(st.deco||[]).includes(o))return{ok:false,why:'unbuilt'};const d=decoOf(o.k);if(!d||!(d.loom||d.gh||d.up)||o.k==='tailor'/* it follows the Loom */||d.pack&&!d.up)return{ok:false,why:'unknown'};x=o;T_=d.up||(d.gh?GH_UP:WS_UP)}
   else{const u=UPG[k];if(!u)return{ok:false,why:'unknown'};x=u.s();T_=u.t;if(!x||!x.built)return{ok:false,why:'unbuilt'}}
   const lv=x.lv||0,nx=T_[lv+1];if(!nx)return{ok:false,why:'max'};if(!canPay(nx))return{ok:false,why:st.level<(nx.lvl||0)?'level':'cost'};
-  pay(nx);x.lv=lv+1;if(UPG[k]&&UPG[k].grow)UPG[k].grow(x,nx);return{ok:true,lv:lv+1,gold:nx.gold||0,planks:nx.planks||0,nails:nx.nails||0}}
+  pay(nx);x.lv=lv+1;if(UPG[k]&&UPG[k].grow)UPG[k].grow(x,nx);if(k==='deco'&&decoOf(x.k).grow)decoOf(x.k).grow(x,nx);return{ok:true,lv:lv+1,gold:nx.gold||0,planks:nx.planks||0,nails:nx.nails||0}}
 /* Farmhouse tier (was the state half of UI.upgradeHome): goals + planks + nails, then the tier's gold and XP. */
 function actUpgradeHome(){const st=G.st,nx=homeNext();if(!nx)return{ok:false,why:'max'};if(!homeReady())return{ok:false,why:'goals'};
   st.lum.planks-=nx.pl||0;st.nails-=nx.nl||0;st.home=st.home||{tier:0};st.home.tier++;st.gold+=nx.gold;st.xp+=nx.xp;return{ok:true,tier:st.home.tier,gold:nx.gold,xp:nx.xp,planks:nx.pl||0,nails:nx.nl||0}}
@@ -556,7 +556,7 @@ function actWish(){if(!townOpen())return{ok:false,why:'locked'};const st=G.st,t=
   t.wishN=(t.wishN||0)+1;const r=grand();
   if(r<(fo?.12:.05)&&st.pet&&st.pet.has){st.pet.mats.scale=(st.pet.mats.scale||0)+1;return{ok:true,kind:'scale',fo}}
   if(r<.45){const g=(50+Math.floor(grand()*101))*(fo?2:1);st.gold+=g;return{ok:true,kind:'gold',gold:g,fo}}
-  if(r<.75){const ks=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),k=ks[Math.floor(grand()*ks.length)],n=fo?10:5;st.seeds[k]=(st.seeds[k]||0)+n;return{ok:true,kind:'seeds',k,n,fo}}
+  if(r<.75){const ks=baseCrops().filter(k=>CROPS[k].unlock<=st.level),k=ks[Math.floor(grand()*ks.length)],n=fo?10:5;st.seeds[k]=(st.seeds[k]||0)+n;return{ok:true,kind:'seeds',k,n,fo}}
   const xp=fo?60:25;st.xp+=xp;return{ok:true,kind:'xp',xp,fo}}
 
 /* ---- Phase 3B (simulator, Dec 21): festival giving, the pet and Mabel's commission ----
@@ -605,7 +605,7 @@ function actWagSwap(i){const st=G.st,cr=st.wagon&&st.wagon.cr,c=cr&&cr[i];if(!c)
 /* Send the three packed crates to market: the bonus, XP, the day's planks and WAG_SEEDS seeds of one of the three newest crops. New crates come the next day (wagHere). */
 const WAG_SEEDS=4;
 function actWagSend(){const st=G.st,w=st.wagon;if(!w||!w.cr)return{ok:false,why:'away'};if(!w.cr.every(c=>c.done))return{ok:false,why:'unpacked'};
-  const gold=wagBonus(),planks=wagPlanks(),xp=40+5*st.level,crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),seed=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
+  const gold=wagBonus(),planks=wagPlanks(),xp=40+5*st.level,crs=baseCrops().filter(k=>CROPS[k].unlock<=st.level),seed=crs[Math.max(0,crs.length-1-Math.floor(grand()*3))];
   st.gold+=gold;st.lum.planks+=planks;w.pd=dayKey();st.xp+=xp;st.seeds[seed]=(st.seeds[seed]||0)+WAG_SEEDS;w.cr=null;w.n=(w.n||0)+1;st.stats=st.stats||{};st.stats.wagon=(st.stats.wagon||0)+1;return{ok:true,gold,planks,xp,seed}}
 
 /* The rock to break: rolls the next one when the last is gone. */

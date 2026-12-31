@@ -383,6 +383,24 @@ const STATE = [
     },
   },
   {
+    id: 'packs', desc: 'After-launch content (04d_packs.js): nothing of it on a farm where it is off; pigs, queues and the sugar pile stay within the tables',
+    check: ({ api, st }) => {
+      const out = [], S = api.PACK_SET;
+      for (const o of st.deco || []) {
+        const d = api.decoOf(o.k);
+        if (!d || !d.pack) continue;
+        if (st.level < d.lv) out.push(`${d.name} at level ${st.level}, unlocks at ${d.lv}`);
+        if (o.lv && !(d.up && d.up[o.lv])) out.push(`${d.name} at level ${o.lv + 1}, past its table`);
+        if (o.k === 'pigpen' && !(Array.isArray(o.pigs) && o.pigs.length === d.up[o.lv || 0].pigs && o.pigs.every((t) => Number.isFinite(t) && t >= 0 && t <= api.now() + S.pigs.ms))) out.push(`pen holds ${JSON.stringify(o.pigs)}`);
+        if (d.loom && ((o.q || []).length > api.wsUp(o).slots || (o.q || []).some((x) => !api.wsR(o)[x.k]))) out.push(`${d.name} queue ${JSON.stringify(o.q)}`);
+        if (o.k === 'sugarmill' && ((o.q || []).length > S.ws[o.lv || 0].slots || !(o.out == null || (isInt(o.out) && o.out >= 0 && o.out % S.sugar.give === 0)))) out.push(`Sugar Mill queue ${(o.q || []).length}, pile ${o.out}`);
+        if (o.k === 'sweets' && !(st.deco.concat(st.store || [])).some((x) => x.k === 'sugarmill')) out.push('Sweet Shop without a Sugar Mill');
+      }
+      for (const k of Object.keys(st.items)) if (!api.ITEM(k) && st.items[k]) out.push(`holds ${k}, which is not in this game`);
+      return out;
+    },
+  },
+  {
     id: 'last-recipe', desc: 'The Book: the recipe remembered for Make again is one that building can make',
     check: ({ api, st }) => Object.entries(st.last || {}).filter(([k, r]) => !(k === 'kitch' ? api.RECIPES[r] && !api.RECIPES[r].bake : k === 'greenhouse' ? api.EXO[r] : (api.decoOf(k) || {}).loom && api.wsR({ k })[r])).map(([k, r]) => `${k} remembers ${r}`),
   },

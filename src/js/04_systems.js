@@ -125,7 +125,7 @@ function tileFree(c,r,d){const st=G.st,W=d.w||1,H=d.rows||1,X=G.tix,D=X?null:(st
   return true}
 /* Free tiles the game itself leaves alone when it picks a spot (previews, critters, pet digs): the dirt road, the farmhouse's
    front walk and land that is not bought yet. The player can still build there. */
-function quietTile(c,r,land/* true = the tiles of later expansions count too */){const [hc,hr]=bCell('home',HOME_X,HOME_Y);return !roadAt(c,r)&&!(Math.abs(c-hc)<=1&&r>hr&&r<=hr+6)&&(land||!EXPANSIONS.some((e,i)=>i>=(G.st.exp||0)&&c>=e.c0&&c<=e.c1&&r>=e.r0&&r<=e.r1))}
+function quietTile(c,r,land/* true = the tiles of later expansions count too */){const [hc,hr]=bCell('home',HOME_X,HOME_Y);return !roadAt(c,r)&&!(Math.abs(c-hc)<=1&&r>hr&&r<=hr+6)&&(land||!EXPANSIONS.some((e,i)=>!e.whole/* an optional field reserves nothing */&&i>=(G.st.exp||0)&&c>=e.c0&&c<=e.c1&&r>=e.r0&&r<=e.r1))}
 /* ---- Build mode storage (Rob, Dec 23): a piece the player takes away waits, the very same one with all it holds and the tile it stood on, and goes down
    again for free. Nothing stops meanwhile: every timer runs on the clock. st.store = placed pieces, st.bag = plots with their crops, st.away = buildings.
    Free pieces (dirt road, paid sets) have nothing to keep, prizes have their own stock (festOwn), so have plots that never found a tile (plotStock). ---- */
@@ -158,7 +158,7 @@ const homeReady=()=>{const n=homeNext();return !!n&&G.st.tut>=99&&G.st.level>=HO
 const LOGIN_UNLOCK=4;
 function loginSt(){const st=G.st;if(!st.login)st.login={last:'',n:0};return st.login}
 const loginReady=()=>G.st.tut>=99&&G.st.level>=LOGIN_UNLOCK&&loginSt().last!==dayKey();
-function loginGift(d){const st=G.st,L=st.level,g=b=>Math.round(b*(1+L/8)/10)*10,pet=st.pet&&st.pet.has,best=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=L).pop();
+function loginGift(d){const st=G.st,L=st.level,g=b=>Math.round(b*(1+L/8)/10)*10,pet=st.pet&&st.pet.has,best=baseCrops().filter(k=>CROPS[k].unlock<=L).pop();
   return [{t:g(60)+'g, 5 seeds',ico:'seed_'+best,gold:g(60),seed:[best,5]},{t:'2 Shiny Bait',ico:'bait',bait:2},{t:g(120)+'g',ico:'coin',gold:g(120)},
     pet?{t:'Glimmer Scale',ico:'mat_scale',mat:['scale',1]}:{t:g(100)+'g',ico:'coin',gold:g(100)},{t:'Fish stamina',ico:'hudFish',sta:1},{t:g(200)+'g, '+(20+8*L)+' XP',ico:'star',gold:g(200),xp:20+8*L},
     pet?{t:g(300)+'g, Pearl',ico:'streakGift',gold:g(300),mat:['pearl',1],big:1}:{t:g(400)+'g box',ico:'streakGift',gold:g(400),big:1}][d]}
@@ -197,7 +197,7 @@ const FT_YOUNG=600000,FT_FULL=1800000,FT_MS=1200000,FT_N=3; // fruit trees: youn
 function ftStage(o){const tn=now();if(o.p==null){o.p=tn;o.f=tn}const age=tn-o.p;return age<FT_YOUNG?0:age<FT_FULL?1:(tn-Math.max(o.f,o.p+FT_FULL)>=FT_MS?3:2)}
 const GOLDEN_P=.03,CHEST_P=[.03,.05,.09,.15]; // treasure chest chance per catch by rarity [guess] // chance a planted crop ripens golden [guess]
 const QUESTS={
-  harvest:{ok:()=>true,make:st=>{const cs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),c=cs[Math.floor(grand()*cs.length)];return{crop:c,n:[12,10,8,6,6][Object.keys(CROPS).indexOf(c)]||8}},txt:q=>`Harvest ${q.n} ${CROPS[q.crop].pl}`,ico:q=>'item_'+q.crop},
+  harvest:{ok:()=>true,make:st=>{const cs=baseCrops().filter(k=>CROPS[k].unlock<=st.level),c=cs[Math.floor(grand()*cs.length)];return{crop:c,n:[12,10,8,6,6][Object.keys(CROPS).indexOf(c)]||8}},txt:q=>`Harvest ${q.n} ${CROPS[q.crop].pl}`,ico:q=>'item_'+q.crop},
   order:{ok:()=>true,make:()=>({n:2+Math.floor(grand()*2)}),txt:q=>`Fill ${q.n} villager orders`,ico:()=>'star'},
   ship:{ok:()=>true,make:()=>({n:10+5*Math.floor(grand()*3)}),txt:q=>`Ship ${q.n} crops in the bin`,ico:()=>'coin'},
   fish:{ok:st=>st.level>=FISH_UNLOCK,make:()=>({n:3+Math.floor(grand()*3)}),txt:q=>`Catch ${q.n} fish`,ico:()=>'token'},
@@ -225,7 +225,7 @@ function compAdd(o,k,n){const st=G.st;o.cm=o.cm||0;if(o.cm>=COMP_NEED)return 0;n
 /* spreading waters every planted crop and cuts its remaining grow time in half */
 function compSpread(o){const st=G.st,tn=now();let n=0;st.plots.forEach(p=>{if(!p.crop||p.f)return;const dur=CROPS[p.crop].grow*1000*growMul(p.crop);if(!p.w){p.w=true;p.t=tn}const rem=p.t+dur-tn;if(rem>0){p.t-=rem*COMP_CUT;n++}});if(!n)return 0;o.cm=0;o.ct=0;st.stats=st.stats||{};st.stats.compost=(st.stats.compost||0)+1;save();return n}
 function wagSt(){const st=G.st;if(!st.wagon)st.wagon={cr:null,n:0};return st.wagon}
-function wagPool(){const st=G.st,D=st.deco||[],P=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),add=(on,...ks)=>{if(on)P.push(...ks)};
+function wagPool(){const st=G.st,D=st.deco||[],P=baseCrops().filter(k=>CROPS[k].unlock<=st.level),add=(on,...ks)=>{if(on)P.push(...ks)};
   add(st.mill&&st.mill.built,'bread');add(st.coop&&st.coop.built,'egg');add(st.barn&&st.barn.built,'milk');add(D.some(o=>o.k==='beehive'),'honey');add(D.some(o=>o.k==='tree_apple'),'apple');add(D.some(o=>o.k==='tree_peach'),'peach');
   add(D.some(o=>o.k==='creamery'),'cheese','butter');add(st.barn&&st.barn.sheep&&st.barn.sheep.length,'wool');add(st.kitch&&st.kitch.built,'jam');return P}
 function wagCrate(ex){const P=wagPool().filter(k=>!ex.includes(k)),k=P[Math.floor(grand()*P.length)]||'wheat',it=itemOf(k);
@@ -244,7 +244,7 @@ function wagCan(){const st=G.st,w=wagSt();return !!w.cr&&(w.cr.every(c=>c.done)|
 function digSt(){const st=G.st,p=st&&st.pet;if(!p||!p.has||st.tut<99||st.level<DIG_UNLOCK)return null;const dk=dayKey();if(!p.dig||p.dig.day!==dk){let pos=null;const c0=Math.floor(PET_X/T),r0=Math.floor(PET_Y/T);
   for(let t=0;t<40&&!pos;t++){const c=c0+Math.floor(grand()*7)-3,r=r0+Math.floor(grand()*5)-1;if(!quietTile(c,r)||(Math.abs(c-c0)<=1&&Math.abs(r-r0)<=1))continue;if(typeof tileFree==='function'&&tileFree(c,r,{k:'_dig'}))pos=[(c+.5)*T,(r+.6)*T]}
   if(!pos)pos=[PET_X+14,PET_Y+10];p.dig={day:dk,x:pos[0],y:pos[1],done:0}}return p.dig}
-function digPrize(){const st=G.st,r=grand();if(r<.45){const g=40+15*st.level;st.gold+=g;return{g}}if(r<.75){const crs=Object.keys(CROPS).filter(k=>CROPS[k].unlock<=st.level),k=crs[Math.floor(grand()*crs.length)];st.seeds[k]=(st.seeds[k]||0)+5;return{sd:k,n:5}}
+function digPrize(){const st=G.st,r=grand();if(r<.45){const g=40+15*st.level;st.gold+=g;return{g}}if(r<.75){const crs=baseCrops().filter(k=>CROPS[k].unlock<=st.level),k=crs[Math.floor(grand()*crs.length)];st.seeds[k]=(st.seeds[k]||0)+5;return{sd:k,n:5}}
   if(r<.9){st.items.truffle=(st.items.truffle||0)+1;return{it:'truffle'}}const x=30+5*st.level;st.xp+=x;return{xp:x}}
 function loomSync(o){o.q=o.q||[];return o.q.filter(x=>x.t<=now()).length}
 function loomCollect(o){const st=G.st,tn=now(),got=[];o.q=(o.q||[]).filter(x=>{if(x.t<=tn){st.items[x.k]=(st.items[x.k]||0)+1;noteMade(x.k,1);st.xp+=GOODS[x.k].xp;got.push(x.k);return false}return true});if(got.length){const nb=got.filter(k=>k==='bread').length;if(nb)qProg('bread',{n:nb});if(got.length>nb)qProg('jar',{n:got.length-nb});save()}return got}
@@ -266,11 +266,11 @@ const achClaimable=()=>ACH.reduce((s,a)=>s+Math.max(0,achTier(a)-((G.st.achC||{}
    the Golden wing fills by itself, one golden harvest of each crop from the day it opens. A full wing gives a keepsake: decor, no perk.
    st.museum.w = slots given, by item (no item is in two wings), .gold = golden crops seen, .wk = keepsakes claimed, .ws = open wings the player has looked at ---- */
 const WINGS=[
-  {id:'pantry',name:'Pantry',lv:26,keep:'keep_pantry_shelf',l:()=>[...Object.keys(RECIPES).filter(k=>!EXO_R.includes(k)),...Object.keys(LOOM_R),...Object.keys(TAILOR_R)]},
+  {id:'pantry',name:'Pantry',lv:26,keep:'keep_pantry_shelf',l:()=>[...Object.keys(RECIPES).filter(k=>!EXO_R.includes(k)&&!isPack(k)),...Object.keys(LOOM_R),...Object.keys(TAILOR_R)]},
   {id:'fish',name:'Fish',lv:28,keep:'keep_fish_tank',l:()=>Object.keys(FISH)},
   {id:'mine',name:'Mine',lv:32,keep:'keep_crystal_geode',l:()=>ORES},
   {id:'greenhouse',name:'Greenhouse',lv:36,keep:'keep_orchid_terrarium',l:()=>[...EXO_K,...EXO_R]},
-  {id:'golden',name:'Golden',lv:40,keep:'keep_golden_sheaf',auto:1,l:()=>Object.keys(CROPS)}];
+  {id:'golden',name:'Golden',lv:40,keep:'keep_golden_sheaf',auto:1,l:()=>baseCrops()}];
 const wingOf=id=>WINGS.find(w=>w.id===id),wingOpen=w=>G.st.tut>=99&&G.st.level>=w.lv,wingHas=(w,k)=>!!((G.st.museum||{})[w.auto?'gold':'w']||{})[k],wingHeld=(w,k)=>w.auto?0:(w.id==='fish'?G.st.fish.bag:G.st.items)[k]||0;
 const wingN=w=>w.l().filter(k=>wingHas(w,k)).length,wingFull=w=>wingN(w)>=w.l().length,wingGot=w=>!!((G.st.museum||{}).wk||{})[w.id];
 /* the Museum's bubble: a keepsake to claim, or a wing that just opened */
@@ -286,11 +286,11 @@ const RIB_LV=24,RIB_PRIZES=[{at:25,k:'rib_post'},{at:50,k:'rib_scarecrow'},{at:7
 const FRUITS=DECO.filter(d=>d.fruit).map(d=>d.fruit),bTopLv=k=>UPG[k]?UPG[k].t.length:k==='greenhouse'?GH_UP.length:k==='creamery'||k==='loom'?WS_UP.length:1,bBest=k=>Math.max(bTier(k),(G.st.bTop||{})[k]||0);
 const ribMade=ks=>ks.map(k=>[k,itemOf(k).name,'item_'+k,madeOnce(k)]);
 const RIB=[
-  {id:'fields',name:'Fields',icon:'item_strawberry',l:()=>ribMade([...Object.keys(CROPS),...EXO_K,...FRUITS])},
-  {id:'pantry',name:'Pantry',icon:'item_bread',l:()=>ribMade(Object.keys(GOODS).filter(k=>!ORES.includes(k)&&!EXO[k]&&!FRUITS.includes(k)))},
+  {id:'fields',name:'Fields',icon:'item_strawberry',l:()=>ribMade([...baseCrops(),...EXO_K,...FRUITS])},
+  {id:'pantry',name:'Pantry',icon:'item_bread',l:()=>ribMade(Object.keys(GOODS).filter(k=>!isPack(k)&&!ORES.includes(k)&&!EXO[k]&&!FRUITS.includes(k)))},
   {id:'angler',name:'Angler',icon:'hudFish',l:()=>Object.keys(FISH).map(k=>{const has=G.st.fish.log[k]>0;return[k,has?FISH[k].name:'???','fish_'+k,has]})},
   {id:'friends',name:'Friends',icon:'heartBig',l:()=>BEST_V.map(v=>[v.id,v.name,'who',hearts(v.id)>=5])},
-  {id:'builder',name:'Builder',icon:'icBuild',l:()=>BLDS.map(b=>[b.k,b.name,b.ic]).concat(DECO.filter(bigPiece).map(d=>[d.k,d.name,'bld_'+d.k])).map(([k,n,ic])=>[k,bTopLv(k)>1?`${n} Lv ${bTopLv(k)}`:n,ic,bBest(k)>=bTopLv(k)])},
+  {id:'builder',name:'Builder',icon:'icBuild',l:()=>BLDS.map(b=>[b.k,b.name,b.ic]).concat(DECO.filter(d=>bigPiece(d)&&!d.pack).map(d=>[d.k,d.name,'bld_'+d.k])).map(([k,n,ic])=>[k,bTopLv(k)>1?`${n} Lv ${bTopLv(k)}`:n,ic,bBest(k)>=bTopLv(k)])},
   {id:'home',name:'Homestead',icon:'icLand',l:()=>[['manor',HOME_TIERS[HOME_TIERS.length-1].name,'house',homeTier()>=HOME_TIERS.length-1],['hall','Grange Hall','icHall',hallWhole()],...LAND.map((p,i)=>['land_'+p.id,`New land ${i+1}`,'icLand',(G.st.land||[]).length>i])]},
   {id:'work',name:'Workshop',icon:'hudPick',l:()=>{const st=G.st,T3=TOOL_COST.length;return[...Object.keys(MINE_UP).map(k=>{let n=0;while(MINE_UP[k].cost(n+1))n++;return[k,MINE_UP[k].name(n),MINE_UP[k].icon,mineLv(k)>=n]}),
     ['rod',RODS[RODS.length-1].name,'rod',st.fish.rod>=RODS.length-1],['axe',AXES[AXES.length-1].name,'iaxe2',st.lum.axe>=AXES.length-1],...Object.keys(TOOLS_UP).map(k=>[k,TOOL_TIERS[T3]+' '+TOOLS_UP[k].name,TOOLS_UP[k].icon,toolLv(k)>=T3]),
