@@ -472,11 +472,14 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     for (const [id, w] of SHOPS) { const o = piece(id, w); if (o && (o.q || []).some((q) => q.t <= s.now) && go('actWsCollect', cost.tapSeconds, o).ok) { mark(`first_${w}`); lvUp(); } }
   }
   /* A visit counts as a feeding try once: the player opens the pen with a hungry pig there; it is short when the turnips do not cover every hungry pig. */
+  /* Why it was short, one cause each, the first that fits: Hazel got turnips that day; turnips stand in the field; none planted. Counting only; AfterOrder (a villager got some that day) overlaps the three. */
+  const turnipTo = { day: -1, hazel: 0, order: 0 };
+  const gaveTurnip = (k, n) => { const d = dayOf(s.now); if (turnipTo.day !== d) Object.assign(turnipTo, { day: d, hazel: 0, order: 0 }); turnipTo[k] += n; };
   function feedPigs() {
     const p = piece('pigs', 'pigpen'), F = a.PACK_SET.pigs.feed;
     if (!p || !has()) return;
     const h = a.penHungry(p), have = st().items.turnip || 0;
-    if (h && !once.has('penTry')) { once.add('penTry'); add(tally, 'feedTries', 1); if (have < h * F) add(tally, 'feedShort', 1); if (have < F) add(tally, 'feedNone', 1); }
+    if (h && !once.has('penTry')) { once.add('penTry'); add(tally, 'feedTries', 1); if (have < h * F) { add(tally, 'feedShort', 1); add(tally, `feedShort${turnipTo.day === dayOf(s.now) && turnipTo.hazel ? 'Hazel' : st().plots.some((x) => x.crop === 'turnip') ? 'Growing' : 'Unplanted'}`, 1); if (turnipTo.day === dayOf(s.now) && turnipTo.order) add(tally, 'feedShortAfterOrder', 1); } if (have < F) add(tally, 'feedNone', 1); }
     if (h && have >= F && go('actPenFeed', menu('pen') + cost.tapSeconds, p).ok) mark('firstPigFeed');
   }
   const orderHas = (k) => (st().order ? lines(st().order).filter((l) => l.k === k).reduce((n, l) => n + l.n, 0) : 0);
@@ -555,9 +558,9 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
   let ordSeen = null, ordT = 0, ordP = 0, visitN = 0;
   function count(rule, args, r) {
     if (COLLECT.has(rule)) visitN++;
-    if (rule === 'actFulfilOrder') { const D = det.orders; D.filled++; if (ordSeen === r.order) { D.waitHours += (s.now - ordT) / HOUR; D.waitPlayMin += (played - ordP) / MIN; } if (a.orderLines(r.order).some((l) => a.isPack(l.crop))) D.packLines++; }
+    if (rule === 'actFulfilOrder') { const D = det.orders; D.filled++; if (ordSeen === r.order) { D.waitHours += (s.now - ordT) / HOUR; D.waitPlayMin += (played - ordP) / MIN; } if (a.orderLines(r.order).some((l) => a.isPack(l.crop))) D.packLines++; for (const l of a.orderLines(r.order)) if (l.crop === 'turnip') gaveTurnip('order', l.qty); }
     if (rule === 'actDeclineOrder') det.orders.declined++;
-    if (rule === 'actWsMake' && a.isPack(args[1])) { const c = (det.crafts[args[1]] = det.crafts[args[1]] || { n: 0, days: [] }), d = dayOf(s.now); c.n++; if (c.days[c.days.length - 1] !== d) c.days.push(d); if (args[1] in det.truffle) det.truffle[args[1]]++; }
+    if (rule === 'actWsMake' && a.isPack(args[1])) { const c = (det.crafts[args[1]] = det.crafts[args[1]] || { n: 0, days: [] }), d = dayOf(s.now); c.n++; if (c.days[c.days.length - 1] !== d) c.days.push(d); if (args[1] in det.truffle) det.truffle[args[1]] += recipeOf(args[1]).need.truffle; }
     if (rule === 'actSellBin' && (a.isPack(args[0]) || args[0] === 'truffle')) { add(det.packSales, args[0], r.n); if (args[0] === 'truffle') det.truffle.sold += r.n; }
   }
 
@@ -597,7 +600,8 @@ function runPlayer({ seed, profile: P, days = 14, keepLog = false, from = startS
     area = 'orders';
     const S = st();
     if (S.carp.req && S.carp.req.lines.every((l) => a.lineHave(l) >= l.n)) {
-      const r = go('actHazel', cost.menuOpenSeconds + cost.menuReadSeconds);
+      const tn = S.carp.req.lines.filter((l) => l.id === 'turnip').reduce((n, l) => n + l.n, 0), r = go('actHazel', cost.menuOpenSeconds + cost.menuReadSeconds);
+      if (r.ok && tn) gaveTurnip('hazel', tn);
       if (r.ok) { lvUp(); if (mile.hazelAvailable) mark('hazelDone', { waitHours: +((s.now - mile.hazelAvailable.t) / HOUR).toFixed(2) }); }
     }
   }
