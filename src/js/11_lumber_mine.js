@@ -85,7 +85,7 @@ class LumWorld extends Phaser.Scene{
       this.tweens.add({targets:o,t:1,duration:440,onUpdate:()=>{d.x=sx+(tx-sx)*o.t;d.y=sy+(ty-sy)*o.t-Math.sin(o.t*Math.PI)*h},onComplete:()=>{Snd.logBounce();this.tweens.add({targets:d,y:ty-4,duration:110,yoyo:true,ease:'Quad.Out'});
         if(pl){d.setAngle(0);this.emSpark.explode(12,d.x,d.y-2);const r=this.add.image(d.x,d.y,'ring').setDepth(ty+2).setScale(.4).setTint(0xf5c542);this.tweens.add({targets:r,scale:2.2,alpha:0,duration:700,onComplete:()=>r.destroy()});this.tweens.add({targets:d,scale:.52,duration:300,yoyo:true,repeat:1})}}})}));
     this.time.delayedCall(items.length*75+700,()=>{this.regrow();const list=this.drops.map(d=>({k:d.k,...this.toScreen(d.x,d.y)}));this.drops.forEach(d=>d.destroy());this.drops=[];
-      G.lui.flyIn(list,()=>{this.felling=false;G.lui.afterFell(res)})})}
+      /* the tree is free again once the logs reach the bar. A new screen size (after an ad, say) rebuilds the bar and drops the flying logs: then LumUI.create runs this */this.landed=()=>{this.landed=null;this.felling=false;G.lui.afterFell(res)};G.lui.flyIn(list,()=>this.landed&&this.landed())})}
   regrow(){const t=this.tree;this.growing=true;t.setFrame(TF.dug);this.emDust.explode(10,TRX,TRY);Snd.tap&&Snd.tap(.7);this.time.delayedCall(450,()=>this.regrow2())} /* Rob: clear the stump first, then a sapling grows from fresh dirt */
   regrow2(){const t=this.tree,l=G.st.lum;
     t.setFrame(TF.sap1).setScale(.5,.3);Snd.sprout();this.emLeaf.explode(4,TRX,TRY-6);this.tweens.add({targets:t,scaleY:.5,duration:260,ease:'Back.Out'});
@@ -195,7 +195,7 @@ class LumUI extends BaseUI{
     this.autoBtn=this.autoButton('autoChop',()=>!!(G.lw&&G.lw.auto),()=>this.autoTap('autoChop',G.lw));/* the axe is in Oakley's shop */
     this.hand=this.img(0,0,'hand',1).setVisible(false).setDepth(60).setOrigin(.4,0);this.handBob=0;
     this.events.on('wake',this.onWake,this);this.events.once('shutdown',()=>this.events.off('wake',this.onWake,this));
-    this.enter()}
+    this.enter();if(G.lw&&G.lw.landed)G.lw.landed()}
   onWake(){if(G.luiDirty){G.luiDirty=false;this.scene.restart();return}this.cameras.main.fadeIn(320,30,20,20);this.enter()}
   enter(){const l=G.st.lum;lumDaily();this.logShown=l.logs;this.plShown=l.planks;this.refresh();UI.prototype.buildWeather.call(this);
     if(l.tut===0)this.hint('Chop the tree!',()=>G.lw&&G.lw.treePt());else this.hint(null);gEv('lumIn',this)}
