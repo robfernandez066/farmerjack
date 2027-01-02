@@ -14,7 +14,7 @@ stamp=$(date -u +%Y%m%d%H%M%S)
 code=$(( ($(date -u +%s) - 1767225600) / 60 ))
 version=$(node -p "require('./package.json').version")
 case "${FJ_ADMOB_APP:+app}${FJ_AD_UNIT:+unit}" in ""|appunit) ;; *) echo "build_ios.sh: set both FJ_ADMOB_APP and FJ_AD_UNIT, or neither" >&2; exit 1;; esac
-./sync.sh ios "$stamp"
+./sync.sh ios "$stamp" "$version ($code)"
 mkdir -p out
 build=(xcodebuild -project ios/App/App.xcodeproj -scheme App -derivedDataPath ios/build -quiet "CURRENT_PROJECT_VERSION=$code" "MARKETING_VERSION=$version" CODE_SIGNING_ALLOWED=NO "FJ_ADMOB_APP=${FJ_ADMOB_APP:-ca-app-pub-3940256099942544~1458002511}" "FJ_AD_UNIT=${FJ_AD_UNIT:-}")
 if [ "$kind" = sim ]; then

@@ -4,7 +4,7 @@
   python3 build.py [--force]            index.html, the development build (Dev menus, test store)
   python3 build.py --check              does index.html match src?
   python3 build.py --public [--stamp V] play/index.html, the public build as a preview on this site (uses the art of the site root)
-  python3 build.py --export DIR [--stamp V]  the public build as a complete folder, to host anywhere or put in an app
+  python3 build.py --export DIR [--stamp V] [--app TEXT]  the public build as a complete folder, to host anywhere or put in an app (TEXT = the app's version, shown in Settings)
   python3 build.py --verify             can the public build be made, and is it free of development tools?
 
 The public build is the same source with everything between /*@dev*/ and /*@/dev*/ cut out. It has no switch that brings it back."""
@@ -46,15 +46,16 @@ def preview(t):
     for i in m['icons']:i['src']='../sprites/app/'+i['src']
     return t,json.dumps(m,indent=1)+'\n'
 def stamped(t,v):return once(t,"const FJ_BUILD='__BUILD__'","const FJ_BUILD='%s'"%v) if v else t
+def app_named(t,a):return once(t,"const FJ_APP='',","const FJ_APP='%s',"%a) if a else t
 def write(p,t):
     os.makedirs(os.path.dirname(p),exist_ok=True)
     with open(p,'w') as f:f.write(t)
 def build_public(v=None):
     t,m=preview(public());P=os.path.join(D,'play')
     write(os.path.join(P,'index.html'),stamped(t,v));write(os.path.join(P,'manifest.json'),m);write(os.path.join(P,'version.json'),json.dumps({'v':v or ''})+'\n')
-def export(dst,v=None):
+def export(dst,v=None,a=None):
     if os.path.exists(dst) and os.listdir(dst):sys.exit('build.py: '+dst+' is not empty')
-    write(os.path.join(dst,'index.html'),stamped(public(),v));write(os.path.join(dst,'version.json'),json.dumps({'v':v or ''})+'\n')
+    write(os.path.join(dst,'index.html'),app_named(stamped(public(),v),a));write(os.path.join(dst,'version.json'),json.dumps({'v':v or ''})+'\n')
     for f in ('phaser.min.js','licenses.txt'):shutil.copy(os.path.join(D,f),dst)
     shutil.copytree(os.path.join(D,'sprites'),os.path.join(dst,'sprites'))
 def h(t):return hashlib.sha1(t.encode()).hexdigest()
@@ -73,9 +74,11 @@ def arg(k):
 if __name__=='__main__':
     v=arg('--stamp')
     if v and not re.fullmatch(r'\d{14}',v):sys.exit('build.py: --stamp takes 14 digits, YYYYMMDDHHMMSS')
+    a=arg('--app')
+    if a and not re.fullmatch(r'[\w.-]+ \(\d+\)',a):sys.exit('build.py: --app takes a version and its number, such as 0.9.0 (527188)')
     if '--check' in sys.argv:
         ok=open(OUT).read()==bundle();print('index.html matches src' if ok else 'index.html DIFFERS from src');sys.exit(0 if ok else 1)
     if '--verify' in sys.argv:preview(public());print('public build ok')
     elif '--public' in sys.argv:build_public(v);print('built play/')
-    elif arg('--export'):export(arg('--export'),v);print('exported the public build to '+arg('--export'))
+    elif arg('--export'):export(arg('--export'),v,a);print('exported the public build to '+arg('--export'))
     else:build('--force' in sys.argv);print('built index.html')

@@ -29,3 +29,9 @@ test('fonts come from our own files, not from another server', () => {
   assert.deepStrictEqual(urls.map((u) => path.basename(u)).sort(), ['dmsans-bold.woff2', 'fraunces-bold.woff2', 'tiny5.woff2', 'vt323.woff2']);
   for (const u of urls) assert.strictEqual(fs.readFileSync(path.join(REPO, u)).toString('latin1', 0, 4), 'wOF2', u);
 });
+test('Settings shows the version: the app number in an app, the build stamp on the web', () => {
+  const line = (code) => { const js = py(`sys.stdout.write(${code})`), at = js.indexOf("const FJ_BUILD="); return vm.runInNewContext(js.slice(at, js.indexOf('/* ===== Character look', at)) + ';verText()'); };
+  assert.strictEqual(line('build.public()'), 'Version dev');
+  assert.strictEqual(line("build.stamped(build.public(),'20270102022648')"), 'Version 20270102022648');
+  assert.strictEqual(line("build.app_named(build.stamped(build.public(),'20270102022648'),'0.9.0 (527188)')"), 'Version 0.9.0 (527188)');
+});

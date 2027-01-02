@@ -238,7 +238,7 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
      ready = the tree or rock can be hit, energy = there is enough for it */
   autoStep(id,world,ready,energy,swing){if(!world.auto||!ownAuto(id)||!ready||this.modal||this.blocking||this.leaving||world.time.now<world.nextSwing)return;
     if(energy())swing();else{world.auto=false;this.toast(PRODUCTS[id].name+' paused: out of energy.');this.refresh()}}
-  openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',N='#493126',SH=u(46),GH=u(44),G_=u(8),bh=u(10)+SH*4+G_+GH+(farm?G_*2+GH*2:0)+u(10);
+  openSettings(){const st=G.st,u=v=>this.u(v),farm=this.scene.key==='ui',N='#493126',SH=u(46),GH=u(44),G_=u(8),bh=u(10)+SH*4+G_+GH+(farm?G_*2+GH*2:0)+u(26);
     this.openPanel({title:'Settings',icon:'gear',bodyH:bh,footH:u(48),body:(c,b)=>{const x0=-b.w/2+u(12),x1=b.w/2-u(12),W=x1-x0;
       /*@dev*/{const z=this.add.zone(x0,b.y0-u(HDR_H/2),u(180),u(44)).setOrigin(0,.5).setInteractive();c.add(z);z.on('pointerdown',()=>{this.devTaps=(this.devTaps||0)+1;if(this.devTaps>=7){this.devTaps=0;try{const on=localStorage.getItem('fj.dev')==='1';localStorage.setItem('fj.dev',on?'0':'1');this.toast(on?'Dev mode off':'Dev mode on');setTimeout(()=>{try{save()}catch(e){}location.reload()},900)}catch(e){}}})}/*@/dev*/
       /* Rob (Dec 17): Master / Music / Sound effects / Ambience sliders (replace the on/off toggles) */
@@ -256,7 +256,8 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
           show=()=>t.setText(on()?'On':'Off').setColor(on()?'#38642e':'#695643');q.tutKey='any';q.add([this.fitW(this.txt(-w/2+u(10),0,name,14,N,{ox:0}),room),t]);show();c.add(q)})}
       if(farm){let y=b.y0+u(10)+SH*4+G_*2+GH*1.5;const hw=(W-G_)/2,bt=(x,w,label,color,onTap)=>{const q=this.button(x,y,w,GH,{label,style:'btnN',size:16,color,onTap});q.tutKey='any';c.add(q)};
         const move=x=>bt(x,hw,'Move my farm',N,()=>this.openTransfer()),over=(x,w)=>bt(x,w,'Start over...','#9b432f',()=>{this.closeModal(true);this.confirmReset()});
-        bt(x0+hw/2,hw,'My farmer',N,()=>{this.closeModal(true);this.openLook(false)});/* Help comes after the tutorial */if(st.tut>=99){bt(x1-hw/2,hw,'Help',N,()=>{this.closeModal(true);this.openGoals('help')});y+=GH+G_;move(x0+hw/2);over(x1-hw/2,hw)}else{move(x1-hw/2);y+=GH+G_;over(0,W)}}},
+        bt(x0+hw/2,hw,'My farmer',N,()=>{this.closeModal(true);this.openLook(false)});/* Help comes after the tutorial */if(st.tut>=99){bt(x1-hw/2,hw,'Help',N,()=>{this.closeModal(true);this.openGoals('help')});y+=GH+G_;move(x0+hw/2);over(x1-hw/2,hw)}else{move(x1-hw/2);y+=GH+G_;over(0,W)}}
+      c.add(this.txt(0,b.y0+bh-u(13),verText(),12,'#695643'))},
       /* Rob (Dec 18): small Credits button at the very bottom, out of the way. Apple and Google want the privacy policy inside the app too: window.open shows it in the phone's own browser */
       foot:(c,b)=>{const L=[['Credits',80,()=>this.openCredits()],['Privacy policy',112,()=>window.open(PRIVACY_URL,'_blank')]];
         /* only where the law wants the ad privacy question to stay open */if(Ads.choices)L.push(['Ad privacy',92,()=>Ads.openChoices(this)]);

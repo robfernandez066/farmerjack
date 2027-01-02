@@ -27,7 +27,7 @@ stamp=$(date -u +%Y%m%d%H%M%S)
 code=$(( ($(date -u +%s) - 1767225600) / 60 ))
 version=$(node -p "require('./package.json').version")
 
-./sync.sh android "$stamp"
+./sync.sh android "$stamp" "$version ($code)"
 if [ "$kind" = check ]; then node android-check/open.js; fi
 mkdir -p out
 (cd android && ./gradlew --console=plain -q "$task" -PfjCode="$code" -PfjName="$version" ${ads[@]+"${ads[@]}"})
