@@ -128,8 +128,10 @@ const UNLOCKS={2:['Pan and zoom the camera','Farm expansion','Carrot seeds','Vil
 const DEV_BUILD=false;
 /* The public build (python3 build.py --public) is this same source with every stretch between two dev marks cut out, so none of it can be switched back on.
    TEST_STORE: the stand-in ads and purchases, which give things away. Off in the public build. Ask storeOn() or adsOn() (03_state.js), not this:
-   the iPhone app has real ones. */
+   the apps have real ones. */
 const TEST_STORE=false;
+/* The web page with the privacy policy, in every version of the game. Both stores get this address too, so it must not change */
+const PRIVACY_URL='https://sites.google.com/view/everacre-game/home';
 /* what the Dev menus set on a farm (hour, weather, season, free packs...); a farm that carries it into the public build keeps it unread */
 const devSt=()=>({});
 /* ---- fishing (numbers from the economy doc; all [guess]) ---- */
@@ -1310,7 +1312,7 @@ const canVibrate=()=>typeof navigator.vibrate==='function',vibOn=()=>!(G.st&&G.s
 const KEY='farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
-const FJ_BUILD='20261228120903';
+const FJ_BUILD='20270102022648';
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */
@@ -1461,11 +1463,11 @@ function lineTake(l){const st=G.st;if(l.k==='item')st.items[l.id]-=l.n;else if(l
 const lineName=l=>l.k==='item'?ITEM(l.id).name:l.k==='logs'?'Logs':(l.r?'Rare+ fish':'Any fish');
 const lineIcon=l=>l.k==='item'?'item_'+l.id:l.k==='logs'?'ilog':(l.r?'fish_trout':'fish_minnow');
 // ---- shop + ads helpers ----
-/* Can things be bought? In the development build from the test store, in the iPhone app from Apple (03c_store.js sets appStore), nowhere else. owns(k): the test store keeps
+/* Can things be bought? In the development build from the test store, in the apps from Apple or Google (03c_store.js sets appStore), nowhere else. owns(k): the test store keeps
    what was bought in the farm, Apple's store knows it by itself */
 let appStore=null;const storeOn=()=>TEST_STORE||!!appStore,owns=k=>TEST_STORE?!!G.st.shop.own[k]:!!appStore&&appStore.has(k);
 /* the price to show; null = it can't be bought right now */const storePrice=id=>TEST_STORE?PRODUCTS[id].price:appStore&&appStore.price(id);
-/* are there rewarded ads? In the development build a stand-in, in the iPhone app real ones shown by its own part (app/plugins/fj-ads), never on the website */
+/* are there rewarded ads? In the development build a stand-in, in the apps real ones shown by their own part (app/plugins/fj-ads), never on the website */
 const adPlug=()=>{const c=typeof window==='undefined'?null:window.Capacitor;return(c&&c.Plugins&&c.Plugins.FjAds)||null},adsOn=()=>TEST_STORE||!!adPlug();
 const ownSkip=()=>owns('adSkip')||!!devSt().adSkip,ownAuto=id=>owns(id)||!!devSt().packs;/* id: autoFish | autoChop | autoMine */
 /* Rob (Dec 23): every cast is reeled in by hand; only with auto-fishing bought does a species already caught land by itself */
@@ -1793,48 +1795,59 @@ const FarmSave=(()=>{
 /* the phone app's first launch hands over the farm from the old app */
 (()=>{try{const h=location.hash||'';if(!h.startsWith('#fjimport='))return;let raw='';try{raw=decodeURIComponent(h.slice(10))}catch(e){}history.replaceState(null,'',location.pathname+location.search);if(localStorage.getItem(KEY)===null&&FarmSave.parse(raw).farm)localStorage.setItem(KEY,raw)}catch(e){}})();
 
-/* ================= REAL PURCHASES (the iPhone app) =================
-   Only the app has Apple's store: the plugin @capgo/native-purchases (app/) talks to Apple and to nobody else. Without it appStore stays null: the website sells nothing,
-   and the development build sells from its test store (08d_store.js).
+/* ================= REAL PURCHASES (the apps) =================
+   Only the apps have a real store: the plugin @capgo/native-purchases (app/) talks to Apple, on Android to Google, and to nobody else. Where nothing
+   else is said, "Apple" below means both. Without the plugin appStore stays null: the website sells nothing, and the development build sells from its test store (08d_store.js).
    What the player owns comes from Apple and is remembered on the phone under PAID_KEY, not in the farm: Start over, another farm or somebody else's farm code neither
    takes it away nor hands it out. The nail pouch is used up: it goes into the farm, once per receipt (actPaidPouch), and only then is Apple told that it was delivered.
-   Until then Apple hands the receipt over again at every start, so a closed app or a full phone loses nobody's money. */
-const PAID_KEY=KEY+'.paid',PAID_ID='com.everacre.game.';
-/* our names -> Apple's. Never change one after its first sale */
+   Until then Apple hands the receipt over again at every start, so a closed app or a full phone loses nobody's money.
+   What Google does differently (google): a purchase that still has to be paid (cash at a shop) is listed too, with another state than '1'; a refunded one is simply gone from
+   the list; the pouch has to be used up (consumePurchase) before it can be bought again; and what is not finished within three days is paid back. And the plugin can only do one thing at a time
+   there: every call ends the connection of the one before, also while that one still waits for its answer. So on Android everything takes its turn in one queue (turn). */
+const PAID_KEY=KEY+'.paid',PAID_ID='com.everacre.game.',ASK_MS=30000;
+/* our names -> Apple's and Google's. Never change one after its first sale */
 const PAID_SKU={supporter:'supporter',adSkip:'adskip',helpers3:'helpers3',autoFish:'autofish',autoChop:'autochop',autoMine:'automine',cottage:'moonlitgarden',nails:'nails5'};
-function makeAppStore(P){
-  const bySku=Object.fromEntries(Object.entries(PAID_SKU).map(([k,s])=>[PAID_ID+s,k])),price={};let own={},loading=null,chain=Promise.resolve();
+function makeAppStore(P,google){
+  const bySku=Object.fromEntries(Object.entries(PAID_SKU).map(([k,s])=>[PAID_ID+s,k])),price={};let own={},pouches=0,loading=null,chain=Promise.resolve();
   try{own=JSON.parse(localStorage.getItem(PAID_KEY))||{}}catch(e){}
   const keep=()=>{try{const s=JSON.stringify(own);localStorage.setItem(PAID_KEY,s);return localStorage.getItem(PAID_KEY)===s}catch(e){return false}};
+  const unpaid=t=>google&&String(t.purchaseState)!=='1',
+    /* a question that is never answered counts as failed, so it can't hold up everything after it */ask=p=>{let w;return Promise.race([p,new Promise((_,no)=>{w=setTimeout(()=>no(Error('no answer')),ASK_MS)})]).finally(()=>clearTimeout(w))},
+    finish=(t,id)=>ask(google&&id==='nails'?P.consumePurchase({purchaseToken:t.transactionId}):P.finishTransaction({transactionId:String(t.transactionId)}));
   /* one receipt: give what was bought, make sure it is stored, then tell Apple. false = it stays open and comes back */
-  async function deliver(t){const id=t&&bySku[t.productIdentifier];if(!id||t.verificationError)return false;
+  async function deliver(t){const id=t&&bySku[t.productIdentifier];if(!id||t.verificationError||unpaid(t))return false;
     if(t.revocationDate){if(id!=='nails'){delete own[id];keep()}}/* refunded */
-    else if(id==='nails'){if(!G.st)return false;actPaidPouch(String(t.transactionId));if(!save())return false}
+    else if(id==='nails'){if(!G.st)return false;if(actPaidPouch(String(t.transactionId)).ok)pouches++;if(!save())return false}
     else{own[id]=1;if(!keep())return false}
-    await P.finishTransaction({transactionId:String(t.transactionId)}).catch(()=>{});return true}
+    await finish(t,id).catch(()=>{});return true}
   /* receipts are handled one after another */
-  const queue=f=>{const r=chain.then(f);chain=r.catch(()=>{});return r};
-  /* what Apple says is owned. Something remembered here goes only when Apple shows it as refunded: an answer that is empty (signed out, no connection) takes nothing away */
-  const sync=()=>queue(async()=>{const L=(await P.getPurchases({})).purchases||[],good={},bad={};L.forEach(t=>{const id=bySku[t.productIdentifier];if(id&&id!=='nails'&&!t.verificationError)(t.revocationDate?bad:good)[id]=1});
-    Object.keys(bad).forEach(k=>delete own[k]);Object.assign(own,good);keep();return Object.keys(good).length});
-  const open=()=>queue(async()=>{for(const t of(await P.getUnfinishedTransactions({})).transactions||[])await deliver(t)});
+  const queue=f=>{const r=chain.then(f);chain=r.catch(()=>{});return r},/* async: a plugin that breaks at once counts as failed too */turn=google?queue:async f=>f();
+  /* what Apple says is owned. Something remembered here goes only when Apple shows it as refunded: an answer that is empty (signed out, no connection) takes nothing away.
+     On Android what is missing from Google's answer is gone (refunded, or another account), and it is back as soon as Google lists it again. No answer takes nothing away */
+  const sync=()=>queue(async()=>{const L=(await ask(P.getPurchases({}))).purchases||[],good={},bad={};L.forEach(t=>{const id=bySku[t.productIdentifier];if(id&&id!=='nails'&&!t.verificationError&&!unpaid(t))(t.revocationDate?bad:good)[id]=1});
+    /* a pouch Google counts as delivered but not as used up is in no other list, and would block the next one */if(google)for(const t of L)if(bySku[t.productIdentifier]==='nails')await deliver(t);
+    if(google)own={};Object.keys(bad).forEach(k=>delete own[k]);Object.assign(own,good);keep();return Object.keys(good).length});
+  const open=()=>queue(async()=>{for(const t of(await ask(P.getUnfinishedTransactions({}))).transactions||[])await deliver(t)});
+  /* Google sells nothing twice that is still open. Paid for and not given yet: give it now. Not paid for yet: it still waits. A pouch that was only not used up: that is done now, and the next tap buys */
+  const again=async id=>{const n=pouches,got=()=>id==='nails'?pouches>n:own[id];try{await open();if(got())return'ok';await sync();if(got())return'ok';return((await turn(()=>ask(P.getPurchases({})))).purchases||[]).some(t=>bySku[t.productIdentifier]===id&&unpaid(t))?'wait':'fail'}catch(e){return'fail'}};
   const redraw=()=>{const u=G.ui;if(u&&G.started&&u.sys.isActive())u.refreshHud()};
   return{
     /* own[k], or a pack that holds it */has:k=>!!own[k]||Object.keys(own).some(p=>PRODUCTS[p]&&(PRODUCTS[p].own||[]).includes(k)),
     /* Apple's own price text, in the player's money; null = not known (yet), so it can't be bought */price:id=>price[id]||null,
     /* prices; true = there is something new to show */
     load(){if(loading)return loading;const ids=Object.keys(bySku);if(ids.every(s=>price[bySku[s]]))return Promise.resolve(false);
-      return loading=P.getProducts({productIdentifiers:ids,productType:'inapp'}).then(r=>{let n=0;(r.products||[]).forEach(p=>{const id=bySku[p.identifier];if(id&&p.priceString&&!price[id]){price[id]=p.priceString;n++}});return n>0},()=>false).finally(()=>{loading=null})},
+      return loading=turn(()=>ask(P.getProducts({productIdentifiers:ids,productType:'inapp'}))).then(r=>{let n=0;(r&&r.products||[]).forEach(p=>{const id=bySku[p.identifier];if(id&&p.priceString&&!price[id]){price[id]=p.priceString;n++}});return n>0},()=>false).finally(()=>{loading=null})},
     /* 'ok', 'cancel' (closed Apple's sheet), 'wait' (a parent has to approve: it arrives by itself later) or 'fail' */
-    buy:id=>P.purchaseProduct({productIdentifier:PAID_ID+PAID_SKU[id],productType:'inapp',quantity:1,autoAcknowledgePurchases:false}).then(t=>queue(()=>deliver(t)).then(ok=>ok?'ok':'wait'),
-      e=>{const m=String(e&&e.message||e);return/cancel/i.test(m)?'cancel':/pending/i.test(m)?'wait':'fail'}),
+    buy:id=>turn(()=>P.purchaseProduct({productIdentifier:PAID_ID+PAID_SKU[id],productType:'inapp',quantity:1,autoAcknowledgePurchases:false})).then(t=>queue(()=>deliver(t)).then(ok=>ok?'ok':'wait'),
+      e=>{const m=String(e&&e.message||e)+' '+(e&&e.code||'');if(google&&/ALREADY_OWNED/.test(m))return again(id);return/cancel/i.test(m)?'cancel':/pending/i.test(m)?'wait':'fail'}),
     /* 'ok' = something is owned, 'none', or 'fail' */
-    restore:()=>P.restorePurchases().then(open).then(sync).then(n=>{redraw();return n?'ok':'none'},()=>'fail'),
-    /* once the farm is loaded: receipts left open, what is owned, prices, and purchases that arrive while playing */
-    begin(){P.addListener('transactionUpdated',t=>queue(()=>deliver(t)).then(redraw,()=>{}));open().catch(()=>{}).then(sync).then(redraw,()=>{});this.load()}}}
-{const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.NativePurchases;if(!TEST_STORE&&P&&C.getPlatform&&C.getPlatform()==='ios')appStore=makeAppStore(P)}
+    restore:()=>(async()=>google||P.restorePurchases())().then(open).then(sync).then(n=>{redraw();return n?'ok':'none'},()=>'fail'),
+    /* once the farm is loaded (whatever the store does, the game starts): receipts left open, what is owned, prices, and purchases that arrive while playing */
+    begin(){(async()=>P.addListener('transactionUpdated',t=>queue(()=>deliver(t)).then(redraw,()=>{})))().catch(()=>{});const look=()=>open().catch(()=>{}).then(sync).then(redraw,()=>{}),first=look();if(google)first.then(()=>this.load());else this.load();
+      /* Google tells of a refund, or a purchase made elsewhere, only when asked */if(google)document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()})}}}
+{const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.NativePurchases;if(!TEST_STORE&&P)appStore=makeAppStore(P,C.getPlatform()==='android')}
 
-/* ================= REWARDED ADS (the iPhone app) =================
+/* ================= REWARDED ADS (the apps) =================
    The app's own part (app/plugins/fj-ads) asks Google for the ad and shows it. This file is what the player sees around it: "Loading ad...", the game standing still
    and silent, then the reward, or a line saying why there is none. Nothing is asked of Google before the first tap on "Watch ad". A farm that has watched one gets the
    next one ready at the start, so it opens at once; a farm with Ad-skip never does */
@@ -4050,8 +4063,11 @@ if(R!=null&&this.textures.exists('portr')){const im=this.add.image(0,u(1),'portr
       if(farm){let y=b.y0+u(10)+SH*4+G_*2+GH*1.5;const hw=(W-G_)/2,bt=(x,w,label,color,onTap)=>{const q=this.button(x,y,w,GH,{label,style:'btnN',size:16,color,onTap});q.tutKey='any';c.add(q)};
         const move=x=>bt(x,hw,'Move my farm',N,()=>this.openTransfer()),over=(x,w)=>bt(x,w,'Start over...','#9b432f',()=>{this.closeModal(true);this.confirmReset()});
         bt(x0+hw/2,hw,'My farmer',N,()=>{this.closeModal(true);this.openLook(false)});/* Help comes after the tutorial */if(st.tut>=99){bt(x1-hw/2,hw,'Help',N,()=>{this.closeModal(true);this.openGoals('help')});y+=GH+G_;move(x0+hw/2);over(x1-hw/2,hw)}else{move(x1-hw/2);y+=GH+G_;over(0,W)}}},
-      /* Rob (Dec 18): small Credits button at the very bottom, out of the way */foot:(c,b)=>{const y=(b.y0+b.y1)/2,ch=Ads.choices,cb=this.button(ch?-u(56):0,y,u(96),u(28),{label:'Credits',size:12,style:'btnN',color:N,onTap:()=>this.openCredits()});cb.tutKey='any';c.add(cb);
-        /* only where the law wants the ad privacy question to stay open */if(ch){const q=this.button(u(56),y,u(96),u(28),{label:'Ad privacy',size:12,style:'btnN',color:N,onTap:()=>Ads.openChoices(this)});q.tutKey='any';c.add(q)}}})}
+      /* Rob (Dec 18): small Credits button at the very bottom, out of the way. Apple and Google want the privacy policy inside the app too: window.open shows it in the phone's own browser */
+      foot:(c,b)=>{const L=[['Credits',80,()=>this.openCredits()],['Privacy policy',112,()=>window.open(PRIVACY_URL,'_blank')]];
+        /* only where the law wants the ad privacy question to stay open */if(Ads.choices)L.push(['Ad privacy',92,()=>Ads.openChoices(this)]);
+        const all=L.reduce((s,q)=>s+u(q[1]),0),room=b.w-u(24)-G_*(L.length-1),k=Math.min(1,room/all);let x=-(all*k+G_*(L.length-1))/2;
+        L.forEach(([label,n,onTap])=>{const w=u(n)*k,q=this.button(x+w/2,(b.y0+b.y1)/2,w,u(28),{label,size:12,style:'btnN',color:N,onTap});x+=w+G_;q.tutKey='any';c.add(q)})}})}
   /* credits (CC BY 4.0 needs title, author, source, license and changes). The full font and engine licenses are in licenses.txt, which ships with the game */
   openCredits(){const u=v=>this.u(v),N='#4a2f22',tw=Math.min(this.W-u(16),u(380))-u(44),L=[];let H=u(4);
     const add=(t,sz,col,b)=>{const o=this.txt(0,H,t,sz,col,{wrap:tw,bold:!!b}).setOrigin(.5,0);L.push(o);H+=o.height+u(b?6:12)};
@@ -5006,6 +5022,7 @@ class UI extends BaseUI{
         /* the paid pouch and the daily ad nail live only here */const two=(i,ic,name,s,on,lb,o,tap)=>{const y=RN*(i+.5)+G_*i,q=this.button(bx,y,bw,GH,{label:o.num?null:lb,size:14,style:on?o.sty:'btnD',color:on?o.col:'#807765',pitch:1.15,onTap:()=>{if(this.modal===c&&this.sameSpot('nail:'+i))tap()}});row(y,RN,this.img(x0+u(30),y,ic,1),name,s);if(o.num)q.add(this.txt(0,-u(1),lb,16,on?o.col:'#807765',{num:true}));q.enabled=on;L.add(q)};
         const P=PRODUCTS.nails,pl=pouchesLeft(),got=n=>{save();this.refreshHud();this.closeModal(true);this.openSmith('nails');this.toast(`+${n} ${n===1?'nail':'nails'}!`)};
         const pp=storePrice('nails');if(storeOn())two(1,'nails_bundle',`Pouch of ${P.n} nails`,pl>0&&left?`${left} forged ${left===1?'nail':'nails'} left`:`${pl} of ${POUCH_WEEK} left this week`,pl>0&&!left&&!!pp,pl>0?pp||'...':'Sold out',{sty:'btnA',col:'#4a3324',num:pl>0},()=>this.openProduct('nails',()=>got(P.n),()=>{this.closeModal(true);this.openSmith('nails')}));
+        /* no price yet: ask the store once more */if(appStore&&!TEST_STORE&&!pp)appStore.load().then(news=>{if(news&&this.modal===c){this.closeModal(true);this.still(()=>this.openSmith('nails'))}});
         const ad=nailAdLeft();if(adsOn())two(1+storeOn(),'inails','Free nail',ad?'1 left today':'Come back tomorrow',ad,ad?(ownSkip()?'Claim':'Watch ad'):'Used',{sty:'btnAd',col:'#214b48'},()=>this.watchAd(()=>{const z=actNailAd();if(!z.ok)return;Snd.chime();haptic(10);got(z.n)}))}
       else ks.forEach((k,i)=>{const cy=i*(RT+G_)+RT/2,T_=TOOLS_UP[k],lv=toolLv(k),nx=TOOL_COST[lv],ic=lv?this.add.image(x0+u(30),cy,'tools6',toolFrame(k)).setScale(this.crispSc(G.P*ICON_PX/64)):this.img(x0+u(30),cy,T_.icon,1);
           L.add([this.slice((x0+r1)/2,cy,r1-x0,RT,'card2'),ic,this.txt(tx,cy-u(nx?37:28),toolName(k),16,N,{ox:0})]);if(!nx){L.add([...this.twoLine(tx,cy+u(8),T_.eff(T_.v[lv-1]),14,GR,bx-bw/2-u(6)-tx),this.img(bx,cy-u(8),'recOk',.4),this.txt(bx,cy+u(15),'Max',14,GR)]);return}
@@ -5399,10 +5416,11 @@ Object.assign(BaseUI.prototype,{
           /* the day or week can have turned over while the page was open */if(id==='nails'&&pouchNo()){Snd.nope();shut();return}
           const end=r=>{busy=false;this.blocking=false;if(!this.sys.isActive()||this.modal!==c0){if(G.ui&&r==='ok')G.ui.refreshHud();return}
             if(r==='ok'){this.closeModal(true);Snd.buy();Snd.chime();haptic(15);done&&done();return}lab('Buy',price);
-            if(r==='wait'){shut();this.toast('Waiting for approval. It arrives by itself.')}else if(r==='fail'){Snd.nope();this.toast('The purchase did not go through.')}};
+            if(r==='wait'){shut();/* after openModal has moved an older message out of the way */this.time.delayedCall(1,()=>this.toast('Waiting for approval. It arrives by itself.'))}else if(r==='fail'){Snd.nope();this.toast('The purchase did not go through.')}};
           
           busy=true;this.blocking=true;lab('One moment...',null);appStore.buy(id).then(end,()=>end('fail'))}}),lab=(a,p)=>this.payLab(q,a,p,null,w,price?'#193d21':'#807765');
-        if(price)lab('Buy',price);else{lab('Not available right now',null);q.enabled=false}c.add(q)}});return c0},
+        if(price)lab('Buy',price);else{lab('Not available right now',null);q.enabled=false}c.add(q)}});
+    /* no price yet: ask the store once more */if(appStore&&!TEST_STORE&&!price&&!got)appStore.load().then(news=>{if(news&&this.modal===c0){this.closeModal(true);this.still(()=>this.openProduct(id,done,back))}});return c0},
   restoreBuys(re){if(this.blocking)return;const end=r=>{this.blocking=false;if(!this.sys.isActive())return;this.toast(r==='ok'?'Your purchases are back.':r==='none'?'No purchases to restore.':'Restore did not go through.');if(r==='ok')re()};
     this.blocking=true;this.toast('One moment...');appStore.restore().then(end,()=>end('fail'))}});
 
@@ -6524,7 +6542,7 @@ class LumWorld extends Phaser.Scene{
       this.tweens.add({targets:o,t:1,duration:440,onUpdate:()=>{d.x=sx+(tx-sx)*o.t;d.y=sy+(ty-sy)*o.t-Math.sin(o.t*Math.PI)*h},onComplete:()=>{Snd.logBounce();this.tweens.add({targets:d,y:ty-4,duration:110,yoyo:true,ease:'Quad.Out'});
         if(pl){d.setAngle(0);this.emSpark.explode(12,d.x,d.y-2);const r=this.add.image(d.x,d.y,'ring').setDepth(ty+2).setScale(.4).setTint(0xf5c542);this.tweens.add({targets:r,scale:2.2,alpha:0,duration:700,onComplete:()=>r.destroy()});this.tweens.add({targets:d,scale:.52,duration:300,yoyo:true,repeat:1})}}})}));
     this.time.delayedCall(items.length*75+700,()=>{this.regrow();const list=this.drops.map(d=>({k:d.k,...this.toScreen(d.x,d.y)}));this.drops.forEach(d=>d.destroy());this.drops=[];
-      G.lui.flyIn(list,()=>{this.felling=false;G.lui.afterFell(res)})})}
+      /* the tree is free again once the logs reach the bar. A new screen size (after an ad, say) rebuilds the bar and drops the flying logs: then LumUI.create runs this */this.landed=()=>{this.landed=null;this.felling=false;G.lui.afterFell(res)};G.lui.flyIn(list,()=>this.landed&&this.landed())})}
   regrow(){const t=this.tree;this.growing=true;t.setFrame(TF.dug);this.emDust.explode(10,TRX,TRY);Snd.tap&&Snd.tap(.7);this.time.delayedCall(450,()=>this.regrow2())} /* Rob: clear the stump first, then a sapling grows from fresh dirt */
   regrow2(){const t=this.tree,l=G.st.lum;
     t.setFrame(TF.sap1).setScale(.5,.3);Snd.sprout();this.emLeaf.explode(4,TRX,TRY-6);this.tweens.add({targets:t,scaleY:.5,duration:260,ease:'Back.Out'});
@@ -6634,7 +6652,7 @@ class LumUI extends BaseUI{
     this.autoBtn=this.autoButton('autoChop',()=>!!(G.lw&&G.lw.auto),()=>this.autoTap('autoChop',G.lw));/* the axe is in Oakley's shop */
     this.hand=this.img(0,0,'hand',1).setVisible(false).setDepth(60).setOrigin(.4,0);this.handBob=0;
     this.events.on('wake',this.onWake,this);this.events.once('shutdown',()=>this.events.off('wake',this.onWake,this));
-    this.enter()}
+    this.enter();if(G.lw&&G.lw.landed)G.lw.landed()}
   onWake(){if(G.luiDirty){G.luiDirty=false;this.scene.restart();return}this.cameras.main.fadeIn(320,30,20,20);this.enter()}
   enter(){const l=G.st.lum;lumDaily();this.logShown=l.logs;this.plShown=l.planks;this.refresh();UI.prototype.buildWeather.call(this);
     if(l.tut===0)this.hint('Chop the tree!',()=>G.lw&&G.lw.treePt());else this.hint(null);gEv('lumIn',this)}
