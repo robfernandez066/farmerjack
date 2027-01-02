@@ -3,6 +3,7 @@
    - new farm: the tutorial to its end, with the game closed and reopened at the sell step, then a reload keeps the farm
    - a farm after a day of play (made by the simulator): recap, harvest, plant, water, sell, order, collect, menus, privacy policy; closing the game keeps it
    - pond, woods and mine: go there, use the button, come back
+   - an ad watched while the tree falls: the woods go on afterwards
    - the Back button of the Android app: closes what is open, leaves the pond, woods and mine, and does nothing on the farm
    - public build: complete folder, starts, saves, no development tools
    Any page error, console error or missing file fails it. Needs Playwright and Python, no server: files are served from this checkout, at the
@@ -145,6 +146,18 @@ const CHECKS = {
       if (scene === 'fish') for (let n = 0; n < 45 && !await p.ev("__eyes.buttons('all').some((b)=>b.t.startsWith('Cast'))"); n++) { await p.hold([W / 2, H * 0.7], 450); await p.close(); }
       await p.press('Farm', { root: 'all', ms: 300 }); await p.until("__eyes.scene().startsWith('farm')", 'the way back from ' + scene); await p.wait(600); await p.close();
     }
+  } },
+  /* a stand-in for Google's ad, tapped while the tree falls. The screen has another size afterwards, which rebuilds the bar just as the logs fly to it */
+  'ad in the woods': { farm: (st) => { st.level = 24; st.xp = 53000; st.seen = 0; }, async run(p) {
+    await p.close(); await p.ev('window.Capacitor={Plugins:{FjAds:{prepare:()=>new Promise((r)=>{window.__load=()=>r({ready:true})}),status:async()=>({}),show:()=>new Promise((r)=>{window.__ad=()=>r({shown:true,earned:true})})}}};0');
+    await p.ev('__G.ui.goLumber()'); await p.until("__eyes.scene().includes('lumui')", 'the woods to open'); await p.wait(700); await p.close(); await p.ev('Object.assign(__G.st.lum,{en:19,t:Date.now(),hits:0,adUsed:false});__G.lui.refresh()');
+    for (let n = 0; n < 9 && !await p.ev('__G.lw.felling'); n++) await p.press('Chop', { root: 'all', need: false, ms: 230 });
+    await p.until('__G.lui.adBtn.visible', 'the ad button'); await p.press('+30', { root: 'all', ms: 0 });
+    await p.until('__G.lw.felling&&__G.lw.growing&&window.__load', 'the logs to fly'); await p.ev('__load()'); await p.until('window.__ad', 'the ad');
+    await p.page.setViewportSize({ width: W, height: H - 24 }); await p.ev('__ad()'); await p.wait(800);
+    await p.until("!__G.lw.felling&&!__G.lw.growing", 'the tree after an ad', 8000); p.must(await p.farm('s.lum.en') >= 39, 'the ad gave no energy:', await p.farm('s.lum.en'));
+    await p.press('Chop', { root: 'all' }); p.must(await p.farm('s.lum.hits') === 1, 'Chop does nothing after an ad');
+    await p.press('Farm', { root: 'all', ms: 300 }); await p.until("__eyes.scene().startsWith('farm')", 'the way back from the woods');
   } },
   "Android's Back": { farm: (st) => { st.level = 24; st.xp = 53000; st.seen = 0; }, async run(p) {
     const back = async (want, what) => { p.must(await p.ev('window.fjBack()') === want, `Back ${want ? 'did nothing' : 'found something to close'}: ${what}`); await p.wait(700); }, gone = async (js, what) => p.must(!await p.ev(js), 'Back did not close ' + what);
