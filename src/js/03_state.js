@@ -4,6 +4,8 @@ const KEY=/*@dev*/'farmerjack.v2'||/*@/dev*/'farmerjack.public';
 /* Live updates (Rob, Dec 17): the phone app loads the hosted build. FJ_BUILD is stamped at deploy; the game polls version.json
    and offers a Restart card when a newer build is live. The app's first launch passes the old on-device save in #fjimport=. */
 const FJ_BUILD='__BUILD__';
+/* the version line in Settings (Rob, Jan 2): in the apps the number that Play Console and TestFlight show, put in by build.py --app; on the web the build stamp */
+const FJ_APP='',verText=()=>'Version '+(FJ_APP||(FJ_BUILD.startsWith('__')?'dev':FJ_BUILD));
 /* ===== Character look (Rob, Dec 17): pick ♂/♀, hairstyle, hat and colors at the start of a new farm.
    Every farmer sheet becomes a canvas texture rebuilt from layers + region masks (shirt/over/boots/hat/hair/skin key colors).
    Until the layered v25 art lands, the single sheets + heuristic masks recolor shirt, overalls and hat only. ===== */

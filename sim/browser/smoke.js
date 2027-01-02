@@ -132,7 +132,7 @@ const CHECKS = {
     await p.tap(await bar(p, 1)); p.must((await p.ev('__eyes.panel()')).includes('Inventory'), 'the inventory does not open'); await p.close();
     /* the privacy policy opens outside the game, which stays as it is */
     const ctx = p.page.context(); await ctx.route('https://sites.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'policy' }));
-    await p.ev('__G.ui.openSettings()'); await p.wait(700); const [web] = await Promise.all([ctx.waitForEvent('page', { timeout: 5000 }), p.press('Privacy policy')]);
+    await p.ev('__G.ui.openSettings()'); await p.wait(700); p.must(/Version (dev|\d{14})/.test(await p.ev('__eyes.panel()')), 'the version line in Settings'); const [web] = await Promise.all([ctx.waitForEvent('page', { timeout: 5000 }), p.press('Privacy policy')]);
     p.must(web.url() === 'https://sites.google.com/view/everacre-game/home', 'Privacy policy opens', web.url()); await web.close(); p.must((await p.ev('__eyes.panel()')).includes('Settings'), 'Settings closed'); await p.close();
   } },
   'pond, woods and mine': { farm: (st) => { st.level = 24; st.xp = 53000; st.fish.sta = 200; st.lum.en = 200; st.seen = 0; }, async run(p) {

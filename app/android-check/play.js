@@ -78,7 +78,10 @@ process.on('exit', () => { if (!done) { console.log('STOPPED: the check ended to
   ok(await page.evaluate(() => PROBE.game.scene.getScenes(true).some((s) => s.adBtn)), 'the pond opens');
   await sh('input keyevent BACK'); await wait(3000);
   ok(await page.evaluate(() => !PROBE.game.scene.getScenes(true).some((s) => s.adBtn)) && await inGame(), 'Back leaves the pond');
-  await page.evaluate(() => PROBE.ui.openSettings()); await wait(1500); await shot('2-settings'); await tap('Privacy policy');
+  await page.evaluate(() => PROBE.ui.openSettings()); await wait(1500); await shot('2-settings');
+  const num = (await sh(`dumpsys package ${APP}`)).match(/versionCode=(\d+)/)[1], line = await page.evaluate(() => { const t = []; (function walk(o) { if (o.type === 'Text') t.push(o.text); (o.list || []).forEach(walk); })(PROBE.ui.modal); return t.find((s) => s.startsWith('Version ')); });
+  ok(line && line.endsWith(`(${num})`), "Settings shows the app's own version number", { line, num });
+  await tap('Privacy policy');
   ok(await until(async () => /chrome|browser/i.test(await front()), 20), "Privacy policy opens the phone's browser", await front()); await wait(3000); await shot('2-policy');
   let backs = 0; while (backs < 3 && !await inGame()) { await sh('input keyevent BACK'); backs++; await wait(3000); }
   ok(await inGame() && await page.evaluate(() => !!PROBE.ui.modal && location.hostname === 'localhost'), 'Back returns to the game, Settings still open', { backs });

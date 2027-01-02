@@ -15,7 +15,7 @@ Needs Node 24, Java 21, Python 3 and the Android SDK (`ANDROID_HOME`, platform 3
 | `app/build_app.sh debug` | `app/out/FarmerJack-Debug.apk` | a developer who wants to look inside with chrome://inspect |
 
 Each one runs `build.py --verify` and `build.py --export` first, so the app holds the public build: no Dev menus, no test store, no stand-in ads.
-The version players see is `version` in `package.json`. The number Android compares is made from the time of the build, so a later build always installs over an earlier one.
+The version players see is `version` in `package.json`. The number Android compares is made from the time of the build, so a later build always installs over an earlier one. Settings shows both, such as `Version 0.9.0 (527188)`: the number in brackets is the one in Play Console and TestFlight.
 
 The test app is built like the store app (not debuggable, no cleartext, no remote address). It only has another
 name, Everacre Test, and another id, `com.farmerjack.game.test`, so it installs beside the store app and keeps its own farm. That id is from before the game was called
